@@ -1,0 +1,388 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <style>
+        input {
+            position: relative;
+        }
+
+        label {
+            position: relative;
+            top: 5px;
+        }
+
+        .tb_med {
+            width: 99.5%;
+        }
+
+        .tb_med tr:hover {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .tb_med .med {
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        .tb_med .med_tit {
+            font-size: 12px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .tb_med .med_txt {
+            font-size: 11px;
+        }
+
+        .tb_med .img_med {
+        }
+
+        .tb_md {
+            width: 100%;
+        }
+
+
+    </style>
+    <div id="wrapper">
+        {% include 'gestao/em/sois/seccao/credenciacoes/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/">SOIS</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/seccao/">Secção</a></li>
+                        <li class="breadcrumb-item active"><strong>Credenciações</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>CREDENCIAÇÕES
+                            <small class="m-l-sm">Registo e controlo de credenciações na unidade</small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+
+                                <form method="get">
+
+                                    <div class="row"
+                                         style="vertical-align: middle; background-color: rgba(95,184,154,0.1); border-top-left-radius: 10px; border-top-right-radius: 10px;">
+                                        <div class="col-sm-1"><h4 class="text-navy">Postos</h4></div>
+                                        <div class="col-sm-11" style="vertical-align: middle">
+                                            {% for choice in pessoas_vinculadas_filter.form.postos_categorias_civis %}
+                                                <label valign="middle" class="form-check-inline">
+                                                    {{ choice.tag }}&nbsp; {{ choice.choice_label }}
+                                                </label>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+
+                                    <div class="row"
+                                         style="vertical-align: top; background-color: rgba(95,184,154,0.1)">
+                                        <div class="col-sm-1"><h4 class="text-navy">Regime</h4></div>
+                                        <div class="col-sm-11">
+                                            {% for choice in pessoas_vinculadas_filter.form.forma_prestacao_servico %}
+                                                <label class="form-check-inline">
+                                                    {{ choice.tag }}&nbsp; {{ choice.choice_label }}
+                                                </label>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+
+                                    <div class="row"
+                                         style="vertical-align: top; background-color: rgba(95,184,154,0.1)">
+                                        <div class="col-sm-1"><h4 class="text-navy">Subunidade</h4></div>
+                                        <div class="col-sm-11">
+                                            {% for choice in pessoas_vinculadas_filter.form.subunidade_rtm_v2 %}
+                                                <label class="form-check-inline">
+                                                    {{ choice.tag }}&nbsp; {{ choice.choice_label }}
+                                                </label>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+
+                                    <div class="row"
+                                         style="vertical-align: top; background-color: rgba(95,184,154,0.1)">
+                                        <div class="col-sm-1"><h4 class="text-navy">Orgânico</h4></div>
+                                        <div class="col-sm-11">
+                                            {% for choice in pessoas_vinculadas_filter.form.estado_maior %}
+                                                <label class="form-check-inline">
+                                                    {{ choice.tag }}&nbsp; {{ choice.choice_label }}
+                                                </label>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+
+                                    <div class="row" style="vertical-align: bottom; padding-bottom: 7px; background-color: rgba(95,184,154,0.1); border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;">
+                                        <div class="col-sm-12" style="padding-top: 10px">
+                                            <button class="btn btn-primary btn-xs" type="submit"><i
+                                                    class="fa fa-search"></i> Filtrar
+                                            </button>
+                                            <button id="limpar_campos"
+                                                    class="btn btn-outline btn-primary btn-xs"
+                                                    type="button"><i
+                                                    class="fa fa-times"></i>
+                                            </button>
+
+                                        </div>
+                                    </div>
+                                </form>
+                                <br>
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <table>
+                                            <tr>
+                                                <td style="vertical-align: middle;">
+                                                    <h2 class="text-danger text-uppercase">PESSOAL EM PROCESSO DE CREDENCIAÇÃO EM {% now 'd' %}<b>{% now 'M' %}</b>{% now 'y' %}</h2>
+                                                </td>
+                                                <td style="vertical-align: top;">
+                                                    <a style="padding-left: 5px;" title="Imprimir" href="#"
+                                                       onclick="window.open('/gestao/em/sois/seccao/credenciacoes/em_processo/imprimir/','_blank');">
+                                                        <i style="zoom: 140%;" class="fa-solid fa-print text-success"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="row">
+
+                                    <div class="col-sm-8">
+                                        <table>
+                                            <tr>
+                                                <td>
+                                                    <div class="btn-group btn-block">
+                                                        <button data-toggle="dropdown"
+                                                                class="btn btn-danger btn-xs dropdown-toggle"> Credenciados
+                                                        </button>
+                                                        <ul class="dropdown-menu">
+                                                            <li><a class="dropdown-item"
+                                                                   onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/credenciados/';"
+                                                                   href="#"><i class="fal fa-minus"></i> Credenciações Válidas</a></li>
+                                                            <li><a class="dropdown-item"
+                                                                   onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/em_processo/';"
+                                                                   href="#"><i class="fal fa-minus"></i> Em processo de credenciação</a></li>
+                                                            <li class="dropdown-divider"></li>
+                                                            <li><a class="dropdown-item"
+                                                                   onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/credenciados/global/';"
+                                                                   href="#"><i class="fal fa-minus"></i> Credenciações Global</a></li>
+                                                        </ul>
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    {% if cre_efetivo_atual == 1 %}
+                                                        <button class="btn btn-danger btn-xs"
+                                                                type="button"
+                                                                onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/efetivo_atual/';">
+                                                            <i class="fa fa-id-card"></i> Efetivo Ativo
+                                                        </button>
+                                                    {% else %}
+                                                        <button class="btn btn-danger btn-outline btn-xs"
+                                                                type="button"
+                                                                onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/efetivo_atual/';">
+                                                            <i class="fa fa-id-card"></i> Efetivo Ativo
+                                                        </button>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if cre_efetivo_global == 1 %}
+                                                        <button class="btn btn-danger btn-xs"
+                                                                type="button"
+                                                                onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/efetivo_global/';">
+                                                            <i class="fa fa-id-card"></i> Efetivo Global
+                                                        </button>
+                                                    {% else %}
+                                                        <button class="btn btn-danger btn-outline btn-xs"
+                                                                type="button"
+                                                                onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/efetivo_global/';">
+                                                            <i class="fa fa-id-card"></i> Efetivo Global
+                                                        </button>
+                                                    {% endif %}
+                                                    {% if funcoes == 1 %}
+                                                        {% if funcoes_global == 1 %}
+                                                            <button class="btn btn-danger btn-xs"
+                                                                    type="button"
+                                                                    onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/funcoes/';">
+                                                                <i class="fal fa-user"></i> Funções
+                                                            </button>
+                                                            <button class="btn btn-danger btn-xs"
+                                                                    type="button"
+                                                                    onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/funcoes/global/';">
+                                                                Global
+                                                            </button>
+                                                        {% else %}
+                                                            <button class="btn btn-danger btn-xs"
+                                                                    type="button"
+                                                                    onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/funcoes/';">
+                                                                <i class="fal fa-user"></i> Funções
+                                                            </button>
+
+                                                        {% endif %}
+                                                    {% else %}
+                                                        <button class="btn btn-danger btn-outline btn-xs"
+                                                                type="button"
+                                                                onclick="location.href = '/gestao/em/sois/seccao/credenciacoes/funcoes/';">
+                                                            <i class="fal fa-user"></i> Funções
+                                                        </button>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <span class="float-right">
+                                        <div class="btn-group btn-block">
+                                            <button data-toggle="dropdown"
+                                                    class="btn btn-success btn-xs dropdown-toggle"><i class="fa fa-print"></i> Credenciações
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li><a class="dropdown-item"
+                                                       onclick="window.open('/gestao/em/sois/seccao/credenciacoes/pesquisas/relacao/?get_nac=1&data=','_blank');"
+                                                       href="#"><i class="fal fa-minus"></i> Relação Credenciações</a></li>
+                                                <li class="dropdown-divider"></li>
+                                                <li><a class="dropdown-item"
+                                                       onclick="window.open('/gestao/em/sois/seccao/credenciacoes/pesquisas/lista/?get_nac=1&data=','_blank');"
+                                                       href="#"><i class="fal fa-minus"></i> Lista Pessoal Autorizado</a></li>
+                                            </ul>
+                                        </div>
+                                        </span>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="table-responsive">
+                                    <table id="lista_pessoas_vinculadas_credenciacoes" class="tb_med">
+                                        <thead>
+                                        <tr style="background-color: rgba(95,184,154,1); height: 30px; text-transform: uppercase; color: white; font-weight: lighter;">
+                                            <th></th>
+                                            <th style="width: 2%; border-top-left-radius: 5px; border-bottom-left-radius: 5px;"></th>
+                                            <th style="width: 50%;">Identificação</th>
+                                            <th>Credenciações</th>
+                                            <th style="width: 5%; border-top-right-radius: 5px; border-bottom-right-radius: 5px;"></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for pessoa_vinculada in pessoas_vinculadas_filter.qs %}
+                                            <tr style="border-bottom: 1px solid rgba(180, 180, 180, 1);">
+
+                                                <td style="border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
+                                                    {% if cre_global == 1 %}
+                                                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.ordem }}
+                                                    {% else %}
+                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
+                                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
+                                                        {% else %}
+                                                            999,000
+                                                        {% endif %}
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                                                        <img style="border-radius: 5px"
+                                                             src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
+                                                             class="" width="40px" height="40px"
+                                                             alt="Utilizador">
+                                                    {% else %}
+                                                        <img style="border-radius: 5px"
+                                                             src="{% static "img/fotos/user.png" %}"
+                                                             class="" width="40px" height="40px"
+                                                             alt="Utilizador">
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
+                                                    <b class="text-success" style="padding-right: 5px;">{{ pessoa_vinculada.user.username }}</b>
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                        <b>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>
+                                                    {% endif %}
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+                                                    {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+                                                    {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                                                        {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                                            {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                                                        {% endif %}
+                                                    {% endif %}
+                                                    {% if pessoa_vinculada.nome %}
+                                                        {{ pessoa_vinculada.nome }}
+                                                    {% endif %}
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}
+                                                        <br>
+                                                        <span class="med_txt text-uppercase">{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}</span> <small>{% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}({{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}){% endif %}</small>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
+                                                    <table class="tb_md">
+                                                        {% for credenciacoes in pessoa_vinculada.user.pessoa_vinculada_credenciacoes.all %}
+                                                            <tr>
+                                                                <td style="text-align: center; width: 20%;">
+                                                                    <a title="Editar" href="/gestao/em/sois/seccao/{{ pessoa_vinculada.user.id }}/credenciacoes/{{ credenciacoes.id }}/editar/">
+                                                                        <i class="fa-solid fa-pen-circle fa-2x text-navy"></i>
+                                                                    </a>
+                                                                    &nbsp;
+                                                                    <a title="Apagar" href="/gestao/em/sois/seccao/{{ pessoa_vinculada.user.id }}/credenciacoes/{{ credenciacoes.id }}/apagar/"
+                                                                       onclick="return confirm('Tem a certeza que deseja apagar esta credenciação?');">
+                                                                        <i class="fa-solid fa-circle-trash fa-2x text-danger"></i>
+                                                                    </a>
+                                                                </td>
+                                                                <td class="med">
+                                                                    <span class="med_tit text-danger">{{ credenciacoes.grau }}</span>
+                                                                    {% if credenciacoes.data_inicio_processo %}
+                                                                        <br>
+                                                                        <span class="med_txt"><b>Data de início processo:</b> {{ credenciacoes.data_inicio_processo|date:'d/M/y'|lower }}</span>
+                                                                    {% endif %}
+                                                                </td>
+                                                                <td class="med">
+                                                                    {% if credenciacoes.alteracoes_obs and credenciacoes.observacoes %}
+                                                                        <span class="med_txt"><b>Alterações/Obs:</b> {{ credenciacoes.alteracoes_obs }}</span>
+                                                                        <br>
+                                                                        <span class="med_txt"><b>Observações:</b> {{ credenciacoes.observacoes }}</span>
+                                                                    {% elif credenciacoes.alteracoes_obs and not credenciacoes.observacoes %}
+                                                                        <span class="med_txt"><b>Alterações/Obs:</b> {{ credenciacoes.alteracoes_obs }}</span>
+                                                                    {% elif credenciacoes.alteracoes_obs and not credenciacoes.observacoes %}
+                                                                        <span class="med_txt"><b>Observações:</b> {{ credenciacoes.observacoes }}</span>
+                                                                    {% endif %}
+                                                                </td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td style="height: 5px;">
+                                                                </td>
+                                                            </tr>
+                                                        {% endfor %}
+                                                    </table>
+                                                </td>
+
+                                                <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1); text-align: center;">
+                                                    <a href="/gestao/em/sois/seccao/credenciacoes/{{ pessoa_vinculada.user.id }}/gerir/" title="Gerir" class="btn btn-success btn-circle btn-sm" type="button">
+                                                        <i class="fa-solid fa-list-check"></i>
+                                                    </a>
+                                                </td>
+
+
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+{% endblock content %}

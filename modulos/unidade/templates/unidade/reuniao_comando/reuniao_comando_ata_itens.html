@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load relatorio_extras %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'unidade/reuniao_comando/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>INFORMAÇÃO DA UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/reuniao_comando/">Reuniões do Comando</a></li>
+                        <li class="breadcrumb-item active"><strong>Ata (Itens)</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                                <h5>ATA (ITENS)
+                                    <small>
+                                        Gestão dos itens/subitens da Ata da reunião.
+                                        {% if messages %}
+                                            {% for message in messages %}
+                                                <h4 class="text-navy fade_erro float-right">
+                                                    <i class="fas fa-check"></i> {{ message }}
+                                                </h4>
+                                            {% endfor %}
+                                        {% endif %}
+                                    </small>
+                                </h5>
+                            </div>
+
+                            <div class="ibox-content">
+
+                                <h3>Ata {{ reuniao.numero|stringformat:"02d" }} - {{ reuniao.data_hora_inicio|date:'d/m/Y' }}</h3>
+
+                                {% if tipo == "cmdt_cf" %}
+                                    <h5 class="text-danger">Comandante / Considerações Finais</h5>
+                                {% elif tipo == "cf" %}
+                                    <h5 class="text-info">Considerações Finais</h5>
+                                {% else %}
+                                    <h5 class="text-navy">{{ grupo.nome }}</h5>
+                                {% endif %}
+
+                                <hr>
+
+                                <button class="btn btn-primary mb-3" onclick="modalNovoItem()">
+                                    + Item
+                                </button>
+
+                                <div id="lista_itens">
+
+                                    {% for i in itens %}
+                                        <div class="panel panel-default">
+
+                                            <div class="panel-heading">
+
+                                                <a href="#"
+                                                   style="font-size:18px;"
+                                                   onclick="modalEditarItem({{ i.id }}, `{{ i.item|escapejs }}`); return false;">
+                                                    <i class="fa-solid fa-square-pen text-navy"></i>
+                                                </a>
+
+                                                <a href="#"
+                                                   style="font-size:18px;"
+                                                   onclick="apagarItem({{ i.id }}); return false;">
+                                                    <i class="fa-solid fa-square-xmark text-danger"></i>
+                                                </a>
+
+                                                <strong>{{ i.item }}</strong>
+
+                                                <div class="pull-right">
+                                                    <button class="btn btn-xs btn-success"
+                                                            onclick="modalNovoSubitem({{ i.id }})">
+                                                        + Subitem
+                                                    </button>
+                                                </div>
+
+                                            </div>
+
+                                            <div class="panel-body" style="padding-left:50px;">
+
+                                                {% for s in i.subitens.all %}
+                                                    <a href="#"
+                                                       style="font-size:18px;"
+                                                       onclick="modalEditarSubitem({{ i.id }}, {{ s.id }}, `{{ s.subitem|escapejs }}`); return false;">
+                                                        <i class="fa-solid fa-square-pen text-navy"></i>
+                                                    </a>
+
+                                                    <a href="#"
+                                                       style="font-size:18px;"
+                                                       onclick="apagarSubitem({{ s.id }}); return false;">
+                                                        <i class="fa-solid fa-square-xmark text-danger"></i>
+                                                    </a>
+
+                                                    {{ s.subitem }}
+                                                    <br>
+                                                {% empty %}
+                                                    <span class="text-muted">Sem subitens.</span>
+                                                {% endfor %}
+
+                                            </div>
+
+                                        </div>
+                                    {% empty %}
+                                        <p class="text-muted">Sem itens registados.</p>
+                                    {% endfor %}
+
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalItens">
+        <div class="modal-dialog modal-xl" style="max-width:900px;">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        function modalNovoItem() {
+            $.get(
+                "/unidade/reuniao_comando/ata/item/modal/",
+                {
+                    reuniao: "{{ reuniao.id }}",
+                    grupo: "{{ grupo.id|default:'' }}",
+                    tipo: "{{ tipo }}"
+                },
+                function (data) {
+                    $("#modalItens .modal-content").html(data);
+                    $("#modalItens").modal("show");
+                }
+            );
+        }
+
+        function modalEditarItem(item_id, texto) {
+            $.get(
+                "/unidade/reuniao_comando/ata/item/modal/",
+                {
+                    reuniao: "{{ reuniao.id }}",
+                    grupo: "{{ grupo.id|default:'' }}",
+                    tipo: "{{ tipo }}",
+                    item_id: item_id,
+                    texto: texto,
+                    editar: 1
+                },
+                function (data) {
+                    $("#modalItens .modal-content").html(data);
+                    $("#modalItens").modal("show");
+                }
+            );
+        }
+
+        function apagarItem(id) {
+            if (!confirm("Apagar item?")) return;
+
+            $.post(
+                "/unidade/reuniao_comando/ata/item/apagar/" + id + "/",
+                {
+                    csrfmiddlewaretoken: "{{ csrf_token }}"
+                },
+                function (response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        alert("Erro ao apagar item.");
+                    }
+                }
+            );
+        }
+
+        function modalNovoSubitem(item_id) {
+            $.get(
+                "/unidade/reuniao_comando/ata/subitem/modal/",
+                {
+                    item: item_id
+                },
+                function (data) {
+                    $("#modalItens .modal-content").html(data);
+                    $("#modalItens").modal("show");
+                }
+            );
+        }
+
+        function modalEditarSubitem(item_id, subitem_id, texto) {
+            $.get(
+                "/unidade/reuniao_comando/ata/subitem/modal/",
+                {
+                    item: item_id,
+                    subitem_id: subitem_id,
+                    texto: texto,
+                    editar: 1
+                },
+                function (data) {
+                    $("#modalItens .modal-content").html(data);
+                    $("#modalItens").modal("show");
+                }
+            );
+        }
+
+        function apagarSubitem(id) {
+            if (!confirm("Apagar subitem?")) return;
+
+            $.post(
+                "/unidade/reuniao_comando/ata/subitem/apagar/" + id + "/",
+                {
+                    csrfmiddlewaretoken: "{{ csrf_token }}"
+                },
+                function (response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        alert("Erro ao apagar subitem.");
+                    }
+                }
+            );
+        }
+    </script>
+
+{% endblock content %}

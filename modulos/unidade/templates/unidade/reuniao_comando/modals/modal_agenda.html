@@ -1,0 +1,174 @@
+<div class="modal-header">
+
+    <h4>Agenda da Reunião {{ reuniao.numero }}</h4>
+
+    <button type="button" class="close" data-dismiss="modal">×</button>
+
+</div>
+
+
+<div class="modal-body">
+
+    <input type="hidden" id="reuniao_id" value="{{ reuniao.id }}">
+
+
+    <div class="form-group">
+
+        <label>Novo item</label>
+
+        <div class="input-group">
+
+            <input type="text"
+                   id="agenda_item"
+                   class="form-control">
+
+            <span class="input-group-btn">
+
+<button class="btn btn-success"
+        onclick="guardarAgenda()">
+
+Adicionar
+
+</button>
+
+</span>
+
+        </div>
+
+    </div>
+
+
+    <hr>
+
+
+    <ul class="list-group">
+
+        {% for a in agenda %}
+
+            <li class="list-group-item">
+
+                <div class="row">
+
+                    <div class="col-md-8">
+
+<span id="texto_{{ a.id }}">
+
+{{ a.item }}
+
+</span>
+
+                        <input type="text"
+                               id="input_{{ a.id }}"
+                               class="form-control"
+                               value="{{ a.item }}"
+                               style="display:none">
+
+                    </div>
+
+
+                    <div class="col-md-4 text-right">
+
+                        <button class="btn btn-xs btn-primary"
+                                onclick="editarAgenda({{ a.id }})">
+
+                            <i class="fa fa-edit"></i>
+
+                        </button>
+
+                        <button class="btn btn-xs btn-success"
+                                id="btn_save_{{ a.id }}"
+                                style="display:none"
+                                onclick="guardarEdicaoAgenda({{ a.id }})">
+
+                            <i class="fa fa-save"></i>
+
+                        </button>
+
+                        <button class="btn btn-xs btn-danger"
+                                onclick="apagarAgenda({{ a.id }})">
+
+                            <i class="fa fa-trash"></i>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </li>
+
+        {% endfor %}
+
+    </ul>
+
+
+</div>
+
+
+<script>
+
+
+    function guardarAgenda() {
+
+        $.post(
+            "{% url 'unidade_reuniao_comando_agenda_guardar' %}",
+            {
+                reuniao_id: $("#reuniao_id").val(),
+                item: $("#agenda_item").val(),
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            },
+            function () {
+                location.reload();
+            }
+        );
+
+    }
+
+
+    function editarAgenda(id) {
+
+        $("#texto_" + id).hide();
+
+        $("#input_" + id).show();
+
+        $("#btn_save_" + id).show();
+
+    }
+
+
+    function guardarEdicaoAgenda(id) {
+
+        $.post(
+            "{% url 'unidade_reuniao_comando_agenda_editar' %}",
+            {
+                item_id: id,
+                item: $("#input_" + id).val(),
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            },
+            function () {
+                location.reload();
+            }
+        );
+
+    }
+
+
+    function apagarAgenda(id) {
+
+        if (!confirm("Apagar este item da agenda?")) {
+            return;
+        }
+
+        $.post(
+            "/unidade/reuniao_comando/agenda/apagar/" + id + "/",
+            {
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            },
+            function () {
+                location.reload();
+            }
+        );
+
+    }
+
+</script>

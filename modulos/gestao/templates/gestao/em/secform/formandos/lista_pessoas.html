@@ -1,0 +1,323 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        /* Quando o rato passa por cima */
+        .nav-tabs .nav-link:hover {
+            color: #1ab394;
+            font-weight: bold;
+        }
+
+        /* Quando está ativo */
+        .nav-tabs .nav-link.active {
+            color: #1ab394;
+            font-weight: bold;
+        }
+    </style>
+
+    <style>
+        #tabela-pessoa {
+            width: 100%;
+            border-collapse: collapse;
+            border: 2px solid #1ab394;
+            margin-top: 15px;
+        }
+
+        #tabela-pessoa th {
+            border: 1px solid #1ab394;
+            padding: 6px;
+            font-size: 13px;
+            text-transform: uppercase;
+            background-color: #1ab394;
+            color: white;
+        }
+
+        #tabela-pessoa td {
+            border: 1px solid #1ab394;
+            padding: 8px;
+            font-size: 12px;
+            color: #113129;
+        }
+
+        #tabela-pessoa tr:hover {
+            background-color: #f2f2f2;
+        }
+    </style>
+
+    <style>
+        #tabela-pessoa-nao-vinculada {
+            width: 100%;
+            border-collapse: collapse;
+            border: 2px solid #1ab394;
+            margin-top: 15px;
+        }
+
+        #tabela-pessoa-nao-vinculada th {
+            border: 1px solid #1ab394;
+            padding: 6px;
+            font-size: 13px;
+            text-transform: uppercase;
+            background-color: #1ab394;
+            color: white;
+        }
+
+        #tabela-pessoa-nao-vinculada td {
+            border: 1px solid #1ab394;
+            padding: 8px;
+            font-size: 12px;
+            color: #113129;
+        }
+
+        #tabela-pessoa-nao-vinculada tr:hover {
+            background-color: #f2f2f2;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE FORMAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formandos/">Formandos</a></li>
+                        <li class="breadcrumb-item active"><strong>Adicionar Formando</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>LISTA DE PESSOAS
+                            <small class="m-l-sm">Lista de pessoas para adicionar como formandos</small>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        {% if messages %}
+                            <div class="alert alert-success alert-dismissable">
+                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
+                                </button>
+                                {% for message in messages %}
+                                    <i class="fas fa-check"></i> {{ message }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <h2 class="text-danger text-uppercase">Pesquisa por pessoas para adicionar como formando</h2>
+                                <i class="fa-solid fa-triangle-exclamation fa-2x text-warning"></i>
+                                <br><b>-</b> Caso a pessoa não exista, deve adicionar a mesma no botão <b class="text-danger"><i class="fa-solid fa-graduation-cap"></i> Adicionar</b>
+                                <br><b>-</b> Caso pretenda editar um perfil, deve clicar no botão <i class="fa-solid fa-user-pen text-navy"></i> <small>(Muita atenção ao que é editado! Em caso de dúvida, deve falar com a Secção de Pessoal!)</small>
+                                <br><b>-</b> Caso pretenda adicinar um perfil de formando, deve clicar no botão <i class="fa-solid fa-user-plus text-success"></i>
+                                <br><b>-</b> Se a pessoa for uma pessoa <u>não vinculada às forças armadas</u>, deve usar a tab <b class="text-navy">"Não Vinculadas"</b>
+                                <br>
+                                <br>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <div class="tabs-container">
+                                    <ul class="nav nav-tabs" role="tablist">
+                                        <li><a class="nav-link active" data-toggle="tab" href="#tab-1">Vinculadas</a>
+                                        </li>
+                                        <li><a class="nav-link" data-toggle="tab" href="#tab-2">Não Vinculadas</a></li>
+                                    </ul>
+                                    <div class="tab-content">
+                                        <div role="tabpanel" id="tab-1" class="tab-pane active">
+                                            <div class="panel-body">
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        <button class="btn btn-danger float-right"
+                                                                type="button"
+                                                                title="Adicionar Pessoa Vinculada"
+                                                                onclick="location.href = '/gestao/em/secform/formandos/lista_pessoas/adicionar/';">
+                                                            <i class="fa-solid fa-graduation-cap"></i> Adicionar
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <br>
+
+                                                <div class="row">
+                                                    <div class="col-sm-6">
+                                                        Filtrar por NIM:
+                                                    </div>
+                                                </div>
+
+                                                <div class="row">
+                                                    <div class="col-sm-3">
+                                                        <form method="get" class="mb-3" style="display: flex; align-items: center; gap: 8px;">
+                                                            <input type="text" name="nim" id="nim" value="{{ query }}" class="form-control" placeholder="Introduza o NIM...">
+                                                            <button type="submit" class="btn btn-primary">Filtrar</button>
+                                                            <a href="{% url 'em_secform_formandos_lista_pessoas' %}" class="btn btn-danger btn-outline" title="Limpar Filtro">
+                                                                <i class="fa fa-xmark"></i>
+                                                            </a>
+                                                        </form>
+                                                    </div>
+                                                </div>
+
+                                                <hr>
+
+                                                {% if pessoa %}
+                                                    <div class="table-responsive">
+                                                        <table id="tabela-pessoa">
+                                                            <thead>
+                                                            <tr>
+                                                                <th>Foto</th>
+                                                                <th>Identificação</th>
+                                                                <th>Situação Atual</th>
+                                                                <th>Subunidade</th>
+                                                                <th>Data Apresentação</th>
+                                                                <th></th>
+                                                            </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                            <tr>
+                                                                <td>
+                                                                    {% if pessoa.user.pessoa_vinculada_foto and pessoa.user.pessoa_vinculada_foto.foto %}
+                                                                        <img src="{{ pessoa.user.pessoa_vinculada_foto.foto.url }}" width="40px" height="40px" style="border-radius: 5px;">
+                                                                    {% else %}
+                                                                        <img src="{% static 'img/fotos/user.png' %}" width="40px" height="40px" style="border-radius: 5px;">
+                                                                    {% endif %}
+                                                                </td>
+                                                                <td>{{ pessoa.nim_posto_forma_arma_nome_completo }}</td>
+                                                                <td>{{ pessoa.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual|default:"—" }}</td>
+                                                                <td>{{ pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:"—" }}</td>
+                                                                <td>{% if pessoa.user.pessoa_vinculada_colocacao.data_colocacao_subunidade %}{{ pessoa.user.pessoa_vinculada_colocacao.data_colocacao_subunidade|date:"d/m/Y" }}{% else %}—{% endif %}</td>
+                                                                <td class="text-center">
+                                                                    <a title="Perfil" class="btn btn-success btn-circle" href="/gestao/em/secform/formandos/formando/{{ pessoa.user.id }}/perfil/" target="_blank">
+                                                                        <i class="fa-solid fa-user-plus"></i>
+                                                                    </a>
+                                                                    {% if pessoa.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" and pessoa.user.pessoa_vinculada_colocacao.subunidade != None %}
+                                                                    {% else %}
+                                                                        &nbsp;&nbsp;&nbsp;
+                                                                        <a title="Editar Nome/Posto/Data de Apresentação" class="btn btn-primary btn-circle" href="/gestao/em/secform/formandos/lista_pessoas/{{ pessoa.user.id }}/dados_biograficos/geral/editar/" target="_blank">
+                                                                            <i class="fa-solid fa-user-pen"></i>
+                                                                        </a>
+                                                                    {% endif %}
+                                                                </td>
+                                                            </tr>
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                {% elif query %}
+                                                    <p><i class="fa fa-exclamation-triangle fa-2x text-warning"></i> Nenhuma pessoa encontrada com esse o NIM <b>{{ query }}</b>. Pode <b><u class="text-danger"><a title="Adicionar" class="text-danger" href="/gestao/em/secform/formandos/lista_pessoas/adicionar/" target="_blank">adicionar</a></u></b> essa pessoa manualmente à base de dados.</p>
+                                                {% endif %}
+
+
+                                            </div>
+                                        </div>
+                                        <div role="tabpanel" id="tab-2" class="tab-pane">
+                                            <div class="panel-body">
+
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        <button class="btn btn-danger float-right"
+                                                                type="button"
+                                                                title="Adicionar Pessoa Não Vinculada"
+                                                                onclick="window.open('/administracao/pessoas_nao_vinculadas/adicionar/','_blank');">
+                                                            <i class="fa-solid fa-graduation-cap"></i> Adicionar
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <br>
+
+
+                                                <div class="table-responsive">
+                                                    <table id="tabela-pessoa-nao-vinculada">
+                                                        <thead>
+                                                        <tr>
+                                                            <th>Foto</th>
+                                                            <th>Identificação</th>
+                                                            <th>Situação Geral</th>
+                                                            <th>Função (se aplicável)</th>
+                                                            <th></th>
+                                                        </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                        {% for pessoa_nao_vinculada in pessoas_nao_vinculadas %}
+                                                            <tr>
+                                                                <td>
+                                                                    {% if pessoa_nao_vinculada.foto %}
+                                                                        <img style="border-radius: 5px"
+                                                                             src="/mediafiles/{{ pessoa_nao_vinculada.foto }}"
+                                                                             class="" width="40px"
+                                                                             height="40px"
+                                                                             alt="Foto">
+                                                                    {% else %}
+                                                                        <img style="border-radius: 5px"
+                                                                             src="{% static "img/fotos/user.png" %}"
+                                                                             class="" width="40px"
+                                                                             height="40px"
+                                                                             alt="Foto">
+                                                                    {% endif %}
+                                                                </td>
+                                                                <td>
+                                                                    {% if pessoa_nao_vinculada.nim %}
+                                                                        <b>{{ pessoa_nao_vinculada.nim }}</b>
+                                                                    {% endif %}
+
+                                                                    {% if pessoa_nao_vinculada.postos_categorias_civis %}
+                                                                        <b>{{ pessoa_nao_vinculada.postos_categorias_civis.abreviatura }}</b>{% endif %}
+                                                                    {% if pessoa_nao_vinculada.pronome_tratamento %}
+                                                                        <b>{{ pessoa_nao_vinculada.pronome_tratamento.abreviatura }}</b>
+                                                                    {% endif %}
+
+                                                                    {% if pessoa_nao_vinculada.nome %}
+                                                                        {{ pessoa_nao_vinculada.nome }}
+                                                                    {% endif %}
+                                                                </td>
+                                                                <td>
+                                                                    {% if pessoa_nao_vinculada.situacao_geral %}
+                                                                        {{ pessoa_nao_vinculada.situacao_geral }}
+                                                                    {% endif %}
+                                                                </td>
+                                                                <td>
+                                                                    {% if pessoa_nao_vinculada.funcao_cargo %}
+                                                                        {{ pessoa_nao_vinculada.funcao_cargo }}
+                                                                    {% endif %}
+                                                                </td>
+                                                                <td>
+                                                                    <a title="Perfil" class="btn btn-success btn-circle" href="/gestao/em/secform/formandos/formando_nao_vinculado/{{ pessoa_nao_vinculada.id }}/perfil/" target="_blank">
+                                                                        <i class="fa-solid fa-user-plus"></i>
+                                                                    </a>
+                                                                    &nbsp;&nbsp;&nbsp;
+                                                                    <a title="Editar Nome/Posto/Data de Apresentação" class="btn btn-primary btn-circle" href="/gestao/em/secform/formandos/formando_nao_vinculado/{{ pessoa_nao_vinculada.id }}/editar/" target="_blank">
+                                                                        <i class="fa-solid fa-user-pen"></i>
+                                                                    </a>
+                                                                </td>
+                                                            </tr>
+                                                        {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+{% endblock content %}
+
+
+
+
+

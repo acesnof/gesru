@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/em/secform/formacao/pfa/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE FORMAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formacao/">Formação</a></li>
+                        <li class="breadcrumb-item active"><strong>PFA</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>PFA
+                            <small class="m-l-sm">Lista global dos planos de formação</small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+
+                    </div>
+                    <div class="ibox-content" style="">
+                    {% if request.user|has_group:'EM SecForm Sargento de Formação' %}
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <button class="btn btn-danger btn-circle btn-lg float-right" type="button" title="Adicionar"
+                                        onclick="location.href = '/gestao/em/secform/formacao/pfa/adicionar/';">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    <hr>
+                    {% endif %}
+                        <div class="row">
+                            <div class="col-sm-12">
+
+                            <div class="table-responsive">
+                                <table id="plano_formacao_anual"
+                                       class="table table-hover" style="width:100%">
+                                    <thead style="background-color: rgba(95,184,154,0.3)">
+                                    <tr>
+                                        <th></th>
+                                        <th style="width: 5%;">Ano</th>
+                                        <th style="width: 15%;">Estado</th>
+                                        <th style="width: 5%;">Ativo</th>
+                                        <th style="width: 54%;">Observações</th>
+                                        <th style="width: 5%;" class="d-none">Em uso?</th>
+                                        <th style="width: 15%;"></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for pfa in pfa %}
+                                        <tr>
+
+                                            <td></td>
+
+                                            <td style="vertical-align: middle; ">
+                                                {% if pfa.ano %}{{ pfa.ano }}{% endif %}
+                                            </td>
+
+                                            <td style="vertical-align: middle; ">
+                                                {% if pfa.estado == True %}
+                                                    <b class="text-navy">Aprovado</b> {% if pfa.data_aprovacao %}({{ pfa.data_aprovacao|date:'dMy' }}){% endif %}
+                                                    {% else %}
+                                                    <b class="text-danger">Não Aprovado</b>
+                                                {% endif %}
+                                            </td>
+
+                                            <td style="vertical-align: middle; ">
+                                                {% if pfa.ativo == True %}
+                                                    <i class="fas fa-circle text-navy"></i>
+                                                    {% else %}
+                                                    <i class="fas fa-circle text-danger"></i>
+                                                {% endif %}
+                                            </td>
+
+                                            <td style="vertical-align: middle; ">
+                                                {% if pfa.observacoes %}{{ pfa.observacoes }}{% endif %}
+                                            </td>
+
+                                            <td style="vertical-align: middle;" class="d-none">
+                                                <div id="formacao_{{ pfa.id }}">
+                                                    {% for formacao in formacao_em_curso %}
+                                                        {% if formacao.pfa.pfa.id == pfa.id %}
+                                                            <b class="text-navy">SIM</b>
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                </div>
+                                            </td>
+
+                                            <td style="text-align: center; width: 10%; vertical-align: middle">
+                                                <a title="Detalhe"
+                                                   class="btn btn-success btn-circle"
+                                                   onclick="window.open('/gestao/em/secform/formacao/pfa/{{ pfa.id }}/imprimir/','_blank');"
+                                                   href="#"><i class="fa fa-print"></i>
+                                                </a>
+                                                <a title="Cursos"
+                                                   class="btn btn-info btn-circle btn-outline"
+                                                   href="/gestao/em/secform/formacao/pfa/{{ pfa.id }}/cursos/">C
+                                                </a>
+                                                <a title="Editar"
+                                                   class="btn btn-primary btn-circle btn-outline"
+                                                   href="/gestao/em/secform/formacao/pfa/{{ pfa.id }}/editar/"><i class="fa fa-edit"></i>
+                                                </a>
+                                                {% if request.user|has_group:'ADMIN Administradores' %}
+
+                                                <a title="Apagar" id="formacao_{{ pfa.id }}_tem"
+                                                       onclick="return confirm('Primeiro tem de apagar as formações em curso associadas a este PFA!');"
+                                                   class="btn btn-danger btn-circle btn-outline apagar_pfa"
+                                                   href="/gestao/em/secform/formacao/formacao_em_curso/"><i class="fa fa-times"></i>
+                                                </a>
+
+                                                <a title="Apagar" id="formacao_{{ pfa.id }}_nao_tem"
+                                                   onclick="return confirm('Tem a certeza que deseja apagar este PFA?');"
+                                                   class="btn btn-danger btn-circle btn-outline apagar_pfa"
+                                                   href="/gestao/em/secform/formacao/pfa/{{ pfa.id }}/apagar/"><i class="fa fa-times"></i>
+                                                </a>
+
+                                                    <script>
+                                                        if (!$.trim($('#formacao_{{ pfa.id }}').html())) {
+                                                            $('#formacao_{{ pfa.id }}_nao_tem').addClass('')
+                                                            $('#formacao_{{ pfa.id }}_tem').addClass('d-none')
+                                                        } else {
+                                                            $('#formacao_{{ pfa.id }}_nao_tem').addClass('d-none')
+                                                            $('#formacao_{{ pfa.id }}_tem').addClass('')
+                                                        }
+                                                    </script>
+
+                                                {% endif %}
+                                            </td>
+
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+{% endblock content %}
+
+
+
+
+

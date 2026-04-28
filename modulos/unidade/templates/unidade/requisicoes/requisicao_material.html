@@ -1,0 +1,306 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Requisição n.º {{ requisicao.numero_interno }} - {{ requisicao.entidade_requisitante.abreviatura }}</title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 21cm 29.7cm;
+            margin: 10mm 10mm 10mm 15mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-left: 5mm;
+            padding-bottom: 5mm;
+            padding-right: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 280mm;
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 15mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 280mm;
+        }
+
+        @media print {
+            div.landscapeX {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_titX {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                /* Ajustar a largura para caber numa página A4 */
+                width: 190mm; /* 210mm (largura da página A4) - margens */
+                margin: 10px auto;
+                /* Remover page-break-after */
+                page-break-after: avoid;
+            }
+
+            div.landscape {
+                /* Ajustar a largura para caber numa página A4 */
+                width: 190mm;
+                margin: 10px auto;
+                padding: 10mm;
+                /* Remover page-break-after */
+                page-break-after: avoid;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+
+            body::before {
+                content: "NÃO CLASSIFICADO";
+                display: block;
+                position: fixed;
+                top: 0;
+                width: 100%;
+                text-align: center;
+                font-size: 18px;
+                font-weight: bold;
+                color: red;
+            }
+
+            body::after {
+                content: "NÃO CLASSIFICADO";
+                display: block;
+                position: fixed;
+                bottom: 0;
+                width: 100%;
+                text-align: center;
+                font-size: 18px;
+                font-weight: bold;
+                color: red;
+            }
+        }
+
+    </style>
+
+    <style>
+        @media print {
+            /* Garante que cada página nova comece com o cabeçalho */
+            thead {
+                display: table-header-group;
+            }
+
+            tfoot {
+                display: table-footer-group;
+            }
+
+            /* Divide a tabela corretamente */
+            table {
+                page-break-inside: auto;
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+
+            div.landscape, div.landscape_tit {
+                /* Certificar que margens e padding estão ajustados para impressão */
+                margin: 0;
+                padding: 0;
+                border: none;
+                width: auto; /* Deixar o navegador ajustar a largura conforme a página */
+            }
+        }
+    </style>
+
+
+</head>
+
+<body>
+<div class="landscape_tit" id="nao_imprimir">
+    <div class="row">
+        <div class="col-sm-12">
+            <h2 class="text-danger">Requisição N.º {{ requisicao.numero_interno }} - <b>{{ requisicao.entidade_requisitante.abreviatura }}</b></h2>
+            <hr>
+            <button class="btn btn-success btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+            <button class="btn btn-danger btn-xs" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
+
+        </div>
+    </div>
+</div>
+
+<div class="landscape">
+    <div id="nao_imprimir">
+        <table style="width: 98%;">
+            <tr>
+                <td style="width: 98%; text-align: center; color: red; font-weight: bold; font-size: 20px;">NÃO CLASSIFICADO</td>
+            </tr>
+        </table>
+    </div>
+    <br>
+    <br>
+    <table style="width: 98%;">
+        <tr>
+            <td rowspan="4" style="border: 1px solid black; text-align: center; width: 27%; font-size: 12px;">
+                <br>
+                <img src="{% static "img/icones/sr_c.png" %}" width="120px" style="padding-bottom: 5px;">
+                <br>
+                MINISTÉRIO DA DEFESA NACIONAL
+                <br>
+                EXÉRCITO PORTUGUÊS
+                <br>
+                COMANDO DAS FORÇAS TERRESTRES
+                <br>
+                <b>REGIMENTO DE TRANSMISSÕES</b>
+                <br>
+                <br>
+                <br>
+            </td>
+            <td style="border: 1px solid black; text-align: center; vertical-align: middle; font-size: 12px; width: 22%; min-height: 50px;">
+                &nbsp;{{ requisicao.nr_gesdoc }}
+            </td>
+            <td style="border: 1px solid black; text-align: center; vertical-align: middle; font-size: 12px; width: 22%; min-height: 50px;">
+                Folha <b>1</b> de <b>1</b>
+            </td>
+            <td rowspan="4" style="border: 1px solid black; text-align: center; width: 27%; font-size: 12px;">
+                O CHEFE DA SECLOG
+                <br>
+                <br>
+                <br>
+                <br>
+                _____________________________
+                <br>
+                <br>
+                _____________
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="border: 1px solid black; text-align: center; vertical-align: middle; font-size: 12px; min-height: 50px;">
+                &nbsp;Proc.:
+            </td>
+            <td style="border: 1px solid black; text-align: center; vertical-align: middle; font-size: 12px; min-height: 50px;">
+                <b>Data:</b> {{ requisicao.data }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2" style="border: 1px solid black; text-align: center; vertical-align: middle; font-size: 12px;">
+                &nbsp;{{ requisicao.entidade_requisitante.abreviatura }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="2" style="border: 1px solid black; text-align: center; vertical-align: middle; font-size: 14px;">
+                <b>REQUISIÇÃO DE MATERIAL</b>
+            </td>
+        </tr>
+    </table>
+    <br>
+    <br>
+    <table style="width: 98%">
+        <tr>
+            <td style="font-size: 14px; font-weight: bold; width: 20%">Entidade requisitante:</td>
+            <td colspan="5" style="font-size: 14px; border-bottom: 1px solid black;">{{ requisicao.criado_por.pessoa_vinculada.nim_posto_nome_apelido_em_uso }}</td>
+        </tr>
+    </table>
+    <br>
+    <table style="width: 98%">
+        <tr>
+            <td style="font-size: 14px; font-weight: bold; width: 7%;">Secção:</td>
+            <td style="font-size: 14px; border-bottom: 1px solid black; width: 24%;">{{ requisicao.entidade_requisitante.abreviatura }}</td>
+            <td style="font-size: 14px; font-weight: bold; width: 2%;"></td>
+            <td style="font-size: 14px; font-weight: bold; width: 10%;">N.º Interno:</td>
+            <td style="font-size: 14px; border-bottom: 1px solid black; width: 21%;">{{ requisicao.numero_interno }}</td>
+            <td style="font-size: 14px; font-weight: bold; width: 2%;"></td>
+            <td style="font-size: 14px; font-weight: bold; width: 7%;">Data:</td>
+            <td style="font-size: 14px; border-bottom: 1px solid black; width: 24%;">{{ requisicao.data|date:'d/m/Y' }}</td>
+        </tr>
+    </table>
+    <br>
+    <br>
+
+    <table style="width: 98%;-webkit-print-color-adjust: exact;">
+        <thead>
+        <tr>
+            <td>
+                &nbsp;
+            </td>
+        </tr>
+        <tr style="background-color: rgba(220, 220, 220, 1);">
+            <td style="width: 10%; font-weight: bold; padding: 10px; border: 1px solid black; text-align: center;">Item</td>
+            <td style="width: 15%; font-weight: bold; padding: 10px; border: 1px solid black; text-align: center;">Quantidade</td>
+            <td style="font-weight: bold; padding: 10px; border: 1px solid black;">Designação do material</td>
+        </tr>
+        <tr>
+            <th colspan="5" style="height: 5px;"></th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for elemento in elementos_requisicao %}
+            <tr>
+                <td style="font-size: 14px; padding: 10px; text-align: center; border: 1px solid black;">{{ forloop.counter }}</td>
+                <td style="font-size: 14px; padding: 10px; text-align: center; border: 1px solid black;">{{ elemento.quantidade }}</td>
+                <td style="font-size: 14px; padding: 10px; border: 1px solid black;">{{ elemento.material.designacao }} {% if elemento.observacoes %}({{ elemento.observacoes }}){% endif %}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <div id="nao_imprimir">
+        <table style="width: 98%;">
+            <tr>
+                <td style="width: 98%; text-align: center; color: red; font-weight: bold; font-size: 19px;">
+                    <br>
+                    NÃO CLASSIFICADO
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+
+<div id="nao_imprimir">
+    <br>
+    <br>
+</div>
+
+{% include 'js.html' %}
+{% include 'js_datetimepickers.html' %}
+
+</body>
+</html>

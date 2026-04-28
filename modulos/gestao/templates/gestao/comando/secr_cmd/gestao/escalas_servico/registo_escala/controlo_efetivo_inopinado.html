@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+    <style>
+        /* coloca num <style> do template principal */
+        .modal-content {
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background: #f7f7f7;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        .modal-body .form-label {
+            font-weight: 600;
+        }
+
+        .modal-body .form-text {
+            font-size: 11px;
+            color: #666;
+        }
+
+        .modal-body .invalid-feedback {
+            font-size: 12px;
+        }
+
+        .table {
+            font-size: 11px;
+        }
+
+        /* Cabeçalho da tabela */
+        .table thead th {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        /* Popup “copiado” */
+        .toast-copiado {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1c84c6;
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 4px;
+            font-size: 13px;
+            opacity: 0;
+            transition: opacity 0.3s ease-in-out;
+            z-index: 2000;
+        }
+
+        .toast-copiado.show {
+            opacity: 1;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/escalas_servico/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/escalas_servico/">Escalas de Serviço</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/escalas_servico/registo_escala/">Registo de Escala</a></li>
+                        <li class="breadcrumb-item active"><strong>Controlo Efetivo Inopinado</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>CONTROLO EFETIVO INOPINADO
+                            <small class="m-l-sm">Controlo do efetivo inopinado relativamente às escalas de serviço.</small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content">
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <div class="row" style="margin-bottom: 10px;">
+
+                                    <div class="col-sm-3">
+                                        <input type="text" class="form-control" placeholder="Procurar..." onkeyup="filterTable('tabela-inopinados', this)">
+                                    </div>
+
+                                    <div class="col-sm-9">
+                                        <a title="Voltar" style="margin-left: 5px;" href="{% url 'comando_secrcmd_gestao_escalas_servico_registo_escala' %}" class="btn btn-danger btn-outline float-right" type="button"><i class="fa-solid fa-left"></i></a>
+                                        <a href="?mostrar_todos={% if not mostrar_todos %}1{% else %}0{% endif %}" class="btn btn-success btn-outline float-right">
+                                            {% if not mostrar_todos %}<i class="fa fa-eye"></i> Mostrar Todos{% else %}<i class="fa fa-eye-slash"></i> Mostrar Apenas Pendentes{% endif %}
+                                        </a>
+                                    </div>
+
+                                </div>
+                                <table id="tabela-inopinados" class="table table-bordered table-sm align-middle">
+                                    <thead style="font-size: 14px;">
+                                    <tr>
+                                        <th style="width: 10%;">DIA</th>
+                                        <th style="width: 20%;">ESCALA SERVIÇO</th>
+                                        <th style="width: 35%;">ALTERAÇÃO AO DETALHE DE SERVIÇO</th>
+                                        <th style="width: 10%;">LANÇADO EM O.S.</th>
+                                        <th style="width: 10%;">DATA O.S.</th>
+                                        <th style="width: 10%;">N.º O.S.</th>
+                                        <th style="width: 5%;"></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for r in registros %}
+                                        <tr {% if r.lancado_em_os %}style="background-color:#d1d1d1;"{% endif %}>
+                                            <td class="text-center" style="vertical-align: middle;">{{ r.dia|date:"d/m/Y" }}</td>
+                                            <td style="vertical-align: middle;">{{ r.escala_servico }}</td>
+                                            <td style="vertical-align: middle;">
+                                                <span id="texto_{{ r.id }}">{{ r.texto_detalhe }}</span>
+                                                <button type="button" class="btn btn-primary btn-outline btn-xs"
+                                                        onclick="copiarTexto('{{ r.id }}')">
+                                                    <i class="fa-solid fa-copy"></i> Copiar
+                                                </button>
+                                            </td>
+                                            <td class="text-center" style="vertical-align: middle;">{% if r.lancado_em_os %}Sim{% else %}Não{% endif %}</td>
+                                            <td class="text-center" style="vertical-align: middle;">{% if r.data_os %}{{ r.data_os|date:"d/m/Y" }}{% endif %}</td>
+                                            <td class="text-center" style="vertical-align: middle;">{% if r.numero_os %}{{ r.numero_os }}{% endif %}</td>
+                                            <td class="text-center" style="vertical-align: middle;">
+                                                {% if r.lancado_em_os == False %}
+                                                    <a title="Editar!" class="btn-editar-inopinado" data-url="{% url 'ajax_atualizar_efetivo_inopinado' r.id %}"><i class="fa-solid fa-square-pen fa-2x text-navy"></i></a>
+                                                {% elif r.lancado_em_os == True and request.user|has_group:'CMD Chefe Secretaria de Comando' %}
+                                                    <a title="Editar!" class="btn-editar-inopinado" data-url="{% url 'ajax_atualizar_efetivo_inopinado' r.id %}"><i class="fa-solid fa-square-pen fa-2x text-navy"></i></a>
+                                                {% elif r.lancado_em_os == True and request.user|has_group:'ADMIN Administradores' %}
+                                                    <a title="Editar!" class="btn-editar-inopinado" data-url="{% url 'ajax_atualizar_efetivo_inopinado' r.id %}"><i class="fa-solid fa-square-pen fa-2x text-navy"></i></a>
+                                                {% else %}
+                                                    <a title="Só editável delo Chefe da SecrCmd ou um Administrador!"><i class="fa-solid fa-ban fa-2x"></i></a>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <td colspan="7" class="text-center text-muted">
+                                                Nenhum efetivo inopinado encontrado.
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+
+                                <div class="modal fade" id="modalInopinado" tabindex="-1" role="dialog" aria-labelledby="modalInopinadoLabel" aria-hidden="true">
+                                    <div class="modal-dialog modal-dialog-centered modal-sm" role="document">
+                                        <div class="modal-content">
+                                            <div class="modal-header py-2">
+                                                <h2 class="modal-title" id="modalInopinadoLabel">Atualizar/Editar</h2>
+                                                <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">
+                                                    <span aria-hidden="true">&times;</span>  <!-- ✅ fecha com Bootstrap 4 -->
+                                                </button>
+                                            </div>
+                                            <div class="modal-body p-3" id="modalInopinadoBody">
+                                                <!-- o formulário AJAX é carregado aqui -->
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <script>
+                                    $(function () {
+                                        $('.btn-editar-inopinado').on('click', function () {
+                                            const url = $(this).data('url');
+                                            $('#modalInopinadoBody').load(url, function () {
+                                                $('#modalInopinado').modal('show');
+                                            });
+                                        });
+                                    });
+                                </script>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        function copiarTexto(id) {
+            const texto = document.getElementById("texto_" + id).innerText;
+            navigator.clipboard.writeText(texto).then(() => {
+                mostrarToast("Copiado!");
+            }).catch(() => {
+                mostrarToast("Erro ao copiar!");
+            });
+        }
+
+        function mostrarToast(mensagem) {
+            const toast = document.createElement("div");
+            toast.className = "toast-copiado";
+            toast.textContent = mensagem;
+            document.body.appendChild(toast);
+
+            // animação
+            setTimeout(() => toast.classList.add("show"), 50);
+            setTimeout(() => {
+                toast.classList.remove("show");
+                setTimeout(() => toast.remove(), 300);
+            }, 1500);
+        }
+    </script>
+
+    <script>
+        function filterTable(tableId, inputElement) {
+            // Get the filter value
+            const filter = inputElement.value.toLowerCase();
+
+            // Get the table and all rows in the tbody
+            const table = document.getElementById(tableId);
+            const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+
+            // Loop through all rows and hide those that don't match the query
+            for (let i = 0; i < rows.length; i++) {
+                const cells = rows[i].getElementsByTagName("td");
+                let match = false;
+
+                // Check each cell in the row
+                for (let j = 0; j < cells.length; j++) {
+                    if (cells[j].innerText.toLowerCase().includes(filter)) {
+                        match = true;
+                        break;
+                    }
+                }
+
+                // Show or hide the row based on the match
+                rows[i].style.display = match ? "" : "none";
+            }
+        }
+    </script>
+
+{% endblock content %}

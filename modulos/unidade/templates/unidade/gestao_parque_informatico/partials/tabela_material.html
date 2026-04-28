@@ -1,0 +1,87 @@
+<table class="tabela_material">
+    <thead>
+    <tr>
+        <th>Tipo</th>
+        <th>Estado</th>
+        <th>Situação Atual</th>
+        <th>Marca/Modelo</th>
+        <th>S/N</th>
+        <th>Carga</th>
+        <th>Data de Aumento</th>
+        <th>N.º da Proposta de Abate</th>
+        <th>Data da Proposta de Abate</th>
+        <th>Observações</th>
+        <th></th>
+    </tr>
+
+    {# Linha de filtros — SEM: Ações, Observações, Data Proposta Abate, Nr Proposta Abate #}
+    <tr>
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Tipo #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Estado #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Situação #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Marca/Modelo #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# SN #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Carga #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Data Aumento #}
+        <th></th>
+        <th></th>
+        <th></th>
+        <th></th>
+    </tr>
+    </thead>
+
+    <tbody>
+    {% for m in materiais %}
+        {% with dist=m.dists_ordenadas|first %}
+            <tr data-id="{{ m.id }}"
+                {% if m.estado == "INOP" %}style="background: rgba(237, 85, 101, 0.3);" {% endif %}>
+                <td>{{ m.tipo|default_if_none:"" }}</td>
+                <td>{{ m.estado|default_if_none:"" }}</td>
+                <td>{{ m.situacao_atual|default_if_none:"" }}</td>
+                <td>
+                    {{ m.marca|default_if_none:"" }}
+                    {% if m.modelo == "None" or m.modelo == "" or m.modelo == Null %}{% else %}/ {{ m.modelo }}{% endif %}
+                </td>
+                <td>{% if m.sn == "None" or m.sn == "" or m.sn == Null %}{% else %}{{ m.sn }}{% endif %}</td>
+                <td>{% if m.carga %}Sim{% else %}Não{% endif %}</td>
+                <td>{% if m.data_aumento %}{{ m.data_aumento|date:"d/m/Y" }}{% endif %}</td>
+                <td>{{ m.nr_proposta_abate|default_if_none:"" }}</td>
+                <td>{% if m.data_proposta_abate %}{{ m.data_proposta_abate|date:"d/m/Y" }}{% endif %}</td>
+                <td>{{ m.observacoes|default_if_none:"" }}</td>
+                <td style="padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap;">
+                    <a href="#"
+                       class="js-editar-material"
+                       data-url="{% url 'parque_informatico_material_editar_modal' m.pk %}"
+                       title="Editar"
+                       style="font-size: 21px;">
+                        <i class="fas fa-pen-square text-navy"></i>
+                    </a>
+                    <a href="#"
+                       class="js-apagar-material"
+                       data-url="{% url 'parque_informatico_material_apagar_modal' m.pk %}"
+                       title="Apagar"
+                       style="font-size: 21px;">
+                        <i class="fas fa-times-square text-danger"></i>
+                    </a>
+                    {% if dist %}
+                        <a href="#"
+                           class="js-distribuir-material"
+                           data-url="#"
+                           title="Distribuído a: {{ dist.pessoa_atribuicao }}"
+                           style="font-size: 21px;">
+                            <i class="fa-solid fa-square-user"></i>
+                        </a>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endwith %}
+    {% endfor %}
+    </tbody>
+</table>

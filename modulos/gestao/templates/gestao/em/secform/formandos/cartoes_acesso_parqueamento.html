@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE FORMAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formandos/">Formandos</a></li>
+                        <li class="breadcrumb-item active"><strong>Cartões de Acesso/Parqueamento</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>
+                                    CARTÕES
+                                    <small>Controlo da distribuição dos cartões de acesso/parqueamento</small>
+                                </h4>
+                            </div>
+                            <div class="ibox-content">
+
+                                {% if form.non_field_errors %}
+                                    <div class="alert alert-danger alert-dismissable">
+                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">
+                                            ×
+                                        </button>
+                                        {% for error in form.non_field_errors %}
+                                            <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+
+                                <div class="row">
+                                    <div class="col-sm-12">
+
+                                        <div class="table-responsive">
+                                            <table id="lista_cartoes_acesso_parqueamento"
+                                                   class="ui celled table table-hover"
+                                                   style="width:100%;">
+                                                <thead style="background-color: rgba(95,184,154,0.3)">
+                                                <tr>
+                                                    <th></th>
+                                                    <th style="width: 10%;">N.º do Cartão</th>
+                                                    <th style="">Atribuição</th>
+                                                    <th style="">Curso/Estágio</th>
+                                                    <th style="width: 20%;"></th>
+                                                    <th style="width: 5%;"></th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                {% for formando in formandos_vinculados %}
+                                                    {% if formando.numero_cartao and formando.ca_devolvido == False %}
+                                                        <tr>
+
+                                                            <td>
+                                                                {{ formando.numero_cartao }}
+                                                            </td>
+
+                                                            <td style="vertical-align: middle">
+                                                                <h3><b>F{{ formando.numero_cartao }}</b></h3>
+                                                            </td>
+
+                                                            <td>
+                                                                {% if formando.user.pessoa_vinculada_foto.foto %}
+                                                                    <img style="border-radius: 5px"
+                                                                         src="/mediafiles/{{ formando.user.pessoa_vinculada_foto.foto }}"
+                                                                         class="foto" width="40px"
+                                                                         height="40px"
+                                                                         alt="Formando">
+                                                                {% else %}
+                                                                    <img style="border-radius: 5px"
+                                                                         src="{% static "img/fotos/user.png" %}"
+                                                                         class="" width="40px" height="40px"
+                                                                         alt="Formando">
+                                                                {% endif %}
+
+                                                                <b>{{ formando.user.username }}</b>
+
+                                                                {% if formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                                    <b>{{ formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}
+                                                                {% if formando.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
+                                                                    RV {% elif formando.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                                                    RC {% elif formando.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                                                                    {% if formando.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                                                        {{ formando.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                                                                    {% endif %}
+                                                                {% endif %}
+
+                                                                {% if formando.user.pessoa_vinculada.nome %}
+                                                                    {{ formando.user.pessoa_vinculada.nome }}
+                                                                {% endif %}
+                                                            </td>
+
+                                                            <td>
+                                                            {% for formacao in formacao %}
+                                                                {% if formando.user.id == formacao.user.id %}
+
+
+                                                                    <span style="font-size: 16px">[{{ formacao.formacao_em_curso.codigo_curso }}]</span>
+                                                                    <br>
+                                                                    {{ formacao.formacao_em_curso.pfa.numero|upper }}
+                                                                    <b>{{ formacao.formacao_em_curso.pfa.oferta_formativa.designacao_abreviada|upper }}</b>
+                                                                    <br>
+                                                                    <span class="text-navy"><i
+                                                                            class="fas fa-play-circle"></i></span>
+                                                                    {{ formacao.formacao_em_curso.pfa.data_inicio|date:'d/m/Y' }}
+                                                                    <br>
+                                                                    <span class="text-danger"><i
+                                                                            class="fas fa-stop-circle"></i></span>
+                                                                    {{ formacao.formacao_em_curso.pfa.data_fim|date:'d/m/Y' }}
+                                                                    
+                                                                    
+                                                                    
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                            </td>
+
+                                                            <td>
+                                                                {% if formando.cartao_acesso == True %}
+                                                                    <i class="fas fa-check text-navy"></i> <i class="fas fa-id-card"></i> Cartão de Acesso
+                                                                {% endif %}
+                                                                {% if formando.cartao_parqueamento == True %}
+                                                                    <br>
+                                                                    <i class="fas fa-check text-navy"></i> <i class="fas fa-car"></i> Cartão de Parqueamento
+                                                                {% endif %}
+                                                            </td>
+
+                                                            <td style="vertical-align: middle;" align="right">
+                                                                {% if formando_nao_vinculado == 1 %}
+                                                                    <a title="Editar"
+                                                                       class="btn btn-primary btn-outline btn-circle"
+                                                                       onclick="window.open('/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.user_nao_vinculado.id }}/perfil/{{ formando.id }}/editar/','_blank');"
+                                                                       href="#"><span class="fas fa-edit"></span>
+                                                                    </a>
+                                                                {% else %}
+                                                                    <a title="Editar"
+                                                                       class="btn btn-primary btn-outline btn-circle"
+                                                                       onclick="window.open('/gestao/em/secform/formandos/formando/{{ formando.user.id }}/perfil/{{ formando.id }}/editar/','_blank');"
+                                                                       href="#"><span class="fas fa-edit"></span>
+                                                                    </a>
+                                                                {% endif %}
+                                                            </td>
+                                                        </tr>
+                                                    {% endif %}
+                                                {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock content %}

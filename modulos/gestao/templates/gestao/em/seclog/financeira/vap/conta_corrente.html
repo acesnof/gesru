@@ -1,0 +1,2329 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Conta Corrente nº {% if vap.conta_corrente %}{{ vap.conta_corrente }}{% else %}XX/XXXX{% endif %}</title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 29.7cm 21cm;
+            margin: 5mm 5mm 5mm 5mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 380mm;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 380mm;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding-top: 10px;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+    <style>
+        .tb {
+            border-collapse: collapse;
+            border-spacing: 0;
+            background-color: rgba(255, 255, 255, 1);
+            text-align: center;
+            color: black;
+            border: 3px solid black;
+        }
+
+        .tb td {
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+            padding: 0px 0px;
+            border-style: solid;
+            border-width: 0px;
+            overflow: hidden;
+            word-break: normal;
+            border-color: red;
+            width: 35px;
+        }
+
+        .tb .hei2 {
+            height: 5px;
+        }
+
+        .tb .hei4 {
+            height: 10px;
+        }
+
+        .tb .hei6 {
+            height: 30px;
+        }
+
+        .tb .hei5 {
+            height: 20px;
+        }
+
+        .tb .hei8 {
+            height: 35px;
+        }
+
+        .tb .hei10 {
+            height: 50px;
+        }
+
+        .tb .heilin {
+            height: 38px;
+        }
+
+        .tb .fakebor {
+            width: 20mm;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .tb .verticali {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            white-space: nowrap;
+        }
+
+        .tb .verticali2 {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(0deg);
+            white-space: nowrap;
+        }
+
+        .tb .bortop {
+            height: 25px;
+        }
+
+        .tb .borrig {
+            width: 25px;
+        }
+
+        .tb .fon24 {
+            font-size: 23px;
+        }
+
+        .tb .fon20 {
+            font-size: 20px;
+        }
+
+        .tb .fon18 {
+            font-size: 18px;
+        }
+
+        .tb .fon16 {
+            font-size: 16px;
+        }
+
+        .tb .fon14 {
+            font-size: 14px;
+        }
+
+        .tb .fon12 {
+            font-size: 12px;
+        }
+
+        .tb .fon11 {
+            font-size: 11px;
+        }
+
+        .tb .fon10 {
+            font-size: 10px;
+        }
+
+        .tb .fon9 {
+            font-size: 9px;
+        }
+
+        .tb .fon8 {
+            font-size: 8px;
+        }
+
+        .tb .bld {
+            font-weight: bold;
+        }
+
+        .tb .ver_bot {
+            vertical-align: bottom;
+        }
+
+        .tb .ver_top {
+            vertical-align: top;
+        }
+
+        .tb .ver_mid {
+            vertical-align: middle;
+        }
+
+        .tb .ali_rig {
+            text-align: right;
+        }
+
+        .tb .ali_left {
+            text-align: left;
+        }
+
+        .tb .ali_cen {
+            text-align: center;
+        }
+
+        .tb .nrs {
+            font-size: 7px;
+            vertical-align: top;
+            text-align: left;
+            padding-left: 2px;
+        }
+
+        .tb .xxx {
+            font-size: 12px;
+            vertical-align: middle;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .tb .bt1 {
+            border-top: 1px solid black;
+        }
+
+        .tb .b1 {
+            border: 1px solid black;
+        }
+
+        .tb .br1 {
+            border-right: 1px solid black;
+        }
+
+        .tb .bb1 {
+            border-bottom: 1px solid black;
+        }
+
+        .tb .bb1line {
+            border-bottom: 1px solid rgba(68, 68, 68, 1);
+        }
+
+        .tb .bl1 {
+            border-left: 1px solid black;
+        }
+
+        .tb .b2 {
+            border: 2px solid black;
+        }
+
+        .tb .bt2 {
+            border-top: 2px solid black;
+        }
+
+        .tb .br2 {
+            border-right: 2px solid black;
+        }
+
+        .tb .bb2 {
+            border-bottom: 2px solid black;
+        }
+
+        .tb .bb3 {
+            border-bottom: 3px solid black;
+        }
+
+        .tb .bl2 {
+            border-left: 2px solid black;
+        }
+
+        .tb .bt3 {
+            border-top: 3px solid black;
+        }
+
+        .tb .br3 {
+            border-right: 3px solid black;
+        }
+
+        .tb .bb3 {
+            border-bottom: 3px solid black;
+        }
+
+        .tb .bl3 {
+            border-left: 3px solid black;
+        }
+
+        .tb .pdt2 {
+            padding-top: 2px;
+        }
+
+        .tb .pdr2 {
+            padding-right: 2px;
+        }
+
+        .tb .pdb2 {
+            padding-bottom: 2px;
+        }
+
+        .tb .pdb3 {
+            padding-bottom: 3px;
+        }
+
+        .tb .pdb4 {
+            padding-bottom: 4px;
+        }
+
+        .tb .pdb5 {
+            padding-bottom: 5px;
+        }
+
+        .tb .pdb6 {
+            padding-bottom: 6px;
+        }
+
+        .tb .pdl2 {
+            padding-left: 2px;
+        }
+
+        .tb .pdl5 {
+            padding-left: 5px;
+        }
+
+        .tb .pdr5 {
+            padding-right: 5px;
+        }
+
+
+    </style>
+
+</head>
+
+<body>
+
+
+<div class="landscape_tit" id="nao_imprimir">
+    <span class="tit_h2 text-danger">Conta Corrente</span>
+    <hr>
+    1 - Deve colocar o número da conta corrente.<br>
+    2 - Se for uma GM com ida e volta, deve colocar o visto.<br>
+    3 - Se necessário, deve colocar a data de regresso.<br>
+    4 - Caso a distância não conste da tabela de distâncias, deve colocar o valor da distância manualmente.<br>
+    5 - Clicar no botão de validar.
+    <span class="messages float-right">
+        {% if messages %}
+            {% for message in messages %}
+                <button class="btn btn-primary btn-xs"><i class="fas fa-check"></i> {{ message }}</button>
+            {% endfor %}
+        {% endif %}
+    </span>
+    <br>
+    <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+        {% csrf_token %}
+        <div class="d-none">
+            {{ form.guia_marcha }}
+            {{ form.estado }}
+            {{ form.observacoes }}
+            <table class="tb">
+                <thead>
+                <tr>
+                    <th colspan="36" class="ali_cen ver_bot"><img src="{% static "img/icones/sr.png" %}" width="100px"></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td colspan="36" class="fon16 ali_cen ver_bot">MINISTÉRIO DA DEFESA NACIONAL</td>
+                </tr>
+                <tr>
+                    <td colspan="36" class="fon16 ali_cen ver_bot">EXÉRCITO PORTUGUÊS</td>
+                </tr>
+                <tr>
+                    <td colspan="36" class="fon16 ali_cen ver_bot">COMANDO DAS FORÇAS TERRESTRES</td>
+                </tr>
+                <tr>
+                    <td colspan="36" class="fon16 ali_cen ver_bot">REGIMENTO DE TRANSMISSÕES</td>
+                </tr>
+                <tr>
+                    <td colspan="36" class="fon16 ali_cen ver_bot">PEDIDO DE AUTORIZAÇÃO PARA UTILIZAÇÃO DE VIATURA AUTO PRÓPRIA
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="36" class="fon14 ali_cen ver_bot">(Anexo II à NEP 101 da ChST)</td>
+                </tr>
+                <tr>
+                    <td class="hei8"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="9" class="fon16 ver_bot">NIM - POSTO - NOME:</td>
+                    <td colspan="27" class="fon16 ver_bot bb1 heilin">{{ vap.guia_marcha.individual }} (GM {{ vap.guia_marcha }})</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="9" class="fon16 ver_bot">COLOCADO NA UEO:</td>
+                    <td colspan="4" class="fon16 ver_bot bb1 heilin">RTm</td>
+                    <td></td>
+                    <td colspan="4" class="fon16 ver_bot">LOCALIDADE:</td>
+                    <td colspan="4" class="fon16 ver_bot bb1 heilin">Porto</td>
+                    <td colspan="14"></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="9" class="fon16 ver_bot">DESLOCA-SE PARA:</td>
+                    <td colspan="27" class="fon16 ver_bot bb1 heilin">{{ vap.guia_marcha.para }}</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="14" class="fon16 ver_bot">DESPACHO QUE AUTORIZA A MARCHA:</td>
+                    <td colspan="22" class="fon16 ver_bot bb1 heilin">{{ form.despacho }}</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="21" class="fon16 ver_bot">SOLICITA AUTORIZAÇÃO PARA UTILIZAR A VIATURA, MATRICULA:</td>
+                    <td colspan="5" class="fon16 ver_bot bb1 heilin">{{ form.matricula }}</td>
+                    <td colspan="10"></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="36" class="hei6"></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="36" class="fon16 ver_bot heilin">TRANSPORTA NA SUA VIATURA COM DIREITO A TRANSPORTE NAS MESMAS CONDIÇÕES O(S) SEGUINTE(S) UTENTE(S):</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="30" class="fon12 ver_bot bld hei6">NIM - POSTO - NOME</td>
+                    <td colspan="6" class="fon12 ver_bot bld hei6">GM</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="30" class="fon12 ver_bot bb1 hei6">{{ form.transporta_1 }}</td>
+                    <td colspan="6" class="fon12 ver_bot bb1 hei6">{{ form.guia_marcha_transporta_1 }}</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="30" class="fon12 ver_bot bb1 hei6">{{ form.transporta_2 }}</td>
+                    <td colspan="6" class="fon12 ver_bot bb1 hei6">{{ form.guia_marcha_transporta_2 }}</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="30" class="fon12 ver_bot bb1 hei6">{{ form.transporta_3 }}</td>
+                    <td colspan="6" class="fon12 ver_bot bb1 hei6">{{ form.guia_marcha_transporta_3 }}</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="30" class="fon12 ver_bot bb1 hei6">{{ form.transporta_4 }}</td>
+                    <td colspan="6" class="fon12 ver_bot bb1 hei6">{{ form.guia_marcha_transporta_4 }}</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="30" class="fon12 ver_bot bb1 hei6">{{ form.transporta_5 }}</td>
+                    <td colspan="6" class="fon12 ver_bot bb1 hei6">{{ form.guia_marcha_transporta_5 }}</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="30" class="fon12 ver_bot bb1 hei6">{{ form.transporta_6 }}</td>
+                    <td colspan="6" class="fon12 ver_bot bb1 hei6">{{ form.guia_marcha_transporta_6 }}</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td colspan="36" class="hei8"></td>
+                </tr>
+                <tr>
+                    <td colspan="6" rowspan="3" class="fon16 ali_cen ver_mid bt2 br2 bb2 bl2 bld">OPÇÃO</td>
+                    <td colspan="21" rowspan="3" class="fon16 ali_cen ver_mid bt2 br2 bb2 bld">DESCRIÇÃO DO MOTIVO</td>
+                    <td colspan="9" rowspan="3" class="fon16 ali_cen ver_mid bt2 br2 bb2"><b>ENTIDADE QUE AUTORIZA</b><br>(Colocar selo Branco)</td>
+                </tr>
+                <tr>
+                </tr>
+                <tr>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td colspan="21" rowspan="4" class="fon16 ali_cen ver_mid bl2 bb2">Colocação ou transferência com mudança de
+                        residência do agregado familiar (100% do Abono)
+                    </td>
+                    <td colspan="9" class="fon12 ali_cen br2 bl2 pdt2">O CMDT/DIR/CHEFE</td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td colspan="2" rowspan="2" class="fon16 ali_cen ver_mid bt2 br2 bb2 bl2">{{ form.opcao_2 }}</td>
+                    <td></td>
+                    <td></td>
+                    <td class="bl2"></td>
+                    <td colspan="7" class="bb1"></td>
+                    <td class="br2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td class="bl2"></td>
+                    <td></td>
+                    <td colspan="5" class="bb1"></td>
+                    <td></td>
+                    <td class="br2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2 bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bl2 bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="br2 bb2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td colspan="21" rowspan="4" class="fon16 ali_cen ver_mid bl2 bb2">Colocação ou transferência sem mudança de
+                        residência do agregado familiar (50% do Abono)
+                    </td>
+                    <td colspan="9" class="fon12 ali_cen br2 bl2 pdt2">O CMDT/DIR/CHEFE</td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td colspan="2" rowspan="2" class="fon16 ali_cen ver_mid bt2 br2 bb2 bl2">{{ form.opcao_3 }}</td>
+                    <td></td>
+                    <td></td>
+                    <td class="bl2"></td>
+                    <td colspan="7" class="bb1"></td>
+                    <td class="br2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td class="bl2"></td>
+                    <td></td>
+                    <td colspan="5" class="bb1"></td>
+                    <td></td>
+                    <td class="br2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2 bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bl2 bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="br2 bb2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td colspan="21" rowspan="4" class="fon16 ali_cen ver_mid bl2 bb2">Frequência de curso ou estágio de duração superior
+                        a 60 dias (50% do Abono)
+                    </td>
+                    <td colspan="9" class="fon12 ali_cen br2 bl2 pdt2">O CMDT/DIR/CHEFE</td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td colspan="2" rowspan="2" class="fon16 ali_cen ver_mid bt2 br2 bb2 bl2">{{ form.opcao_4 }}</td>
+                    <td></td>
+                    <td></td>
+                    <td class="bl2"></td>
+                    <td colspan="7" class="bb1"></td>
+                    <td class="br2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td class="bl2"></td>
+                    <td></td>
+                    <td colspan="5" class="bb1"></td>
+                    <td></td>
+                    <td class="br2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2 bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bl2 bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="br2 bb2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td colspan="21" rowspan="4" class="fon16 ali_cen ver_mid bl2 bb2">Diligência de duração superior a 60 dias (50% do Abono)
+                    </td>
+                    <td colspan="9" class="fon12 ali_cen br2 bl2 pdt2">O CMDT/DIR/CHEFE</td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td colspan="2" rowspan="2" class="fon16 ali_cen ver_mid bt2 br2 bb2 bl2">{{ form.opcao_5 }}</td>
+                    <td></td>
+                    <td></td>
+                    <td class="bl2"></td>
+                    <td colspan="7" class="bb1"></td>
+                    <td class="br2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td class="bl2"></td>
+                    <td></td>
+                    <td colspan="5" class="bb1"></td>
+                    <td></td>
+                    <td class="br2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2 bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bl2 bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="br2 bb2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td colspan="21" rowspan="4" class="fon16 ali_cen ver_mid bl2 bb2">Outros motivos não previstos nas alíneas anteriores e do interesse do Utente (20% do Abono)
+                    </td>
+                    <td colspan="9" class="fon12 ali_cen br2 bl2 pdt2">O CMDT/DIR/CHEFE</td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td colspan="2" rowspan="2" class="fon16 ali_cen ver_mid bt2 br2 bb2 bl2">{{ form.opcao_6 }}</td>
+                    <td></td>
+                    <td></td>
+                    <td class="bl2"></td>
+                    <td colspan="7" class="bb1"></td>
+                    <td class="br2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td class="bl2"></td>
+                    <td></td>
+                    <td colspan="5" class="bb1"></td>
+                    <td></td>
+                    <td class="br2"></td>
+                </tr>
+                <tr>
+                    <td class="hei5 bl2 bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bl2 bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="bb2"></td>
+                    <td class="br2 bb2"></td>
+                </tr>
+                <tr>
+                    <td colspan="3" rowspan="3" class="fon16 ver_bot hei10">Porto,</td>
+                    <td colspan="7" rowspan="3" class="fon16 ver_bot hei10">{{ form.data }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td colspan="13" rowspan="3" class="fon16 ali_cen bld">O Requerente</td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td colspan="13" class="bb1 hei8"></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td colspan="7" class="bb1 hei8"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td class="hei8"></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <hr>
+
+        <div class="row">
+            <div class="col-sm-3">
+                Conta Corrente n.º
+            </div>
+            <div class="col-sm-1">
+                Ida e Volta
+            </div>
+            <div class="col-sm-2">
+                Data de Regresso
+            </div>
+            <div class="col-sm-1">
+            </div>
+            <div class="col-sm-2">
+                Distância (manual)
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-3">
+                {{ form.conta_corrente }}
+            </div>
+            <div class="col-sm-1">
+                {{ form.ida_volta }}
+            </div>
+            <div class="col-sm-2">
+                {{ form.data_regresso_gm }}
+            </div>
+            <div class="col-sm-1">
+            </div>
+            <div class="col-sm-2">
+                {{ form.distancia_manual }}
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-3">
+                <br>
+                <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Validar</button>
+                <button class="btn btn-danger btn-xs" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="col-sm-9">
+                <br>
+                <button class="btn btn-success btn-xs float-right" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+            </div>
+        </div>
+
+
+    </form>
+
+
+</div>
+
+<div class="landscape">
+
+    <table class="tb">
+        <tr>
+            <td class="br2 fon12" colspan="7">Anexo à Circ. N.º4/DT de 24/05/85</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="bl2" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="br2" colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td></td>
+            <td colspan="26" class="bld fon18">RELAÇÃO DISCRIMINATIVA DO PESSOAL TRANSPORTADO EM VIATURA AUTO PRÓPRIA</td>
+            <td></td>
+            <td class="fon14 pdr5 pdl5 bl2" colspan="6">O CMDT/DIR/CHEFE</td>
+        </tr>
+        <tr>
+            <td class="br2" colspan="7">Conta Corrente nº {% if vap.conta_corrente %}{{ vap.conta_corrente }}{% else %}____/_______{% endif %}</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="bl2" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="br2" colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td></td>
+            <td class="b2" colspan="3">RT</td>
+            <td></td>
+            <td class="b2" colspan="17">REGIMENTO DE TRANSMISSÕES</td>
+            <td colspan="2">Código</td>
+            <td class="b2" colspan="3">01103</td>
+            <td></td>
+            <td class="pdr5 pdl5 bl2" colspan="6">______________</td>
+        </tr>
+        <tr>
+            <td class="bld br2 fon16" colspan="7">{{ vap.guia_marcha.data|date:'F' }}</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="pdr5 pdl5 bl2" colspan="6">________</td>
+        </tr>
+        <tr>
+            <td class="br2 bb2" colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="bl2" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="bt2 bb2" style="height: 5px;" colspan="41"></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="br2"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="br2"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="br2"></td>
+            <td class="bb2" colspan="12">N I B</td>
+        </tr>
+        <tr>
+            <td class="br2" colspan="4">POSTO</td>
+            <td class="br2" colspan="6">N I M</td>
+            <td class="br2" colspan="19">NOME</td>
+            <td class="br2" colspan="4">Zona</td>
+            <td class="br2" colspan="6">Número</td>
+            <td class="" colspan="2">Dig.</td>
+        </tr>
+        <tr>
+            <td class="br2" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="br2" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="br2" colspan="19"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="br2" colspan="4">Interbancária</td>
+            <td class="br2" colspan="6">de Conta</td>
+            <td class="br2" colspan="2">Ctr.</td>
+        </tr>
+        <tr>
+            <td class="b2 text-uppercase" colspan="4">{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</td>
+            <td class="b2 text-uppercase" colspan="6">{{ vap.guia_marcha.individual_pedido.user.username }}</td>
+            <td class="b2 text-uppercase" colspan="19">{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada.nome }}</td>
+            <td class="b2 text-uppercase" colspan="4">{% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria %}{% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria %}{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria|first_9_digits }}{% endif %}
+            {% else %}
+                <b class="text-danger" style="font-size: 12px;">EM FALTA</b>
+            {% endif %}</td>
+            <td class="b2 text-uppercase" colspan="6">{% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria %}{% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria %}{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria|middle_10_digits }}{% endif %}
+            {% else %}
+                <b class="text-danger" style="font-size: 12px;">EM FALTA</b>
+            {% endif %}</td>
+            <td class="b2 text-uppercase" colspan="2">{% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria %}{% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria %}{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria|last_2_digits }}{% endif %}
+            {% else %}
+                <b class="text-danger" style="font-size: 12px;">EM FALTA</b>
+            {% endif %}</td>
+        </tr>
+        <tr>
+            <td colspan="21"> &nbsp;</td>
+            <td class="b2" colspan="12">CÓDIGO POSTAL</td>
+            <td class="b2" colspan="8">N I F</td>
+        </tr>
+        <tr>
+            <td class="b2 text-uppercase" colspan="21">{% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_residencia.morada %}{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada_residencia.morada }}{% endif %}</td>
+            <td class="b2 text-uppercase" colspan="12">{% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_residencia.codigo_postal %}{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada_residencia.codigo_postal_formatado }}{% endif %} {% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_residencia.concelho %}{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada_residencia.concelho }}{% endif %}</td>
+            <td class="b2 text-uppercase" colspan="8">{% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal %}{% if vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal %}{{ vap.guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal }}{% endif %}
+            {% else %}
+                <b class="text-danger" style="font-size: 12px;">EM FALTA</b>
+            {% endif %}</td>
+        </tr>
+        <tr>
+            <td class="bb2 bt2" style="height: 5px;" colspan="41"></td>
+        </tr>
+        <tr>
+            <td class="br2" colspan="4">Matrícula</td>
+            <td class="b2" colspan="19">Deslocações</td>
+            <td class="br2" colspan="3">Preço</td>
+            <td class="br2">T</td>
+            <td class="br2" colspan="4">Custo</td>
+            <td class="br2" colspan="4">Importância</td>
+            <td colspan="6">Observações</td>
+        </tr>
+        <tr>
+            <td class="bb3 br2" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="bb3 br2" colspan="5">Partida</td>
+            <td class="bb3 br2" colspan="5">Destino</td>
+            <td class="bb3 br2" colspan="4">Data</td>
+            <td class="bb3 br2" colspan="2">Nat</td>
+            <td class="bb3 br2" colspan="3">Km</td>
+            <td class="bb3 br2" colspan="3">Km</td>
+            <td class="bb3 br2"></td>
+            <td class="bb3 br2" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="bb3 br2" colspan="4">a Abonar</td>
+            <td class="bb3" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1 text-uppercase" colspan="4">{% if vap.matricula %}{{ vap.matricula }}
+            {% else %}
+                <b class="text-danger" style="font-size: 12px">EM FALTA</b>
+            {% endif %}
+            </td>
+            <td class="b1" colspan="5">Porto</td>
+            <td class="b1" colspan="5">{% if vap.guia_marcha.para_pedido.distancia_vap.destino %}{{ vap.guia_marcha.para_pedido.distancia_vap.destino }}{% endif %}</td>
+            <td class="b1" colspan="4">{% if vap.guia_marcha.data_hora_inicio %}{{ vap.guia_marcha.data_hora_inicio|date:'d/m/Y' }}{% endif %}</td>
+            <td class="b1" colspan="2">
+                {% if vap.opcao_1 == True %}
+                    IS
+                {% elif vap.opcao_2 == True %}
+                    CTC
+                {% elif vap.opcao_3 == True %}
+                    CTS
+                {% elif vap.opcao_4 == True %}
+                    CI60
+                {% elif vap.opcao_5 == True %}
+                    D
+                {% elif vap.opcao_6 == True %}
+                    CI
+                {% else %}
+                    <b class="text-danger" style="font-size: 12px">EM FALTA</b>
+                {% endif %}
+            </td>
+            <td class="b1" colspan="3"><span class="total_km">
+            {% if vap.distancia_manual %}
+                {{ vap.distancia_manual }}
+            {% else %}
+                {% if vap.guia_marcha.para_pedido.distancia_vap.distancia %}
+                    {{ vap.guia_marcha.para_pedido.distancia_vap.distancia }}
+                {% else %}
+                    <b class="text-danger" style="font-size: 12px;">SEM VALOR</b>
+                {% endif %}
+            {% endif %}
+            </span>
+            </td>
+            <td class="b1" colspan="3">
+            <span class="valor_ao_km">
+            {% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}
+                {% if vap.opcao_1 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "IS" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% elif vap.opcao_2 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "CTC" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% elif vap.opcao_3 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "CTS" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% elif vap.opcao_4 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "CI60" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% elif vap.opcao_5 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "D" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% elif vap.opcao_6 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "CI" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+                </span>
+                €
+            {% else %}
+                <b class="text-danger" style="font-size: 12px;">FALTAM DADOS</b>
+            {% endif %}
+            </td>
+            <td class="b1"><span class="nr_transportados">{{ quantidade_transportados }}</span></td>
+            <td class="b1" colspan="4">
+                {% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}<span class="resultado_valor"></span> €{% else %}
+                    <b class="text-danger" style="font-size: 12px;">FALTAM DADOS</b>
+                {% endif %}</td>
+            <td class="b1" colspan="4">
+                {% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}<span class="resultado_valor"></span> €{% else %}
+                    <b class="text-danger" style="font-size: 12px;">FALTAM DADOS</b>
+                {% endif %}</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        {% if vap.ida_volta == True %}
+            <tr>
+                <td class="b1 text-uppercase" colspan="4">{% if vap.matricula %}{{ vap.matricula }}
+                {% else %}
+                    <b class="text-danger" style="font-size: 12px">EM FALTA</b>
+                {% endif %}
+                </td>
+                <td class="b1" colspan="5">{% if vap.guia_marcha.para_pedido.distancia_vap.destino %}{{ vap.guia_marcha.para_pedido.distancia_vap.destino }}{% endif %}</td>
+                <td class="b1" colspan="5">Porto</td>
+                <td class="b1" colspan="4">
+                    {% if vap.data_regresso_gm or vap.guia_marcha.data_hora_fim %}
+                        {% if vap.data_regresso_gm %}
+                            {{ vap.data_regresso_gm|date:'d/m/Y' }}
+                        {% elif vap.guia_marcha.data_hora_fim %}
+                            {{ vap.guia_marcha.data_hora_fim|date:'d/m/Y' }}
+                        {% endif %}
+                    {% else %}
+                        <b class="text-danger" style="font-size: 12px">EM FALTA</b>
+                    {% endif %}
+                </td>
+                <td class="b1" colspan="2">
+                    {% if vap.opcao_1 == True %}
+                        IS
+                    {% elif vap.opcao_2 == True %}
+                        CTC
+                    {% elif vap.opcao_3 == True %}
+                        CTS
+                    {% elif vap.opcao_4 == True %}
+                        CI60
+                    {% elif vap.opcao_5 == True %}
+                        D
+                    {% elif vap.opcao_6 == True %}
+                        CI
+                    {% else %}
+                        <b class="text-danger" style="font-size: 12px">EM FALTA</b>
+                    {% endif %}
+                </td>
+                <td class="b1" colspan="3"><span class="total_km">
+            {% if vap.distancia_manual %}
+                {{ vap.distancia_manual }}
+            {% else %}
+                {% if vap.guia_marcha.para_pedido.distancia_vap.distancia %}{{ vap.guia_marcha.para_pedido.distancia_vap.distancia }}{% endif %}
+            {% endif %}
+                </span>
+                </td>
+                <td class="b1" colspan="3">
+            <span class="valor_ao_km">
+            {% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}
+                {% if vap.opcao_1 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "IS" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% elif vap.opcao_2 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "CTC" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% elif vap.opcao_3 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "CTS" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% elif vap.opcao_4 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "CI60" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% elif vap.opcao_5 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "D" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% elif vap.opcao_6 == True %}
+                    {% for valor in valor_km %}
+                        {% if valor.motivo_codigo == "CI" %}
+                            {{ valor.valor }}
+                        {% endif %}
+                    {% endfor %}
+                {% endif %}
+                </span>
+                €
+            {% else %}
+                <b class="text-danger" style="font-size: 12px;">FALTAM DADOS</b>
+            {% endif %}
+                </td>
+                <td class="b1"><span class="nr_transportados">{{ quantidade_transportados }}</span></td>
+                <td class="b1" colspan="4">{% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}<span class="resultado_valor"></span> €
+                {% else %}
+                    <b class="text-danger" style="font-size: 12px;">FALTAM DADOS</b>
+                {% endif %}</td>
+                <td class="b1" colspan="4">{% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}<span class="resultado_valor"></span> €
+                {% else %}
+                    <b class="text-danger" style="font-size: 12px;">FALTAM DADOS</b>
+                {% endif %}</td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            </tr>
+        {% else %}
+            <tr>
+                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="2"></td>
+                <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+                <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+                <td class="b1"></td>
+                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+                <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            </tr>
+        {% endif %}
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="5"> &nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="2"></td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1" colspan="3"> &nbsp;&nbsp;</td>
+            <td class="b1"></td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="4"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b1" colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="bt2" colspan="23"> &nbsp;&nbsp;&nbsp;</td>
+            <td class="b2" colspan="4">Total</td>
+            <td class="b2" colspan="4">
+                {% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}
+                    {% if vap.ida_volta == True %}
+                        <span class="resultado_dobro"></span> €
+                    {% else %}
+                        <span class="resultado"><span class="resultado_valor"></span></span> €
+                    {% endif %}
+                {% else %}
+                    <b class="text-danger" style="font-size: 12px;">FALTAM DADOS</b>
+                {% endif %}
+            </td>
+            <td class="b2" colspan="4">
+                {% if vap.opcao_1 == True or vap.opcao_2 == True or vap.opcao_3 == True or vap.opcao_4 == True or vap.opcao_5 == True or vap.opcao_6 == True %}
+                    {% if vap.ida_volta == True %}
+                        <span class="resultado_dobro"></span> €
+                    {% else %}
+                        <span class="resultado"><span class="resultado_valor"></span></span> €
+                    {% endif %}
+                {% else %}
+                    <b class="text-danger" style="font-size: 12px;">FALTAM DADOS</b>
+                {% endif %}
+            </td>
+            <td class="bt2" colspan="6"></td>
+        </tr>
+        <tr>
+            <td class="ali_left bld pdl5" colspan="23"><i>Observações :</i></td>
+            <td colspan="3"></td>
+            <td></td>
+            <td colspan="4"></td>
+            <td colspan="4"></td>
+            <td colspan="6"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+        </tr>
+        <tr>
+            <td class="ali_left bld pdl5" colspan="23">T - Número de pessoas a transportar</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="bl2 bt2"></td>
+            <td class="bt2" colspan="8">O Chefe da Sec. Log</td>
+            <td class="bt2"></td>
+        </tr>
+        <tr>
+            <td class="ali_left bld pdl5" colspan="9">Nat - Motivo da deslocação</td>
+            <td class="bld" colspan="2">IS</td>
+            <td class="ali_left br2" colspan="20">IMPOSIÇÃO DE SERVIÇO</td>
+            <td></td>
+            <td colspan="8"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td class="bld" colspan="2">CTC</td>
+            <td class="ali_left br2" colspan="20">COLOCAÇÃO OU TRANSFERÊNCIA COM MUDANÇA DE DOMICÍLIO</td>
+            <td></td>
+            <td colspan="8">____________________</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td class="bld" colspan="2"> CTS</td>
+            <td class="ali_left br2" colspan="20">COLOCAÇÃO OU TRANSFERÊNCIA SEM MUDANÇA DE DOMICÍLIO</td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td colspan="7"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td></td>
+            <td></td>
+            <td class="bld" colspan="2"> D</td>
+            <td class="ali_left br2" colspan="20">DILIGÊNCIA</td>
+            <td></td>
+            <td colspan="8">_____________</td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="bld" colspan="2">CI60</td>
+            <td class="ali_left br2" colspan="20">POR OUTROS MOTIVOS NÃO ESPECÍFICADOS DO INTERESSE DO UTENTE</td>
+            <td class="bb2"></td>
+            <td class="bb2" colspan="8"> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td class="bb2"></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="bld" colspan="2">CI</td>
+            <td class="ali_left" colspan="20">CONVENIÊNCIA DO&nbsp;&nbsp;&nbsp;INTERESSADO MOTIVO NÃO ESPECIFICADO</td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+    </table>
+
+
+</div>
+<div id="nao_imprimir">
+    <br><br>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Obter os elementos span
+        const totalKmSpan = document.querySelector('.total_km');
+        const nrTransportadosSpan = document.querySelector('.nr_transportados');
+        const valorAoKmSpan = document.querySelector('.valor_ao_km');
+        const resultadoValores = document.querySelectorAll('.resultado_valor');
+        const resultadoDobroValores = document.querySelectorAll('.resultado_dobro');
+
+        // Função para converter texto para float, lidando com vírgulas e pontos
+        function parseToFloat(value) {
+            return parseFloat(value.replace(',', '.'));
+        }
+
+        // Obter os valores dos spans e convertê-los para números
+        const totalKm = parseToFloat(totalKmSpan.textContent);
+        const nrTransportados = parseToFloat(nrTransportadosSpan.textContent);
+        const valorAoKm = parseToFloat(valorAoKmSpan.textContent);
+
+        // Calcular o valor desejado
+        const resultado = totalKm * nrTransportados * valorAoKm;
+
+        // Calcular o dobro do resultado
+        const resultadoDobro = resultado * 2;
+
+        // Formatar o resultado para três casas decimais e substituir ponto por vírgula
+        const resultadoFormatado = resultado.toFixed(3).replace('.', ',');
+        const resultadoDobroFormatado = resultadoDobro.toFixed(3).replace('.', ',');
+
+        // Exibir os resultados nos spans de resultado
+        resultadoValores.forEach(span => {
+            span.textContent = resultadoFormatado;
+        });
+        resultadoDobroValores.forEach(span => {
+            span.textContent = resultadoDobroFormatado;
+        });
+    });
+</script>
+
+{% include 'js.html' %}
+{% include 'js_datetimepickers.html' %}
+
+
+</body>
+</html>

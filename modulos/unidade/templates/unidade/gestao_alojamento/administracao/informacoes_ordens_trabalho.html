@@ -1,0 +1,737 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+
+    <style>
+        table#tabela-ot {
+            width: 100%;
+            border-collapse: collapse;
+            border: 2px solid #3db294;
+            font-size: 12px;
+        }
+
+        table#tabela-ot th,
+        table#tabela-ot td {
+            border: 1px solid #3db294;
+            padding: 4px;
+            text-align: left !important;
+            padding-left: 6px;
+            vertical-align: middle;
+        }
+
+        table#tabela-ot th {
+            background: rgba(61, 178, 148, 0.3);
+            font-weight: bold;
+        }
+
+        .ot_bg {
+            background-color: #8fd3c2 !important;
+        }
+    </style>
+
+    <style>
+        .aloj-tree {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .aloj-tree ul {
+            list-style: none;
+            padding-left: 25px;
+            margin-bottom: 0;
+        }
+
+        .tree-node {
+            padding: 4px 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .tree-toggle {
+            width: 18px;
+            text-align: center;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+
+        .tree-icon {
+            margin-right: 6px;
+        }
+
+        .tree-label {
+            flex: 1;
+        }
+
+        .tree-actions button {
+            margin-left: 4px;
+        }
+
+        .tree-children {
+            display: none;
+        }
+
+        .icon-rotate {
+            transition: transform .2s ease-in-out;
+        }
+
+        .icon-rotate.rotated {
+            transform: rotate(90deg);
+        }
+
+        .tree-node:hover {
+            background: rgba(240, 240, 240, 0.6);
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'unidade/gestao_alojamento/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            {% include 'cabecalho_principal.html' %}
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/gestao_alojamento/">Gestão Alojamento</a></li>
+                        <li class="breadcrumb-item active"><strong>Informações / Ordens de Trabalho</strong></li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+
+                <div class="ibox collapsed">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                        <a class="collapse-link">
+                            <h4>
+                                LISTA DE INFORMAÇÕES / ORDENS DE TRABALHO
+                                <small class="m-l-sm">Lista das ocorrências por dependência</small>
+                            </h4>
+                        </a>
+                        <div class="ibox-tools">
+                            <a class="collapse-link">
+                                <i class="fa fa-chevron-up"></i>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="ibox-content" style="display: none;">
+
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <h4 style="font-weight:bold;">
+                                    TOTAL: <span id="total-linhas">
+                                                {% if mostrar_todas %}
+                                                    {{ ot_todas|length }}
+                                                {% else %}
+                                                    {{ ot_abertas|length }}
+                                                {% endif %}
+                                            </span>
+                                </h4>
+                            </div>
+
+                            <div class="col-sm-6 text-right">
+                                {% if mostrar_todas %}
+                                    <a href="?mostrar=abertas" class="btn btn-warning btn-outline btn-sm" style="margin-bottom:10px;">
+                                        <i class="fa fa-filter"></i> Mostrar Só Abertas
+                                    </a>
+                                {% else %}
+                                    <a href="?mostrar=todas" class="btn btn-warning btn-outline btn-sm" style="margin-bottom:10px;">
+                                        <i class="fa fa-list"></i> Mostrar Todas
+                                    </a>
+                                {% endif %}
+
+                                <button onclick="exportTabelaWord()" class="btn btn-success btn-sm" style="margin-bottom:10px;">
+                                    <i class="fa fa-file-word"></i> Exportar Word
+                                </button>
+                                <button onclick="exportTabelaExcel()" class="btn btn-primary btn-sm" style="margin-bottom:10px;">
+                                    <i class="fa fa-file-excel"></i> Exportar Excel
+                                </button>
+                            </div>
+                        </div>
+
+                        <input type="text" id="filtroTabela" class="form-control" placeholder="Pesquisar..." onkeyup="filtrarTabela()" style="width:300px; margin-bottom:12px;">
+
+
+                        <table id="tabela-ot">
+                            <thead>
+                            <tr>
+                                <th>Dependência</th>
+                                <th>Estado</th>
+                                <th>Data Abertura</th>
+                                <th>Descrição</th>
+                                <th class="ot_bg">N.º OT</th>
+                                <th class="ot_bg">N.º GesDoc</th>
+                                <th class="ot_bg">Data</th>
+                                <th>Data Fecho</th>
+                                <th>Observações</th>
+                            </tr>
+                            </thead>
+
+                            <tbody>
+
+                            {% if mostrar_todas %}
+                                {% for ot in ot_todas %}
+                                    <tr>
+                                        <td>{{ ot.dependencia }}</td>
+
+                                        <td class="{% if ot.fechado %}text-danger{% else %}text-navy{% endif %}">
+                                            {% if ot.fechado %}Fechado{% else %}Aberto{% endif %}
+                                        </td>
+
+                                        <td>{{ ot.data_abertura|date:"d/m/Y" }}</td>
+                                        <td>{{ ot.descricao }}</td>
+                                        <td>{{ ot.nr_ordem_trabalho }}</td>
+                                        <td>{{ ot.nr_gesdoc }}</td>
+                                        <td>{{ ot.data_gesdoc|date:"d/m/Y" }}</td>
+                                        <td>{% if ot.data_fecho %}{{ ot.data_fecho|date:"d/m/Y" }}{% endif %}</td>
+                                        <td>{{ ot.observacoes }}</td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="9" class="text-center text-danger">Nenhuma OT encontrada.</td>
+                                    </tr>
+                                {% endfor %}
+
+                            {% else %}
+                                {% for ot in ot_abertas %}
+                                    <tr>
+                                        <td>{{ ot.dependencia }}</td>
+
+                                        <td class="{% if ot.fechado %}text-danger{% else %}text-navy{% endif %}">
+                                            {% if ot.fechado %}Fechado{% else %}Aberto{% endif %}
+                                        </td>
+
+                                        <td>{{ ot.data_abertura|date:"d/m/Y" }}</td>
+                                        <td>{{ ot.descricao }}</td>
+                                        <td>{{ ot.nr_ordem_trabalho }}</td>
+                                        <td>{{ ot.nr_gesdoc }}</td>
+                                        <td>{{ ot.data_gesdoc|date:"d/m/Y" }}</td>
+                                        <td>{% if ot.data_fecho %}{{ ot.data_fecho|date:"d/m/Y" }}{% endif %}</td>
+                                        <td>{{ ot.observacoes }}</td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="9" class="text-center text-danger">Nenhuma OT encontrada.</td>
+                                    </tr>
+                                {% endfor %}
+                            {% endif %}
+
+                            </tbody>
+
+                        </table>
+
+                        <script>
+                            function filtrarTabela() {
+                                const input = document.getElementById("filtroTabela");
+                                const filtro = input.value.toLowerCase();
+
+                                const tabela = document.getElementById("tabela-ot");
+                                const linhas = tabela.getElementsByTagName("tr");
+
+                                for (let i = 1; i < linhas.length; i++) {
+                                    const tds = linhas[i].getElementsByTagName("td");
+                                    let mostra = false;
+
+                                    for (let j = 0; j < tds.length; j++) {
+                                        if (tds[j].innerText.toLowerCase().includes(filtro)) {
+                                            mostra = true;
+                                            break;
+                                        }
+                                    }
+
+                                    linhas[i].style.display = mostra ? "" : "none";
+                                }
+                            }
+                        </script>
+
+                        <script>
+                            function exportTabelaWord() {
+
+                                let tabelaOriginal = document.querySelector("#tabela-ot");
+                                let clone = tabelaOriginal.cloneNode(true);
+
+                                let novoTbody = document.createElement("tbody");
+
+                                tabelaOriginal.querySelectorAll("tbody tr").forEach(tr => {
+                                    if (tr.style.display !== "none")
+                                        novoTbody.appendChild(tr.cloneNode(true));
+                                });
+
+                                clone.querySelector("tbody").replaceWith(novoTbody);
+
+                                let total = document.getElementById("total-linhas").innerText;
+
+                                let css = `
+        <style>
+            @page Section1 { size: 29.7cm 21cm; margin: 20mm; mso-page-orientation: landscape; }
+            div.Section1 { page: Section1; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th, td { border: 1px solid #000; padding: 4px; }
+            th { background: #eee; font-weight: bold; }
+        </style>
+    `;
+
+                                let html = "<html><head>" + css + "</head><body>" +
+                                    `<div class="Section1"><h3>TOTAL: ${total}</h3>` +
+                                    clone.outerHTML +
+                                    "</div></body></html>";
+
+                                const blob = new Blob(['\ufeff', html], {type: "application/msword"});
+                                const url = URL.createObjectURL(blob);
+
+                                const a = document.createElement("a");
+                                a.href = url;
+                                a.download = "Relatorio_OT.doc";
+                                a.click();
+
+                                URL.revokeObjectURL(url);
+                            }
+                        </script>
+
+                        <script>
+                            function exportTabelaExcel() {
+                                const tabela = document.querySelector("#tabela-ot");
+                                const linhas = tabela.querySelectorAll("tbody tr");
+
+                                let dados = [];
+                                const headers = ["Dependência", "Estado", "Data Abertura", "Descrição",
+                                    "N.º OT", "N.º GesDoc", "Data", "Data Fecho", "Observações"];
+                                dados.push(headers);
+
+                                linhas.forEach(tr => {
+                                    if (tr.style.display === "none") return;
+
+                                    const tds = tr.querySelectorAll("td");
+                                    dados.push([
+                                        tds[0].innerText.trim(),
+                                        tds[1].innerText.trim(),
+                                        tds[2].innerText.trim(),
+                                        tds[3].innerText.trim(),
+                                        tds[4].innerText.trim(),
+                                        tds[5].innerText.trim(),
+                                        tds[6].innerText.trim(),
+                                        tds[7].innerText.trim(),
+                                        tds[8].innerText.trim()
+                                    ]);
+                                });
+
+                                const wb = XLSX.utils.book_new();
+                                const ws = XLSX.utils.aoa_to_sheet(dados);
+                                XLSX.utils.book_append_sheet(wb, ws, "OT");
+
+                                XLSX.writeFile(wb, "Relatorio_OT.xlsx");
+                            }
+                        </script>
+
+
+                    </div>
+                </div>
+
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                        <h4>
+                            INFORMAÇÕES / ORDENS DE TRABALHO
+                            <small class="m-l-sm">Gestão de ocorrências por dependência</small>
+                        </h4>
+                    </div>
+                    <div class="ibox-content">
+
+                        <div class="row m-b-sm">
+                            <div class="col-sm-12">
+                                <a href="/unidade/gestao_alojamento/administracao/" class="btn btn-danger btn btn-outline btn-sm float-right">
+                                    <i class="fas fa-home"></i> Administração
+                                </a>
+                            </div>
+                        </div>
+                        <hr>
+
+                        {# Inicializa o array global no JS #}
+                        <script>
+                            window.depsParaExpandir = [];
+                        </script>
+
+                        {# Apenas marcar dependências com OT ABERTA (fechado=False) #}
+                        {% for edif in edificios %}
+                            {% for piso in edif.gestaoalojamentopiso_set.all %}
+                                {% for dep in piso.gestaoalojamentodependencia_set.all %}
+
+                                    {# Marco uma flag manual #}
+                                    {% with has_open_ot=False %}
+                                        {% for ot in dep.gestaoalojamentodependenciaordemtrabalho_set.all %}
+                                            {% if not ot.fechado %}
+                                                {% with has_open_ot=True %}
+                                                {% endwith %}
+                                            {% endif %}
+                                        {% endfor %}
+
+                                        {% if has_open_ot %}
+                                            <script>
+                                                window.depsParaExpandir.push("dep-{{ dep.id }}");
+                                                window.depsParaExpandir.push("piso-{{ piso.id }}");
+                                                window.depsParaExpandir.push("edif-{{ edif.id }}");
+                                            </script>
+                                        {% endif %}
+                                    {% endwith %}
+
+                                {% endfor %}
+                            {% endfor %}
+                        {% endfor %}
+
+                        <ul class="aloj-tree">
+
+                            {% for edif in edificios %}
+                                <li>
+                                    <div class="tree-node">
+                                        {% with pisos=edif.gestaoalojamentopiso_set.all %}
+                                            {% if pisos %}
+                                                <span class="tree-toggle" onclick="toggleNode('edif-{{ edif.id }}')">
+                                        <i id="arrow-edif-{{ edif.id }}"
+                                           class="fa fa-chevron-right icon-rotate"></i>
+                                    </span>
+                                            {% else %}
+                                                <span class="tree-toggle"></span>
+                                            {% endif %}
+                                        {% endwith %}
+
+                                        <i style="font-size: 15px;" class="fa fa-building text-danger tree-icon"></i>
+                                        <span class="tree-label"><strong>{{ edif.nome }}</strong></span>
+                                    </div>
+
+                                    {% with pisos=edif.gestaoalojamentopiso_set.all %}
+                                        {% if pisos %}
+                                            <ul class="tree-children" id="children-edif-{{ edif.id }}">
+                                                {% for piso in pisos %}
+                                                    <li>
+                                                        <div class="tree-node">
+
+                                                            {% with deps=piso.gestaoalojamentodependencia_set.all %}
+                                                                {% if deps %}
+                                                                    <span class="tree-toggle" onclick="toggleNode('piso-{{ piso.id }}')">
+                                                    <i id="arrow-piso-{{ piso.id }}"
+                                                       class="fa fa-chevron-right icon-rotate"></i>
+                                                </span>
+                                                                {% else %}
+                                                                    <span class="tree-toggle"></span>
+                                                                {% endif %}
+                                                            {% endwith %}
+
+                                                            <i style="font-size: 15px;" class="fa fa-layer-group text-success tree-icon"></i>
+                                                            <span class="tree-label"><strong>{{ piso.nome }}</strong></span>
+                                                        </div>
+
+                                                        {% with deps=piso.gestaoalojamentodependencia_set.all %}
+                                                            {% if deps %}
+                                                                <ul class="tree-children" id="children-piso-{{ piso.id }}">
+                                                                    {% for dep in deps %}
+                                                                        <li>
+                                                                            <div class="tree-node">
+
+                                                                                {% with ots=dep.gestaoalojamentodependenciaordemtrabalho_set.all %}
+                                                                                    {% if ots %}
+                                                                                        <span class="tree-toggle" onclick="toggleNode('dep-{{ dep.id }}')">
+                                                                <i id="arrow-dep-{{ dep.id }}"
+                                                                   class="fa fa-chevron-right icon-rotate"></i>
+                                                            </span>
+                                                                                    {% else %}
+                                                                                        <span class="tree-toggle"></span>
+                                                                                    {% endif %}
+                                                                                {% endwith %}
+
+                                                                                <i style="font-size: 15px;" class="fa fa-door-open text-warning tree-icon"></i>
+
+                                                                                <span class="tree-label"><strong>{{ dep.nome }}</strong></span>
+
+                                                                                <span class="tree-actions">
+                                                        <button class="btn btn-xs btn-primary"
+                                                                onclick="openOrdemTrabalhoForm({{ dep.id }}); event.stopPropagation();">
+                                                            + Informação / OT
+                                                        </button>
+                                                    </span>
+                                                                            </div>
+
+
+                                                                            {% with ots=dep.gestaoalojamentodependenciaordemtrabalho_set.all %}
+                                                                                {% if ots %}
+                                                                                    <ul class="tree-children" id="children-dep-{{ dep.id }}">
+                                                                                        {% for ot in ots %}
+                                                                                            <li>
+                                                                                                <div class="tree-node">
+                                                                                                    <span class="tree-toggle"></span>
+
+                                                                                                    {% if ot.fechado %}
+                                                                                                        <i style="font-size: 15px;" class="fas fa-check-circle text-navy"></i>
+                                                                                                        &nbsp;Fechado em&nbsp;<strong>{{ ot.data_fecho|date:"d/m/Y" }}</strong>
+
+                                                                                                        {% if ot.nr_ordem_trabalho %}
+                                                                                                            &nbsp;|&nbsp;OT: {{ ot.nr_ordem_trabalho }}
+                                                                                                            {% if ot.nr_gesdoc %}
+                                                                                                                &nbsp;|&nbsp;Gesdoc: {{ ot.nr_gesdoc }}{% if ot.data_gesdoc %}&nbsp;de&nbsp;{{ ot.data_gesdoc|date:"d/m/Y" }}{% endif %}
+                                                                                                            {% endif %}
+                                                                                                        {% endif %}
+
+                                                                                                        {% if ot.observacoes %}
+                                                                                                            &nbsp;|&nbsp;Observações: {{ ot.observacoes }}
+                                                                                                        {% endif %}
+
+                                                                                                    {% else %}
+                                                                                                        <i style="font-size: 15px;" class="fas fa-times-circle text-danger"></i>
+                                                                                                        &nbsp;Aberto em&nbsp;<strong>{{ ot.data_abertura|date:"d/m/Y" }}</strong>
+
+                                                                                                        {% if ot.descricao %}
+                                                                                                            &nbsp;|&nbsp;Descrição: {{ ot.descricao }}
+                                                                                                        {% endif %}
+
+                                                                                                        {% if ot.nr_ordem_trabalho %}
+                                                                                                            &nbsp;|&nbsp;OT: {{ ot.nr_ordem_trabalho }}
+                                                                                                            {% if ot.nr_gesdoc %}
+                                                                                                                &nbsp;|&nbsp;Gesdoc: {{ ot.nr_gesdoc }}{% if ot.data_gesdoc %}&nbsp;de&nbsp;{{ ot.data_gesdoc|date:"d/m/Y" }}{% endif %}
+                                                                                                            {% endif %}
+                                                                                                        {% endif %}
+
+                                                                                                    {% endif %}
+
+                                                                                                    <span class="tree-label">
+
+
+
+
+                                                                </span>
+
+                                                                                                    <span class="tree-actions">
+                                                                    <button class="btn btn-xs btn-warning"
+                                                                            onclick="openOrdemTrabalhoForm({{ dep.id }}, {{ ot.id }}); event.stopPropagation();">
+                                                                        Editar
+                                                                    </button>
+
+                                                                    <button class="btn btn-xs btn-danger"
+                                                                            onclick="deleteOrdemTrabalho({{ ot.id }}); event.stopPropagation();">
+                                                                        Apagar
+                                                                    </button>
+                                                                </span>
+                                                                                                </div>
+                                                                                            </li>
+                                                                                        {% endfor %}
+                                                                                    </ul>
+                                                                                {% endif %}
+                                                                            {% endwith %}
+
+                                                                        </li>
+                                                                    {% endfor %}
+                                                                </ul>
+                                                            {% endif %}
+                                                        {% endwith %}
+
+                                                    </li>
+                                                {% endfor %}
+                                            </ul>
+                                        {% endif %}
+                                    {% endwith %}
+                                </li>
+                            {% endfor %}
+
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {# MODAL #}
+    <div class="modal inmodal" id="modalAlojamento" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content animated fadeInDown">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal">×</button>
+                    <h4 class="modal-title"><i class="fa fa-hammer"></i> Informação / Ordem de Trabalho</h4>
+                </div>
+                <div class="modal-body" id="modalAlojamentoBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+        /* ------------------------------------------------------ */
+        /* CSRF                                                   */
+        /* ------------------------------------------------------ */
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let c of cookies) {
+                    c = c.trim();
+                    if (c.startsWith(name + '=')) cookieValue = decodeURIComponent(c.slice(name.length + 1));
+                }
+            }
+            return cookieValue;
+        }
+
+        const csrftoken = getCookie("csrftoken");
+
+        $.ajaxSetup({
+            beforeSend: function (xhr, settings) {
+                if (!/^(GET|HEAD|OPTIONS|TRACE)$/.test(settings.type))
+                    xhr.setRequestHeader("X-CSRFToken", csrftoken);
+            }
+        });
+
+
+        /* ------------------------------------------------------ */
+        /* LIMPAR EXPANSÕES AUTOMÁTICAS ANTIGAS                   */
+        /* ------------------------------------------------------ */
+        Object.keys(localStorage).forEach(function (key) {
+            if (
+                key.startsWith("aloj_expand_dep-auto-") ||
+                key.startsWith("aloj_expand_piso-auto-") ||
+                key.startsWith("aloj_expand_edif-auto-")
+            ) {
+                localStorage.removeItem(key);
+            }
+        });
+
+
+        /* ------------------------------------------------------ */
+        /* TOGGLE MANUAL                                          */
+        /* ------------------------------------------------------ */
+        function toggleNode(idBase) {
+            const list = $("#children-" + idBase);
+            const arrow = $("#arrow-" + idBase);
+
+            if (!list.length) return;
+
+            if (list.is(":visible")) {
+                list.slideUp(150);
+                arrow.removeClass("rotated");
+                localStorage.removeItem("aloj_expand_" + idBase);
+            } else {
+                list.slideDown(150);
+                arrow.addClass("rotated");
+                localStorage.setItem("aloj_expand_" + idBase, "1");
+            }
+        }
+
+
+        /* ------------------------------------------------------ */
+        /* ABRIR FORM (ADICIONAR / EDITAR OT)                     */
+        /* ------------------------------------------------------ */
+        function openOrdemTrabalhoForm(depId, otId = null) {
+
+            let url;
+
+            if (otId) {
+                url = "{% url 'ajax_ordem_trabalho_edit' dependencia_id=111 ot_id=222 %}"
+                    .replace("111", depId)
+                    .replace("222", otId);
+            } else {
+                url = "{% url 'ajax_ordem_trabalho_form' dependencia_id=111 %}"
+                    .replace("111", depId);
+            }
+
+            // marcar esta dependência para expandir no reload
+            localStorage.setItem("aloj_expand_dep", depId);
+
+            $.get(url, function (resp) {
+                if (resp.success) {
+                    $("#modalAlojamentoBody").html(resp.html);
+                    $("#modalAlojamento").modal("show");
+
+                    $("#formOrdemTrabalho").on("submit", function (e) {
+                        e.preventDefault();
+
+                        $.post(url, $(this).serialize(), function (resp2) {
+                            if (resp2.success) location.reload();
+                            else alert("Erro ao guardar.");
+                        });
+                    });
+                }
+            });
+        }
+
+
+        /* ------------------------------------------------------ */
+        /* DELETE                                                 */
+        /* ------------------------------------------------------ */
+        function deleteOrdemTrabalho(id) {
+            if (!confirm("Tem a certeza que pretende apagar esta Informação/OT?")) return;
+
+            let url = "{% url 'ajax_ordem_trabalho_delete' 0 %}".replace("0", id);
+
+            $.post(url, {}, function (resp) {
+                if (resp.success) location.reload();
+                else alert("Erro ao apagar.");
+            });
+        }
+
+
+        /* ------------------------------------------------------ */
+        /* EXPANSÃO AUTOMÁTICA DEPOIS DE GUARDAR / EDITAR         */
+        /* ------------------------------------------------------ */
+        const depReload = localStorage.getItem("aloj_expand_dep");
+
+        if (depReload) {
+            const list = $("#children-dep-" + depReload);
+            const arrow = $("#arrow-dep-" + depReload);
+
+            if (list.length) {
+                list.show();
+                arrow.addClass("rotated");
+            }
+            localStorage.removeItem("aloj_expand_dep");
+        }
+
+
+        /* ------------------------------------------------------ */
+        /* EXPANDIR DEPENDÊNCIAS COM OT ABERTA (fechado=False)    */
+        /* window.depsParaExpandir vem do template Django         */
+        /* ------------------------------------------------------ */
+        $(document).ready(function () {
+
+            if (window.depsParaExpandir && window.depsParaExpandir.length > 0) {
+
+                window.depsParaExpandir.forEach(function (idBase) {
+
+                    const list = $("#children-" + idBase);
+                    const arrow = $("#arrow-" + idBase);
+
+                    if (list.length && !list.is(":visible")) {
+
+                        list.show();
+                        arrow.addClass("rotated");
+
+                        // MARCAR como expansão automática
+                        // (para não interferir com expansões manuais do utilizador)
+                        if (idBase.startsWith("dep-"))
+                            localStorage.setItem("aloj_expand_dep-auto-" + idBase, "1");
+                        else if (idBase.startsWith("piso-"))
+                            localStorage.setItem("aloj_expand_piso-auto-" + idBase, "1");
+                        else if (idBase.startsWith("edif-"))
+                            localStorage.setItem("aloj_expand_edif-auto-" + idBase, "1");
+                    }
+                });
+            }
+
+            /* -------------------------------------------------- */
+            /* RESTAURAR EXPANSÕES MANUAIS DO UTILIZADOR          */
+            /* -------------------------------------------------- */
+            $("[id^='children-']").each(function () {
+                const idBase = this.id.replace("children-", "");
+
+                if (localStorage.getItem("aloj_expand_" + idBase)) {
+                    $(this).show();
+                    $("#arrow-" + idBase).addClass("rotated");
+                }
+            });
+
+        });
+
+    </script>
+
+{% endblock %}

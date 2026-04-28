@@ -1,0 +1,307 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Comunicação de serviço</title>
+
+    {% include "css.html" %}
+
+    <style>
+
+        @page {
+            size: 21cm 29.7cm;
+            margin: 10mm 10mm 10mm 10mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 20mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 260mm;
+            min-height: 360mm;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-top: 5mm;
+            padding-bottom: 5mm;
+            padding-left: 10mm;
+            padding-right: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 260mm;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <span class="tit_h2 text-danger">Imprimir/Exportar a Comunicação de Serviço</span>
+    <br>
+    <h4>
+        CLASSIFICAÇÃO {% if ibasica == 1 %}FINAL DA INSTRUÇÃO BÁSICA (IB) {% else %}FINAL {% endif %}DO
+        {{ formacao.pfa.so_numero|upper }}º {{ formacao.pfa.oferta_formativa.designacao_abreviada|upper }}
+        {% if aproveitamento == 1 %}
+            NO ÂMBITO DO PFA {{ formacao.pfa.pfa.ano|upper }}
+        {% elif tpo_cfs == 1 %}
+            DO
+            {% for perfil in perfil_tpo %}
+                TPO
+            {% endfor %}
+            {% if perfil_tpo and perfil_cfs %} / {% endif %}
+            {% for perfil in perfil_cfs %}
+                {% if perfil.nr_cfs %}{{ perfil.nr_cfs }}º {% endif %}CFS
+            {% endfor %}
+        {% endif %}
+    </h4>
+    <br>
+    <button class="btn btn-success btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+    <button class="btn btn-success btn-xs" id="export"><i class="fas fa-file-word"></i> Exportar Word</button>
+    <button class="btn btn-success btn-xs" onclick="copyClipboardComunicacaoServico()"><i class="fa fa-copy"></i> Copiar</button>
+    <button class="btn btn-danger btn-xs" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
+</div>
+
+
+<div class="landscape" style="padding-top: 5px">
+
+    <div id="nao_imprimir">
+        <br>
+    </div>
+
+    <table style="width: 100%;">
+        <tr>
+            <td style="width: 20%; text-align: center;"></td>
+            <td style="width: 60%; text-align: center;">
+                <img src="{% static "img/icones/sr_c.png" %}" width="100px" style="padding-bottom: 5px;">
+                <h5 style="">MINISTÉRIO DA DEFESA NACIONAL</h5>
+                <h5 style="color: rgba(68, 68, 68, 1)">EXÉRCITO PORTUGUÊS</h5>
+                <h5 style="color: rgba(68, 68, 68, 1)">COMANDO DAS FORÇAS TERRESTRES</h5>
+                <h3 style="color: rgba(68, 68, 68, 1)" class="bold">REGIMENTO DE TRANSMISSÕES</h3>
+                <br>
+                <br>
+            </td>
+            <td style="width: 20%; text-align: center;">
+                <br>
+                Publique-se
+                <br>
+                O Cmdt
+                <br>
+                _________
+                <br>
+                _____
+            </td>
+        </tr>
+    </table>
+
+    <h2 style="color: rgba(68, 68, 68, 1); text-align: center;">COMUNICAÇÃO DE SERVIÇO</h2>
+
+    <div id="docx" style="color: rgba(68, 68, 68, 1);">
+        <div class="WordSection1" id="divComunicacaoServico">
+
+            <div class="row" style="font-size: 16px;">
+                <div class="col-sm-12">
+                    <br>
+                    <br>
+                    <b>Assunto:</b>
+                    CLASSIFICAÇÃO {% if ibasica == 1 %}FINAL DA INSTRUÇÃO BÁSICA (IB) {% else %}FINAL {% endif %}DO
+                    {{ formacao.pfa.so_numero|upper }}º {{ formacao.pfa.oferta_formativa.designacao_abreviada|upper }}
+                    {% if aproveitamento == 1 %}
+                        NO ÂMBITO DO PFA {{ formacao.pfa.pfa.ano|upper }}
+                    {% elif tpo_cfs == 1 %}
+                        DO
+
+                        {% for perfil in perfil_tpo %}
+                            TPO
+                        {% endfor %}
+
+                        {% if perfil_tpo and perfil_cfs %} / {% endif %}
+
+                        {% for perfil in perfil_cfs %}
+                            {% if perfil.nr_cfs %}{{ perfil.nr_cfs }}º {% endif %}CFS
+                        {% endfor %}
+
+                    {% endif %}
+                    <br>
+                    <br>
+                    <b>Refª(s):</b>
+                    <br>
+                    <br>
+                    <div style="text-align: justify;">
+                        Os militares abaixo designados, terminaram com a classificação que a cada um se indica {% if ibasica == 1 %}a IB do {% else %}o {% endif %}
+                        {{ formacao.pfa.so_numero|upper }}º {{ formacao.pfa.oferta_formativa.designacao_abreviada|upper }},
+                        que se realizou neste Regimento, no período
+                        {% if ibasica == 1 %} de {{ formacao.pfa.data_inicio|date:'d'|lower }} de {{ formacao.pfa.data_inicio|date:'F'|lower }} de {{ formacao.pfa.data_inicio|date:'Y'|lower }} a {% if ib_check == 1 %} {{ formandos_vinculados_fim_ib.data_fim_ib|date:'d'|lower }} de {{ formandos_vinculados_fim_ib.data_fim_ib|date:'F'|lower }} de {{ formandos_vinculados_fim_ib.data_fim_ib|date:'Y'|lower }}{% else %}<b class="text-danger">(Falta atribuir a data de fim da IB ao melhor classificado)</b>{% endif %}{% else %} de {{ formacao.pfa.data_inicio|date:'d'|lower }} de {{ formacao.pfa.data_inicio|date:'F'|lower }} de {{ formacao.pfa.data_inicio|date:'Y'|lower }} a {{ formacao.pfa.data_fim|date:'d'|lower }} de {{ formacao.pfa.data_fim|date:'F'|lower }} de {{ formacao.pfa.data_fim|date:'Y'|lower }}{% endif %}{% if tpo_cfs == 1 or ibasica == 1 %}, com a classificação que a cada um se indica{% endif %}:
+                    </div>
+                    <br>
+                    <br>
+                    <table style="width: 100%; -webkit-print-color-adjust: exact;">
+                        <thead>
+                        <tr>
+                            <th style="background-color: rgba(200, 200, 200, 1); padding: 5px; color: white; border: 1px solid rgba(200, 200, 200, 1);">
+                                NIM
+                            </th>
+                            <th style="background-color: rgba(200, 200, 200, 1); padding: 5px; color: white; border: 1px solid rgba(200, 200, 200, 1);">
+                                Posto
+                            </th>
+                            <th style="background-color: rgba(200, 200, 200, 1); padding: 5px; color: white; border: 1px solid rgba(200, 200, 200, 1);">
+                                Nome
+                            </th>
+                            <th style="background-color: rgba(200, 200, 200, 1); padding: 5px; color: white; border: 1px solid rgba(200, 200, 200, 1); text-align: center;">
+                                Classificação
+                            </th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for formando in formandos_vinculados %}
+                            <tr>
+                                <td style="border: 1px solid rgba(200, 200, 200, 1); padding: 5px;">{{ formando.user.username }}</td>
+                                <td style="border: 1px solid rgba(200, 200, 200, 1); padding: 5px;">
+                                    {% if formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                        {{ formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                                        {% if tpo_cfs == 1 %} Al{% endif %}
+                                    {% endif %}
+                                </td>
+                                <td style="border: 1px solid rgba(200, 200, 200, 1); padding: 5px; text-transform: uppercase;">{{ formando.user.pessoa_vinculada.nome }}</td>
+                                <td style="border: 1px solid rgba(200, 200, 200, 1); padding: 5px; text-align: center;">
+                                    {% if aproveitamento == 1 %}
+                                        {% if formando.aproveitamento %}
+                                            {{ formando.aproveitamento }}
+                                        {% endif %}
+                                    {% elif nota_classificativa == 1 %}
+                                        {% if formando.classificacao %}
+                                            {{ formando.classificacao }}
+                                        {% endif %}
+                                    {% elif tpo_cfs == 1 %}
+                                        {% if formando.classificacao %}
+                                            {{ formando.classificacao }}
+                                        {% endif %}
+                                    {% else %}
+                                        {% if formando.classificacao %}
+                                            {{ formando.classificacao }}
+                                        {% endif %}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="nao_imprimir">
+    <br>
+    <br>
+</div>
+
+<script>
+    window.export.onclick = function () {
+        if (!window.Blob) {
+            alert('Your legacy browser does not support this action.');
+            return;
+        }
+        var html, link, blob, url, css;
+        css = (
+            '<style>' +
+            '@page WordSection1{size: 595.35pt 841.95pt;mso-page-orientation: portrait; font-family: Arial, Helvetica, sans-serif; margin: 10mm 10mm 10mm 10mm;}' +
+            'div.WordSection1 {page: WordSection1;}' +
+            'table{ border-collapse:collapse; width: 100%; font-family: Arial, Helvetica, sans-serif;}' +
+            'td{ border:1px gray solid;padding:5px; font-family: Arial, Helvetica, sans-serif;}' +
+            'th{ border:1px gray solid; padding:5px; color: white; background-color: gray; text-align: left; font-family: Arial, Helvetica, sans-serif;}' +
+            '</style>'
+        );
+        html = window.docx.innerHTML;
+        blob = new Blob(['\ufeff', css + html], {
+            type: 'application/msword'
+        });
+        url = URL.createObjectURL(blob);
+        link = document.createElement('A');
+        link.href = url;
+        link.download = 'Comunicação_de_Serviço';
+        document.body.appendChild(link);
+        if (navigator.msSaveOrOpenBlob) navigator.msSaveOrOpenBlob(blob, 'Comunicação_de_Serviço.doc');
+        else link.click();
+        document.body.removeChild(link);
+    };
+</script>
+
+
+<script>
+    function copyClipboardComunicacaoServico() {
+        var elm = document.getElementById("divComunicacaoServico");
+        // for Internet Explorer
+
+        if (document.body.createTextRange) {
+            var range = document.body.createTextRange();
+            range.moveToElementText(elm);
+            range.select();
+            document.execCommand("Copy");
+            window.getSelection().removeAllRanges();
+        } else if (window.getSelection) {
+            // other browsers
+
+            var selection = window.getSelection();
+            var range = document.createRange();
+            range.selectNodeContents(elm);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            document.execCommand("Copy");
+            window.getSelection().removeAllRanges();
+        }
+    }
+</script>
+
+{% include "js.html" %}
+
+</body>
+</html>

@@ -1,0 +1,548 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .select2-container--default .select2-selection--single {
+            height: 35px; /* Ajuste a altura conforme necessário */
+            line-height: 35px; /* Alinha o texto verticalmente */
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 35px; /* Alinha o texto verticalmente */
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 35px; /* Ajuste a altura da seta conforme necessário */
+        }
+
+        .select2-container--default .select2-results__options {
+            max-height: 200px; /* Ajuste a altura máxima do dropdown */
+        }
+
+    </style>
+
+    <style>
+        .tb_escalados table {
+            width: 100%;
+            font-size: 11px;
+            border: 2px solid rgba(28, 132, 198, 1);
+            color: rgba(11, 51, 79, 1);
+            border-collapse: collapse;
+        }
+
+        .tb_escalados table td,
+        .tb_escalados table th {
+            border: 1px solid rgba(28, 132, 198, 0.25);
+            padding-left: 3px;
+        }
+
+        .tb_escalados table th.centrado,
+        .tb_escalados table td.centrado {
+            text-align: center;
+        }
+
+        .tb_escalados th.cabecalho_escalas {
+            text-align: left;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            font-weight: lighter;
+            font-size: 12px;
+            text-transform: uppercase;
+            background-color: rgba(28, 132, 198, 1);
+            color: white;
+        }
+
+        .tb_escalados tr:hover:not(thead tr) {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(11, 51, 79, 1);
+        }
+
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/escalas_servico/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/escalas_servico/">Escalas de Serviço</a></li>
+                        {% if escalados_global == 1 %}
+                            <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/">Pessoal Escalado</a></li>
+                            <li class="breadcrumb-item active"><strong>Global</strong></li>
+                        {% else %}
+                            <li class="breadcrumb-item active"><strong>Pessoal Escalado</strong></li>
+                        {% endif %}
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>{{ escala.nome|upper }}
+                            <small class="m-l-sm">Gestão do pessoal escalado</small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        {% if adicionar or editar == 1 %}
+
+                            <div class="ibox ">
+                                <div class="ibox-title" style="border-bottom: 1px solid #e7eaec;">
+                                    <h5 class="text-navy">{% if adicionar == 1 %}Adicionar{% elif editar == 1 %}Editar{% endif %}</h5>
+                                    <div class="ibox-tools">
+                                        <a class="collapse-link" href=""><i class="fa fa-chevron-up"></i></a>
+                                        <a class="close-link" href=""><i class="fa fa-times"></i></a>
+                                    </div>
+                                </div>
+                                <div class="ibox-content">
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <h2 class="text-navy"></h2>
+                                            <form method="post" action="" enctype="multipart/form-data">
+                                                {% csrf_token %}
+                                                <div class="row">
+                                                    <div class="d-none">{{ form.escala_servico }}</div>
+                                                    <div class="col-sm-8">
+                                                        {{ form.pessoa_vinculada|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.data_inicio|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.data_fim|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-4" style="background-color: rgba(26, 179, 148, 0.2);">
+                                                        <h4 class="text-navy">Tipo de escala:</h4>
+                                                        <table>
+                                                            <tr>
+                                                                <td style="padding-right: 15px;">{{ form.escala_a|as_crispy_field }}</td>
+                                                                <td style="padding-right: 15px;">{{ form.escala_b|as_crispy_field }}</td>
+                                                            </tr>
+                                                        </table>
+                                                    </div>
+                                                    <div class="col-sm-8" style="background-color: rgba(26, 179, 148, 0.1);">
+                                                        <h4 class="text-danger">Dias (caso se aplique):</h4>
+                                                        <table>
+                                                            <tr>
+                                                                <td style="padding-right: 15px;">{{ form.seg|as_crispy_field }}</td>
+                                                                <td style="padding-right: 15px;">{{ form.ter|as_crispy_field }}</td>
+                                                                <td style="padding-right: 15px;">{{ form.qua|as_crispy_field }}</td>
+                                                                <td style="padding-right: 15px;">{{ form.qui|as_crispy_field }}</td>
+                                                                <td style="padding-right: 15px;">{{ form.sex|as_crispy_field }}</td>
+                                                                <td style="padding-right: 15px;">{{ form.sab|as_crispy_field }}</td>
+                                                                <td>{{ form.dom|as_crispy_field }}</td>
+                                                            </tr>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        {{ form.observacoes|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true,this.form.submit();"><i class="fa fa fa-save"></i> Gravar</button>
+                                                        <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/" class="btn btn-outline btn-white btn-sm" type="button"><i class="fa fa-undo-alt"></i> Cancelar</a>
+                                                    </div>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        {% elif dispensa_adicionar == 1 %}
+
+                            <div class="ibox ">
+                                <div class="ibox-title" style="border-bottom: 1px solid #e7eaec;">
+                                    {% if escalado.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                                        <img style="border-radius: 5px"
+                                             src="/mediafiles/{{ escalado.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
+                                             class="" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% else %}
+                                        <img style="border-radius: 5px"
+                                             src="{% static "img/fotos/user.png" %}"
+                                             class="" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% endif %}
+                                    <span style="padding-left: 15px; font-size: 16px; font-weight: bold;">{{ escalado.pessoa_vinculada.nim_posto_nome_apelido_em_uso }}</span>
+                                    <br>
+                                    <br>
+                                    <h5 class="text-navy">{% if dispensa_adicionar == 1 %}Adicionar dispensa{% elif dispensa_editar == 1 %}Editar dispensa{% endif %}</h5>
+                                    <div class="ibox-tools">
+                                        <a class="collapse-link" href=""><i class="fa fa-chevron-up"></i></a>
+                                        <a class="close-link" href=""><i class="fa fa-times"></i></a>
+                                    </div>
+                                </div>
+                                <div class="ibox-content">
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <h2 class="text-navy"></h2>
+                                            <form method="post" action="" enctype="multipart/form-data">
+                                                {% csrf_token %}
+                                                <div class="row">
+                                                    <div class="d-none">{{ form.escalamento }}</div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.dispensa_data_inicio|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.dispensa_data_fim|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.dispensa_ordem_servico|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.dispensa_data_ordem_servico|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.dispensa_nr_gesdoc|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        {{ form.observacoes|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true,this.form.submit();"><i class="fa fa fa-save"></i> Gravar</button>
+                                                        <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/" class="btn btn-outline btn-white btn-sm" type="button"><i class="fa fa-undo-alt"></i> Cancelar</a>
+                                                    </div>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        {% endif %}
+
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <div class="row">
+                                    <div class="col-sm-4">
+                                        <table style="width: 100%;">
+                                            <tr>
+                                                <td style="width: 15%;">
+                                                    <button type="button" class="btn btn-xs btn-success"><b>{{ nr_escalados }}</b></button>
+                                                    TOTAL EM ESCALA
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <button type="button" class="btn btn-xs btn-danger"><b>{{ nr_dispensados }}</b></button>
+                                                    DISPENSADOS DE ESCALA
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                    <button type="button" class="btn btn-xs btn-primary"><b>{{ nr_disponiveis }}</b></button>
+                                                    DISPONÍVEIS
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        <a title="Voltar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/" class="btn btn-primary btn-outline float-right" type="button"><i class="fa-solid fa-left"></i></a>
+                                        <span class="float-right">&nbsp;&nbsp;</span>
+                                        {% if escalados_global == 1 %}
+                                            <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/" class="btn btn-success float-right" type="button"><i class="fa fa-list"></i> Lista Ativos</a>
+                                        {% else %}
+                                            <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/global/" class="btn btn-success float-right" type="button"><i class="fa fa-list"></i> Lista Global</a>
+                                        {% endif %}
+                                        <span class="float-right">&nbsp;&nbsp;</span>
+                                        <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/adicionar/" class="btn btn-danger float-right" type="button"><i class="fa fa-plus"></i> Adicionar</a>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-sm-3">
+                                        <input type="text" class="form-control" placeholder="Procurar..." onkeyup="filterTable('myTable1', this)">
+                                    </div>
+                                </div>
+                                <br>
+                                <div class="tb_escalados">
+                                    <table id="myTable1">
+                                        <thead>
+                                        <tr>
+                                            <th class="cabecalho_escalas">IDENTIFICAÇÃO</th>
+                                            <th class="cabecalho_escalas">SUBUNIDADE</th>
+                                            <th class="cabecalho_escalas">DATA INÍCIO</th>
+                                            <th class="cabecalho_escalas">TIPO DE ESCALA</th>
+                                            <th class="cabecalho_escalas">DISPENSAS</th>
+                                            <th class="cabecalho_escalas"></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for escalado in escalados %}
+                                            <tr style="{% if escalado.tem_dispensa_ativa %}background-color: rgba(230, 226, 98, 0.25){% endif %}{% if escalado.data_fim %}background-color: rgba(250, 207, 211, 1){% endif %}">
+                                                <td>{{ escalado.pessoa_vinculada.nim_posto_nome }}</td>
+                                                <td>{{ escalado.pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</td>
+                                                <td>{{ escalado.data_inicio|date:'d/m/Y' }}</td>
+                                                <td>
+                                                    {% if escalado.escala_a %}<label class="label label-primary"> Escala A</label>{% endif %}
+                                                    {% if escalado.escala_b %}<label class="label label-danger"> Escala B</label>{% endif %}
+                                                    {% if escalado.escala_outra %}<label class="label label-primary"> Outra</label>{% endif %}
+                                                    {% if escalado.seg %}<label class="label label-success"> Seg.</label>{% endif %}
+                                                    {% if escalado.ter %}<label class="label label-success"> Ter.</label>{% endif %}
+                                                    {% if escalado.qua %}<label class="label label-success"> Qua.</label>{% endif %}
+                                                    {% if escalado.qui %}<label class="label label-success"> Qui.</label>{% endif %}
+                                                    {% if escalado.sex %}<label class="label label-success"> Sex.</label>{% endif %}
+                                                    {% if escalado.sab %}<label class="label label-success"> Sab.</label>{% endif %}
+                                                    {% if escalado.dom %}<label class="label label-success"> Dom.</label>{% endif %}
+                                                </td>
+                                                <td>
+                                                    <a title="Ver dispensas" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/dispensas/">
+                                                        <i class="fa-solid fa-square-info fa-2x text-success"></i>
+                                                    </a>
+                                                    <a title="Adicionar dispensa de escala" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/dispensas/adicionar/">
+                                                        <i class="fa-solid fa-square-plus fa-2x text-danger"></i>
+                                                    </a>
+                                                    {% if escalado.pessoa_vinculada_escalas_servico_dispensas.exists %}
+                                                        <div style="border-bottom: 1px solid #e6e6e6;"></div>
+                                                        {% for dispensa in escalado.pessoa_vinculada_escalas_servico_dispensas.all %}
+                                                            <i class="fa-sharp fa-solid fa-circle-play text-navy"></i> {{ dispensa.dispensa_data_inicio|date:"d/m/Y" }}
+                                                            <i class="fa-solid fa-circle-stop text-danger"></i> {{ dispensa.dispensa_data_fim|date:"d/m/Y" }}
+                                                            {% if dispensa.observacoes %}
+                                                                <br><b>Obs.:</b> {{ dispensa.observacoes }}
+                                                            {% endif %}
+                                                            {% if not forloop.last %}
+                                                                <br>
+                                                            {% endif %}
+                                                        {% endfor %}
+                                                    {% endif %}
+
+
+                                                </td>
+                                                <td style="width: 1%; white-space: nowrap; padding-right: 10px; padding-left: 60px;">
+                                                    <a title="Editar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/editar/">
+                                                        <i class="fa-solid fa-square-pen fa-3x text-navy"></i>
+                                                    </a>
+                                                    <a title="Apagar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/{{ escalado.id }}/apagar/" onclick="return confirm('Tem certeza que deseja apagar [{{ escalado.pessoa_vinculada.nim_posto_nome }}]?');">
+                                                        <i class="fa-solid fa-square-xmark fa-3x text-danger"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="6" style="text-align: center;">Sem pessoal escalado</td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        function filterTable(tableId, inputElement) {
+            // Get the filter value
+            const filter = inputElement.value.toLowerCase();
+
+            // Get the table and all rows in the tbody
+            const table = document.getElementById(tableId);
+            const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+
+            // Loop through all rows and hide those that don't match the query
+            for (let i = 0; i < rows.length; i++) {
+                const cells = rows[i].getElementsByTagName("td");
+                let match = false;
+
+                // Check each cell in the row
+                for (let j = 0; j < cells.length; j++) {
+                    if (cells[j].innerText.toLowerCase().includes(filter)) {
+                        match = true;
+                        break;
+                    }
+                }
+
+                // Show or hide the row based on the match
+                rows[i].style.display = match ? "" : "none";
+            }
+        }
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            // Inicializa o Select2 para o campo
+            $('#id_pessoa_vinculada').select2();
+
+            // Preenche o dropdown com o valor {{ escalado.pessoa_vinculada }}
+            var selectedValue = "{{ escalado.pessoa_vinculada.id }}";  // ID da entidade requisitante
+            var selectedText = "{{ escalado.pessoa_vinculada }}";  // Texto da entidade
+
+            // Selecione o valor pré-selecionado no Select2
+            var newOption = new Option(selectedText, selectedValue, true, true);
+            $('#id_pessoa_vinculada').append(newOption).trigger('change');
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_dispensa_data_inicio').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_dispensa_data_inicio').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_dispensa_data_fim').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_dispensa_data_ordem_servico').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const escalaA = document.getElementById("id_escala_a");
+            const escalaB = document.getElementById("id_escala_b");
+            const diasSemana = [
+                document.getElementById("id_seg"),
+                document.getElementById("id_ter"),
+                document.getElementById("id_qua"),
+                document.getElementById("id_qui"),
+                document.getElementById("id_sex"),
+                document.getElementById("id_sab"),
+                document.getElementById("id_dom"),
+            ];
+
+            function toggleDiasSemana() {
+                const escalaSelecionada = escalaA.checked || escalaB.checked;
+
+                diasSemana.forEach(dia => {
+                    dia.disabled = escalaSelecionada;
+                    if (escalaSelecionada) {
+                        dia.checked = false;
+                    }
+                });
+            }
+
+            function toggleEscalas() {
+                const algumDiaSelecionado = diasSemana.some(dia => dia.checked);
+
+                escalaA.disabled = algumDiaSelecionado;
+                escalaB.disabled = algumDiaSelecionado;
+
+                if (algumDiaSelecionado) {
+                    escalaA.checked = false;
+                    escalaB.checked = false;
+                }
+            }
+
+            escalaA.addEventListener("change", toggleDiasSemana);
+            escalaB.addEventListener("change", toggleDiasSemana);
+            diasSemana.forEach(dia => dia.addEventListener("change", toggleEscalas));
+        });
+    </script>
+
+{% endblock content %}

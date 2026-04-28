@@ -1,0 +1,524 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        /* cores pedidas */
+        tr.row-1-inf {
+            background: #fcf9da !important;
+        }
+
+        /* 1 infração */
+        tr.row-2plus-inf {
+            background: #fbd2d7 !important;
+        }
+
+        /* 2+ infrações */
+
+        /* quadrados contadores */
+        .inf-stats {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .inf-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 0, 0, .12);
+            font-weight: 700;
+            font-size: 12px;
+            transition: all .12s ease-in-out;
+        }
+
+        .inf-box:hover {
+            filter: brightness(0.98);
+        }
+
+        .inf-box.active {
+            outline: 2px solid rgba(26, 179, 148, .35);
+        }
+
+        /* verde inspinia */
+
+        .inf-square {
+            width: 34px;
+            height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 800;
+            border: 1px solid rgba(0, 0, 0, .15);
+        }
+
+        .inf-square.one {
+            background: #fcf9da;
+            color: #7a6a00;
+        }
+
+        /* número mais escuro */
+        .inf-square.twoplus {
+            background: #fbd2d7;
+            color: #8a1f2a;
+        }
+
+        /* número mais escuro */
+
+        .inf-label {
+            opacity: .75;
+            font-weight: 700;
+        }
+
+        .inf-clear {
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            color: #1ab394;
+            text-decoration: underline;
+            margin-left: 6px;
+        }
+    </style>
+
+    <style>
+        table.tabela-atavio {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        table.tabela-atavio th, table.tabela-atavio td {
+            border: 1px solid rgba(0, 0, 0, .12);
+            padding: 8px 8px;
+            vertical-align: middle;
+        }
+
+        table.tabela-atavio thead th {
+            background: #1ab394;
+            color: #fff;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            border-color: rgba(0, 0, 0, .18);
+        }
+
+        .foto-100 {
+            height: 100px;
+            width: auto;
+            cursor: pointer;
+            border-radius: 4px;
+            border: 1px solid rgba(0, 0, 0, .15);
+        }
+
+        .foto-placeholder {
+            height: 100px;
+            width: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px dashed rgba(0, 0, 0, .25);
+            border-radius: 4px;
+            color: rgba(0, 0, 0, .5);
+            font-size: 11px;
+        }
+
+        .dots-wrap {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .dot-inf {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ed5565; /* vermelho inspinia */
+            display: inline-block;
+            cursor: pointer;
+        }
+
+        .badge-total {
+            background: rgba(237, 85, 101, .12);
+            color: #ed5565;
+            border: 1px solid rgba(237, 85, 101, .25);
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 11px;
+            margin-right: 8px;
+        }
+
+        .foto-placeholder {
+            height: 100px;
+            width: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto; /* ✅ centra horizontalmente na coluna */
+            border: 1px dashed rgba(0, 0, 0, .25);
+            border-radius: 4px;
+            color: rgba(0, 0, 0, .5);
+            font-size: 11px;
+            text-align: center;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/secpes/pessoal/controlo/medalhas/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE PESSOAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/controlo/">Controlo</a></li>
+                        <li class="breadcrumb-item active">Atavio e Apresentação</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0,0,0,.2)">
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                                    <div>
+                                        <h4 style="margin:0;">
+                                            ATAVIO E APRESENTAÇÃO
+                                            <small class="m-l-sm">Controlo do atavio e apresentação dos militares da unidade</small>
+                                        </h4>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="ibox-content">
+
+                                <div id="wrapTabelaAtavio">
+                                    {% include "gestao/em/secpes/pessoal/controlo/atavio_apresentacao/partials/tabela.html" %}
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <!-- Modal genérico (carrega HTML via AJAX) -->
+    <div class="modal fade" id="modalAtavio" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-body" id="modalAtavioBody" style="padding:0;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal da foto (400px) -->
+    <div class="modal fade" id="modalFoto" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document" style="max-width:420px;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title">Foto</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body" style="text-align:center;">
+                    <img id="modalFotoImg" src="" alt="Foto" style="width:400px; max-width:100%; height:auto; border-radius:6px;">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // -----------------------------
+        // STATE
+        // -----------------------------
+        let filtroAtual = null; // "1" | "2plus" | null
+
+        // -----------------------------
+        // CSRF (Django)
+        // -----------------------------
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        const csrftoken = getCookie('csrftoken');
+
+        // -----------------------------
+        // MODAL HELPERS
+        // -----------------------------
+        function abrirModalAtavio(html) {
+            $("#modalAtavioBody").html(html);
+            $("#modalAtavio").modal("show");
+            $('[data-toggle="tooltip"]').tooltip();
+        }
+
+        // -----------------------------
+        // REFRESH TABELA
+        // -----------------------------
+        function refreshTabelaAtavio(callback) {
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_controlo_atavio_apresentacao_refresh' %}",
+                type: "GET",
+                success: function (resp) {
+                    if (resp && resp.ok) {
+                        $("#wrapTabelaAtavio").html(resp.html);
+                        $('[data-toggle="tooltip"]').tooltip();
+
+                        // reaplica filtro se estava ativo
+                        if (filtroAtual) aplicarFiltroInfracoes(filtroAtual);
+
+                        if (typeof callback === "function") callback();
+                    }
+                }
+            });
+        }
+
+        // -----------------------------
+        // FOTO POPUP
+        // -----------------------------
+        $(document).on("click", ".jsFotoPopup", function () {
+            const img = $(this).data("img");
+            $("#modalFotoImg").attr("src", img);
+            $("#modalFoto").modal("show");
+        });
+
+        // -----------------------------
+        // ADD - abrir modal
+        // -----------------------------
+        $(document).on("click", ".jsAddInfracao", function () {
+            let pessoaId = $(this).data("pessoa-id");
+            if (!pessoaId) pessoaId = $(this).closest("tr").data("pessoa-id");
+            if (!pessoaId) return;
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_controlo_atavio_apresentacao_modal_add' 0 %}".replace("/0/", "/" + pessoaId + "/"),
+                type: "GET",
+                success: function (resp) {
+                    if (resp && resp.ok) abrirModalAtavio(resp.html);
+                }
+            });
+        });
+
+        // -----------------------------
+        // ADD - submit
+        // -----------------------------
+        $(document).on("submit", "#formAddInfracao", function (e) {
+            e.preventDefault();
+
+            const form = $(this);
+            const pessoaId = form.data("pessoa-id");
+            if (!pessoaId) return;
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_controlo_atavio_apresentacao_add' 0 %}".replace("/0/", "/" + pessoaId + "/"),
+                type: "POST",
+                data: form.serialize(),
+                headers: {"X-CSRFToken": csrftoken},
+                success: function (resp) {
+                    if (resp && resp.ok) {
+                        $("#modalAtavio").modal("hide");
+                        refreshTabelaAtavio();
+                    }
+                },
+                error: function (xhr) {
+                    const r = xhr.responseJSON;
+                    if (r && r.html) abrirModalAtavio(r.html);
+                }
+            });
+        });
+
+        // -----------------------------
+        // OLHO - listar infrações da pessoa
+        // -----------------------------
+        $(document).on("click", ".jsVerInfracoesPessoa", function () {
+            const pessoaId = $(this).data("pessoa-id");
+            const all = $(this).data("all") === 1 ? "1" : "0";
+            if (!pessoaId) return;
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_controlo_atavio_apresentacao_modal_listar_pessoa' 0 %}".replace("/0/", "/" + pessoaId + "/"),
+                data: {all: all},
+                type: "GET",
+                success: function (resp) {
+                    if (resp && resp.ok) abrirModalAtavio(resp.html);
+                }
+            });
+        });
+
+        // Toggle “mostrar arquivadas” dentro do modal da pessoa
+        $(document).on("change", "#chkAllPessoa", function () {
+            const pessoaId = $(this).data("pessoa-id");
+            const all = $(this).is(":checked") ? "1" : "0";
+            if (!pessoaId) return;
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_controlo_atavio_apresentacao_modal_listar_pessoa' 0 %}".replace("/0/", "/" + pessoaId + "/"),
+                data: {all: all},
+                type: "GET",
+                success: function (resp) {
+                    if (resp && resp.ok) abrirModalAtavio(resp.html);
+                }
+            });
+        });
+
+        // -----------------------------
+        // EDIT - abrir modal edit
+        // -----------------------------
+        $(document).on("click", ".jsEditInfracao", function () {
+            const infracaoId = $(this).data("infracao-id");
+            const all = $(this).data("all") === 1 ? "1" : "0";
+            if (!infracaoId) return;
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_controlo_atavio_apresentacao_modal_edit' 0 %}".replace("/0/", "/" + infracaoId + "/"),
+                type: "GET",
+                success: function (resp) {
+                    if (resp && resp.ok) {
+                        abrirModalAtavio(resp.html);
+                        $("#formEditInfracao").append('<input type="hidden" name="all" value="' + all + '">');
+                    }
+                }
+            });
+        });
+
+        // -----------------------------
+        // EDIT - submit
+        // -----------------------------
+        $(document).on("submit", "#formEditInfracao", function (e) {
+            e.preventDefault();
+
+            const form = $(this);
+            const infracaoId = form.data("infracao-id");
+            if (!infracaoId) return;
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_controlo_atavio_apresentacao_edit' 0 %}".replace("/0/", "/" + infracaoId + "/"),
+                type: "POST",
+                data: form.serialize(),
+                headers: {"X-CSRFToken": csrftoken},
+                success: function (resp) {
+                    if (resp && resp.ok) {
+                        if (resp.html_modal_listar) abrirModalAtavio(resp.html_modal_listar);
+                        refreshTabelaAtavio();
+                    }
+                },
+                error: function (xhr) {
+                    const r = xhr.responseJSON;
+                    if (r && r.html) abrirModalAtavio(r.html);
+                }
+            });
+        });
+
+        // -----------------------------
+        // DELETE
+        // -----------------------------
+        $(document).on("click", ".jsDeleteInfracao", function () {
+            const infracaoId = $(this).data("infracao-id");
+            const all = $(this).data("all") === 1 ? "1" : "0";
+            if (!infracaoId) return;
+
+            if (!confirm("Confirmas apagar esta infração?")) return;
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_controlo_atavio_apresentacao_delete' 0 %}".replace("/0/", "/" + infracaoId + "/"),
+                type: "POST",
+                data: {all: all},
+                headers: {"X-CSRFToken": csrftoken},
+                success: function (resp) {
+                    if (resp && resp.ok) {
+                        if (resp.html_modal_listar) abrirModalAtavio(resp.html_modal_listar);
+                        refreshTabelaAtavio();
+                    }
+                }
+            });
+        });
+
+        // -----------------------------
+        // FILTRO 1 e 2+
+        // -----------------------------
+        function getActiveCountFromRow($tr) {
+            const raw = String($tr.attr("data-active-count") || "").trim();
+            const n = parseInt(raw, 10);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function aplicarFiltroInfracoes(tipo) {
+            $("#wrapTabelaAtavio #box1, #wrapTabelaAtavio #box2plus").removeClass("active");
+
+            let algumFiltro = false;
+
+            $("#wrapTabelaAtavio table.tabela-atavio tbody tr").each(function () {
+                const $tr = $(this);
+                const c = getActiveCountFromRow($tr);
+
+                let show = true;
+
+                if (tipo === "1") {
+                    show = (c === 1);
+                    algumFiltro = true;
+                    $("#wrapTabelaAtavio #box1").addClass("active");
+                } else if (tipo === "2plus") {
+                    show = (c >= 2);
+                    algumFiltro = true;
+                    $("#wrapTabelaAtavio #box2plus").addClass("active");
+                }
+
+                $tr.toggle(show);
+            });
+
+            $("#wrapTabelaAtavio #btnClearFilter").toggle(algumFiltro);
+        }
+
+        // ✅ Delegation no wrapper + ✅ usar attr para NÃO converter "1" em número
+        $("#wrapTabelaAtavio").on("click", ".jsFilterInf", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const tipo = String($(this).attr("data-filter")); // <-- FIX CRÍTICO
+            filtroAtual = tipo;
+            aplicarFiltroInfracoes(tipo);
+        });
+
+        $("#wrapTabelaAtavio").on("click", "#btnClearFilter", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+
+            filtroAtual = null;
+            aplicarFiltroInfracoes(null);
+        });
+    </script>
+
+{% endblock content %}

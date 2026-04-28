@@ -1,0 +1,327 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+    <style>
+        .input-xs {
+            height: 25px !important;
+            width: 155px;
+            line-height: 1.5;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.4rem;
+        }
+
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+    </style>
+    <div id="wrapper">
+        {% if subun_ccs %}
+            {% include 'gestao/ccs/secretaria/gestao_efetivos/barra_lateral.html' %}
+        {% elif subun_compge %}
+            {% include 'gestao/btm/secretaria/gestao_efetivos/barra_lateral.html' %}
+        {% elif subun_btm_ccs %}
+            {% include 'gestao/btm/ccs/secretaria/gestao_efetivos/barra_lateral.html' %}
+        {% elif subun_btm_ctm %}
+            {% include 'gestao/btm/ctm/secretaria/gestao_efetivos/barra_lateral.html' %}
+        {% elif subun_btm_ctmap %}
+            {% include 'gestao/btm/ctmap/secretaria/gestao_efetivos/barra_lateral.html' %}
+        {% endif %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+
+                <div class="col-lg-10">
+
+                    {% if subun_ccs %}
+                        <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
+                    {% elif subun_compge %}
+                        <h2>COMPANHIA DE GUERRA ELETRÓNICA</h2>
+                    {% elif subun_btm_ccs %}
+                        <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
+                    {% elif subun_btm_ctm %}
+                        <h2>COMPANHIA DE TRANSMISSÕES</h2>
+                    {% elif subun_btm_ctmap %}
+                        <h2>COMPANHIA DE TRANSMISSÕES DE APOIO</h2>
+                    {% endif %}
+
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+
+
+                        {% if subun_ccs %}
+                            <li class="breadcrumb-item"><a href="/gestao/ccs/">CCS</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/ccs/secretaria/">Secretaria</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/ccs/secretaria/gestao_efetivos/">Gestão Efetivos</a></li>
+                        {% elif subun_compge %}
+                            <li class="breadcrumb-item"><a href="/gestao/compge/">CompGE</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/compge/secretaria/">Secretaria</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/compge/secretaria/gestao_efetivos/">Gestão Efetivos</a></li>
+                        {% elif subun_btm_ccs %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/btm/ccs/">CCS</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ccs/secretaria/">Secretaria</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ccs/secretaria/gestao_efetivos/">Gestão Efetivos</a></li>
+                        {% elif subun_btm_ctm %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/btm/ctm/">CTm</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ctm/secretaria/">Secretaria</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ctm/secretaria/gestao_efetivos/">Gestão Efetivos</a></li>
+                        {% elif subun_btm_ctmap %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/btm/ctmap/">CTmAp</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ctmap/secretaria/">Secretaria</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ctmap/secretaria/gestao_efetivos/">Gestão Efetivos</a></li>
+                        {% endif %}
+                        <li class="breadcrumb-item active"><strong>Gestão Efetivos</strong></li>
+                    </ol>
+
+                </div>
+                <div class="col-lg-2">
+                </div>
+
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>GUIAS DE MARCHA
+                            <small class="m-l-sm">Gestão das guias de marcha da subunidade.</small>
+                            <span class="float-right messages">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                            </span>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+
+                            <div class="col-sm-2">
+                                <form method="get">
+                                    <table style="width: 100%;">
+                                        <tr>
+                                            <td style="width: 80%;">
+                                                <select class="form-control input-xs" name='get_ano'
+                                                        onchange='this.form.submit()'>
+                                                    <option>Filtrar por ano...</option>
+                                                    {% for ano in anos %}
+                                                        <option value="{{ ano }}">{{ ano }}</option>
+                                                    {% endfor %}
+                                                </select>
+                                            </td>
+                                            <td>
+                                                <span style="padding-left: 15px; font-size: 18px;"><b class="text-danger">{{ ano_escolhido }}</b></span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </form>
+                            </div>
+
+                            <div class="col-sm-10"></div>
+                        </div>
+                        <hr>
+                        <div class="table-responsive">
+                            <table id="lista_guia_marcha_subunidade" class="table table-hover table-condensed" style="width:100%; font-size: 11px;">
+                                <thead style="background-color: rgba(26,179,148,1); color: white; font-weight: bold; text-transform: uppercase;">
+                                <tr style=" border-radius: 15px;">
+                                    <th style="vertical-align: middle;"></th>
+                                    <th style="vertical-align: middle;">Número</th>
+                                    <th style="vertical-align: middle; width: 1%; white-space: nowrap;">Entrada<br>GesDoc</th>
+                                    <th style="vertical-align: middle;">NIM-Posto-Nome</th>
+                                    <th style="vertical-align: middle;">Destino</th>
+                                    <th style="vertical-align: middle;">Data Marcha</th>
+                                    <th style="vertical-align: middle;">Data Regresso</th>
+                                    <th style="vertical-align: middle;">Publicações</th>
+                                    <th style="vertical-align: middle;">Transporte</th>
+                                    <th style="width: 7%; vertical-align: middle;">VAP</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for info in guias_vap_info %}
+                                    <tr>
+                                        <td></td>
+
+                                        <td style="vertical-align: middle; ">
+
+                                            <a title="Visualizar a Guia de Marcha" onclick="window.open('/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% endif %}/secretaria/gestao/guia_marcha/{{ info.guia.id }}/imprimir/','_blank');">
+                                                <b class="text-success"><u>{% if info.guia.numero %}{{ info.guia.numero }}{% endif %}{% if info.guia.ano %}/{{ info.guia.ano }}{% endif %}</u></b>
+                                            </a>
+
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if info.guia.nr_gesdoc %}
+                                                <b>{{ info.guia.nr_gesdoc }}</b>
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if info.guia.individual %}
+                                                {% if request.user|has_group:'ADMIN Administradores' %}
+                                                    {% if info.guia.individual_pedido %}<i class="fa fa-circle text-navy"></i>{% else %}<i class="fa fa-circle text-danger"></i>{% endif %}
+                                                {% endif %}
+                                                {{ info.guia.individual }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if request.user|has_group:'ADMIN Administradores' %}
+                                                {% if info.guia.para_pedido %}<i class="fa fa-circle text-navy"></i>{% else %}<i class="fa fa-circle text-danger"></i>{% endif %}
+                                            {% endif %}
+                                            {% if info.guia.para %}
+                                                {{ info.guia.para }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if info.guia.data_hora_inicio %}
+                                                {{ info.guia.data_hora_inicio|date:'d/m/Y' }}<br><span class="d-none">&nbsp;</span>{{ info.guia.data_hora_inicio|date:'H:i' }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if info.guia.data_hora_fim %}
+                                                {{ info.guia.data_hora_fim|date:'d/m/Y' }}<br><span class="d-none">&nbsp;</span>{{ info.guia.data_hora_fim|date:'H:i' }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; width: 1%; white-space: nowrap;">
+                                            {% if info.guia.publicacao_marcha %}
+                                                <b class="text-navy">Marcha:</b>{{ info.guia.publicacao_marcha }}
+                                            {% endif %}
+                                            {% if info.guia.publicacao_regresso %}
+                                                <br>
+                                                <b class="text-danger">Regresso:</b> {{ info.guia.publicacao_regresso }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if info.guia.pela_seguinte_via %}
+                                                {{ info.guia.pela_seguinte_via }}
+                                            {% endif %}
+                                            {% if info.guia.pela_seguinte_via_observacoes %}
+                                                - {{ info.guia.pela_seguinte_via_observacoes }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+
+                                            {% if info.guia.pela_seguinte_via|contains_word:"VAP" %}
+
+                                                {% if info.vap %}
+                                                    {% if info.vap.estado == "" or info.vap.estado == None %}
+                                                        <a title="Editar Pedido de VAP"
+                                                           href="/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% endif %}/secretaria/gestao/guia_marcha/{{ info.vap.id }}/vap/editar/">
+                                                            <i class="fa-solid fa-solid fa-square-pen text-navy fa-2x"></i>
+                                                        </a>
+
+                                                        <a title="Apagar Pedido de VAP"
+                                                           onclick="return confirm('Tem a certeza que deseja apagar esta VAP?');"
+                                                           href="/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% endif %}/secretaria/gestao/guia_marcha/{{ info.vap.id }}/vap/apagar/">
+                                                            <i class="fa-solid fa-square-xmark text-danger fa-2x"></i>
+                                                        </a>
+                                                        &nbsp;
+                                                    {% else %}
+                                                        {% if request.user|has_group:'ADMIN Administradores' %}
+                                                            <a title="Editar Pedido de VAP (Só Administradores)"
+                                                               href="/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% endif %}/secretaria/gestao/guia_marcha/{{ info.vap.id }}/vap/editar/">
+                                                                <i class="fa-solid fa-solid fa-square-pen text-navy fa-2x"></i>
+                                                            </a>
+                                                            <a title="Apagar Pedido de VAP (Só Administradores)"
+                                                               onclick="return confirm('A VAP foi validada na Financeira. Mesmo assim tem a certeza que deseja apagar esta VAP?');"
+                                                               href="/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% endif %}/secretaria/gestao/guia_marcha/{{ info.vap.id }}/vap/apagar/">
+                                                                <i class="fa-solid fa-square-xmark text-danger fa-2x"></i>
+                                                            </a>
+                                                        {% endif %}
+                                                        &nbsp;
+                                                    {% endif %}
+
+                                                    <a title="Imprimir Pedido de VAP"
+                                                       href="#"
+                                                       onclick="window.open('/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% endif %}/secretaria/gestao/guia_marcha/{{ info.vap.id }}/vap/imprimir/','_blank');">
+                                                        <i class="fa-solid fa-square-info text-success fa-2x"></i></a>
+                                                {% else %}
+                                                    <a href="/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% endif %}/secretaria/gestao/guia_marcha/{{ info.guia.id }}/vap/adicionar/">
+                                                        <i class="fa-solid fa-circle-plus text-danger fa-2x"></i></a>
+                                                {% endif %}
+
+                                            {% endif %}
+
+                                        </td>
+
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            $('#lista_guia_marcha_subunidade').dataTable({
+                pageLength: 100,
+                responsive: true,
+                dom: 'lTfgiptp',
+                buttons: [],
+                "order": [[0, 'asc']],
+                "language": {
+                    "decimal": "",
+                    "emptyTable": "Sem registos para mostrar",
+                    "info": "Total: _TOTAL_",
+                    "infoEmpty": "A mostrar de 0 até 0 de 0 registos",
+                    "infoFiltered": "(filtrado de _MAX_ registos no total)",
+                    "infoPostFix": "",
+                    "thousands": ",",
+                    "lengthMenu": "Mostrar _MENU_ registos",
+                    "loadingRecords": "A carregar...",
+                    "processing": "A processar...",
+                    "search": "Procurar:",
+                    "zeroRecords": "Não foram encontrados registos",
+                    "paginate": {
+                        "first": "Primeiro",
+                        "last": "Último",
+                        "next": "Seguinte",
+                        "previous": "Anterior"
+                    },
+                    "aria": {
+                        "sortAscending": ": Ordenar colunas de forma ascendente",
+                        "sortDescending": ": Ordenar colunas de forma descendente"
+                    }
+                },
+                "searching": true,
+                "info": true,
+                columnDefs: [
+                    {
+                        targets: [0],
+                        visible: false,
+                    },
+                    {
+                        targets: [9],
+                        orderable: false,
+                    },
+                    {type: 'de_datetime', targets: [5, 6]},
+                ],
+            });
+        });
+    </script>
+
+{% endblock content %}

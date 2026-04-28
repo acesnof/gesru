@@ -1,0 +1,331 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/btm/ccs/secretaria/situacoes_diarias/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/ccs/">BTm</a></li><li class="breadcrumb-item"><a href="/gestao/btm/ccs/">CCS</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/ccs/secretaria/">Secretaria</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/ccs/secretaria/situacoes_diarias/lista/">Situações
+                            Diárias</a></li>
+                        <li class="breadcrumb-item"><a
+                                href="/gestao/btm/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/merito_dispensa/">Individual</a>
+                        </li>
+                        <li class="breadcrumb-item"><a
+                                href="/gestao/btm/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/{{ merito.id }}/merito_fnd/">Mérito FND</a>
+                        </li>
+                        <li class="breadcrumb-item active"><strong>Apagar</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>
+                                    {% if situacao.user.pessoa_vinculada_foto.foto %}
+                                        <img style="border-radius: 5px"
+                                             src="/mediafiles/{{ situacao.user.pessoa_vinculada_foto.foto }}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% else %}
+                                        <img style="border-radius: 5px"
+                                             src="{% static "img/fotos/user.png" %}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% endif %}
+                                    {{ situacao.user.pessoa_vinculada.nome_apelido_em_uso|upper }}
+                                    <small class="m-l-sm">{{ situacao.user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso }}</small>
+                                    <button title="Gestão das Férias" class="btn btn-outline btn-danger  dim float-right" type="button" onclick="location.href = '/gestao/btm/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/';"><i class="fas fa-umbrella-beach"></i></button>
+                                    <button title="Gestão dias Mérito/Dispensa" class="btn btn-outline btn-info dim float-right" type="button" onclick="location.href = '/gestao/btm/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/merito_dispensa/';"><i class="fas fa-trophy-alt"></i></button>
+                                    <button title="Situações Diárias Individuais"
+                                            class="btn btn-outline btn-primary  dim float-right" type="button"
+                                            onclick="location.href = '/gestao/btm/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/lista/';">
+                                        <i class="fas fa-calendar-check"></i>
+                                    </button>
+                                    <button title="Dados da Pessoa"
+                                            class="btn btn-outline btn-success  dim float-right" type="button"
+                                            onclick="location.href = '/gestao/btm/ccs/secretaria/pessoas_vinculadas/{{ user.id }}/detalhe/';">
+                                        <i class="fas fa-user"></i>
+                                    </button>
+                                </h4>
+                            </div>
+
+                            {% if situacao.situacao_diaria.situacao == "Licença" %}
+                                <div class="ibox-content">
+
+                                    {% if form.non_field_errors %}
+                                        <div class="alert alert-danger alert-dismissable">
+                                            <button aria-hidden="true" data-dismiss="alert" class="close" type="button">
+                                                ×
+                                            </button>
+                                            {% for error in form.non_field_errors %}
+                                                <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+
+                                    <h4 class="text-danger">Deseja apagar a seguinte licença?</h4>
+                                    <br>
+                                    <form method="post" action="" enctype="multipart/form-data">
+                                        {% csrf_token %}
+                                        <div class="row">
+                                            <div class="col-sm-6">
+                                                <div class="panel panel-primary">
+                                                    <div class="panel-heading">
+                                                        {% if situacao.situacao_diaria.situacao %}
+                                                            <b>{{ situacao.situacao_diaria.situacao|upper }}</b>{% endif %}
+                                                        {% if situacao.situacao_diaria.tipo %}
+                                                            <small> {{ situacao.situacao_diaria.tipo }}</small>{% endif %}
+                                                        {% if situacao.situacao_diaria.observacoes %}
+                                                            <small class="float-right"> {{ situacao.situacao_diaria.observacoes|upper }}</small>{% endif %}
+                                                    </div>
+                                                    <div class="panel-body">
+                                                        <div class="row">
+
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-2"
+                                                                 style="color: rgba(0,153,255,0.7)">
+                                                                <h4>
+                                                                    <b>INÍCIO</b>
+                                                                </h4>
+                                                            </div>
+                                                            <div class="col-sm-2"
+                                                                 style="color: rgba(0,153,255,0.7)">
+                                                                <h4>
+                                                                    <b>FIM</b>
+                                                                </h4>
+                                                            </div>
+                                                            <div class="col-sm-2"
+                                                                 style="color: rgba(0,153,255,0.7)">
+                                                                <h4>
+                                                                    <b>TOTAL DIAS</b>
+                                                                </h4>
+                                                            </div>
+                                                            <div class="col-sm-4"></div>
+                                                            <div class="col-sm-2">
+                                                                <h4 class="text-danger float-right">
+                                                                    # {{ situacao.id }}</h4>
+                                                            </div>
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-2">
+                                                                <h5>
+                                                            <span><i
+                                                                    class="fa fa-clock"></i></span> {{ situacao.data_hora_inicio|date:'H:i' }}<br>
+                                                                    <span><i
+                                                                            class="fa fa-calendar-check"></i></span> {{ situacao.data_hora_inicio|date:'d/m/Y' }}
+                                                                </h5>
+                                                            </div>
+                                                            <div class="col-sm-2">
+                                                                <h5>
+                                                            <span><i
+                                                                    class="fa fa-clock"></i></span> {{ situacao.data_hora_fim|date:'H:i' }}<br>
+                                                                    <span><i
+                                                                            class="fa fa-calendar-check"></i></span> {{ situacao.data_hora_fim|date:'d/m/Y' }}
+                                                                </h5>
+                                                            </div>
+                                                            <div class="col-sm-2">
+                                                                <h5>
+                                                                    {% if situacao.numero_dias %}
+                                                                        {{ situacao.numero_dias }}
+                                                                    {% else %}
+                                                                        {% if dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == False %}
+                                                                            {{ situacao.dias_uteis_comeca_dia_anterior }}
+                                                                        {% elif dias_uteis_comeca_dia_anterior and situacao.continuacao_licenca == True %}
+                                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}
+                                                                        {% elif dias_uteis_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                                            {{ situacao.dias_uteis_comeca_proprio_dia }}
+                                                                        {% elif dias_corridos_comeca_proprio_dia and situacao.continuacao_licenca == False %}
+                                                                            {{ situacao.dias_corridos_comeca_proprio_dia }}
+                                                                        {% endif %}
+                                                                    {% endif %}
+                                                                </h5>
+                                                            </div>
+                                                        </div>
+                                                        <br>
+                                                        {% if situacao.artigo %}
+                                                            <div class="row">
+                                                                <div class="col-sm-12">
+                                                                    <h5>
+                                                                        {% if situacao.situacao_diaria.situacao == "Licença" %}
+                                                                            {% if situacao.artigo.codigo_artigo == "FAAM" or situacao.artigo.codigo_artigo == "FAAC" %}
+                                                                                <span class="text-danger">Férias do ano anterior</span>
+                                                                            {% elif situacao.artigo.codigo_artigo == "FACM" or situacao.artigo.codigo_artigo == "FACC" %}
+                                                                                <span class="text-navy">Férias do ano corrente</span>
+                                                                            {% elif situacao.artigo.codigo_artigo == "FTSM" or situacao.artigo.codigo_artigo == "FTSC" %}
+                                                                                <span class="text-success">Férias de tempo de serviço</span>
+                                                                            {% endif %}
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        <b>Artigo:</b> {{ situacao.artigo.artigo }}
+                                                                    </h5>
+                                                                </div>
+                                                            </div>
+                                                            <br>
+                                                        {% endif %}
+                                                        {% if situacao.observacoes %}
+                                                            <div class="row">
+                                                                <div class="col-sm-12">
+                                                                    <h5>
+                                                                        <b>Observações:</b> {{ situacao.observacoes }}
+                                                                    </h5>
+                                                                </div>
+                                                            </div>
+                                                            <br>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <br>
+
+                                        <div class="ibox-content">
+                                            <button class="btn btn-primary btn-sm" type="submit"><i
+                                                    class="fa fa fa-save"></i>
+                                                Confirmar
+                                            </button>
+                                            <button class="btn btn-outline btn-white btn-sm" type="button"
+                                                    onclick="location.href = '/gestao/btm/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/{{ merito.id }}/merito_fnd/';">
+                                                <i
+                                                        class="fa fa-undo-alt"></i> Cancelar
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            {% else %}
+                                <div class="ibox-content">
+
+                                    {% if form.non_field_errors %}
+                                        <div class="alert alert-danger alert-dismissable">
+                                            <button aria-hidden="true" data-dismiss="alert" class="close" type="button">
+                                                ×
+                                            </button>
+                                            {% for error in form.non_field_errors %}
+                                                <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+
+                                    <h4 class="text-danger">Deseja apagar a seguinte situação diária:</h4>
+                                    <br>
+                                    <form method="post" action="" enctype="multipart/form-data">
+                                        {% csrf_token %}
+                                        <div class="row">
+                                            <div class="col-sm-4">
+                                                <div class="panel panel-primary">
+                                                    <div class="panel-heading">
+                                                        {% if situacao.situacao_diaria.situacao %}
+                                                            <b>{{ situacao.situacao_diaria.situacao|upper }}</b>{% endif %}
+                                                        {% if situacao.situacao_diaria.tipo %}
+                                                            <small> {{ situacao.situacao_diaria.tipo }}</small>{% endif %}
+                                                        {% if situacao.situacao_diaria.observacoes %}
+                                                            <small class="float-right"> {{ situacao.situacao_diaria.observacoes|upper }}</small>{% endif %}
+                                                    </div>
+                                                    <div class="panel-body">
+                                                        <div class="row">
+
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-4"
+                                                                 style="color: rgba(0,153,255,0.7)">
+                                                                <h4>
+                                                                    <b>INÍCIO</b>
+                                                                </h4>
+                                                            </div>
+                                                            <div class="col-sm-4"
+                                                                 style="color: rgba(0,153,255,0.7)">
+                                                                <h4>
+                                                                    <b>FIM</b>
+                                                                </h4>
+                                                            </div>
+                                                            <div class="col-sm-4">
+                                                                <h4 class="text-danger float-right">
+                                                                    # {{ situacao.id }}</h4>
+                                                            </div>
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-4">
+                                                                <h5>
+                                                            <span><i
+                                                                    class="fa fa-clock"></i></span> {{ situacao.data_hora_inicio|date:'H:i' }}<br>
+                                                                    <span><i
+                                                                            class="fa fa-calendar-check"></i></span> {{ situacao.data_hora_inicio|date:'d/m/Y' }}
+                                                                </h5>
+                                                            </div>
+                                                            <div class="col-sm-4">
+                                                                <h5>
+                                                            <span><i
+                                                                    class="fa fa-clock"></i></span> {{ situacao.data_hora_fim|date:'H:i' }}<br>
+                                                                    <span><i
+                                                                            class="fa fa-calendar-check"></i></span> {{ situacao.data_hora_fim|date:'d/m/Y' }}
+                                                                </h5>
+                                                            </div>
+                                                        </div>
+                                                        {% if situacao.artigo %}
+                                                            <br>
+                                                            <div class="row">
+                                                                <div class="col-sm-12">
+                                                                    <h5>
+                                                                        <h5>
+                                                                            <h5 class="text-navy">{{ situacao.artigo.tipo }}</h5>
+                                                                        </h5>
+                                                                        <b>Artigo:</b> {{ situacao.artigo.artigo }}
+                                                                    </h5>
+                                                                </div>
+                                                            </div>
+                                                        {% endif %}
+                                                        {% if situacao.observacoes %}
+                                                            <br>
+                                                            <div class="row">
+                                                                <div class="col-sm-12">
+                                                                    <h5>
+                                                                        <b>Observações:</b> {{ situacao.observacoes }}
+                                                                    </h5>
+                                                                </div>
+                                                            </div>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <br>
+
+                                        <div class="ibox-content">
+                                            <button class="btn btn-primary btn-sm" type="submit"><i
+                                                    class="fa fa fa-save"></i>
+                                                Confirmar
+                                            </button>
+                                            <button class="btn btn-outline btn-white btn-sm" type="button"
+                                                    onclick="location.href = '/gestao/btm/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/{{ merito.id }}/merito_fnd/';">
+                                                <i
+                                                        class="fa fa-undo-alt"></i> Cancelar
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}
+

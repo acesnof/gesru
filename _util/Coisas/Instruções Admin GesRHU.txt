@@ -1,0 +1,93 @@
+Incrementar mais dados na base de dados depois de Restore:
+
+1º - Descobrir qual é a tabela e em que id vai.
+
+2º - Executar no pgAdmin a seguint query à base de dados:
+
+Exemplo:
+tabela: qop_qopnotas
+ultimo id: 61
+
+SELECT setval(pg_get_serial_sequence('"qop_qopnotas"','id'), coalesce(max("id"), 61), max("id") IS NOT null) FROM "qop_qopnotas";
+
+Já pode adicionar mais dados nesta tabela através da aplicação.
+
+
+___________________________________________________________________________________________________________________________________________________________
+
+
+# Backup da BD gesru com PG_DUMP
+
+# Ambiente Linux
+PGPASSWORD="esi2019rt##" pg_dump -U admin -h localhost gesru > /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/gesru-db-backup-`date "+\%d\%m\%y\%H\%M\%S"`.sql
+
+# Ambiente Windows (guarda o backup na raiz do disco C:)
+C:\Program Files\PostgreSQL\13\bin\pg_dump.exe -U admin -h localhost gesru > gesru-db-backup.sql
+
+
+# Restaurar uma base de dados com o PG_DUMP
+PGPASSWORD="esi2019rt##" psql -U admin -d gesru -1 -f nome_do_ficheiro.sql
+
+
+# Ambiente Windows (ficheiro de backup na raiz do disco C:)
+C:\Programas\PostgreSQL\13\bin\psql.exe -U admin -d gesru -1 -f gesru-db-backup.sql
+
+
+___________________________________________________________________________________________________________________________________________________________
+
+
+
+CRONTAB (tarefas automaticas - backup BD e apagar ficheiros)
+
+# Backup as 08h00 da Base de Dados gesru
+0 8 * * * PGPASSWORD="esi2019rt##" pg_dump -U admin -h localhost gesru > /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/gesru-db-backup-`date "+\%d\%m\%y\%H\%M\%S"`.sql
+
+# Backup as 13h00 da Base de Dados gesru
+0 13 * * * PGPASSWORD="esi2019rt##" pg_dump -U admin -h localhost gesru > /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/gesru-db-backup-`date "+\%d\%m\%y\%H\%M\%S"`.sql
+
+# Backup as 18h00 da Base de Dados gesru
+0 18 * * * PGPASSWORD="esi2019rt##" pg_dump -U admin -h localhost gesru > /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/gesru-db-backup-`date "+\%d\%m\%y\%H\%M\%S"`.sql
+
+# Apagar os ficheiros mais velhos que 4 dias
+* * * * * find /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/ -type f -mtime +3 -delete
+
+
+___________________________________________________________________________________________________________________________________________________________
+
+
+Reactivar serviços WEB (nginx e gunicorn):
+
+1º - Abrir Terminal
+
+2º - Aceder á pasta "gesru"
+
+cd gesru
+
+3º - Ativar o Virtual Env
+
+source gesruenv/bin/activate
+
+4º - Iniciar Serviços
+
+sudo systemctl start nginx
+sudo systemctl start gunicorn
+
+
+ou Reiniciar
+
+sudo systemctl restart nginx
+sudo systemctl restart gunicorn
+
+
+___________________________________________________________________________________________________________________________________________________________
+
+Outros:
+
+Coletar as alteracoes na pasta STATIC:
+~/gesru/manage.py collectstatic
+
+Preparar as migrações:
+~/gesru/manage.py makemigrations
+
+Migrar alterações:
+~/gesru/manage.py migrate

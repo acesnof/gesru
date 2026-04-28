@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load relatorio_extras %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'unidade/reuniao_comando/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>INFORMAÇÃO DA UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/reuniao_comando/">Reuniões do Comando</a></li>
+                        <li class="breadcrumb-item active"><strong>Adicionar</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                                <h5>{% if modo == "editar" %}EDITAR{% else %}ADICIONAR{% endif %}
+
+                                    <small>
+                                        {% if modo == "editar" %}Editar esta{% else %}Adicionar uma{% endif %} Reunião do Comando.
+                                    </small>
+
+                                    {% if messages %}
+                                        {% for message in messages %}
+                                            <small class="{% if message.tags == 'error' %}text-danger{% else %}text-navy{% endif %} fade_erro float-right">message</small>
+                                        {% endfor %}
+                                    {% endif %}
+
+                                </h5>
+                            </div>
+                            <div class="ibox-content">
+
+                                <form method="post">
+
+                                    {% csrf_token %}
+
+                                    <div class="row">
+                                        <div class="col-sm-2">
+                                            <div class="form-group">
+
+                                                <label>Número da Ata</label>
+
+                                                <input type="text"
+                                                       name="numero"
+                                                       value="{{ numero }}"
+                                                       class="form-control">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-sm-2">
+                                            <div class="form-group">
+
+                                                <label>Data/Hora início</label>
+
+                                                <input type="datetime-local"
+                                                       name="data_hora_inicio"
+                                                       required
+                                                       class="form-control"
+                                                       value="{% if reuniao.data_hora_inicio %}{{ reuniao.data_hora_inicio|date:'Y-m-d\\TH:i' }}{% endif %}">
+
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-2">
+                                            <div class="form-group">
+
+                                                <label>Data/Hora fim</label>
+
+                                                <input type="datetime-local"
+                                                       name="data_hora_fim"
+                                                       required
+                                                       class="form-control"
+                                                       value="{% if reuniao.data_hora_fim %}{{ reuniao.data_hora_fim|date:'Y-m-d\\TH:i' }}{% endif %}">
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <h4>Participantes</h4>
+                                    <table class="table table-bordered table-hover">
+
+                                        <thead>
+
+                                        <tr>
+                                            <th style="width:120px">Seleção</th>
+                                            <th style="width:300px">Grupo</th>
+                                            <th>Pessoa</th>
+                                        </tr>
+
+                                        </thead>
+
+                                        <tbody>
+
+                                        {% for g in grupos %}
+
+                                            <tr>
+
+                                                <td>
+                                                    <input type="checkbox"
+                                                           name="check_{{ g.id }}"
+                                                           {% if g.id in participantes_dict %}checked{% endif %}>
+                                                </td>
+
+                                                <td>
+                                                    {{ g.nome }}
+                                                </td>
+
+                                                <td>
+
+                                                    <select name="pessoa_{{ g.id }}" class="form-control">
+
+                                                        <option value="">---</option>
+
+                                                        {% for p in grupos_pessoas|get_item:g.id %}
+
+                                                            <option value="{{ p.id }}"
+                                                                    {% if participantes_dict|get_item:g.id == p.id %}selected{% endif %}
+                                                            >
+
+                                                                {{ p.nim_posto_forma_arma_nome_completo }}
+
+                                                            </option>
+
+                                                        {% endfor %}
+
+                                                    </select>
+
+                                                </td>
+
+                                            </tr>
+
+                                        {% endfor %}
+
+                                        </tbody>
+
+                                    </table>
+
+                                    <button class="btn btn-primary">
+
+                                        Gravar
+
+                                    </button>
+
+                                    <a href="/unidade/reuniao_comando/" class="btn btn-default">
+
+                                        Cancelar
+
+                                    </a>
+
+                                </form>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+{% endblock content %}

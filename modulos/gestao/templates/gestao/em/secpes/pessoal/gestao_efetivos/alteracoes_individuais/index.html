@@ -1,0 +1,815 @@
+{# modulos/gestao/templates/gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/index.html #}
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <style>
+        .select2-container .select2-selection--single,
+        .select2-container .select2-selection--multiple,
+        .select2-dropdown,
+        .select2-search__field,
+        .select2-container--default .select2-selection--single,
+        .select2-container--default .select2-selection--multiple,
+        .select2-container--bootstrap4 .select2-selection--single,
+        .select2-container--bootstrap4 .select2-selection--multiple {
+            border-radius: 0 !important;
+        }
+
+        .select2-container .select2-selection--single {
+            height: 35px !important;
+            border: 1px solid #e5e6e7 !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered,
+        .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+            line-height: 33px !important;
+            padding-left: 10px !important;
+            font-size: 12px !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow,
+        .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow {
+            height: 33px !important;
+        }
+
+        .select2-container .select2-selection--multiple {
+            min-height: 35px !important;
+            border: 1px solid #e5e6e7 !important;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered,
+        .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__rendered {
+            padding: 3px 10px !important;
+            font-size: 12px !important;
+        }
+
+        .select2-dropdown {
+            border: 1px solid #e5e6e7 !important;
+            overflow: hidden;
+        }
+
+        .select2-search__field {
+            height: 32px !important;
+            font-size: 12px !important;
+        }
+
+        .select2-container--bootstrap4 .select2-results__option--highlighted[aria-selected],
+        .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable,
+        .select2-results__option--highlighted[aria-selected] {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+        }
+
+        .select2-container--bootstrap4 .select2-results__option[aria-selected="true"],
+        .select2-container--default .select2-results__option[aria-selected="true"],
+        .select2-container--default .select2-results__option--selected,
+        .select2-results__option[aria-selected="true"] {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+        }
+
+        .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice,
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            background-color: #1ab394 !important;
+            border-color: #1ab394 !important;
+            color: #fff !important;
+        }
+
+        .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice__remove,
+        .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+            color: rgba(255, 255, 255, 0.95) !important;
+        }
+
+        .select2-container--bootstrap4.select2-container--focus .select2-selection,
+        .select2-container--default.select2-container--focus .select2-selection--single,
+        .select2-container--default.select2-container--focus .select2-selection--multiple {
+            border-color: #1ab394 !important;
+            box-shadow: 0 0 0 0.12rem rgba(26, 179, 148, 0.25) !important;
+        }
+
+        table.tabela_alteracoes thead tr:nth-child(2) th {
+            padding: 4px 6px !important;
+            vertical-align: middle;
+        }
+
+        table.tabela_alteracoes thead .select2-container {
+            width: 100% !important;
+            min-width: 100% !important;
+        }
+
+        table.tabela_alteracoes thead .select2-container .select2-selection--single,
+        table.tabela_alteracoes thead .select2-container .select2-selection--multiple {
+            height: 28px !important;
+            min-height: 28px !important;
+            border: 1px solid rgba(0, 0, 0, 0.12) !important;
+            padding: 0 !important;
+            overflow: hidden;
+            display: flex !important;
+            align-items: center !important;
+            border-radius: 0 !important;
+        }
+
+        table.tabela_alteracoes thead
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered,
+        table.tabela_alteracoes thead
+        .select2-container--default .select2-selection--single .select2-selection__rendered,
+        table.tabela_alteracoes thead
+        .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__rendered,
+        table.tabela_alteracoes thead
+        .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+            font-size: 10px !important;
+            padding: 0 8px !important;
+            line-height: 26px !important;
+            height: 26px !important;
+            display: flex !important;
+            align-items: center !important;
+            margin: 0 !important;
+        }
+
+        table.tabela_alteracoes thead .select2-container--default .select2-selection__placeholder,
+        table.tabela_alteracoes thead .select2-container--bootstrap4 .select2-selection__placeholder {
+            font-size: 10px !important;
+            color: rgba(255, 255, 255, 0.85) !important;
+        }
+
+        table.tabela_alteracoes thead .select2-container--default .select2-selection--single .select2-selection__arrow,
+        table.tabela_alteracoes thead .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow {
+            height: 26px !important;
+        }
+
+        #tabela-alteracoes-wrapper .select2-container .select2-results__option,
+        #tabela-alteracoes-wrapper .select2-results__option {
+            font-size: 10px !important;
+        }
+
+        /* caixa de pesquisa dentro do dropdown dos filtros */
+        #tabela-alteracoes-wrapper .select2-search__field {
+            font-size: 10px !important;
+            height: 28px !important;
+        }
+    </style>
+
+    <style>
+        table.tabela_alteracoes {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        table.tabela_alteracoes th,
+        table.tabela_alteracoes td {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 3px 3px;
+            vertical-align: middle;
+        }
+
+        table.tabela_alteracoes thead th {
+            background: #1ab394;
+            color: #fff;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            border-color: rgba(0, 0, 0, 0.18);
+            vertical-align: middle;
+        }
+
+        table.tabela_alteracoes tbody tr:hover {
+            background: rgba(200, 200, 200, 0.5);
+        }
+
+        .tipo-btn {
+            margin-right: 6px;
+            margin-bottom: 6px;
+        }
+
+        .tipo-btn.active {
+            background: #1ab394 !important;
+            color: #fff !important;
+            border-color: #1ab394 !important;
+        }
+
+        table.tabela_alteracoes thead tr:nth-child(2) th {
+            padding: 4px 6px !important;
+            vertical-align: middle;
+        }
+
+        table.tabela_alteracoes thead .select2-container {
+            width: 100% !important;
+            min-width: 100% !important;
+        }
+
+        table.tabela_alteracoes thead .select2-container .select2-selection--single,
+        table.tabela_alteracoes thead .select2-container .select2-selection--multiple {
+            height: 28px !important;
+            min-height: 28px !important;
+            border-radius: 0 !important; /* reto */
+            border: 1px solid rgba(0, 0, 0, 0.12) !important;
+            padding: 0 !important;
+            overflow: hidden;
+            display: flex !important;
+            align-items: center !important;
+        }
+
+        table.tabela_alteracoes thead
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered,
+        table.tabela_alteracoes thead
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            font-size: 10px !important;
+            padding: 0 8px !important;
+            line-height: 26px !important;
+            height: 26px !important;
+            display: flex !important;
+            align-items: center !important;
+            margin: 0 !important;
+        }
+
+        table.tabela_alteracoes thead
+        .select2-container--default .select2-selection__placeholder {
+            font-size: 10px !important;
+            color: rgba(255, 255, 255, 0.85) !important;
+        }
+
+        table.tabela_alteracoes thead
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 26px !important;
+        }
+
+        table.tabela_alteracoes thead
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            font-size: 10px !important;
+            margin: 0 4px 0 0 !important;
+            padding: 0 4px !important;
+            line-height: 20px !important;
+            height: 20px !important;
+        }
+    </style>
+
+    <style>
+        .input-xs {
+            height: 25px !important;
+            padding: 2px 5px;
+            font-size: 11px;
+            border-radius: 3px;
+        }
+
+        .input-group-xs > .form-control,
+        .input-group-xs > .input-group-addon,
+        .input-group-xs > .input-group-btn > .btn {
+            height: 25px;
+            padding: 1px 5px;
+            font-size: 11px;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/secpes/pessoal/gestao_efetivos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE PESSOAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
+                        <li class="breadcrumb-item "><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item "><a href="/gestao/em/secpes/pessoal/gestao_efetivos/">Gestão Efetivos</a></li>
+                        <li class="breadcrumb-item active"><strong>Alterações Individuais</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>ALTERAÇÕES INDIVIDUAIS
+                                    <small class="m-l-sm">Registo das alterações individuais do pessoal da unidade</small>
+                                </h4>
+                            </div>
+
+                            <div class="ibox-content">
+
+                                <div class="row">
+                                    <div class="col-sm-10" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+
+                                        <div style="display:flex; align-items:center; gap:6px; margin-right: 12px;">
+                                            <select id="filtro-ano" class="form-control input-xs" style="width:80px; height:28px; border-radius: 3px; font-size: 11px;">
+                                                {% for a in anos %}
+                                                    <option value="{{ a }}" {% if a == ano_atual %}selected{% endif %}>{{ a }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+
+                                        <div id="tipos-wrapper" style="width:100%; margin-top:8px;">
+                                            {% for t in tipos %}
+                                                <button type="button"
+                                                        class="btn btn-default btn-outline btn-xs tipo-btn js-tipo"
+                                                        data-tipo-id="{{ t.id }}"
+                                                        aria-pressed="false">
+                                                    {{ t.nome }}
+                                                </button>
+                                                {% empty %}
+                                                <span class="text-danger">Não existem tipos configurados.</span>
+                                            {% endfor %}
+                                        </div>
+
+
+                                    </div>
+                                    <div class="col-sm-2" style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                                        <button type="button"
+                                                class="btn btn-danger btn-outline btn-xs"
+                                                style="margin-left:auto;"
+                                                onclick="window.location.href='{% url 'alteracoes_individuais_gestao_tipos_index' %}'">
+                                            <i class="fas fa-cogs"></i> Gestão Tipos
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <hr>
+
+                                {# Toolbar: +Adicionar (esq) / Exportar (dir) + pesquisa rápida #}
+                                <div class="row" style="margin-bottom: 10px;">
+                                    <div class="col-sm-6">
+                                        <button id="btn-adicionar-alteracao" class="btn btn-danger btn-xs">
+                                            <i class="fa fa-plus"></i> Adicionar Alteração
+                                        </button>
+                                    </div>
+                                    <div class="col-sm-6" style="text-align:right;">
+                                        <input id="pesquisa-rapida"
+                                               type="text"
+                                               class="form-control input-xs"
+                                               style="display:inline-block; width: 260px; margin-right: 8px;"
+                                               placeholder="Pesquisa rápida...">
+
+                                        <button id="btn-exportar-excel" type="button" class="btn btn-primary btn-outline btn-xs" onclick="exportTabelaExcelAlteracoes()">
+                                            <i class="fa fa-file-excel"></i> Exportar
+                                        </button>
+
+                                    </div>
+                                </div>
+
+                                {# ===================== TABELA (AJAX) ===================== #}
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <div id="tabela-alteracoes-wrapper"></div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {# Modal genérico #}
+    <div class="modal fade" id="modal-generico" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-xl" role="document" style="max-width: 1200px;">
+            <div class="modal-content">
+                <div class="modal-body" id="modal-generico-body"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            let tiposAtivos = [];
+
+            const tipoDefault = "{{ tipo_default_id }}";
+            if (tipoDefault) tiposAtivos = [String(tipoDefault)];
+
+            // ano ativo (default = ano atual vindo do backend)
+            let anoAtivo = String({{ ano_atual }});
+
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie('csrftoken');
+
+            function abrirModalPorGET(url) {
+                $.get(url, function (resp) {
+                    $("#modal-generico-body").html(resp.html_form);
+                    $("#modal-generico").modal("show");
+                    inicializarSelectsModal();
+                });
+            }
+
+            function submeterFormAjax($form) {
+                const url = $form.attr("action");
+                $.ajax({
+                    url: url,
+                    method: "POST",
+                    headers: {"X-CSRFToken": csrftoken},
+                    data: $form.serialize(),
+                    success: function (resp) {
+                        if (resp.ok) {
+                            $("#modal-generico").modal("hide");
+                            carregarTabela();
+                        } else if (resp.html_form) {
+                            $("#modal-generico-body").html(resp.html_form);
+                            inicializarSelectsModal();
+                        }
+                    }
+                });
+            }
+
+            function marcarTipoAtivo() {
+                $(".js-tipo").each(function () {
+                    const id = String($(this).data("tipo-id"));
+                    const ativo = tiposAtivos.includes(id);
+                    $(this).toggleClass("active", ativo);
+                    $(this).attr("aria-pressed", ativo ? "true" : "false");
+                });
+            }
+
+            function carregarTabela() {
+                let url = "{% url 'alteracoes_individuais_tabela' %}";
+
+                const paramsArr = [];
+                paramsArr.push("ano=" + encodeURIComponent(anoAtivo));
+
+                if (tiposAtivos.length) {
+                    tiposAtivos.forEach(id => paramsArr.push("tipo_ids=" + encodeURIComponent(id)));
+                }
+
+                url += "?" + paramsArr.join("&");
+
+                $.get(url, function (resp) {
+                    $("#tabela-alteracoes-wrapper").html(resp.html);
+                    inicializarFiltrosTabelaAlteracoes();
+                    marcarTipoAtivo();
+                    aplicarPesquisaRapida();
+                });
+            }
+
+            // ---------------- Pesquisa rápida
+            function aplicarPesquisaRapida() {
+                const q = ($("#pesquisa-rapida").val() || "").toLowerCase().trim();
+                const rows = $("#tabela-alteracoes-wrapper table.tabela_alteracoes tbody tr");
+
+                if (!q) {
+                    rows.show();
+                    return;
+                }
+
+                rows.each(function () {
+                    const txt = $(this).text().toLowerCase();
+                    $(this).toggle(txt.indexOf(q) !== -1);
+                });
+            }
+
+            $("#pesquisa-rapida").on("keyup", function () {
+                aplicarPesquisaRapida();
+            });
+
+            // ---------------- Filtro ANO (dropdown ao lado dos tipos)
+            // id esperado: #filtro-ano
+            $(document).on("change", "#filtro-ano", function () {
+                anoAtivo = String($(this).val() || "");
+                carregarTabela();
+            });
+
+            // ---------------- Botões tipos (multi seleção)
+            $(document).on("click", ".js-tipo", function () {
+                const id = String($(this).data("tipo-id"));
+
+                if (tiposAtivos.includes(id)) {
+                    tiposAtivos = tiposAtivos.filter(x => x !== id);
+                } else {
+                    tiposAtivos.push(id);
+                }
+
+                carregarTabela();
+            });
+
+            // ---------------- + Adicionar
+            $("#btn-adicionar-alteracao").on("click", function () {
+                const tipoParaModal = tiposAtivos.length ? tiposAtivos[0] : "";
+                abrirModalPorGET("{% url 'alteracoes_individuais_criar_modal' %}?tipo_id=" + encodeURIComponent(tipoParaModal));
+            });
+
+            // ---------------- Submit modal
+            $(document).on("submit", "#modal-generico form", function (e) {
+                e.preventDefault();
+                submeterFormAjax($(this));
+            });
+
+            // ---------------- Ações tabela
+            $(document).on("click", ".js-editar-alteracao", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            $(document).on("click", ".js-apagar-alteracao", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            // ---------------- Filtros por coluna
+            function limparTexto(txt) {
+                return txt ? txt.replace(/\s+/g, ' ').trim() : '';
+            }
+
+            function inicializarFiltrosTabelaAlteracoes() {
+                const $wrapper = $('#tabela-alteracoes-wrapper');
+
+                // destruir se já estavam inicializados (evita duplicações ao recarregar por AJAX)
+                $wrapper.find('.filtro-select2.select2-hidden-accessible').select2('destroy');
+
+                $wrapper.find('.filtro-select2').select2({
+                    placeholder: "Filtro...",
+                    width: '100%',
+                    allowClear: true,
+                    dropdownParent: $wrapper
+                });
+
+                function aplicarFiltros() {
+                    const filtros = Array.from($wrapper.find('.filtro-select2')).map(sel => $(sel).val() || []);
+
+                    $wrapper.find("table.tabela_alteracoes tbody tr").each(function () {
+                        const tds = Array.from(this.querySelectorAll("td"));
+                        // precisa ter pelo menos 10 colunas filtráveis (0..9)
+                        if (tds.length < 10) return;
+
+                        const dados = [
+                            limparTexto(tds[0].textContent), // Tipo
+                            limparTexto(tds[1].textContent), // Data
+                            limparTexto(tds[2].textContent), // Identificação
+                            limparTexto(tds[3].textContent), // Forma
+                            limparTexto(tds[4].textContent), // Subunidade
+                            limparTexto(tds[5].textContent), // GesDoc Entrada
+                            limparTexto(tds[6].textContent), // GesDoc SecPes
+                            limparTexto(tds[7].textContent), // Motivo
+                            limparTexto(tds[8].textContent), // O.S.
+                            limparTexto(tds[9].textContent), // Referências
+                        ];
+
+                        const passa = filtros.every((filtro, i) =>
+                            filtro.length === 0 || filtro.includes(dados[i])
+                        );
+
+                        this.style.display = passa ? '' : 'none';
+                    });
+
+                    aplicarPesquisaRapida();
+                }
+
+                function carregarFiltros() {
+                    const linhas = $wrapper.find("table.tabela_alteracoes tbody tr");
+                    const filtros = $wrapper.find(".filtro-select2");
+
+                    const data = {
+                        0: new Set(), 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set(),
+                        5: new Set(), 6: new Set(), 7: new Set(), 8: new Set(), 9: new Set()
+                    };
+
+                    linhas.each(function () {
+                        const tds = this.querySelectorAll("td");
+                        if (tds.length < 10) return;
+
+                        data[0].add(limparTexto(tds[0].textContent));
+                        data[1].add(limparTexto(tds[1].textContent));
+                        data[2].add(limparTexto(tds[2].textContent));
+                        data[3].add(limparTexto(tds[3].textContent));
+                        data[4].add(limparTexto(tds[4].textContent));
+                        data[5].add(limparTexto(tds[5].textContent));
+                        data[6].add(limparTexto(tds[6].textContent));
+                        data[7].add(limparTexto(tds[7].textContent));
+                        data[8].add(limparTexto(tds[8].textContent));
+                        data[9].add(limparTexto(tds[9].textContent));
+                    });
+
+                    for (let col = 0; col <= 9; col++) {
+                        const select = filtros.get(col);
+                        if (!select) continue;
+
+                        select.innerHTML = "";
+                        Array.from(data[col]).filter(v => v).sort().forEach(valor => {
+                            const opt = document.createElement("option");
+                            opt.value = valor;
+                            opt.textContent = valor;
+                            select.appendChild(opt);
+                        });
+                    }
+
+                    aplicarFiltros();
+                }
+
+                // IMPORTANTE: evitar acumular handlers a cada reload
+                $wrapper.off('change.filtrosAlteracoes', '.filtro-select2');
+                $wrapper.on('change.filtrosAlteracoes', '.filtro-select2', function () {
+                    aplicarFiltros();
+                });
+
+                carregarFiltros();
+            }
+
+            // ---------------- Select2 no modal (Identificação + Forma) - editáveis
+            function initTagsSelect2($el, $modal, placeholder) {
+                if (!$el.length) return;
+
+                if ($el.hasClass("select2-hidden-accessible")) {
+                    $el.select2("destroy");
+                }
+
+                $el.select2({
+                    width: "100%",
+                    dropdownParent: $modal,
+                    placeholder: placeholder,
+                    allowClear: true,
+                    tags: true,
+                    minimumResultsForSearch: 0,
+                    createTag: function (params) {
+                        const term = $.trim(params.term);
+                        if (term === '') return null;
+                        return {id: term, text: term, newTag: true};
+                    }
+                });
+
+                $el.on("select2:open", function () {
+                    setTimeout(function () {
+                        const sf = document.querySelector(".select2-search__field");
+                        if (sf) sf.focus();
+                    }, 0);
+                });
+
+                $el.on("select2:select", function (e) {
+                    const data = e.params.data;
+                    setTimeout(function () {
+                        $el.select2("open");
+                        const sf = document.querySelector(".select2-search__field");
+                        if (sf) {
+                            sf.value = data.text || "";
+                            sf.focus();
+                            sf.setSelectionRange(sf.value.length, sf.value.length);
+                        }
+                    }, 0);
+                });
+            }
+
+            function inicializarSelectsModal() {
+                const $modal = $("#modal-generico");
+
+                initTagsSelect2($("#id_identificacao_select2"), $modal, "Seleciona ou escreve...");
+                initTagsSelect2($("#id_forma_prestacao_servico_select2"), $modal, "Seleciona ou escreve...");
+
+                const $tipo = $("#id_tipo");
+                if ($tipo.length) {
+                    if ($tipo.hasClass("select2-hidden-accessible")) {
+                        $tipo.select2("destroy");
+                    }
+                    $tipo.select2({
+                        width: "100%",
+                        dropdownParent: $modal,
+                        placeholder: "Tipo...",
+                        allowClear: true,
+                        minimumResultsForSearch: 0
+                    });
+                }
+            }
+
+            // init
+            carregarTabela();
+            marcarTipoAtivo();
+        })();
+    </script>
+
+    <script>
+        function exportTabelaExcelAlteracoes() {
+            const tabela = document.querySelector("#tabela-alteracoes-wrapper table.tabela_alteracoes");
+            if (!tabela) {
+                alert("Tabela ainda não carregou.");
+                return;
+            }
+
+            // Linhas visíveis (já com filtros/pesquisa aplicados)
+            const linhas = tabela.querySelectorAll("tbody tr");
+            let dados = [];
+
+            // Cabeçalhos (ajusta à tua tabela atual)
+            // ✅ inclui Forma Prestação Serviço
+            const headers = [
+                "Tipo",
+                "Data",
+                "Identificação",
+                "Forma Prestação Serviço",
+                "Subunidade",
+                "GesDoc Entrada",
+                "GesDoc SecPes",
+                "Motivo",
+                "O.S.",
+                "Referências",
+                "Observações"
+            ];
+            dados.push(headers);
+
+            linhas.forEach(tr => {
+                // Só visíveis
+                const style = window.getComputedStyle(tr);
+                if (style.display === "none") return;
+
+                const tds = tr.querySelectorAll("td");
+                // Ignora linha "Sem registos."
+                if (!tds.length) return;
+                if (tds.length < 10) return; // deve ter pelo menos até Referências
+
+                // OBS:
+                // Assumo ordem das colunas no tbody:
+                // 0 Tipo | 1 Data | 2 Identificação | 3 Forma | 4 Subunidade | 5 GesDoc Entrada | 6 GesDoc SecPes
+                // 7 Motivo | 8 O.S. | 9 Referências | 10 Obs (ícone) | 11 Ações
+                // Se a tua tabela tiver menos/mais colunas, diz-me e ajusto.
+                const tipo = (tds[0]?.innerText || "").trim();
+                const data = (tds[1]?.innerText || "").trim();
+                const identificacao = (tds[2]?.innerText || "").trim();
+                const forma = (tds[3]?.innerText || "").trim();
+                const subunidade = (tds[4]?.innerText || "").trim();
+                const gesdocEntrada = (tds[5]?.innerText || "").trim();
+                const gesdocSecpes = (tds[6]?.innerText || "").trim();
+                const motivo = (tds[7]?.innerText || "").trim();
+                const os = (tds[8]?.innerText || "").trim();
+                const refs = (tds[9]?.innerText || "").trim();
+
+                // Observações: vem num <i ... title="...">
+                let observacoes = "";
+                const obsTd = tds[10] || null;
+                if (obsTd) {
+                    const icon = obsTd.querySelector("i[title]");
+                    if (icon && icon.getAttribute("title")) {
+                        observacoes = icon.getAttribute("title").trim();
+                    } else {
+                        observacoes = (obsTd.innerText || "").trim();
+                    }
+                }
+
+                dados.push([
+                    tipo,
+                    data,
+                    identificacao,
+                    forma,
+                    subunidade,
+                    gesdocEntrada,
+                    gesdocSecpes,
+                    motivo,
+                    os,
+                    refs,
+                    observacoes
+                ]);
+            });
+
+            if (dados.length <= 1) {
+                alert("Não há linhas visíveis para exportar.");
+                return;
+            }
+
+            // Criar workbook
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(dados);
+
+            // (Opcional) auto largura simples
+            const colWidths = headers.map((h, idx) => {
+                let maxLen = h.length;
+                for (let r = 1; r < dados.length; r++) {
+                    const v = (dados[r][idx] || "").toString();
+                    if (v.length > maxLen) maxLen = v.length;
+                }
+                return {wch: Math.min(maxLen + 2, 60)};
+            });
+            ws["!cols"] = colWidths;
+
+            XLSX.utils.book_append_sheet(wb, ws, "Alterações Individuais");
+
+            // Nome do ficheiro com data
+            const hoje = new Date();
+            const dd = String(hoje.getDate()).padStart(2, "0");
+            const mm = String(hoje.getMonth() + 1).padStart(2, "0");
+            const yyyy = hoje.getFullYear();
+            const nome = `Alteracoes_Individuais_${dd}_${mm}_${yyyy}.xlsx`;
+
+            XLSX.writeFile(wb, nome);
+        }
+    </script>
+
+    <script src="{% static "templates/inspinia/js/plugins/select2/select2.full.min.js" %}"></script>
+    <script src="{% static "assets/xlsx.full.min.js" %}"></script>
+{% endblock content %}

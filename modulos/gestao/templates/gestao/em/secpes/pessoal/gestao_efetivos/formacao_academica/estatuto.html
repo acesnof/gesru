@@ -1,0 +1,840 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        .row-expand {
+            display: none;
+            background: #f9f9f9;
+        }
+
+        .row-expand td {
+            padding: 15px !important;
+        }
+
+        .disc-table th, .disc-table td {
+            vertical-align: middle !important;
+            padding: 6px 10px !important;
+            font-size: 13px;
+        }
+
+        .pointer {
+            cursor: pointer;
+        }
+
+        .icon-rotate {
+            transition: transform .2s ease-in-out;
+        }
+
+        .rotated {
+            transform: rotate(90deg);
+        }
+
+        /* NOVO — tabela principal */
+        .tabela_estatuto th {
+            background: #1ab394 !important;
+            color: #fff !important;
+            text-transform: uppercase;
+            vertical-align: middle !important;
+            font-size: 12px;
+        }
+
+        .tabela_estatuto td {
+            vertical-align: middle !important;
+        }
+
+        .tabela_estatuto tbody tr:hover {
+            background: rgba(240, 240, 240, 0.5) !important;
+        }
+
+        /* Input de pesquisa */
+        #filtroTabela {
+            margin-bottom: 12px;
+            width: 300px;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/secpes/pessoal/gestao_efetivos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE PESSOAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
+                        <li class="breadcrumb-item "><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item "><a href="/gestao/em/secpes/pessoal/gestao_efetivos/">Gestão Efetivos</a></li>
+                        <li class="breadcrumb-item active"><strong>Estatuto Trabalhador/Estudante</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>ESTATUTO TRABALHADOR/ESTUDANTE
+                                    <small class="m-l-sm">Lista de pessoal com o estatuto trabalhador/estudante</small>
+                                    <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                                </h4>
+                            </div>
+                            <div class="ibox-content">
+
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <button class="btn btn-success m-b-md float-right" onclick="abrirListaPessoas()">
+                                            <i class="fa fa-plus"></i> Atribuir Estatuto
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <input type="text" id="filtroTabela" class="form-control" placeholder="Pesquisar..." onkeyup="filtrarTabela()">
+
+                                <table class="table table-bordered tabela_estatuto" id="tabela-estatuto">
+                                    <thead>
+                                    <tr>
+                                        <th></th>
+                                        <th>Identificação</th>
+                                        <th>Subunidade</th>
+                                        <th>Curso / Estabelecimento</th>
+                                        <th style="width: 1%; white-space: nowrap;">Detalhes</th>
+                                        <th></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+
+                                    {% for item in pessoas_info %}
+                                        {% with pf=item.formacao pessoa=item.pessoa disciplinas=item.disciplinas_info %}
+
+                                            <!-- LINHA PRINCIPAL -->
+                                            <tr class="pointer" onclick="toggleExpand({{ pessoa.id }})">
+                                                <td style="width: 1%; white-space: nowrap;">
+                                                    {% if pf.user.pessoa_vinculada_foto and pf.user.pessoa_vinculada_foto.foto %}
+                                                        <img src="/mediafiles/{{ pf.user.pessoa_vinculada_foto.foto }}" width="40" height="40" style="border-radius:5px">
+                                                    {% else %}
+                                                        <img src="{% static 'img/fotos/user.png' %}" width="40" height="40" style="border-radius:5px">
+                                                    {% endif %}
+                                                </td>
+
+                                                <td>{{ pf.user.pessoa_vinculada.nim_posto_forma_arma_nome_completo }}</td>
+
+                                                <td>
+                                                    {% if pf.user.pessoa_vinculada_colocacao.subunidade %}
+                                                        {{ pf.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+
+                                                <td>
+                                                    <strong>{{ pf.curso }}</strong><br>
+                                                    <span class="text-navy">{{ pf.estabelecimento_ensino }}</span>
+                                                </td>
+
+                                                <td class="text-center">
+                                                    <i id="arrow-{{ pessoa.id }}" class="fa fa-chevron-right icon-rotate"></i>
+                                                </td>
+
+                                                <td style="width: 1%; white-space: nowrap;">
+                                                    <button class="btn btn-sm btn-primary"
+                                                            onclick="event.stopPropagation(); openAddDisciplina({{ pessoa.id }})">
+                                                        + Disciplina
+                                                    </button>
+                                                    <button class="btn btn-sm btn-warning"
+                                                            onclick="event.stopPropagation(); openEditarEstatuto({{ pessoa.user.id }})">
+                                                        Editar Estatuto
+                                                    </button>
+                                                </td>
+                                            </tr>
+
+                                            <!-- LINHA EXPANDIDA (COMEÇA OCULTA) -->
+                                            <tr id="expand-{{ pessoa.id }}" class="row-expand">
+                                                <td colspan="6">
+
+                                                    <h5><i class="fa fa-book fa-2x text-navy"></i> DISCIPLINAS</h5>
+                                                    <table class="table table-bordered disc-table">
+                                                        <thead>
+                                                        <tr>
+                                                            <th>Nome</th>
+                                                            <th>Dias</th>
+                                                            <th style="width: 1%; white-space: nowrap;">Total</th>
+                                                            <th>Observações</th>
+                                                            <th>Ações</th>
+                                                        </tr>
+                                                        </thead>
+
+                                                        <tbody>
+                                                        {% if disciplinas %}
+                                                            {% for d in disciplinas %}
+                                                                {% with disc=d.disciplina_obj dias=d.dias total=d.total_dias %}
+                                                                    <tr>
+                                                                        <!-- COLUNA NOME -->
+                                                                        <td><strong>{{ disc.disciplina }}</strong></td>
+
+                                                                        <!-- COLUNA DIAS (COM ICONES E TITLE SE TIVER OBSERVAÇÕES) -->
+                                                                        <td>
+                                                                            {% for dia in dias %}
+                                                                                <span {% if dia.observacoes %} title="{{ dia.observacoes }}"{% endif %} style="cursor:pointer;">{{ dia.data|date:"d/m/Y" }}</span>
+
+                                                                                <!-- OBSERVAÇÕES -->
+                                                                                {% if dia.observacoes %}
+                                                                                    <i title="{{ dia.observacoes }}" style="font-size: 18px;" class="fas fa-info-square text-success"></i>
+                                                                                {% endif %}
+
+                                                                                <!-- EDITAR DATA -->
+                                                                                <a href="#"
+                                                                                   onclick="openEditDia({{ dia.id }}, {{ disc.id }}, '{{ dia.data|date:'Y-m-d' }}', '{{ dia.observacoes|default_if_none:''|escapejs }}'); event.stopPropagation();"
+                                                                                   style="margin-left:0px;">
+                                                                                    <i style="font-size: 18px;" class="fas fa-pen-square text-navy"></i>
+                                                                                </a>
+
+                                                                                <!-- APAGAR DATA -->
+                                                                                <a href="#"
+                                                                                   onclick="deleteDia({{ dia.id }}); event.stopPropagation();"
+                                                                                   style="margin-left:0px;">
+                                                                                    <i style="font-size: 18px;" class="fas fa-square-xmark text-danger"></i>
+                                                                                </a>
+
+                                                                                {% if not forloop.last %} {% endif %}
+                                                                            {% endfor %}
+                                                                        </td>
+
+                                                                        <!-- COLUNA TOTAL -->
+                                                                        <td class="text-center">
+                                                                            {% if total < 4 %}
+                                                                                <span class="label label-primary">{{ total }}</span>
+                                                                            {% else %}
+                                                                                <span class="label label-danger">{{ total }}</span>
+                                                                            {% endif %}
+                                                                        </td>
+
+                                                                        <!-- OBSERVAÇÕES DA DISCIPLINA -->
+                                                                        <td>
+                                                                            {% if disc.observacoes %}
+                                                                                <span class="text-muted">{{ disc.observacoes }}</span>
+                                                                            {% else %}
+                                                                                <em class="text-muted">—</em>
+                                                                            {% endif %}
+                                                                        </td>
+
+                                                                        <!-- COLUNA AÇÕES -->
+                                                                        <td style="width: 1%; white-space: nowrap;">
+                                                                            <button class="btn btn-xs btn-info"
+                                                                                    onclick="openEditDisciplina({{ disc.id }}, {{ pessoa.id }}, '{{ disc.disciplina|escapejs }}', '{{ disc.observacoes|default_if_none:''|escapejs }}')">
+                                                                                Editar
+                                                                            </button>
+
+                                                                            <button class="btn btn-xs btn-danger"
+                                                                                    onclick="deleteDisciplina({{ disc.id }})">
+                                                                                Apagar
+                                                                            </button>
+
+                                                                            <button class="btn btn-xs btn-primary"
+                                                                                    onclick="openAddDia({{ disc.id }})">
+                                                                                + Dia
+                                                                            </button>
+                                                                        </td>
+                                                                    </tr>
+                                                                {% endwith %}
+                                                            {% endfor %}
+                                                        {% else %}
+                                                            <tr>
+                                                                <td colspan="5" class="text-center text-muted">
+                                                                    Nenhuma disciplina registada.
+                                                                </td>
+                                                            </tr>
+                                                        {% endif %}
+                                                        </tbody>
+                                                    </table>
+
+
+                                                </td>
+                                            </tr>
+
+                                        {% endwith %}
+                                    {% endfor %}
+
+                                    </tbody>
+                                </table>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal inmodal" id="modalDisciplina" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content animated fadeInDown">
+                <div class="modal-header">
+                    <button type="button" class="close"
+                            data-dismiss="modal"><span aria-hidden="true">×</span>
+                    </button>
+                    <h4 class="modal-title">
+                        <i class="far fa-book"></i> Gestão de Disciplina
+                    </h4>
+                    <small class="font-bold">Criar ou editar disciplina de Estatuto Trabalhador/Estudante.</small>
+                </div>
+                <div class="modal-body" id="modalDisciplinaBody">
+                    <!-- conteúdo injetado por JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal inmodal" id="modalDia" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content animated fadeInDown">
+                <div class="modal-header">
+                    <button type="button" class="close"
+                            data-dismiss="modal"><span aria-hidden="true">×</span>
+                    </button>
+                    <h4 class="modal-title">
+                        <i class="far fa-calendar-alt"></i> Gestão de Dias
+                    </h4>
+                    <small class="font-bold">Adicionar ou editar dias atribuídos a uma disciplina.</small>
+                </div>
+                <div class="modal-body" id="modalDiaBody">
+                    <!-- conteúdo injetado por JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal inmodal" id="modalListaPessoas" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content animated fadeInDown">
+                <div class="modal-header">
+                    <button type="button" class="close"
+                            data-dismiss="modal"><span aria-hidden="true">×</span>
+                    </button>
+                    <h4 class="modal-title">
+                        <i class="fas fa-users"></i> Selecionar Pessoa
+                    </h4>
+                    <small class="font-bold">Escolha a pessoa a quem quer atribuir o Estatuto Trabalhador/Estudante.</small>
+                </div>
+                <div class="modal-body" id="modalListaPessoasBody">
+                    <!-- Preenchido via AJAX -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal inmodal" id="modalAtribuirEstatuto" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content animated fadeInDown">
+                <div class="modal-header">
+                    <button type="button" class="close"
+                            data-dismiss="modal"><span aria-hidden="true">×</span>
+                    </button>
+                    <h4 class="modal-title">
+                        <i class="fas fa-user-check"></i> Atribuir/Editar Estatuto
+                    </h4>
+                    <small class="font-bold">Preencha os dados associados ao estatuto.</small>
+                </div>
+                <div class="modal-body" id="modalAtribuirEstatutoBody">
+                    <!-- Conteúdo via JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleExpand(id) {
+            const row = $("#expand-" + id);
+            const arrow = $("#arrow-" + id);
+
+            if (row.is(":visible")) {
+                row.slideUp(200);
+                arrow.removeClass("rotated");
+            } else {
+                row.slideDown(200);
+                arrow.addClass("rotated");
+            }
+        }
+    </script>
+
+    <script>
+        // -------------------------------------------------------
+        // CSRF
+        // -------------------------------------------------------
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        const csrftoken = getCookie('csrftoken');
+
+        $.ajaxSetup({
+            beforeSend: function (xhr, settings) {
+                const csrfSafeMethod = /^(GET|HEAD|OPTIONS|TRACE)$/.test(settings.type);
+                if (!csrfSafeMethod && !this.crossDomain) {
+                    xhr.setRequestHeader("X-CSRFToken", csrftoken);
+                }
+            }
+        });
+
+        // -------------------------------------------------------
+        //  DISCIPLINAS
+        // -------------------------------------------------------
+
+        function openAddDisciplina(pessoa_id) {
+
+            let html = `
+        <form id="formDisciplina">
+            <input type="hidden" name="csrfmiddlewaretoken" value="${csrftoken}">
+            <input type="hidden" name="pessoa" value="${pessoa_id}">
+
+            <div class="form-group">
+                <label>Disciplina:</label>
+                <input type="text" class="form-control" name="disciplina" required>
+            </div>
+
+            <div class="form-group">
+                <label>Observações:</label>
+                <textarea class="form-control" name="observacoes" rows="2"></textarea>
+            </div>
+
+            <div class="text-right">
+                <button type="button" class="btn btn-white" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    `;
+
+            $("#modalDisciplinaBody").html(html);
+            $("#modalDisciplina").modal("show");
+
+            $("#formDisciplina").on("submit", function (e) {
+                e.preventDefault();
+                $.post("{% url 'ajax_add_disciplina' %}", $(this).serialize())
+                    .done(function (resp) {
+                        if (resp.success) location.reload();
+                        else alert("Erro ao guardar disciplina.");
+                    })
+                    .fail(function () {
+                        alert("Erro de comunicação com o servidor.");
+                    });
+            });
+        }
+
+
+        function openEditDisciplina(disc_id, pessoa_id, disciplina, observacoes) {
+
+            observacoes = observacoes || "";
+
+            let html = `
+        <form id="formDisciplinaEdit">
+            <input type="hidden" name="csrfmiddlewaretoken" value="${csrftoken}">
+            <input type="hidden" name="pessoa" value="${pessoa_id}">
+
+            <div class="form-group">
+                <label>Disciplina:</label>
+                <input type="text" class="form-control" name="disciplina" value="${disciplina}" required>
+            </div>
+
+            <div class="form-group">
+                <label>Observações:</label>
+                <textarea class="form-control" name="observacoes" rows="2">${observacoes}</textarea>
+            </div>
+
+            <div class="text-right">
+                <button type="button" class="btn btn-white" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+    `;
+
+            $("#modalDisciplinaBody").html(html);
+            $("#modalDisciplina").modal("show");
+
+            $("#formDisciplinaEdit").on("submit", function (e) {
+                e.preventDefault();
+                $.post("{% url 'ajax_edit_disciplina' 0 %}".replace("/0/", "/" + disc_id + "/"), $(this).serialize())
+                    .done(function (resp) {
+                        if (resp.success) location.reload();
+                        else alert("Erro ao editar disciplina.");
+                    })
+                    .fail(function () {
+                        alert("Erro de comunicação com o servidor.");
+                    });
+            });
+        }
+
+
+        function deleteDisciplina(disc_id) {
+            if (!confirm("Tem a certeza que pretende apagar esta disciplina?")) return;
+
+            $.post("{% url 'ajax_delete_disciplina' 0 %}".replace("/0/", "/" + disc_id + "/"), {
+                csrfmiddlewaretoken: csrftoken
+            })
+                .done(function (resp) {
+                    if (resp.success) location.reload();
+                    else alert("Erro ao apagar disciplina.");
+                })
+                .fail(function () {
+                    alert("Erro de comunicação com o servidor.");
+                });
+        }
+
+
+        // -------------------------------------------------------
+        //  DIAS
+        // -------------------------------------------------------
+
+        function activateDatePicker() {
+            jQuery.datetimepicker.setLocale('pt');
+
+            jQuery('#dia_data').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false,
+                scrollMonth: false,
+                scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+        }
+
+        function openAddDia(disc_id) {
+
+            let html = `
+        <form id="formDiaAdd">
+            <input type="hidden" name="csrfmiddlewaretoken" value="${csrftoken}">
+            <input type="hidden" name="disciplina" value="${disc_id}">
+
+            <div class="row">
+                <div class="col-sm-4">
+                    <div class="form-group">
+                        <label>Data:</label>
+                        <input type="text" class="form-control" name="data" id="dia_data" autocomplete="off" required>
+                    </div>
+                </div>
+            </div>
+
+
+
+            <div class="form-group">
+                <label>Observações:</label>
+                <textarea class="form-control" name="observacoes" rows="2"></textarea>
+            </div>
+
+            <div class="text-right">
+                <button type="button" class="btn btn-white" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+        `;
+
+            $("#modalDiaBody").html(html);
+            $("#modalDia").modal("show");
+
+            // ATIVAR DATEPICKER
+            activateDatePicker();
+
+            $("#formDiaAdd").on("submit", function (e) {
+                e.preventDefault();
+                $.post("{% url 'ajax_add_dia' %}", $(this).serialize())
+                    .done(function (resp) {
+                        if (resp.success) location.reload();
+                        else alert("Erro ao guardar dia.");
+                    })
+                    .fail(function () {
+                        alert("Erro de comunicação com o servidor.");
+                    });
+            });
+        }
+
+        function openEditDia(dia_id, disc_id, data_str, observacoes) {
+
+            // transformar YYYY-MM-DD -> DD/MM/YYYY
+            let data_pt = "";
+            if (data_str) {
+                const partes = data_str.split("-");
+                data_pt = partes[2] + "/" + partes[1] + "/" + partes[0];
+            }
+
+            observacoes = observacoes || "";
+
+            let html = `
+        <form id="formDiaEdit">
+            <input type="hidden" name="csrfmiddlewaretoken" value="${csrftoken}">
+            <input type="hidden" name="disciplina" value="${disc_id}">
+
+            <div class="row">
+                <div class="col-sm-4">
+                    <div class="form-group">
+                        <label>Data:</label>
+                        <input type="text" class="form-control" name="data" id="dia_data" autocomplete="off" required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Observações:</label>
+                <textarea class="form-control" name="observacoes" rows="2">${observacoes}</textarea>
+            </div>
+
+            <div class="text-right">
+                <button type="button" class="btn btn-white" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar</button>
+            </div>
+        </form>
+        `;
+
+            $("#modalDiaBody").html(html);
+            $("#modalDia").modal("show");
+
+            // ATIVAR DATEPICKER
+            activateDatePicker();
+
+            $("#formDiaEdit").on("submit", function (e) {
+                e.preventDefault();
+                $.post("{% url 'ajax_edit_dia' 0 %}".replace("/0/", "/" + dia_id + "/"), $(this).serialize())
+                    .done(function (resp) {
+                        if (resp.success) location.reload();
+                        else alert("Erro ao editar dia.");
+                    })
+                    .fail(function () {
+                        alert("Erro de comunicação com o servidor.");
+                    });
+            });
+        }
+
+        function deleteDia(dia_id) {
+            if (!confirm("Tem a certeza que pretende apagar este dia?")) return;
+
+            $.post("{% url 'ajax_delete_dia' 0 %}".replace("/0/", "/" + dia_id + "/"), {
+                csrfmiddlewaretoken: csrftoken
+            })
+                .done(function (resp) {
+                    if (resp.success) location.reload();
+                    else alert("Erro ao apagar dia.");
+                })
+                .fail(function () {
+                    alert("Erro de comunicação com o servidor.");
+                });
+        }
+    </script>
+
+    <script>
+        function abrirListaPessoas() {
+            $.get("{% url 'ajax_listar_pessoas_estatuto' %}", function (resp) {
+                if (resp.success) {
+                    $("#modalListaPessoasBody").html(resp.html);
+                    $("#modalListaPessoas").modal("show");
+                }
+            });
+        }
+    </script>
+
+    <script>
+        function renderEstatutoForm(formId, initial) {
+            initial = initial || {};
+
+            const user = initial.user || "";
+            const habilitacoes = initial.habilitacoes_literarias || "";
+            const area = initial.area || "";
+            const curso = initial.curso || "";
+            const estab = initial.estabelecimento_ensino || "";
+            const via = initial.via_ensino || "";
+            const horas = initial.horas_pedidas || "";
+            const obs = initial.observacoes || "";
+
+            const estudaChecked = initial.estuda ? "checked" : "";
+            const estatutoChecked = initial.estatuto_trabalhador_estudante ? "checked" : "";
+            const dispensaChecked = initial.dispensa_horas ? "checked" : "";
+
+            return `
+<form id="${formId}">
+    <input type="hidden" name="csrfmiddlewaretoken" value="${csrftoken}">
+    <input type="hidden" name="user" value="${user}">
+    <input type="hidden" name="habilitacoes_literarias" value="${habilitacoes}">
+    <input type="hidden" name="area" value="${area}">
+
+    <div class="checkbox">
+        <label><input type="checkbox" name="estuda" value="True" ${estudaChecked}> Estuda</label>
+    </div>
+
+    <div class="checkbox">
+        <label><input type="checkbox" name="estatuto_trabalhador_estudante" value="True" ${estatutoChecked}> Estatuto Trabalhador/Estudante</label>
+    </div>
+    <hr>
+    <div class="form-group">
+        <label>Curso:</label>
+        <input type="text" class="form-control" name="curso" value="${curso}">
+    </div>
+
+    <div class="form-group">
+        <label>Estabelecimento de Ensino:</label>
+        <input type="text" class="form-control" name="estabelecimento_ensino" value="${estab}">
+    </div>
+
+    <div class="form-group">
+        <label>Via de Ensino:</label>
+        <input type="text" class="form-control" name="via_ensino" value="${via}">
+    </div>
+    <hr>
+    <div class="checkbox">
+        <label><input type="checkbox" name="dispensa_horas" value="True" ${dispensaChecked}> Dispensa de Horas</label>
+    </div>
+    <div class="row">
+        <div class="col-sm-4">
+            <div class="form-group">
+                <label>Horas Pedidas:</label>
+                <input type="number" class="form-control" name="horas_pedidas" value="${horas}">
+            </div>
+        </div>
+    </div>
+
+    <div class="form-group">
+        <label>Observações:</label>
+        <textarea class="form-control" name="observacoes" rows="2">${obs}</textarea>
+    </div>
+
+    <div class="text-right">
+        <button type="button" class="btn btn-white" data-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar</button>
+    </div>
+</form>
+        `;
+        }
+    </script>
+
+    <script>
+        function openAtribuirForm(user_id) {
+            // valores de base (novo estatuto)
+            const initial = {
+                user: user_id,
+                habilitacoes_literarias: "",
+                area: "",
+                curso: "",
+                estabelecimento_ensino: "",
+                via_ensino: "",
+                horas_pedidas: "",
+                observacoes: "",
+                estuda: true,                                 // <---- CHECK POR DEFEITO
+                estatuto_trabalhador_estudante: true,         // <---- CHECK POR DEFEITO
+                dispensa_horas: false                         // <---- OPCIONAL
+            };
+
+            const html = renderEstatutoForm("formAtribuirEstatuto", initial);
+
+            $("#modalAtribuirEstatutoBody").html(html);
+            $("#modalAtribuirEstatuto").modal("show");
+            $("#modalListaPessoas").modal("hide");
+
+            $("#formAtribuirEstatuto").on("submit", function (e) {
+                e.preventDefault();
+
+                $.post("{% url 'ajax_atribuir_estatuto' %}", $(this).serialize())
+                    .done(function (resp) {
+                        if (resp.success) {
+                            location.reload();
+                        } else {
+                            alert("Erro ao atribuir estatuto.");
+                            console.log(resp);
+                        }
+                    })
+                    .fail(function () {
+                        alert("Erro de comunicação com o servidor.");
+                    });
+            });
+        }
+    </script>
+
+    <script>
+        function openEditarEstatuto(user_id) {
+            $.get("{% url 'ajax_editar_estatuto' 0 %}".replace("/0/", "/" + user_id + "/"), function (resp) {
+                if (resp.success) {
+                    const html = renderEstatutoForm("formEditarEstatuto", resp.data);
+
+                    $("#modalAtribuirEstatutoBody").html(html);
+                    $("#modalAtribuirEstatuto").modal("show");
+
+                    $("#formEditarEstatuto").on("submit", function (e) {
+                        e.preventDefault();
+
+                        $.post(
+                            "{% url 'ajax_editar_estatuto' 0 %}".replace("/0/", "/" + user_id + "/"),
+                            $(this).serialize()
+                        ).done(function (resp2) {
+                            if (resp2.success) {
+                                location.reload();
+                            } else {
+                                alert("Erro ao guardar.");
+                                console.log(resp2);
+                            }
+                        }).fail(function () {
+                            alert("Erro de comunicação.");
+                        });
+                    });
+                }
+            });
+        }
+    </script>
+
+    <script>
+        function filtrarTabela() {
+            const input = document.getElementById("filtroTabela");
+            const filtro = input.value.toLowerCase();
+
+            const tabela = document.getElementById("tabela-estatuto");
+            const linhas = tabela.getElementsByTagName("tr");
+
+            for (let i = 1; i < linhas.length; i++) {
+
+                // ignorar linhas expandidas (.row-expand)
+                if (linhas[i].classList.contains("row-expand")) continue;
+
+                const tds = linhas[i].getElementsByTagName("td");
+                let mostra = false;
+
+                for (let j = 0; j < tds.length; j++) {
+                    if (tds[j].innerText.toLowerCase().indexOf(filtro) > -1) {
+                        mostra = true;
+                        break;
+                    }
+                }
+
+                linhas[i].style.display = mostra ? "" : "none";
+            }
+        }
+    </script>
+
+{% endblock content %}

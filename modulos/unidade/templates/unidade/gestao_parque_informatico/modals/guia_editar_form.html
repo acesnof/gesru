@@ -1,0 +1,346 @@
+<style>
+    /* -----------------------------
+       SELECT2 IGUAL AO INPUT (INSPINIA / BS3)
+       ----------------------------- */
+
+    .select2-container {
+        width: 100% !important;
+    }
+
+    /* Caixa do select2 (single) */
+    .select2-container--default .select2-selection--single {
+        height: 34px !important;
+        border-radius: 0 !important;
+        border: 1px solid #e5e6e7 !important;
+        padding: 6px 30px 6px 12px !important;
+        background-color: #fff !important;
+        box-shadow: none !important;
+        display: flex !important;
+        align-items: center !important;
+    }
+
+    /* Texto escolhido */
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 1.42857143 !important;
+        padding: 0 !important;
+        color: #676a6c !important;
+        font-size: 12px !important;
+    }
+
+    /* Seta do dropdown */
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 32px !important;
+        top: 1px !important;
+        right: 6px !important;
+    }
+
+    /* Caixa de pesquisa do dropdown */
+    .select2-container--default .select2-search--dropdown .select2-search__field {
+        border-radius: 0 !important;
+        border: 1px solid #e5e6e7 !important;
+        height: 30px !important;
+    }
+
+    /* Wrapper para "Adicionar material" + botão */
+    .add-flex {
+        display: flex;
+        align-items: center;
+        gap: 3px; /* ✅ 3px de distância */
+    }
+
+    .add-flex-select {
+        flex: 1;
+        min-width: 0;
+    }
+
+    /* Botão "+" igual ao input */
+    .btn-add-plus {
+        height: 34px;
+        width: 34px;
+        border-radius: 0;
+        padding: 0;
+        line-height: 34px;
+        text-align: center;
+    }
+
+    /* Checkbox inline com label */
+    .chk-inline {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        margin-top: 24px; /* igual ao teu alinhamento */
+    }
+
+    .chk-inline input[type="checkbox"] {
+        margin: 0;
+    }
+
+    .chk-inline label {
+        margin: 0;
+        font-weight: normal;
+        cursor: pointer;
+    }
+</style>
+
+<div class="modal-header">
+    <h4 class="modal-title">Editar Guia — {{ guia.numero_formatado }}</h4>
+    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+</div>
+
+<div class="modal-body">
+    <div class="js-inline-msg alert"
+         style="display:none; padding:6px 10px; font-size:12px; margin-bottom:10px;"></div>
+
+    <form method="post" action="{% url 'parque_informatico_guia_editar' guia.id %}">
+        {% csrf_token %}
+
+        <div class="row">
+            <div class="col-sm-2">
+                <label>N.º Guia</label>
+                {{ form.numero_guia }}
+            </div>
+
+            <div class="col-sm-7">
+                <label>Pessoa</label>
+                {{ form.pessoa }}
+            </div>
+
+        </div>
+        <div class="row">
+
+{#            <div class="col-sm-3">#}
+{#                <div class="checkbox i-checks" style="margin-top:0;">#}
+{#                    {{ form.arquivado }}#}
+{#                    <label for="{{ form.arquivado.id_for_label }}">Arquivar</label>#}
+{#                </div>#}
+{#                <small class="text-muted">#}
+{#                    O arquivamento é irreversível!#}
+{#                </small>#}
+{#            </div>#}
+            <div class="col-sm-3" style="padding-top:24px;">
+
+                <div class="checkbox i-checks" style="margin-top:0;">
+                    <label style="font-weight:normal;">
+                        {{ form.arquivado }} Arquivar
+                    </label>
+                </div>
+
+                <small class="text-muted">
+                    O arquivamento é irreversível!
+                </small>
+            </div>
+            <div class="col-sm-6" style="padding-top:24px;">
+
+                <div class="checkbox i-checks" style="margin-top:0;">
+                    <label style="font-weight:normal;">
+                        <input type="checkbox" name="eliminar_distribuicao" id="chk-eliminar-dist" disabled> Eliminar Distribuição
+                    </label>
+                </div>
+
+                <small class="text-muted">
+                    Só disponível quando “Arquivado” está marcado.
+                </small>
+            </div>
+        </div>
+
+        {% if form.errors %}
+            <div class="alert alert-danger" style="margin-top:10px;">{{ form.errors }}</div>
+        {% endif %}
+
+        <hr>
+
+        <div class="row">
+            <div class="col-sm-12">
+                <h4 style="margin-top:0;">Material na Guia</h4>
+
+                <table class="table table-bordered" style="font-size:12px;">
+                    <thead>
+                    <tr>
+                        <th>Material</th>
+                        <th style="width:110px;">Local/Função</th>
+                        <th style="width:80px;" class="text-center">Remover</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tbl-itens-guia">
+                    {% for it in itens %}
+                        <tr data-dist-id="{{ it.distribuicao_id }}">
+                            <td>
+                                <small>
+                                    {{ it.distribuicao.material.tipo|default_if_none:"" }}
+                                    —
+                                    {% if it.distribuicao.material.marca and it.distribuicao.material.modelo %}
+                                        {{ it.distribuicao.material.marca }} / {{ it.distribuicao.material.modelo }}
+                                    {% elif it.distribuicao.material.marca %}
+                                        {{ it.distribuicao.material.marca }}
+                                    {% elif it.distribuicao.material.modelo %}
+                                        {{ it.distribuicao.material.modelo }}
+                                    {% endif %}
+                                    — S/N: {{ it.distribuicao.material.sn|default_if_none:"" }}
+                                </small>
+                            </td>
+                            <td>
+                                <small>
+                                    {% if it.distribuicao.local_atribuicao %}
+                                        {{ it.distribuicao.local_atribuicao }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </small>
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-xs btn-danger js-remover-item">
+                                    <i class="fa fa-times"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="3" class="text-center text-muted">Sem itens.</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+
+                <div id="hidden-itens"></div>
+            </div>
+        </div>
+
+        <hr>
+
+        <div class="row">
+            <div class="col-sm-12">
+                <label>Adicionar material</label>
+
+                <div class="add-flex">
+                    <div class="add-flex-select">
+                        <select id="sel-add-dist" class="form-control select2">
+                            <option value="">Seleciona...</option>
+                            {% for d in elegiveis %}
+                                <option value="{{ d.id }}">
+                                    {{ d.material.tipo }} — {{ d.material.marca }} {{ d.material.modelo }} — S/N: {{ d.material.sn }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <button type="button"
+                            class="btn btn-success btn-add-plus"
+                            id="btn-add-item"
+                            title="Adicionar">
+                        <i class="fa fa-plus"></i>
+                    </button>
+                </div>
+
+                <small class="text-muted">Só aparece material da pessoa e que ainda não está em nenhuma guia.</small>
+            </div>
+        </div>
+
+        <div class="modal-footer" style="margin-top:10px;">
+            <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
+            <button type="submit" class="btn btn-success">Guardar</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    (function () {
+        var $modal = $("#modal-generico");
+
+        // Select2 no modal
+        if ($("#sel-add-dist").length) {
+            if ($("#sel-add-dist").data("select2")) {
+                $("#sel-add-dist").select2("destroy");
+            }
+            $("#sel-add-dist").select2({
+                width: "100%",
+                dropdownParent: $modal,
+                allowClear: true,
+                placeholder: "Seleciona..."
+            });
+        }
+
+        // também garantir select2 do form.pessoa (caso venha sem init no teu initSelect2NoModal)
+        // se já inicializas noutro lado, isto não atrapalha porque destrói/volta a criar só se necessário
+        var $pessoa = $modal.find("select.select2[name='pessoa']");
+        if ($pessoa.length) {
+            if ($pessoa.data("select2")) $pessoa.select2("destroy");
+            $pessoa.select2({
+                width: "100%",
+                dropdownParent: $modal,
+                allowClear: true,
+                placeholder: "Seleciona..."
+            });
+        }
+
+        function addHidden(name, val) {
+            $("#hidden-itens").append(
+                $("<input>", {type: "hidden", name: name, value: String(val)})
+            );
+        }
+
+        // remover item existente (marca para remover)
+        $(document).off("click.remItem").on("click.remItem", ".js-remover-item", function () {
+            var $tr = $(this).closest("tr");
+            var distId = $tr.data("dist-id");
+            if (!distId) return;
+
+            addHidden("remover_ids[]", distId);
+            $tr.remove();
+        });
+
+        // adicionar item
+        $("#btn-add-item").off("click").on("click", function () {
+            var distId = $("#sel-add-dist").val();
+            if (!distId) return;
+
+            if ($("#tbl-itens-guia tr[data-dist-id='" + distId + "']").length) return;
+
+            var txt = $("#sel-add-dist option:selected").text();
+            addHidden("adicionar_ids[]", distId);
+
+            $("#tbl-itens-guia").append(
+                '<tr data-dist-id="' + distId + '">' +
+                '<td><small>' + $('<div>').text(txt).html() + '</small></td>' +
+                '<td><small>-</small></td>' +
+                '<td class="text-center">' +
+                '<button type="button" class="btn btn-xs btn-danger js-remover-item"><i class="fa fa-times"></i></button>' +
+                '</td>' +
+                '</tr>'
+            );
+
+            $("#sel-add-dist option[value='" + distId + "']").remove();
+            $("#sel-add-dist").val("").trigger("change");
+        });
+    })();
+</script>
+
+<script>
+    (function () {
+        function toggleEliminar() {
+            var arquivado = $("#id_arquivado").is(":checked");
+            $("#chk-eliminar-dist").prop("disabled", !arquivado);
+            if (!arquivado) $("#chk-eliminar-dist").prop("checked", false);
+        }
+
+        // init
+        toggleEliminar();
+        $(document).off("change.arq").on("change.arq", "#id_arquivado", toggleEliminar);
+
+        // confirmação irreversível ao gravar se arquivado estiver marcado
+        $(document).off("submit.confirmArquivo").on("submit.confirmArquivo", "#modal-generico form", function (e) {
+            var arquivado = $("#id_arquivado").is(":checked");
+            if (!arquivado) return true;
+
+            var ok = confirm("Tem a certeza que pretende arquivar?\n\nÉ irreversível o arquivamento!");
+            if (!ok) {
+                e.preventDefault();
+                e.stopPropagation();
+                return false;
+            }
+            return true;
+        });
+    })();
+</script>
+
+

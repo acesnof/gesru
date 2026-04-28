@@ -1,0 +1,438 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .select2-container--default .select2-selection--single {
+            height: 35px; /* Ajuste a altura conforme necessário */
+            line-height: 35px; /* Alinha o texto verticalmente */
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 35px; /* Alinha o texto verticalmente */
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 35px; /* Ajuste a altura da seta conforme necessário */
+        }
+
+        .select2-container--default .select2-results__options {
+            max-height: 200px; /* Ajuste a altura máxima do dropdown */
+
+        }
+
+    </style>
+
+    <style>
+        .tabela {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 11px;
+        }
+
+        .tabela thead tr {
+            background-color: #1ab394;
+            color: white;
+            text-align: left;
+            text-transform: uppercase;
+        }
+
+        .tabela thead th {
+            padding: 10px 10px;
+        }
+
+        .tabela tbody tr {
+            border-bottom: 1px solid #dddddd;
+        }
+
+        .tabela tbody td {
+            padding: 1px 10px;
+        }
+
+        .tabela tbody tr:hover {
+            background-color: #e0e0e0;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/seclog/reabastecimento/requisicoes/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>REABASTECIMENTO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/">Secção Logística</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/requisicoes/">Requisições</a></li>
+                        <li class="breadcrumb-item">Administração</li>
+                        <li class="breadcrumb-item active">Entidades e Acessos</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>{% if adicionar_entidade == 1 %}ADICIONAR ENTIDADE{% elif editar_entidade == 1 %}EDITAR ENTIDADE{% elif adicionar_acesso == 1 %}ADICIONAR ACESSO{% elif editar_acesso == 1 %}EDITAR ACESSO{% else %}ENTIDADES E ACESSOS{% endif %}
+                            <small class="m-l-sm"></small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+
+
+                                {% if adicionar_entidade == 1 %}
+                                    <div class="row" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                        <div class="col-sm-12">
+                                            <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                                {% csrf_token %}
+
+                                                <div class="row">
+                                                    <div class="col-sm-5">
+                                                        {{ form.nome|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-3">
+                                                        {{ form.abreviatura|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.niveis_aprovacao|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.dependencia|as_crispy_field }}
+                                                    </div>
+                                                </div>
+
+                                                <div class="row">
+                                                    <div class="col-sm-2">
+                                                        {{ form.ativa|as_crispy_field }}
+                                                    </div>
+                                                </div>
+
+                                                <br>
+                                                <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                                <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/';"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                {% elif editar_entidade == 1 %}
+                                    <div class="row">
+                                        <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                            <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                                {% csrf_token %}
+                                                <div class="row">
+                                                    <div class="col-sm-5">
+                                                        {{ form.nome|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-3">
+                                                        {{ form.abreviatura|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.niveis_aprovacao|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.dependencia|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-2">
+                                                        {{ form.ativa|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                                <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/';"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                {% elif adicionar_acesso == 1 %}
+                                    <div class="row">
+                                        <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                            <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                                {% csrf_token %}
+                                                <div class="row">
+                                                    <div class="col-sm-3">
+                                                        {{ form.entidade_requisitante|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-7">
+                                                        {{ form.pessoa|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <div class="row" style="background-color: rgba(220, 220, 220, 1); padding-top: 15px;">
+                                                    <div class="col-sm-2" id="nivel_aprovacao_1">
+                                                        {{ form.aprova_1|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2" id="nivel_aprovacao_2">
+                                                        {{ form.aprova_2|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2" id="nivel_aprovacao_3">
+                                                        {{ form.aprova_3|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                                <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/';"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                {% elif editar_acesso == 1 %}
+                                    <div class="row">
+                                        <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                            <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                                {% csrf_token %}
+                                                <div class="row">
+                                                    <div class="col-sm-3">
+                                                        {{ form.entidade_requisitante|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-7">
+                                                        {{ form.pessoa|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <div class="row" style="background-color: rgba(220, 220, 220, 1); padding-top: 15px;">
+                                                    <div class="col-sm-2" id="nivel_aprovacao_1">
+                                                        {{ form.aprova_1|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2" id="nivel_aprovacao_2">
+                                                        {{ form.aprova_2|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2" id="nivel_aprovacao_3">
+                                                        {{ form.aprova_3|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                                <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/';"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <div class="row">
+                                        <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                            <div class="row">
+                                                <div class="col-sm-7">
+                                                    - O nivel de acesso, representa quantos patamares de aprovação que a entidade requisitante tem, até chegar ao Reabastecimento.<br>
+                                                    - Por exemplo, a <b>Secção de Pessoal</b> tem apenas <u>1 nível de aprovação</u>, ou seja o Chefe da Secção.<br>
+                                                    - A <b>CCS/BTm</b> já tem <u>2 níveis de aprovação</u>. O 1º nível é o Cmdt da Companhia e o 2º nível é o Cmdt do Batalhão.<br>
+                                                    <br>
+                                                    <br>
+
+                                                    <button class="btn btn-danger btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades/adicionar/';"><i class="fa-solid fa-plus"></i> Adicionar Entidade</button>
+                                                    <button class="btn btn-success btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/administracao/acessos/adicionar/';"><i class="fa-solid fa-plus"></i> Adicionar Acesso</button>
+                                                </div>
+
+                                                <div class="col-sm-5">
+                                                    <div class="btn-group float-right">
+                                                        <a href="/gestao/em/seclog/reabastecimento/requisicoes/" class="btn btn-info btn-rounded btn-outline btn-xs"><i class="fa-light fa-file-invoice"></i> Requisições</a>
+                                                        <a href="/gestao/em/seclog/reabastecimento/deposito/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Depósito</a>
+                                                        <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Subdepósitos</a>
+                                                        <div class="btn-group">
+                                                            <button data-toggle="dropdown" class="btn btn-success btn-outline btn-xs dropdown-toggle"><i class="fa-solid fa-cart-flatbed-boxes"></i> Entrada Material</button>
+                                                            <ul class="dropdown-menu">
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/"><i class="fa-solid fa-list"></i> Lista de Entradas</a>
+                                                                </li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/adicionar/"><i class="fa-solid fa-cart-plus"></i> Adicionar Entrada</a>
+                                                                </li>
+                                                            </ul>
+                                                        </div>
+                                                        <div class="btn-group">
+                                                            <button data-toggle="dropdown" class="btn btn-danger btn-xs dropdown-toggle"><i class="fa-solid fa-user-gear"></i> Administração</button>
+                                                            <ul class="dropdown-menu">
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/"><i class="fas fa-box"></i> Material (Requisição)</a>
+                                                                </li>
+
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/"><i class="fas fa-warehouse"></i> Material (Depósito)</a>
+                                                                </li>
+
+                                                                {% if request.user|has_group:'UNIDADE - Requisições Administração Utilizadores' %}
+                                                                    <li class="dropdown-divider"></li>
+                                                                    <li>
+                                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/"><i class="fas fa-users"></i> Entidades e Acessos</a>
+                                                                    </li>
+                                                                {% endif %}
+                                                            </ul>
+                                                        </div>
+                                                        <a type="button" title="Ajuda" href="#" onclick="window.open('/mediafiles/files_unidade_requisicoes/sistema_requisicoes_internas_reabastecimento.pdf','_blank');" class="btn btn-success btn-rounded btn-xs"><i class="fa-solid fa-question"></i> Ajuda</a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+
+                                <table class="tabela">
+                                    <thead>
+                                    <tr>
+                                        <th style="width: 5%;">Estado</th>
+                                        <th style="width: 25%;">Designação</th>
+                                        <th style="width: 10%;">Dependência</th>
+                                        <th style="width: 10%;">Níveis<br>Aprovação</th>
+                                        <th style="">Acessos</th>
+                                        <th style="width: 5%;"></th>
+                                        <th></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for item in entidades_com_acessos %}
+                                        <tr>
+                                            <td>{% if item.entidade.ativa == True %}<i title="Ativa" class="fa-solid fa-square-check fa-2x text-navy"></i>{% else %}<i title="Destativa" class="fa-solid fa-square-xmark fa-2x text-danger"></i>{% endif %}</td>
+                                            <td><b>{{ item.entidade.abreviatura }}</b> ({{ item.entidade.nome }})</td>
+                                            <td>{{ item.entidade.dependencia.abreviatura }}</td>
+                                            <td>{{ item.entidade.niveis_aprovacao }}</td>
+                                            <td>
+                                                <table style="width: 100%; font-size: 10px;">
+                                                    {% for acesso in item.acessos %}
+                                                        <tr style="background-color: rgba(235, 235, 235, 0.5);">
+                                                            <td style="width: 35%; border: 1px solid grey">
+                                                                {{ acesso.pessoa.posto_nome_apelido_em_uso }}
+                                                            </td>
+                                                            <td style="border: 1px solid grey">
+                                                                {% if acesso.aprova_1 == True %}<span class="label label-danger">Aprova Nível 1</span>{% endif %}
+                                                                {% if acesso.aprova_2 == True %}<span class="label label-danger">Aprova Nível 2</span>{% endif %}
+                                                                {% if acesso.aprova_3 == True %}<span class="label label-danger">Aprova Nível 3</span>{% endif %}
+                                                            </td>
+                                                            <td style="width: 10%; border: 1px solid grey; text-align: center;">
+                                                                <a title="Editar Acesso" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/acessos/{{ acesso.id }}/editar/"><i class="fa-solid fa-square-pen text-navy fa-2x"></i></a>
+                                                                <a title="Apagar Acesso" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/acessos/{{ acesso.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar esta acesso?');"><i class="fa-solid fa-square-xmark text-danger fa-2x"></i></a>
+                                                            </td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </table>
+                                            </td>
+                                            <td></td>
+                                            <td style="padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap;">
+                                                <a title="Editar Entidade" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades/{{ item.entidade.id }}/editar/"><i class="fa-solid fa-square-pen text-navy fa-3x"></i></a>
+                                                <a title="Apagar Entidade" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades/{{ item.entidade.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar esta entidade: {{ item.entidade.abreviatura }}?');"><i class="fa-solid fa-square-xmark text-danger fa-3x"></i></a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            // Inicializa o Select2 para o campo
+            $('#id_entidade_requisitante').select2();
+
+            var selectedValue = "{{ acesso.entidade_requisitante.id }}";  // ID da entidade requisitante
+            var selectedText = "{{ acesso.entidade_requisitante.abreviatura }}";  // Texto da entidade
+
+            // Selecione o valor pré-selecionado no Select2
+            var newOption = new Option(selectedText, selectedValue, true, true);
+            $('#id_entidade_requisitante').append(newOption).trigger('change');
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            // Inicializa o Select2 para o campo
+            $('#id_pessoa').select2();
+
+            var selectedValue = "{{ acesso.pessoa.id }}";  // ID da pessoa
+            var selectedText = "{{ acesso.pessoa }}";  // Texto da pessoa
+
+            // Selecione o valor pré-selecionado no Select2
+            var newOption = new Option(selectedText, selectedValue, true, true);
+            $('#id_pessoa').append(newOption).trigger('change');
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            // Inicializa o Select2 para o campo
+            $('#id_dependencia').select2();
+
+            var selectedValue = "{{ entidade_editada.dependencia.id }}";  // ID da pessoa
+            var selectedText = "{{ entidade_editada.dependencia }}";  // Texto da pessoa
+
+            // Selecione o valor pré-selecionado no Select2
+            var newOption = new Option(selectedText, selectedValue, true, true);
+            $('#id_dependencia').append(newOption).trigger('change');
+        });
+    </script>
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+            function updateNiveisAprovacao(entidade_id) {
+                if (entidade_id) {
+                    // Faz uma requisição AJAX para pegar o número de níveis de aprovação
+                    $.ajax({
+                        url: "{% url 'get_niveis_aprovacao' %}",
+                        data: {
+                            'entidade_id': entidade_id
+                        },
+                        success: function (response) {
+                            var niveis = response.niveis_aprovacao;
+
+                            // Esconde todas as divs
+                            $('#nivel_aprovacao_1').hide();
+                            $('#nivel_aprovacao_2').hide();
+                            $('#nivel_aprovacao_3').hide();
+
+                            // Exibe as divs conforme o valor de niveis_aprovacao
+                            if (niveis >= 1) {
+                                $('#nivel_aprovacao_1').show();
+                            }
+                            if (niveis >= 2) {
+                                $('#nivel_aprovacao_2').show();
+                            }
+                            if (niveis >= 3) {
+                                $('#nivel_aprovacao_3').show();
+                            }
+                        },
+                        error: function () {
+                            alert('Erro ao buscar os níveis de aprovação.');
+                        }
+                    });
+                } else {
+                    // Se nenhuma entidade for selecionada, esconda todas as divs
+                    $('#nivel_aprovacao_1').hide();
+                    $('#nivel_aprovacao_2').hide();
+                    $('#nivel_aprovacao_3').hide();
+                }
+            }
+
+            // Escuta a mudança na dropdown de entidade requisitante
+            $('#id_entidade_requisitante').change(function () {
+                var entidade_id = $(this).val();
+                updateNiveisAprovacao(entidade_id);
+            });
+
+            // Esconde as divs de nível de aprovação inicialmente
+            $('#nivel_aprovacao_1').hide();
+            $('#nivel_aprovacao_2').hide();
+            $('#nivel_aprovacao_3').hide();
+
+            // Verifica se já existe uma entidade selecionada ao carregar a página
+            var entidadeSelecionada = $('#id_entidade_requisitante').val();
+            if (entidadeSelecionada) {
+                updateNiveisAprovacao(entidadeSelecionada);
+            }
+        });
+    </script>
+
+
+
+{% endblock content %}

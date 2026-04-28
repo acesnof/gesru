@@ -1,0 +1,528 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        /* ===== Tabela ===== */
+        table#tabela-formandos {
+            width: 100%;
+            border-collapse: collapse;
+            border: 2px solid #1ab394;
+        }
+
+        table#tabela-formandos th {
+            border: 1px solid #1ab394;
+            padding: 6px;
+            font-size: 13px;
+            text-align: left;
+            text-transform: uppercase;
+            background-color: #1ab394;
+            color: white;
+            height: 25px;
+        }
+
+        table#tabela-formandos td {
+            border: 1px solid #1ab394;
+            padding: 12px 6px;
+            font-size: 11px;
+            text-align: left;
+            color: #113129;
+        }
+
+        table#tabela-formandos tbody tr:hover {
+            background-color: #f2f2f2;
+        }
+
+        /* ===== Linhas Especiais ===== */
+        /* Fecho em atraso */
+        table#tabela-formandos tbody tr[style*="fbfaca"] {
+            background-color: #fbfaca !important;
+        }
+
+        /* Linhas fechadas (caso venhas a mostrar no futuro) */
+        table#tabela-formandos tbody tr.fechada {
+            background-color: #c9f8ee !important;
+        }
+
+        /* ===== Dropdowns de Filtro ===== */
+        .filtro-select2 {
+            font-size: 11px !important;
+            width: 100%;
+        }
+
+        .select2-container .select2-selection--single {
+            height: 25px !important;
+            font-size: 11px !important;
+            line-height: 1.4 !important;
+        }
+
+        .select2-container--default .select2-results > .select2-results__options {
+            font-size: 11px !important;
+        }
+
+        .select2-search__field {
+            font-size: 11px !important;
+        }
+
+        /* ===== Filtro Global ===== */
+        .filtro-curso-top {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .filtro-curso-top label {
+            margin: 0;
+            font-weight: bold;
+            color: #1ab394;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+
+        /* ===== Modal ===== */
+        #modalEditar .modal-header {
+            background-color: #1ab394;
+            color: white;
+            border-bottom: 1px solid #0f8268;
+        }
+
+        #modalEditar .form-control[readonly] {
+            background-color: #f9f9f9;
+            border-color: #d1d1d1;
+        }
+
+        #modalEditar label {
+            font-size: 12px;
+            color: #145f49;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        #modalEditar .btn-success {
+            background-color: #1ab394;
+            border-color: #199881;
+        }
+
+        /* ===== Cabeçalhos, subtítulos, botões ===== */
+        h2.text-uppercase {
+            color: #1ab394;
+            font-weight: 600;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        .btn-xs {
+            padding: 4px 8px !important;
+            font-size: 11px !important;
+        }
+
+        /* ===== Pequenos ajustes responsivos ===== */
+        @media (max-width: 768px) {
+            .filtro-curso-top {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+            }
+
+            table#tabela-formandos th, table#tabela-formandos td {
+                font-size: 10px;
+            }
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE FORMAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formandos/">Formandos</a></li>
+                        <li class="breadcrumb-item active"><strong>Guias Marcha</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>CONTROLO GUIAS MARCHA FORMAÇÃO
+                            <small class="m-l-sm">Controlo das Guias de Marcha e respetivos formandos.</small>
+                            <span class="float-right messages">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                            </span>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <button class="btn btn-danger btn-xs"
+                                                onclick="window.location.href='{% url 'em_secform_formandos' %}'">
+                                            <i class="fa fa-arrow-left"></i> Voltar
+                                        </button>
+                                        <div class="row">
+                                            <div class="col-sm-10 offset-sm-2">
+                                                <form method="get" class="filtro-curso-top" id="formFiltroCurso">
+                                                    <label for="curso">Filtro por Curso:</label>
+                                                    <select id="curso" name="curso" class="form-control filtro-select2" style="width:420px;">
+                                                        <option value="">— Cursos do ano atual e anterior —</option>
+                                                        {% for c in cursos_opcoes %}
+                                                            <option value="{{ c.id }}" {% if c.id|stringformat:"s" == curso_selecionado_id|stringformat:"s" %}selected{% endif %}>
+                                                                {{ c.label }}
+                                                            </option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </form>
+                                                <script>
+                                                    // 🟢 Submeter automaticamente ao escolher curso
+                                                    $('#curso').on('change', function () {
+                                                        const val = $(this).val();
+                                                        if (val) {
+                                                            $('#formFiltroCurso').submit(); // submete o form se escolher curso
+                                                        } else {
+                                                            // se limpar o filtro (escolher vazio), volta à página base
+                                                            window.location.href = "{% url 'em_secform_formandos_guias_marcha' %}";
+                                                        }
+                                                    });
+                                                </script>
+                                            </div>
+                                        </div>
+
+                                        <br>
+                                        <h2 class="mb-3 text-uppercase text-center">
+                                            {% if curso_selecionado_label %}
+                                                {{ curso_selecionado_label }}
+                                            {% else %}
+                                                Guias de Marcha com publicação Pendente — {{ data_hoje|date:"d/m/Y" }}
+                                            {% endif %}
+                                        </h2>
+
+                                        <button id="btnExportarWord" class="btn btn-success btn-xs float-right">
+                                            <i class="fa fa-file-word"></i> Exportar Word
+                                        </button>
+
+                                        <div class="table-responsive" style="padding-top: 10px">
+                                            <table id="tabela-formandos">
+                                                <thead>
+                                                <tr>
+                                                    <th>Curso</th>
+                                                    <th>Identificação</th>
+                                                    <th>Unidade de Origem</th>
+                                                    <th>N.º Guia Marcha</th>
+                                                    <th rowspan="2">Apresentação</th>
+                                                    <th rowspan="2">Fecho</th>
+                                                    <th rowspan="2">Observações</th>
+                                                    <th rowspan="2">Fechar/Publicar</th>
+                                                </tr>
+                                                <tr>
+                                                    <th><select class="form-control filtro-select2" id="filtro-curso-col">
+                                                        <option value="">Todos</option>
+                                                    </select></th>
+                                                    <th><select class="form-control filtro-select2" id="filtro-ident">
+                                                        <option value="">Todos</option>
+                                                    </select></th>
+                                                    <th><select class="form-control filtro-select2" id="filtro-ueo">
+                                                        <option value="">Todos</option>
+                                                    </select></th>
+                                                    <th><select class="form-control filtro-select2" id="filtro-guia">
+                                                        <option value="">Todos</option>
+                                                    </select></th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                {% if linhas %}
+                                                    {% for linha in linhas %}
+                                                        <tr style="
+                                                                {% if linha.atrasada %}background-color:#fef3e7;
+                                                                {% elif linha.fechado %}background-color:#c9f8ee;
+                                                                {% endif %}
+                                                                ">
+                                                            <td>{{ linha.curso }}</td>
+                                                            <td>{{ linha.identificacao }}</td>
+                                                            <td>{{ linha.ueo|default:"—" }}</td>
+                                                            <td>{{ linha.nr_guia }}</td>
+
+                                                            <td>
+                                                                {% if linha.data_apres %}
+                                                                    {{ linha.data_apres|date:"d/m/Y H:i" }}
+                                                                {% else %}—{% endif %}
+                                                            </td>
+
+                                                            <td>
+                                                                {% if linha.data_fecho %}
+                                                                    {{ linha.data_fecho|date:"d/m/Y H:i" }}
+                                                                {% else %}—{% endif %}
+                                                            </td>
+
+                                                            <td>{{ linha.obs }}</td>
+
+                                                            <td class="align-middle">
+                                                                {% if linha.fechado %}
+                                                                    {% if linha.numero_os %}
+                                                                        <b>O.S.</b> {{ linha.numero_os }}<br>
+                                                                    {% endif %}
+                                                                    {% if linha.data_publicacao_os %}
+                                                                        <b>Data:</b> {{ linha.data_publicacao_os|date:"d/m/Y" }}
+                                                                    {% endif %}
+                                                                {% else %}
+                                                                    —
+                                                                {% endif %}
+                                                            </td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                {% else %}
+                                                    <tr>
+                                                        <td colspan="9" class="text-center text-muted" style="padding:20px;font-size:12px;">
+                                                            — Não existem guias de marcha pendentes de fecho —
+                                                        </td>
+                                                    </tr>
+                                                {% endif %}
+                                                </tbody>
+
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <script>
+                                    document.addEventListener("DOMContentLoaded", function () {
+                                        // 🟢 Filtros de coluna
+                                        function limparTexto(txt) {
+                                            return txt ? txt.trim().toLowerCase() : '';
+                                        }
+
+                                        function preencherFiltrosColuna() {
+                                            const mapa = [
+                                                {id: 'filtro-curso-col', idx: 0},
+                                                {id: 'filtro-ident', idx: 1},
+                                                {id: 'filtro-ueo', idx: 2},
+                                                {id: 'filtro-guia', idx: 3}
+                                            ];
+                                            mapa.forEach(m => {
+                                                const select = document.getElementById(m.id);
+                                                select.length = 1;
+                                                const vals = new Set();
+                                                document.querySelectorAll('#tabela-formandos tbody tr').forEach(tr => {
+                                                    const val = tr.querySelectorAll('td')[m.idx].textContent.trim();
+                                                    if (val) vals.add(val);
+                                                });
+                                                Array.from(vals).sort().forEach(v => {
+                                                    const opt = document.createElement('option');
+                                                    opt.value = v;
+                                                    opt.textContent = v;
+                                                    select.appendChild(opt);
+                                                });
+                                            });
+                                        }
+
+                                        function aplicarFiltrosColuna() {
+                                            const vCurso = limparTexto($('#filtro-curso-col').val());
+                                            const vIdent = limparTexto($('#filtro-ident').val());
+                                            const vUeo = limparTexto($('#filtro-ueo').val());
+                                            const vGuia = limparTexto($('#filtro-guia').val());
+                                            document.querySelectorAll('#tabela-formandos tbody tr').forEach(tr => {
+                                                const tds = tr.querySelectorAll('td');
+                                                const curso = limparTexto(tds[0].textContent);
+                                                const ident = limparTexto(tds[1].textContent);
+                                                const ueo = limparTexto(tds[2].textContent);
+                                                const guia = limparTexto(tds[3].textContent);
+                                                const ok = (!vCurso || curso === vCurso) && (!vIdent || ident === vIdent) &&
+                                                    (!vUeo || ueo === vUeo) && (!vGuia || guia === vGuia);
+                                                tr.style.display = ok ? '' : 'none';
+                                            });
+                                        }
+
+                                        $('#filtro-curso-col, #filtro-ident, #filtro-ueo, #filtro-guia').on('change', aplicarFiltrosColuna);
+                                        preencherFiltrosColuna();
+                                    });
+                                </script>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            $('#curso').select2({
+                width: '420px',
+                allowClear: true,
+                placeholder: '— Cursos do ano atual e anterior —'
+            });
+
+            const $curso = $('#curso');
+            const $form = $('#formFiltroCurso');
+
+            // Quando escolhe um curso → submete
+            $curso.on('select2:select change', function () {
+                const val = $(this).val();
+                if (val) {
+                    $form.trigger('submit');
+                }
+            });
+
+            // Quando limpa → volta à view correta (não ao arquivo!)
+            $curso.on('select2:clear', function () {
+                window.location.href = "{% url 'em_secform_formandos_guias_marcha' %}";
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            document.getElementById("btnExportarWord").addEventListener("click", function () {
+                const tabela = document.getElementById("tabela-formandos");
+                const linhasVisiveis = Array.from(tabela.querySelectorAll("tbody tr"))
+                    .filter(tr => tr.style.display !== "none"); // apenas as visíveis
+
+                if (linhasVisiveis.length === 0) {
+                    alert("Não existem dados para exportar.");
+                    return;
+                }
+
+                // 🔹 Cabeçalho XML para paisagem (landscape)
+                const landscapeXML = `
+<xml>
+    <w:WordDocument>
+        <w:View>Print</w:View>
+        <w:Zoom>90</w:Zoom>
+        <w:DoNotOptimizeForBrowser/>
+    </w:WordDocument>
+    <w:PageOrientation>Landscape</w:PageOrientation>
+</xml>`;
+
+                // 🔹 HTML do documento Word
+                let html = `
+<html xmlns:o='urn:schemas-microsoft-com:office:office'
+      xmlns:w='urn:schemas-microsoft-com:office:word'
+      xmlns='http://www.w3.org/TR/REC-html40'>
+<head>
+    <meta charset='utf-8'>
+    <title>Formandos - Guias de Marcha</title>
+    ${landscapeXML}
+    <style>
+        @page Section1 {
+            size:841.9pt 595.3pt; /* A4 horizontal */
+            margin: 10mm;
+            mso-page-orientation: landscape;
+        }
+        div.Section1 { page: Section1; }
+
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+        }
+
+        h2 {
+            text-align: center;
+            text-transform: uppercase;
+            color: #1ab394;
+            margin-bottom: 10px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            table-layout: fixed;
+            font-size: 10px;
+        }
+
+        th, td {
+            border: 1px solid #1ab394;
+            padding: 5px 4px;
+            text-align: left;
+            vertical-align: middle;
+            word-wrap: break-word;
+        }
+
+        th {
+            background-color: #1ab394;
+            color: white;
+            text-transform: uppercase;
+            font-size: 11px;
+        }
+
+        tr:nth-child(even) td {
+            background-color: #f8f8f8;
+        }
+    </style>
+</head>
+<body>
+<div class="Section1">
+    <h2>Formandos — Guias de Marcha (${new Date().toLocaleDateString('pt-PT')})</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Curso</th>
+                <th>Identificação</th>
+                <th>Unidade de Origem</th>
+                <th>N.º Guia Marcha</th>
+                <th>Apresentação</th>
+                <th>Fecho</th>
+                <th>Observações</th>
+                <th>Fechar/Publicar</th>
+            </tr>
+        </thead>
+        <tbody>`;
+
+                linhasVisiveis.forEach(tr => {
+                    const cols = Array.from(tr.querySelectorAll("td")).map(td => td.innerText.trim());
+                    html += `
+        <tr>
+            <td>${cols[0] || "—"}</td>
+            <td>${cols[1] || "—"}</td>
+            <td>${cols[2] || "—"}</td>
+            <td>${cols[3] || "—"}</td>
+            <td>${cols[4] || "—"}</td>
+            <td>${cols[5] || "—"}</td>
+            <td>${cols[6] || "—"}</td>
+            <td>${cols[7] || "—"}</td>
+        </tr>`;
+                });
+
+                html += `
+        </tbody>
+    </table>
+</div>
+</body>
+</html>`;
+
+                // 🔹 Criar blob e descarregar
+                const blob = new Blob(['\ufeff', html], {type: 'application/msword'});
+                const nomeFicheiro = 'guias_marcha_formacao_' + new Date().toISOString().slice(0, 10) + '.doc';
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = nomeFicheiro;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                URL.revokeObjectURL(url);
+            });
+        });
+    </script>
+
+{% endblock content %}

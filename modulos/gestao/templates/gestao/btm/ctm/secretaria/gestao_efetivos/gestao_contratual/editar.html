@@ -1,0 +1,1032 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style type="text/css">
+        .tg {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }
+
+        .tg td {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            padding: 0px 0px;
+            overflow: hidden;
+            word-break: normal;
+        }
+
+        .tg th {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            font-weight: normal;
+            padding: 0px 0px;
+            overflow: hidden;
+            word-break: normal;
+        }
+
+        .tg .tg-9wq8 {
+            border-color: inherit;
+            text-align: center;
+            vertical-align: middle;
+            width: 80px;
+        }
+
+        .tg .tg-uzvj {
+            font-weight: bold;
+            border-color: inherit;
+            text-align: center;
+            vertical-align: middle
+        }
+
+        .tg .tg-0pky {
+            border-color: inherit;
+            text-align: left;
+            vertical-align: top
+        }
+
+        .tg .tg-0lax {
+            text-align: left;
+            vertical-align: top
+        }
+
+        .tg .tg-nrix {
+            text-align: center;
+            vertical-align: middle
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/btm/ctm/secretaria/gestao_efetivos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>COMPANHIA DE TRANSMISSÕES</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/ctm/">BTm</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/ctm/">CTm</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/ctm/secretaria/">Secretaria</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/ctm/secretaria/gestao_efetivos/">Gestão de
+                            Efetivos</a></li>
+                        <li class="breadcrumb-item"><a
+                                href="/gestao/btm/ctm/secretaria/gestao_efetivos/gestao_contratual/lista/">Gestão
+                            Contratual</a></li>
+                        <li class="breadcrumb-item active"><strong>Editar</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>
+                                    {% if user.pessoa_vinculada_foto.foto %}
+                                        <img style="border-radius: 10px"
+                                             src="/mediafiles/{{ user.pessoa_vinculada_foto.foto }}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% else %}
+                                        <img style="border-radius: 10px"
+                                             src="{% static "img/fotos/user.png" %}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% endif %}
+                                    {{ user.pessoa_vinculada.nome_apelido_em_uso|upper }}
+                                    <small class="m-l-sm">{{ user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso }}</small>
+                                    <button title="Gestão das Férias"
+                                            class="btn btn-outline btn-danger  dim float-right" type="button"
+                                            onclick="location.href = '/gestao/btm/ctm/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/';">
+                                        <i class="fas fa-umbrella-beach"></i></button>
+                                    <button title="Gestão dias Mérito/Dispensa"
+                                            class="btn btn-outline btn-info dim float-right" type="button"
+                                            onclick="location.href = '/gestao/btm/ctm/secretaria/{{ situacao.user.id }}/situacoes_diarias/individual/gestao/merito_dispensa/';">
+                                        <i class="fas fa-trophy-alt"></i></button>
+                                    <button title="Situações Diárias Individuais"
+                                            class="btn btn-outline btn-primary  dim float-right" type="button"
+                                            onclick="location.href = '/gestao/btm/ctm/secretaria/{{ user.id }}/situacoes_diarias/individual/lista/';">
+                                        <i class="fas fa-calendar-check"></i>
+                                    </button>
+                                    <button title="Dados da Pessoa"
+                                            class="btn btn-outline btn-success  dim float-right" type="button"
+                                            onclick="location.href = '/gestao/btm/ctm/secretaria/pessoas_vinculadas/{{ user.id }}/detalhe/';">
+                                        <i class="fas fa-user"></i>
+                                    </button>
+                                </h4>
+                            </div>
+
+                            <div class="ibox-content">
+
+                                <h2 class="text-navy">Gestão Contratual
+                                    <span style="font-size: 16px;" class="text-navy float-right">{% if messages %}
+                                        {% for message in messages %}<i class="fas fa-check"></i> {{ message }}
+                                        {% endfor %}{% endif %}</span>
+                                </h2>
+                                <hr>
+
+                                <form method="post" action="" enctype="multipart/form-data">
+                                    {% csrf_token %}
+
+                                    <div class="d-none">{{ form.user }}</div>
+
+                                <div class="row">
+                                    <div class="col-sm-8"><h4 class="text-danger">Informação Geral</h4></div>
+                                    <div class="col-sm-4"><h4 class="text-danger">Informação Adicional</h4></div>
+                                </div>
+                                    <div class="row">
+                                        <div class="col-sm-2">
+                                            {{ form.data_incorporacao|as_crispy_field }}
+                                        </div>
+                                        <div class="col-sm-2">
+                                            {{ form.data_fim_instrucao_complementar|as_crispy_field }}
+                                        </div>
+                                        <div class="col-sm-2">
+                                            {{ form.regime_inicial|as_crispy_field }}
+                                        </div>
+                                        <div class="col-sm-2">
+                                        </div>
+                                        <div class="col-sm-2" style="background-color: rgba(237, 85, 101, 0.1); padding-top: 7px;">
+                                            {{ form.nao_vai_renovar|as_crispy_field }}
+                                        </div>
+                                        <div class="col-sm-2" style="background-color: rgba(237, 85, 101, 0.1);">
+                                            {{ form.data|as_crispy_field }}
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-sm-2">
+                                        </div>
+                                        <div class="col-sm-2">
+                                        </div>
+                                        <div class="col-sm-2">
+                                        </div>
+                                        <div class="col-sm-2">
+                                        </div>
+                                        <div class="col-sm-4" style="background-color: rgba(237, 85, 101, 0.1);">
+                                            {{ form.observacoes|as_crispy_field }}
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-sm-2">
+                                        </div>
+                                        <div class="col-sm-2">
+                                        </div>
+                                        <div class="col-sm-2">
+                                        </div>
+                                        <div class="col-sm-2">
+                                        </div>
+                                        <div class="col-sm-4" style="background-color: rgba(28, 132, 198, 0.1);">
+                                            {{ form.ultimo_contrato_nota|as_crispy_field }}
+                                        </div>
+                                    </div>
+
+                                    {% if gestao_contratual.data_incorporacao is None %}
+                                        <div class="d-none">
+                                            {{ form.total_dias_licenca_registada_primeiro_contrato }}
+                                            {{ form.total_dias_licenca_registada_segundo_contrato }}
+                                            {{ form.total_dias_licenca_registada_terceiro_contrato }}
+                                            {{ form.total_dias_licenca_registada_quarto_contrato }}
+                                            {{ form.total_dias_licenca_registada_quinto_contrato }}
+                                        </div>
+                                    {% else %}
+                                        <hr>
+                                        <table style="width: 100%">
+                                            <tr>
+                                                <td style="text-align: left">
+                                                    <h4 class="text-danger">Informação Contratual</h4>
+                                                </td>
+                                                <td style="text-align: right">
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <br>
+                                        <div class="row">
+                                            <div class="col-sm-12">
+
+                                                <table class="table tg">
+
+
+                                                    <tr style="border-color: transparent">
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {% if gestao_contratual.inicio_rv_fim_rv >= hoje %}
+                                                                    <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                        class="" colspan="2">
+                                                                        <h4 class="no-margins">Regime Voluntariado</h4>
+                                                                        <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_rv }}
+                                                                            dias para terminar</small>
+                                                                        <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_rv|floatformat:0 }}%
+                                                                            <i class="fa fa-level-up text-navy"></i>
+                                                                        </div>
+                                                                        <div class="progress progress-mini">
+                                                                            <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_rv|floatformat:0 }}%;"
+                                                                                 class="progress-bar"></div>
+                                                                        </div>
+                                                                    </th>
+                                                                {% else %}
+                                                                    <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                        class="" colspan="2">
+                                                                        <h4 class="no-margins">Regime Voluntariado</h4>
+                                                                        <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_rv }}
+                                                                            dias para terminar</small>
+                                                                        <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_rv|floatformat:0 }}%
+                                                                            <i class="fa fa-level-up text-navy"></i>
+                                                                        </div>
+                                                                        <div class="progress progress-mini">
+                                                                            <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_rv|floatformat:0 }}%;"
+                                                                                 class="progress-bar"></div>
+                                                                        </div>
+                                                                    </th>
+                                                                {% endif %}
+                                                            {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                <th style="background-color: rgba(0, 0, 0, 0.15); border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); text-align: left"
+                                                                    class="tg-uzvj" colspan="2">Regime Voluntariado
+                                                                </th>
+                                                            {% endif %}
+                                                        {% endif %}
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            {% if gestao_contratual.inicio_rv_fim_primeiro_contrato >= hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">1º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_primeiro_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_primeiro_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_primeiro_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% elif gestao_contratual.inicio_rv_fim_primeiro_contrato < hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">1º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_primeiro_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_primeiro_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_primeiro_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% endif %}
+                                                        {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                            {% if gestao_contratual.inicio_rc_fim_primeiro_contrato >= hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">1º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rc_dias_para_fim_primeiro_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rc_percentagem_concluida_primeiro_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rc_percentagem_concluida_primeiro_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% elif gestao_contratual.inicio_rc_fim_primeiro_contrato < hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">1º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rc_dias_para_fim_primeiro_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rc_percentagem_concluida_primeiro_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rc_percentagem_concluida_primeiro_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% endif %}
+                                                        {% endif %}
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            {% if gestao_contratual.inicio_rv_fim_segundo_contrato >= hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">2º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_segundo_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_segundo_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_segundo_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% elif gestao_contratual.inicio_rv_fim_segundo_contrato < hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">2º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_segundo_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_segundo_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_segundo_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% endif %}
+                                                        {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                            {% if gestao_contratual.inicio_rc_fim_segundo_contrato >= hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">2º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rc_dias_para_fim_segundo_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rc_percentagem_concluida_segundo_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rc_percentagem_concluida_segundo_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% elif gestao_contratual.inicio_rc_fim_segundo_contrato < hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">2º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rc_dias_para_fim_segundo_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rc_percentagem_concluida_segundo_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rc_percentagem_concluida_segundo_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% endif %}
+                                                        {% endif %}
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            {% if gestao_contratual.inicio_rv_fim_terceiro_contrato >= hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">3º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_terceiro_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_terceiro_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_terceiro_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% elif gestao_contratual.inicio_rv_fim_terceiro_contrato < hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">3º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_terceiro_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_terceiro_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_terceiro_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% endif %}
+                                                        {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                            {% if gestao_contratual.inicio_rc_fim_terceiro_contrato >= hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">3º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rc_dias_para_fim_terceiro_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rc_percentagem_concluida_terceiro_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rc_percentagem_concluida_terceiro_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% elif gestao_contratual.inicio_rc_fim_terceiro_contrato < hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">3º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rc_dias_para_fim_terceiro_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rc_percentagem_concluida_terceiro_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rc_percentagem_concluida_terceiro_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% endif %}
+                                                        {% endif %}
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            {% if gestao_contratual.inicio_rv_fim_quarto_contrato >= hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">4º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_quarto_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_quarto_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_quarto_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% elif gestao_contratual.inicio_rv_fim_quarto_contrato < hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">4º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_quarto_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_quarto_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_quarto_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% endif %}
+                                                        {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                            {% if gestao_contratual.inicio_rc_fim_quarto_contrato >= hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">4º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rc_dias_para_fim_quarto_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rc_percentagem_concluida_quarto_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rc_percentagem_concluida_quarto_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% elif gestao_contratual.inicio_rc_fim_quarto_contrato < hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">4º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rc_dias_para_fim_quarto_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rc_percentagem_concluida_quarto_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rc_percentagem_concluida_quarto_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% endif %}
+                                                        {% endif %}
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            {% if gestao_contratual.inicio_rv_fim_quinto_contrato >= hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">5º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_quinto_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_quinto_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_quinto_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% elif gestao_contratual.inicio_rv_fim_quinto_contrato < hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">5º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rv_dias_para_fim_quinto_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rv_percentagem_concluida_quinto_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rv_percentagem_concluida_quinto_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% endif %}
+                                                        {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                            {% if gestao_contratual.inicio_rc_fim_quinto_contrato >= hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">5º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rc_dias_para_fim_quinto_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rc_percentagem_concluida_quinto_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rc_percentagem_concluida_quinto_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% elif gestao_contratual.inicio_rc_fim_quinto_contrato < hoje %}
+                                                                <th style="border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1); background-color: rgba(255, 0, 0, 0.3)"
+                                                                    class="" colspan="2">
+                                                                    <h4 class="no-margins">5º Contrato</h4>
+                                                                    <small>Faltam {{ gestao_contratual.inicio_rc_dias_para_fim_quinto_contrato }}
+                                                                        dias para terminar</small>
+                                                                    <div class="stat-percent">{{ gestao_contratual.inicio_rc_percentagem_concluida_quinto_contrato|floatformat:0 }}%
+                                                                        <i class="fa fa-level-up text-navy"></i></div>
+                                                                    <div class="progress progress-mini">
+                                                                        <div style="width: {{ gestao_contratual.inicio_rc_percentagem_concluida_quinto_contrato|floatformat:0 }}%;"
+                                                                             class="progress-bar"></div>
+                                                                    </div>
+                                                                </th>
+                                                            {% endif %}
+                                                        {% endif %}
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            {% if gestao_contratual.inicio_rv_disponibilidade > 730 %}
+                                                                <th style="font-weight: normal; color: rgba(255, 255, 255, 1); background-color: rgba(26, 179, 148, 1); border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="tg-uzvj">TEMPO RESTANTE
+                                                                </th>
+                                                            {% else %}
+                                                                <th style="font-weight: normal; color: rgba(255, 255, 255, 1); background-color: rgba(237, 85, 101, 1); border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="tg-uzvj">TEMPO RESTANTE
+                                                                </th>
+                                                            {% endif %}
+                                                        {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                            {% if gestao_contratual.inicio_rc_disponibilidade > 730 %}
+                                                                <th style="font-weight: normal; color: rgba(255, 255, 255, 1); background-color: rgba(26, 179, 148, 1); border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="tg-uzvj">TEMPO RESTANTE
+                                                                </th>
+                                                            {% else %}
+                                                                <th style="font-weight: normal; color: rgba(255, 255, 255, 1); background-color: rgba(237, 85, 101, 1); border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="tg-uzvj">TEMPO RESTANTE
+                                                                </th>
+                                                            {% endif %}
+                                                        {% endif %}
+
+                                                    </tr>
+
+
+                                                    <tr style="border-color: transparent">
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            <td style="background-color: rgba(0, 255, 0, 0.05); border-left-style: solid; border-left-width: 1px; border-left-color: rgba(0, 0, 0, 1); border-right-style: solid; border-right-width: 1px; border-right-color: rgba(0, 0, 0, 1);"
+                                                                class="tg-9wq8"><i
+                                                                    class="fa fa-play-circle text-navy"></i>
+                                                                Início
+                                                            </td>
+                                                            <td style="background-color: rgba(255, 0, 0, 0.05);"
+                                                                class="tg-9wq8"><i
+                                                                    class="fa fa-pause-circle text-danger"></i> Fim
+                                                            </td>
+                                                        {% endif %}
+
+                                                        <td style="background-color: rgba(0, 255, 0, 0.05); border-left-style: solid; border-left-width: 1px; border-left-color: rgba(0, 0, 0, 1); border-right-style: solid; border-right-width: 1px; border-right-color: rgba(0, 0, 0, 1);"
+                                                            class="tg-9wq8"><i class="fa fa-play-circle text-navy"></i>
+                                                            Início
+                                                        </td>
+
+                                                        <td style="background-color: rgba(255, 0, 0, 0.05);"
+                                                            class="tg-9wq8"><i
+                                                                class="fa fa-pause-circle text-danger"></i> Fim
+                                                        </td>
+
+                                                        <td style="background-color: rgba(0, 255, 0, 0.05); border-left-style: solid; border-left-width: 1px; border-left-color: rgba(0, 0, 0, 1); border-right-style: solid; border-right-width: 1px; border-right-color: rgba(0, 0, 0, 1);"
+                                                            class="tg-9wq8"><i class="fa fa-play-circle text-navy"></i>
+                                                            Início
+                                                        </td>
+
+                                                        <td style="background-color: rgba(255, 0, 0, 0.05);"
+                                                            class="tg-9wq8"><i
+                                                                class="fa fa-pause-circle text-danger"></i> Fim
+                                                        </td>
+
+                                                        <td style="background-color: rgba(0, 255, 0, 0.05); border-left-style: solid; border-left-width: 1px; border-left-color: rgba(0, 0, 0, 1); border-right-style: solid; border-right-width: 1px; border-right-color: rgba(0, 0, 0, 1);"
+                                                            class="tg-9wq8"><i class="fa fa-play-circle text-navy"></i>
+                                                            Início
+                                                        </td>
+
+                                                        <td style="background-color: rgba(255, 0, 0, 0.05);"
+                                                            class="tg-9wq8"><i
+                                                                class="fa fa-pause-circle text-danger"></i> Fim
+                                                        </td>
+
+                                                        <td style="background-color: rgba(0, 255, 0, 0.05); border-left-style: solid; border-left-width: 1px; border-left-color: rgba(0, 0, 0, 1); border-right-style: solid; border-right-width: 1px; border-right-color: rgba(0, 0, 0, 1);"
+                                                            class="tg-9wq8"><i class="fa fa-play-circle text-navy"></i>
+                                                            Início
+                                                        </td>
+
+                                                        <td style="background-color: rgba(255, 0, 0, 0.05);"
+                                                            class="tg-9wq8"><i
+                                                                class="fa fa-pause-circle text-danger"></i> Fim
+                                                        </td>
+
+                                                        <td style="background-color: rgba(0, 255, 0, 0.05); border-left-style: solid; border-left-width: 1px; border-left-color: rgba(0, 0, 0, 1); border-right-style: solid; border-right-width: 1px; border-right-color: rgba(0, 0, 0, 1);"
+                                                            class="tg-9wq8"><i class="fa fa-play-circle text-navy"></i>
+                                                            Início
+                                                        </td>
+
+                                                        <td style="background-color: rgba(255, 0, 0, 0.05); border-right-style: solid; border-right-width: 1px; border-right-color: rgba(0, 0, 0, 1);"
+                                                            class="tg-9wq8"><i
+                                                                class="fa fa-pause-circle text-danger"></i> Fim
+                                                        </td>
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            {% if gestao_contratual.inicio_rv_disponibilidade > 730 %}
+                                                                <td style="font-size: 16px; font-weight: bolder; text-align: left; padding-left: 20px; color: rgba(255, 255, 255, 1); background-color: rgba(26, 179, 148, 1); border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="tg-9wq8" rowspan="4">
+                                                                    {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_anos > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_anos == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_anos }}
+                                                                                ano{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_anos }}
+                                                                                anos{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_meses > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_meses == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_meses }}
+                                                                                mês{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_meses }}
+                                                                                meses{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_dias > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_dias == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_dias }}
+                                                                                dia{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_dias }}
+                                                                                dias{% endif %}
+                                                                        {% endif %}
+                                                                    {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_anos > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_anos == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_anos }}
+                                                                                ano{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_anos }}
+                                                                                anos{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_meses > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_meses == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_meses }}
+                                                                                mês{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_meses }}
+                                                                                meses{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_dias > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_dias == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_dias }}
+                                                                                dia{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_dias }}
+                                                                                dias{% endif %}
+                                                                        {% endif %}
+                                                                    {% endif %}
+                                                                </td>
+                                                            {% else %}
+                                                                <td style="font-size: 16px; font-weight: bolder; text-align: left; padding-left: 20px; color: rgba(255, 255, 255, 1); background-color: rgba(237, 85, 101, 1); border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="tg-9wq8" rowspan="4">
+                                                                    {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_anos > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_anos == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_anos }}
+                                                                                ano{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_anos }}
+                                                                                anos{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_meses > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_meses == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_meses }}
+                                                                                mês{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_meses }}
+                                                                                meses{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_dias > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_dias == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_dias }}
+                                                                                dia{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_dias }}
+                                                                                dias{% endif %}
+                                                                        {% endif %}
+                                                                    {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_anos > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_anos == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_anos }}
+                                                                                ano{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_anos }}
+                                                                                anos{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_meses > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_meses == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_meses }}
+                                                                                mês{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_meses }}
+                                                                                meses{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_dias > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_dias == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_dias }}
+                                                                                dia{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_dias }}
+                                                                                dias{% endif %}
+                                                                        {% endif %}
+                                                                    {% endif %}
+                                                                </td>
+                                                            {% endif %}
+                                                        {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                            {% if gestao_contratual.inicio_rc_disponibilidade > 730 %}
+                                                                <td style="font-size: 16px; font-weight: bolder; text-align: left; padding-left: 20px; color: rgba(255, 255, 255, 1); background-color: rgba(26, 179, 148, 1); border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="tg-9wq8" rowspan="4">
+                                                                    {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_anos > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_anos == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_anos }}
+                                                                                ano{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_anos }}
+                                                                                anos{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_meses > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_meses == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_meses }}
+                                                                                mês{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_meses }}
+                                                                                meses{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_dias > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_dias == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_dias }}
+                                                                                dia{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_dias }}
+                                                                                dias{% endif %}
+                                                                        {% endif %}
+                                                                    {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_anos > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_anos == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_anos }}
+                                                                                ano{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_anos }}
+                                                                                anos{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_meses > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_meses == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_meses }}
+                                                                                mês{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_meses }}
+                                                                                meses{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_dias > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_dias == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_dias }}
+                                                                                dia{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_dias }}
+                                                                                dias{% endif %}
+                                                                        {% endif %}
+                                                                    {% endif %}
+                                                                </td>
+                                                            {% else %}
+                                                                <td style="font-size: 16px; font-weight: bolder; text-align: left; padding-left: 20px; color: rgba(255, 255, 255, 1); background-color: rgba(237, 85, 101, 1); border-style: solid; border-width: 1px; border-color: rgba(0, 0, 0, 1);"
+                                                                    class="tg-9wq8" rowspan="4">
+                                                                    {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_anos > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_anos == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_anos }}
+                                                                                ano{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_anos }}
+                                                                                anos{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_meses > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_meses == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_meses }}
+                                                                                mês{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_meses }}
+                                                                                meses{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rv_disponibilidade_dias > 0 %}
+                                                                            {% if gestao_contratual.inicio_rv_disponibilidade_dias == 1 %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_dias }}
+                                                                                dia{% else %}
+                                                                                {{ gestao_contratual.inicio_rv_disponibilidade_dias }}
+                                                                                dias{% endif %}
+                                                                        {% endif %}
+                                                                    {% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_anos > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_anos == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_anos }}
+                                                                                ano{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_anos }}
+                                                                                anos{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_meses > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_meses == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_meses }}
+                                                                                mês{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_meses }}
+                                                                                meses{% endif %}
+                                                                            <span style="color: transparent">, </span>
+                                                                            <br>
+                                                                        {% endif %}
+                                                                        {% if gestao_contratual.inicio_rc_disponibilidade_dias > 0 %}
+                                                                            {% if gestao_contratual.inicio_rc_disponibilidade_dias == 1 %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_dias }}
+                                                                                dia{% else %}
+                                                                                {{ gestao_contratual.inicio_rc_disponibilidade_dias }}
+                                                                                dias{% endif %}
+                                                                        {% endif %}
+                                                                    {% endif %}
+                                                                </td>
+                                                            {% endif %}
+                                                        {% endif %}
+
+
+                                                    </tr>
+
+
+                                                    <tr style="border-color: transparent">
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                                class="tg-9wq8">
+                                                                {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                    {{ gestao_contratual.inicio_rv_inicio_rv|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}{% endif %}</td>
+                                                            <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                                class="tg-9wq8">
+                                                                {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                    {{ gestao_contratual.inicio_rv_fim_rv|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}{% endif %}</td>
+                                                        {% endif %}
+
+                                                        <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-9wq8">
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {{ gestao_contratual.inicio_rv_inicio_primeiro_contrato|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                {{ gestao_contratual.inicio_rc_inicio_primeiro_contrato|date:'d/m/Y' }}{% endif %}</td>
+                                                        <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-9wq8">
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {{ gestao_contratual.inicio_rv_fim_primeiro_contrato|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                {{ gestao_contratual.inicio_rc_fim_primeiro_contrato|date:'d/m/Y' }}{% endif %}</td>
+                                                        <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-9wq8">
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {{ gestao_contratual.inicio_rv_inicio_segundo_contrato|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                {{ gestao_contratual.inicio_rc_inicio_segundo_contrato|date:'d/m/Y' }}{% endif %}</td>
+                                                        <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-9wq8">
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {{ gestao_contratual.inicio_rv_fim_segundo_contrato|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                {{ gestao_contratual.inicio_rc_fim_segundo_contrato|date:'d/m/Y' }}{% endif %}</td>
+                                                        <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-9wq8">
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {{ gestao_contratual.inicio_rv_inicio_terceiro_contrato|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                {{ gestao_contratual.inicio_rc_inicio_terceiro_contrato|date:'d/m/Y' }}{% endif %}</td>
+                                                        <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-9wq8">
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {{ gestao_contratual.inicio_rv_fim_terceiro_contrato|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                {{ gestao_contratual.inicio_rc_fim_terceiro_contrato|date:'d/m/Y' }}{% endif %}</td>
+                                                        <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-9wq8">
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {{ gestao_contratual.inicio_rv_inicio_quarto_contrato|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                {{ gestao_contratual.inicio_rc_inicio_quarto_contrato|date:'d/m/Y' }}{% endif %}</td>
+                                                        <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-9wq8">
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {{ gestao_contratual.inicio_rv_fim_quarto_contrato|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                {{ gestao_contratual.inicio_rc_fim_quarto_contrato|date:'d/m/Y' }}{% endif %}</td>
+                                                        <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-9wq8">
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {{ gestao_contratual.inicio_rv_inicio_quinto_contrato|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                {{ gestao_contratual.inicio_rc_inicio_quinto_contrato|date:'d/m/Y' }}{% endif %}</td>
+                                                        <td style="border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-9wq8">
+                                                            {% if gestao_contratual.regime_inicial == "RV" %}
+                                                                {{ gestao_contratual.inicio_rv_fim_quinto_contrato|date:'d/m/Y' }}{% elif gestao_contratual.regime_inicial == "RC" %}
+                                                                {{ gestao_contratual.inicio_rc_fim_quinto_contrato|date:'d/m/Y' }}{% endif %}</td>
+                                                    </tr>
+
+
+                                                    <tr style="border-color: transparent">
+
+                                                        {% if gestao_contratual.regime_inicial == "RV" %}
+                                                            <td class="tg-0lax" colspan="2" rowspan="2"></td>
+                                                        {% endif %}
+
+                                                        <td style="text-align: left; padding-top: 15px; padding-left: 20px ;border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-nrix"
+                                                            colspan="2">
+                                                            <label class="form-check-inline">{{ form.check_primeiro_contrato }}&nbsp;Declaração</label><br>
+                                                            <label class="form-check-inline">{{ form.check_fav_primeiro_contrato }}&nbsp;FAv</label><br>
+                                                            <label class="form-check-inline">{{ form.check_os_primeiro_contrato }}&nbsp;Saiu em OS</label><hr>N.º da OS {{ form.os_primeiro_contrato }}
+                                                        </td>
+
+                                                        <td style="text-align: left; padding-top: 15px; padding-left: 20px ;border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-nrix"
+                                                            colspan="2">
+                                                            <label class="form-check-inline">{{ form.check_segundo_contrato }}&nbsp;Declaração</label><br>
+                                                            <label class="form-check-inline">{{ form.check_fav_segundo_contrato }}&nbsp;FAv</label><br>
+                                                            <label class="form-check-inline">{{ form.check_os_segundo_contrato }}&nbsp;Saiu em OS</label><hr>N.º da OS {{ form.os_segundo_contrato }}
+                                                        </td>
+
+                                                        <td style="text-align: left; padding-top: 15px; padding-left: 20px ;border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-nrix"
+                                                            colspan="2">
+                                                            <label class="form-check-inline">{{ form.check_terceiro_contrato }}&nbsp;Declaração</label><br>
+                                                            <label class="form-check-inline">{{ form.check_fav_terceiro_contrato }}&nbsp;FAv</label><br>
+                                                            <label class="form-check-inline">{{ form.check_os_terceiro_contrato }}&nbsp;Saiu em OS</label><hr>N.º da OS {{ form.os_terceiro_contrato }}
+                                                        </td>
+
+                                                        <td style="text-align: left; padding-top: 15px; padding-left: 20px ;border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-nrix"
+                                                            colspan="2">
+                                                            <label class="form-check-inline">{{ form.check_quarto_contrato }}&nbsp;Declaração</label><br>
+                                                            <label class="form-check-inline">{{ form.check_fav_quarto_contrato }}&nbsp;FAv</label><br>
+                                                            <label class="form-check-inline">{{ form.check_os_quarto_contrato }}&nbsp;Saiu em OS</label><hr>N.º da OS {{ form.os_quarto_contrato }}
+                                                        </td>
+
+                                                        <td style="text-align: left; padding-top: 15px; padding-left: 20px ;border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-nrix"
+                                                            colspan="2">
+                                                            <label class="form-check-inline">{{ form.check_quinto_contrato }}&nbsp;Declaração</label><br>
+                                                            <label class="form-check-inline">{{ form.check_fav_quinto_contrato }}&nbsp;FAv</label><br>
+                                                            <label class="form-check-inline">{{ form.check_os_quinto_contrato }}&nbsp;Saiu em OS</label><hr>N.º da OS {{ form.os_quinto_contrato }}
+                                                        </td>
+
+                                                    </tr>
+
+
+                                                    <tr style="border-color: transparent">
+
+                                                        <td style="padding-left: 20px ;text-align: left; border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-nrix"
+                                                            colspan="2">{{ form.total_dias_licenca_registada_primeiro_contrato|as_crispy_field }}</td>
+                                                        <td style="padding-left: 20px ;text-align: left; border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-nrix"
+                                                            colspan="2">{{ form.total_dias_licenca_registada_segundo_contrato|as_crispy_field }}</td>
+                                                        <td style="padding-left: 20px ;text-align: left; border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-nrix"
+                                                            colspan="2">{{ form.total_dias_licenca_registada_terceiro_contrato|as_crispy_field }}</td>
+                                                        <td style="padding-left: 20px ;text-align: left; border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-nrix"
+                                                            colspan="2">{{ form.total_dias_licenca_registada_quarto_contrato|as_crispy_field }}</td>
+                                                        <td style="padding-left: 20px ;text-align: left; border-left-color: rgba(0, 0, 0, 1); border-left-style: solid; border-left-width: 1px; border-bottom-color: rgba(0, 0, 0, 1); border-bottom-style: solid; border-bottom-width: 1px;"
+                                                            class="tg-nrix"
+                                                            colspan="2">{{ form.total_dias_licenca_registada_quinto_contrato|as_crispy_field }}</td>
+                                                    </tr>
+
+
+                                                </table>
+
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                    <div class="ibox-content">
+                                        <button class="btn btn-primary btn-sm" type="submit"><i
+                                                class="fa fa fa-save"></i>
+                                            Atualizar
+                                        </button>
+                                        <button class="btn btn-outline btn-white btn-sm" type="button"
+                                                onclick="location.href = '/gestao/btm/ctm/secretaria/gestao_efetivos/gestao_contratual/lista/';">
+                                            <i
+                                                    class="fa fa-undo-alt"></i> Voltar
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}

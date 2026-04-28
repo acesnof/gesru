@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/em/secform/formadores/certificacoes/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE FORMAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formadores/">Formadores</a></li>
+                        <li class="breadcrumb-item active"><strong>Certificações</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>FORMADORES
+                            <small class="m-l-sm">Certificações</small>
+                            <div class="messages float-right text-navy">
+                                {% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-lg-12">
+                                <div class="tabs-container">
+                                    <ul class="nav nav-tabs" role="tablist">
+                                        <li><a class="nav-link active show" data-toggle="tab" href="#tab-1">
+                                            <b>Internos</b></a></li>
+                                        </li>
+                                    </ul>
+                                    <div class="tab-content">
+
+                                        <div role="tabpanel" id="tab-1" class="tab-pane active show">
+                                            <div class="panel-body">
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        <button class="btn btn-danger btn-xs btn-outline float-right" type="button"
+                                                                title="Gestão Certificações"
+                                                                onclick="location.href = '/gestao/em/secform/formadores/certificacoes/gestao/';">
+                                                            <i class="fas fa-gear"></i> Gestão das Certificações
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <hr>
+                                                <div class="table-responsive">
+                                                    <table id="lista_formadores_internos"
+                                                           class="ui celled table table-hover"
+                                                           style="width:100%">
+                                                        <thead style="background-color: rgba(95,184,154,0.3)">
+                                                        <tr>
+                                                            <th></th>
+                                                            <th style="width: 2%"></th>
+                                                            <th>NIM</th>
+                                                            <th>Identificação</th>
+                                                            <th>Gabinete(s)</th>
+                                                            <th>Certificações</th>
+                                                            <th></th>
+                                                        </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                        {% for formador_interno in formadores_internos %}
+
+                                                            <tr>
+                                                                <td></td>
+
+                                                                <td style="vertical-align: middle; width: 2%;">
+                                                                    {% if formador_interno.formador.user.pessoa_vinculada_foto.foto %}
+                                                                        <img style="border-radius: 5px"
+                                                                             src="/mediafiles/{{ formador_interno.formador.user.pessoa_vinculada_foto.foto }}"
+                                                                             class="" width="40px" height="40px"
+                                                                             alt="Utilizador">
+                                                                    {% else %}
+                                                                        <img style="border-radius: 5px"
+                                                                             src="{% static "img/fotos/user.png" %}"
+                                                                             class="" width="40px" height="40px"
+                                                                             alt="Utilizador">
+                                                                    {% endif %}
+                                                                </td>
+
+                                                                <td style="vertical-align: middle; ">
+                                                                    <b>{{ formador_interno.formador.user.username }}</b>
+                                                                </td>
+
+                                                                <td style="vertical-align: middle; ">
+                                                                    {% if formador_interno.formador.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                                        <b>{{ formador_interno.formador.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}
+                                                                    {% if formador_interno.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
+                                                                        RV {% elif formador_interno.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                                                        RC {% elif formador_interno.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                                                                        {% if formador_interno.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                                                            {{ formador_interno.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                                                                        {% endif %}{% endif %}
+                                                                    {% if formador_interno.formador.nome %}
+                                                                        {{ formador_interno.formador.nome_apelido_em_uso }}
+                                                                    {% endif %}
+                                                                </td>
+
+                                                                <td style="vertical-align: middle; ">
+                                                                    {% for gabinete in formador_interno.gabinete.all %}
+                                                                        <li>{{ gabinete }}</li>
+                                                                    {% endfor %}
+                                                                </td>
+
+                                                                <td style="vertical-align: middle; ">
+                                                                {% if formador_interno.formador.user.pessoa_vinculada_certificacoes %}
+                                                                    <table class="table-borderless" style="width: 100%">
+                                                                    <thead>
+                                                                        <tr>
+                                                                            <th>Designação</th>
+                                                                            <th>Data</th>
+                                                                            <th>Validade</th>
+                                                                            <th></th>
+                                                                            <th></th>
+                                                                        </tr>
+                                                                    </thead>
+                                                                        {% for certificacao in formador_interno.formador.user.pessoa_vinculada_certificacoes.all %}
+                                                                            <tr>
+                                                                                <td style="border-top: 1px solid rgba(200, 200, 200, 1); border-bottom: 1px solid rgba(200, 200, 200, 1);">{{ certificacao.certificacao.designacao }}</td>
+                                                                                <td style="border-top: 1px solid rgba(200, 200, 200, 1); border-bottom: 1px solid rgba(200, 200, 200, 1);">{{ certificacao.data|date:'d/m/Y' }}</td>
+                                                                                <td style="border-top: 1px solid rgba(200, 200, 200, 1); border-bottom: 1px solid rgba(200, 200, 200, 1);">{{ certificacao.validade|date:'d/m/Y' }}</td>
+                                                                                <td style="border-top: 1px solid rgba(200, 200, 200, 1); border-bottom: 1px solid rgba(200, 200, 200, 1);"><a href="#" onclick="window.open('/mediafiles/{{ certificacao.certificado }}','_blank');"><i  class="fad fa-file-pdf text-danger"></i> <u class="text-success"><b>Certificado</b></u></a></td>
+                                                                                <td style="border-top: 1px solid rgba(200, 200, 200, 1); border-bottom: 1px solid rgba(200, 200, 200, 1);">
+                                                                                <a href="/gestao/em/secform/formadores/{{ formador_interno.formador.user.id }}/certificacoes/{{ certificacao.id }}/editar/"><i class="fas fa-pen-square text-navy"></i></a>&nbsp;&nbsp;
+                                                                                <a href="/gestao/em/secform/formadores/{{ formador_interno.formador.user.id }}/certificacoes/{{ certificacao.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar esta certificação?');"><i class="fas fa-times-square text-danger"></i></a>
+                                                                                </td>
+                                                                            </tr>
+                                                                        {% endfor %}
+                                                                    </table>
+                                                                {% endif %}
+                                                                </td>
+
+
+                                                                <td style="vertical-align: middle; width: 7%;"
+                                                                    align="center">
+                                                                    <a title="Adicionar Certificação"
+                                                                       class="btn btn-success btn-circle btn-outline"
+                                                                       href="/gestao/em/secform/formadores/{{ formador_interno.formador.user.id }}/certificacoes/adicionar/"><i class="far fa-plus"></i>
+                                                                    </a>
+                                                                </td>
+                                                            </tr>
+                                                        {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div role="tabpanel" id="tab-2" class="tab-pane">
+                                            <div class="panel-body">
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        <button class="btn btn-danger btn-circle btn-lg float-right"
+                                                                type="button"
+                                                                title="Adicionar"
+                                                                onclick="location.href = '/gestao/em/secform/formadores/bolsa_formadores/externos/adicionar/';">
+                                                            <i class="fas fa-plus"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <hr>
+                                                <div class="table-responsive">
+                                                    <table id="lista_formadores_externos" class="ui celled table"
+                                                           style="width:100%">
+                                                        <thead style="background-color: rgba(95,184,154,0.3)">
+                                                        <tr>
+                                                            <th></th>
+                                                            <th style="width: 2%"></th>
+                                                            <th>Grau</th>
+                                                            <th>Nome</th>
+                                                            <th>Área</th>
+                                                            <th>Contactos</th>
+                                                            <th></th>
+                                                        </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                        {% for formador_externo in formadores_externos %}
+
+                                                            <tr>
+                                                                <td></td>
+
+                                                                <td style="vertical-align: middle; width: 2%">
+                                                                    {% if formador_externo.foto %}
+                                                                        <img style="border-radius: 5px"
+                                                                             src="/mediafiles/{{ formador_externo.foto }}"
+                                                                             class="" width="40px" height="40px"
+                                                                             alt="Foto">
+                                                                    {% else %}
+                                                                        <img style="border-radius: 5px"
+                                                                             src="{% static "img/fotos/user.png" %}"
+                                                                             class="" width="40px" height="40px"
+                                                                             alt="Foto">
+                                                                    {% endif %}
+                                                                </td>
+
+                                                                <td style="vertical-align: middle; ">
+                                                                    <b>{% if formador_externo.grau %}
+                                                                        {{ formador_externo.grau }}{% endif %}</b>
+                                                                </td>
+
+                                                                <td style="vertical-align: middle; ">
+                                                                    {% if formador_externo.nome %}
+                                                                        {{ formador_externo.nome }}{% endif %}
+                                                                </td>
+
+                                                                <td style="vertical-align: middle; ">
+                                                                    {% if formador_externo.area %}
+                                                                        {{ formador_externo.area }}{% endif %}
+                                                                </td>
+
+                                                                <td style="vertical-align: middle; ">
+                                                                    {% if formador_externo.telefone %}
+                                                                        <i class="fas fa-phone-square"></i>
+                                                                        {{ formador_externo.telefone }}{% endif %}<br>
+                                                                    {% if formador_externo.email %}
+                                                                        <i class="fas fa-envelope-square"></i>
+                                                                        {{ formador_externo.email }}{% endif %}
+                                                                </td>
+
+                                                                <td style="vertical-align: middle; width: 7%;"
+                                                                    align="center">
+                                                                    <a title="Editar"
+                                                                       class="btn btn-primary btn-circle btn-outline"
+                                                                       href="/gestao/em/secform/formadores/bolsa_formadores/externos/{{ formador_externo.id }}/editar/"><i
+                                                                            class="fa fa-edit"></i>
+                                                                    </a>
+                                                                    <a title="Apagar"
+                                                                       class="btn btn-danger btn-circle btn-outline"
+                                                                       href="/gestao/em/secform/formadores/bolsa_formadores/externos/{{ formador_externo.id }}/apagar/"><i
+                                                                            class="fa fa-times"></i>
+                                                                    </a>
+                                                                </td>
+                                                            </tr>
+                                                        {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+{% endblock content %}
+
+
+
+
+

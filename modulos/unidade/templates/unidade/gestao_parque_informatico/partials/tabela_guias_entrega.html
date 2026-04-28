@@ -1,0 +1,159 @@
+{% load dict_extras %}
+
+<style>
+    table.tabela_guias {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+    }
+
+    table.tabela_guias th, table.tabela_guias td {
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        padding: 6px 6px;
+        vertical-align: middle;
+    }
+
+    table.tabela_guias thead th {
+        background: #1ab394;
+        color: #fff;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: .3px;
+    }
+
+    tr.row-arquivado {
+        background: rgba(251, 210, 215, 0.5) !important;
+    }
+
+    .material-list {
+        margin: 0;
+        padding-left: 16px;
+    }
+
+    .material-list li {
+        margin: 0;
+        padding: 0;
+    }
+</style>
+
+<table class="tabela_guias">
+    <thead>
+    <tr>
+        <th>Número</th>
+        <th>Data</th>
+        <th>Pessoa</th>
+        <th>Local</th>
+        <th>Material</th>
+        <th>Arquivado</th>
+        <th></th>
+    </tr>
+    </thead>
+
+    <tbody>
+    {% for g in guias %}
+        {% with itens=itens_por_guia|get:g.id %}
+            <tr class="{% if g.arquivado %}row-arquivado{% endif %}">
+                <td>{{ g.numero_formatado }}</td>
+
+                <td>
+                    {% if g.arquivado and g.arquivo %}
+                        {{ g.arquivo.data_guia }}
+                    {% else %}
+                        {% if itens and itens.0.distribuicao.data_atribuicao %}
+                            {{ itens.0.distribuicao.data_atribuicao|date:"d/m/Y" }}
+                        {% else %}
+                            <span class="text-muted">—</span>
+                        {% endif %}
+                    {% endif %}
+                </td>
+
+                <td>{{ g.pessoa }}</td>
+
+                <td>
+                    {% if itens and itens.0.distribuicao.local_atribuicao %}
+                        {{ itens.0.distribuicao.local_atribuicao }}
+                    {% else %}
+                        <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if g.arquivado and g.arquivo %}
+                        {% if g.arquivo.itens.all %}
+                            <ul class="material-list">
+                                {% for ai in g.arquivo.itens.all %}
+                                    <li>
+                                        {{ ai.tipo|default_if_none:"" }}
+                                        {% if ai.marca %} - {{ ai.marca }}{% endif %}
+                                        {% if ai.modelo %} {{ ai.modelo }}{% endif %}
+                                        {% if ai.sn %} ({{ ai.sn }}){% endif %}
+                                        {% if ai.observacoes %} — <span class="text-muted">{{ ai.observacoes }}</span>{% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <span class="text-muted">Sem material</span>
+                        {% endif %}
+                    {% else %}
+                        {% if itens %}
+                            <ul class="material-list">
+                                {% for it in itens %}
+                                    <li>
+                                        {{ it.distribuicao.material.tipo|default_if_none:"" }}
+                                        {% if it.distribuicao.material.marca %} - {{ it.distribuicao.material.marca }}{% endif %}
+                                        {% if it.distribuicao.material.modelo %} {{ it.distribuicao.material.modelo }}{% endif %}
+                                        {% if it.distribuicao.material.sn %} ({{ it.distribuicao.material.sn }}){% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <span class="text-muted">Sem material</span>
+                        {% endif %}
+                    {% endif %}
+                </td>
+
+                <td>{% if g.arquivado %}Sim{% else %}Não{% endif %}</td>
+
+                <td style="padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap; text-align: center;">
+                    {% if g.arquivado %}
+                        <a href="{% url 'parque_informatico_guia_entrega_imprimir_arquivo' g.id %}"
+                           class="text-success" target="_blank"
+                           title="Imprimir"
+                           style="font-size: 21px; display: inline-block; vertical-align: middle;">
+                            <i class="fa-solid fa-print"></i>
+                        </a>
+                    {% else %}
+                        <a href="#"
+                           class="js-guia-editar"
+                           data-url="{% url 'parque_informatico_guia_editar_modal' g.id %}"
+                           title="Editar"
+                           style="font-size: 21px; display: inline-block; vertical-align: middle;">
+                            <i class="fas fa-pen-square text-navy"></i>
+                        </a>
+
+                        <a href="#"
+                           class="js-guia-apagar"
+                           data-url="{% url 'parque_informatico_guia_apagar_modal' g.id %}"
+                           title="Apagar"
+                           style="font-size: 21px; display: inline-block; vertical-align: middle;">
+                            <i class="fas fa-times-square text-danger"></i>
+                        </a>
+
+                        <a href="{% url 'parque_informatico_guia_imprimir' g.id %}"
+                           class="text-success"
+                           target="_blank"
+                           title="Imprimir"
+                           style="font-size: 21px; display: inline-block; vertical-align: middle;">
+                            <i class="fa-solid fa-print"></i>
+                        </a>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endwith %}
+    {% empty %}
+        <tr>
+            <td colspan="7" class="text-center">Sem guias.</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

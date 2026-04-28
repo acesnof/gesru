@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/servico/interno/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/servico_interno/">Serviço Interno</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/servico_interno/pessoal_escalado/">Pessoal Escalado</a></li>
+                        <li class="breadcrumb-item active"><strong>Dispensas de Serviço</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>
+                                    {% if user.pessoa_vinculada_foto.foto %}
+                                        <img style="border-radius: 5px"
+                                             src="/mediafiles/{{ user.pessoa_vinculada_foto.foto }}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% else %}
+                                        <img style="border-radius: 5px"
+                                             src="{% static "img/fotos/user.png" %}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% endif %}
+                                    {% if user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                        <b>{{ user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}
+                                    {% if user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
+                                        RV {% elif user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                        RC {% elif user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                                        {% if user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                            {{ user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                                        {% endif %}{% endif %}
+                                    {% if user.pessoa_vinculada_identificacao.extensao_posto %}
+                                        {{ user.pessoa_vinculada_identificacao.extensao_posto }} {% endif %}
+                                    {% if user.pessoa_vinculada.nome %}
+                                        {{ user.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                    <small>{% if user.pessoa_vinculada_colocacao.subunidade %}
+                                        {{ user.pessoa_vinculada_colocacao.subunidade.extenso }}{% endif %}</small>
+                                    <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                                </h4>
+
+                            </div>
+                            <div class="ibox-content">
+
+                                {% if form.non_field_errors %}
+                                    <div class="alert alert-danger alert-dismissable">
+                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">
+                                            ×
+                                        </button>
+                                        {% for error in form.non_field_errors %}
+                                            <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+                                {% if editar == 1 %}
+                                    <h2 class="text-navy">Editar a dispensa de escala</h2>
+                                {% else %}
+                                    <h2 class="text-navy">Adicionar dispensa de escala</h2>
+                                {% endif %}
+
+                                <div class="row">
+                                    <div class="col-sm-6">
+                                        <form method="post" action="" enctype="multipart/form-data">
+                                            {% csrf_token %}
+                                            <br>
+                                            <div class="row">
+                                                <div class="col-sm-4">
+                                                    {{ form.data_hora_inicio|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-4">
+                                                    {{ form.data_hora_fim|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <hr>
+                                            <div class="row">
+                                                <div class="col-sm-4">
+                                                    {{ form.ordem_servico|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-4">
+                                                    {{ form.data_ordem_servico|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-sm-4">
+                                                    {{ form.nr_gesdoc|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-sm-12">
+                                                    {{ form.observacoes|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <br>
+                                            <div class="ibox-content">
+                                                <button class="btn btn-primary btn-sm" type="submit"><i class="fa fa fa-save"></i> Gravar</button>
+                                                <a class="btn btn-default btn-sm" type="button" href="/gestao/comando/secr_cmd/gestao/servico_interno/pessoal_escalado/"><i class="fa-solid fa-backward-step"></i> Voltar</a>
+                                            </div>
+                                        </form>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <h2 class="text-danger">DISPENSAS</h2>
+                                        <div class="table-responsive">
+                                            <table class="table table-hover table-condensed" style="width:99.5%; font-size: 11px;">
+                                                <thead style="background-color: rgba(95,184,154,0.3)">
+                                                <tr>
+                                                    <th>Data início</th>
+                                                    <th>Data fim</th>
+                                                    <th>Observações</th>
+                                                    <th></th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                {% for dispensa in dispensas %}
+                                                    <tr>
+
+                                                        <td style="vertical-align: middle;">
+                                                            {% if dispensa.data_hora_inicio %}
+                                                                {{ dispensa.data_hora_inicio|date:'d/m/Y H:i' }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle;">
+                                                            {% if dispensa.data_hora_fim %}
+                                                                {{ dispensa.data_hora_fim|date:'d/m/Y H:i' }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle;">
+                                                            {% if dispensa.observacoes %}
+                                                                {{ dispensa.observacoes }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; text-align: right; white-space: nowrap; padding-left: 10px;">
+                                                            <a title="Editar" href="/gestao/comando/secr_cmd/gestao/servico_interno/pessoal_escalado/{{ dispensa.user.id }}/dispensas_escala/{{ dispensa.id }}/editar/">
+                                                                <i class="fa-solid fa-square-pen text-navy fa-2x"></i>
+                                                            </a>
+                                                            <a title="Apagar" href="/gestao/comando/secr_cmd/gestao/servico_interno/pessoal_escalado/{{ dispensa.user.id }}/dispensas_escala/{{ dispensa.id }}/apagar/" onclick="return confirm('Tem a certeza que quer apagar esta dispensa?');">
+                                                                <i class="fa-solid fa-square-xmark text-danger fa-2x"></i>
+                                                            </a>
+                                                        </td>
+                                                    </tr>
+                                                {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}

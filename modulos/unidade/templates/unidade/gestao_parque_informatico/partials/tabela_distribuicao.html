@@ -1,0 +1,138 @@
+<table class="tabela_material">
+    <thead>
+    <tr>
+        <th>Tipo</th>
+        <th>Estado</th>
+        <th>Situação Atual</th>
+        <th>Marca/Modelo</th>
+        <th>S/N</th>
+        <th style="padding-left: 15px; padding-right: 15px; width: 1%; white-space: nowrap; text-align: center;">Carga</th>
+        <th>Data de Aumento</th>
+
+        <th style="background-color: #1c84c6 !important;">Pessoa Atribuição</th>
+        <th style="background-color: #1c84c6 !important;">Local Atribuição</th>
+        <th style="background-color: #1c84c6 !important;">Data Atribuição</th>
+        <th style="background-color: #1c84c6 !important; padding-left: 15px; padding-right: 15px; width: 1%; white-space: nowrap; text-align: center;">Guia</th>
+
+        <th style="background-color: #1c84c6 !important; padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap; text-align: center;">Seleção</th>
+        <th style="background-color: #1c84c6 !important;"></th>
+    </tr>
+
+    {# filtros (não meti filtro nas datas para não te ficar pesado) #}
+    <tr>
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Tipo #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Estado #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Situação #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Marca/Modelo #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# SN #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Carga #}
+        <th><select class="form-control filtro-select2" multiple></select></th>
+        {# Data aumento #}
+
+        <th style="background-color: #1c84c6 !important;"><select class="form-control filtro-select2" multiple></select></th>
+        {# Pessoa #}
+        <th style="background-color: #1c84c6 !important;"><select class="form-control filtro-select2" multiple></select></th>
+        {# Local #}
+        <th style="background-color: #1c84c6 !important;"></th>
+        {# Data atrib - sem filtro #}
+        <th style="background-color: #1c84c6 !important;"><select class="form-control filtro-select2" multiple></select></th>
+        {# Guia #}
+
+        <th style="background-color: #1c84c6 !important;"></th>
+        <th style="background-color: #1c84c6 !important;"></th>
+    </tr>
+    </thead>
+
+    <tbody>
+    {% for m in materiais %}
+        {% with dist=m.dists_ordenadas|first %}
+            {% with ja_atribuido=dist %}
+                <tr class="{% if ja_atribuido %}row-distribuido{% endif %}"
+                    {% if m.estado == "INOP" %}style="background: rgba(237, 85, 101, 0.3);" {% endif %}>
+
+                <td>{{ m.tipo|default_if_none:"" }}</td>
+                <td>{{ m.estado|default_if_none:"" }}</td>
+                <td>{{ m.situacao_atual|default_if_none:"" }}</td>
+
+                <td>
+                    {% if m.marca and m.modelo %}
+                        {{ m.marca }} / {{ m.modelo }}
+                    {% elif m.marca %}
+                        {{ m.marca }}
+                    {% elif m.modelo %}
+                        {{ m.modelo }}
+                    {% endif %}
+                </td>
+
+                <td>{{ m.sn|default_if_none:"" }}</td>
+                <td>{% if m.carga %}Sim{% else %}Não{% endif %}</td>
+                <td>{% if m.data_aumento %}{{ m.data_aumento|date:"d/m/Y" }}{% endif %}</td>
+
+                {# ✅ AQUI: pessoa com identificação COMPLETA igual ao dropdown #}
+                <td>{% if dist %}{{ dist.pessoa_atribuicao }}{% endif %}</td>
+                <td>{% if dist %}{{ dist.local_atribuicao|default_if_none:"" }}{% endif %}</td>
+                <td>{% if dist and dist.data_atribuicao %}{{ dist.data_atribuicao|date:"d/m/Y" }}{% endif %}</td>
+                <td>
+                    {% if dist and dist.guia_item and not dist.guia_item.guia.arquivado %}
+                        {{ dist.guia_item.guia.numero_formatado }}
+                    {% endif %}
+                </td>
+                <td class="col-selecao">
+                    <input type="checkbox"
+                           class="chk-selecao"
+                           data-id="{{ m.id }}"
+                           {% if dist %}disabled{% endif %}>
+                </td>
+
+                <td style="padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap;">
+
+                {% if dist %}
+                    <a href="#"
+                       class="js-editar-dist"
+                       data-url="{% url 'parque_informatico_distribuicao_editar_modal' dist.id %}"
+                       title="Editar Distribuição"
+                       style="font-size: 21px; display: inline-block; vertical-align: middle;">
+                        <i class="fas fa-pen-square text-navy"></i>
+                    </a>
+
+                    <a href="#"
+                       class="js-apagar-dist"
+                       data-url="{% url 'parque_informatico_distribuicao_apagar_modal' dist.id %}"
+                       title="Apagar Distribuição"
+                       style="font-size: 21px; display: inline-block; vertical-align: middle;">
+                        <i class="fas fa-times-square text-danger"></i>
+                    </a>
+
+                    <a href="#"
+                       class="js-guia-entrega"
+                       data-url="{% url 'parque_informatico_guia_entrega_modal' dist.id %}"
+                       title="Guia de Entrega">
+                        <span class="label label-default" style="">Guia</span>
+                    </a>
+                {% else %}
+                    <a href="#"
+                       class="js-atribuir"
+                       data-url="{% url 'parque_informatico_atribuir_modal' m.pk %}"
+                       title="Distribuir"
+                       style="font-size: 21px; display: inline-block; vertical-align: middle;">
+                        <i class="fas fa-arrow-square-right text-success"></i>
+                    </a>
+                {% endif %}
+            {% endwith %}
+        </td>
+        </tr>
+        {% endwith %}
+    {% empty %}
+        <tr>
+            <td colspan="13">Sem registos.</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+
+</table>

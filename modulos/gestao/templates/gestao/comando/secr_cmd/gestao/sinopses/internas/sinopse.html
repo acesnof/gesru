@@ -1,0 +1,351 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        .select2-container--default .select2-selection--single {
+            height: 36px; /* Ajuste a altura conforme necessário */
+            line-height: 36px; /* Alinha o texto verticalmente */
+            border-radius: 0px !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 36px; /* Alinha o texto verticalmente */
+            border-radius: 0px !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px; /* Ajuste a altura da seta conforme necessário */
+            border-radius: 0px !important;
+        }
+
+        .select2-container--default .select2-results__options {
+            max-height: 200px; /* Ajuste a altura máxima do dropdown */
+            border-radius: 0px !important;
+        }
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/guias_marcha/internas/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/sinopses/">Sinopses</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/sinopses/guias_marcha_internas/">Guias de Marcha Internas</a></li>
+                        <li class="breadcrumb-item active"><strong>{% if adicionar_sinopse == 1 %}Adicionar{% else %}Editar{% endif %}</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>SINOPSES - GUIAS DE MARCHA INTERNAS - {% if adicionar_sinopse == 1 %}ADICIONAR{% else %}EDITAR{% endif %}
+                            <small class="m-l-sm">Gestão das guias de marcha internas.</small>
+                            <span class="float-right messages">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                            </span>
+                        </h4>
+                    </div>
+
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+
+                                <div class="row" style=" vertical-align: middle;">
+
+                                    <div class="col-sm-12">
+
+                                        <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                            {% csrf_token %}
+
+                                            <div class="row">
+                                                <div class="col-sm-6">
+                                                    {{ form.destino|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-2">
+                                                    {{ form.data|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-2">
+                                                    {{ form.nr_gesdoc|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-2">
+                                                    {{ form.numero|as_crispy_field }}
+                                                </div>
+                                            </div>
+
+                                            <div class="row">
+                                                <div class="col-sm-4">
+                                                    {{ form.via_a_devolver|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-8">
+                                                    {{ form.observacoes|as_crispy_field }}
+                                                </div>
+                                            </div>
+
+                                            <div class="row" style="padding-top: 17px; background-color: rgba(0, 0, 0, 0.05); border-radius: 10px;">
+                                                <div class="col-sm-12">
+                                                    {% if filtro_ano_atual == 1 %}
+                                                        <i class="fa-solid fa-circle-info fa-2x text-success"></i> Guias de Marcha referentes ao ano atual: <b class="text-danger">{% now 'Y' %}</b>
+                                                        <a href="/gestao/comando/secr_cmd/gestao/sinopses/guias_marcha_internas/adicionar_global/"><span class="label label-danger float-right">GM Global</span></a>
+                                                    {% else %}
+                                                        <i class="fa-solid fa-circle-info fa-2x text-success"></i> Guias de Marcha totais em base de dados</b>
+                                                        <a href="/gestao/comando/secr_cmd/gestao/sinopses/guias_marcha_internas/adicionar/"><span class="label label-danger float-right">GM de {% now 'Y' %}</span></a>
+                                                    {% endif %}
+                                                    {{ form.guias_marcha|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <br>
+                                            <div class="row" style="background-color: #b0f4e7; border-radius: 10px;">
+                                                <div class="col-sm-1" style="padding-top: 15px;">
+                                                    {{ form.recebido|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-2">
+                                                    {{ form.data_recebido|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <br>
+                                            <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                            <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/comando/secr_cmd/gestao/sinopses/';">
+                                                <i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar
+                                            </button>
+                                        </form>
+
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            // Inicializa o Select2 para o campo 'destino'
+            $('#id_destino').select2();
+
+            // Se nenhum valor estiver selecionado, selecione o primeiro item
+            if ($('#id_destino').val() === "" || $('#id_destino').val() === null) {
+                var firstOption = $('#id_destino option:first');
+                var selectedValue = firstOption.val();  // Valor do primeiro item
+                var selectedText = firstOption.text();  // Texto do primeiro item
+
+                // Adiciona o primeiro item ao Select2 e faz o 'change' para atualizar
+                var newOption = new Option(selectedText, selectedValue, true, true);
+                $('#id_destino').append(newOption).trigger('change');
+            }
+        });
+    </script>
+
+    {% if editar_sinopse == 1 %}
+        {% if filtro_ano_atual == 1 %}
+            <script>
+                $(document).ready(function () {
+                    // Função para realizar a chamada AJAX
+                    function filtrarGuiasMarcha(destinoId, guiasSelecionadas) {
+                        if (destinoId) {  // Verifica se o destinoId existe
+                            $.ajax({
+                                url: "{% url 'filtrar_guias_marcha_internas_ano_atual' %}",
+                                data: {
+                                    'destino_id': destinoId
+                                },
+                                success: function (data) {
+                                    // Limpa o select de guias_marcha
+                                    $('#id_guias_marcha').empty();
+
+                                    // Itera sobre os dados retornados e adiciona as opções no select
+                                    $.each(data, function (index, guia) {
+                                        var selected = guiasSelecionadas.includes(guia.id.toString()) ? 'selected' : ''; // Verifica se a guia está selecionada
+                                        $('#id_guias_marcha').append('<option value="' + guia.id + '" ' + selected + '>' + guia.numero + '/' + guia.ano + '&nbsp;-&nbsp;' + guia.individual_pedido__user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura + '&nbsp;-&nbsp;' + guia.individual_pedido__user__pessoa_vinculada__nome + '</option>');
+                                    });
+
+                                    // Atualiza o Select2
+                                    $('#id_guias_marcha').select2().val(guiasSelecionadas).trigger('change'); // Atualiza o Select2 com os valores selecionados
+                                }
+                            });
+                        }
+                    }
+
+                    // Disparar o filtro assim que a página carregar
+                    var destinoInicial = $('#id_destino').val();  // Captura o valor do campo destino ao carregar
+                    var guiasSelecionadas = {{ form.guias_marcha.value|safe }}; // Carrega as guias já selecionadas
+                    filtrarGuiasMarcha(destinoInicial, guiasSelecionadas);  // Chama a função AJAX com o valor inicial
+
+                    // Também mantém a funcionalidade para quando o destino for alterado
+                    $('#id_destino').change(function () {
+                        var destinoId = $(this).val();  // Captura o ID do destino selecionado
+                        filtrarGuiasMarcha(destinoId, guiasSelecionadas);  // Chama a função AJAX com o novo valor
+                    });
+                });
+            </script>
+        {% else %}
+            <script>
+                $(document).ready(function () {
+                    // Função para realizar a chamada AJAX
+                    function filtrarGuiasMarcha(destinoId, guiasSelecionadas) {
+                        if (destinoId) {  // Verifica se o destinoId existe
+                            $.ajax({
+                                url: "{% url 'filtrar_guias_marcha_internas_global' %}",
+                                data: {
+                                    'destino_id': destinoId
+                                },
+                                success: function (data) {
+                                    // Limpa o select de guias_marcha
+                                    $('#id_guias_marcha').empty();
+
+                                    // Itera sobre os dados retornados e adiciona as opções no select
+                                    $.each(data, function (index, guia) {
+                                        var selected = guiasSelecionadas.includes(guia.id.toString()) ? 'selected' : ''; // Verifica se a guia está selecionada
+                                        $('#id_guias_marcha').append('<option value="' + guia.id + '" ' + selected + '>' + guia.numero + '/' + guia.ano + '&nbsp;-&nbsp;' + guia.individual_pedido__user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura + '&nbsp;-&nbsp;' + guia.individual_pedido__user__pessoa_vinculada__nome + '</option>');
+                                    });
+
+                                    // Atualiza o Select2
+                                    $('#id_guias_marcha').select2().val(guiasSelecionadas).trigger('change'); // Atualiza o Select2 com os valores selecionados
+                                }
+                            });
+                        }
+                    }
+
+                    // Disparar o filtro assim que a página carregar
+                    var destinoInicial = $('#id_destino').val();  // Captura o valor do campo destino ao carregar
+                    var guiasSelecionadas = {{ form.guias_marcha.value|safe }}; // Carrega as guias já selecionadas
+                    filtrarGuiasMarcha(destinoInicial, guiasSelecionadas);  // Chama a função AJAX com o valor inicial
+
+                    // Também mantém a funcionalidade para quando o destino for alterado
+                    $('#id_destino').change(function () {
+                        var destinoId = $(this).val();  // Captura o ID do destino selecionado
+                        filtrarGuiasMarcha(destinoId, guiasSelecionadas);  // Chama a função AJAX com o novo valor
+                    });
+                });
+            </script>
+        {% endif %}
+    {% else %}
+        {% if filtro_ano_atual == 1 %}
+        <script>
+                $(document).ready(function () {
+                    // Função para realizar a chamada AJAX
+                    function filtrarGuiasMarcha(destinoId) {
+                        if (destinoId) {  // Verifica se o destinoId existe
+                            $.ajax({
+                                url: "{% url 'filtrar_guias_marcha_internas_ano_atual' %}",
+                                data: {
+                                    'destino_id': destinoId
+                                },
+                                success: function (data) {
+                                    // Limpa o select de guias_marcha
+                                    $('#id_guias_marcha').empty();
+
+                                    // Itera sobre os dados retornados e adiciona as opções no select
+                                    $.each(data, function (index, guia) {
+                                        $('#id_guias_marcha').append('<option value="' + guia.id + '">' + guia.numero + '/' + guia.ano + '&nbsp;-&nbsp;' + guia.individual_pedido__user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura + '&nbsp;-&nbsp;' + guia.individual_pedido__user__pessoa_vinculada__nome + '</option>');
+                                    });
+
+                                    // Atualiza o Select2
+                                    $('#id_guias_marcha').select2().val(guiasSelecionadas).trigger('change'); // Atualiza o Select2 com os valores selecionados
+                                }
+                            });
+                        }
+                    }
+
+                    // Disparar o filtro assim que a página carregar
+                    var destinoInicial = $('#id_destino').val();  // Captura o valor do campo destino ao carregar
+                    filtrarGuiasMarcha(destinoInicial);  // Chama a função AJAX com o valor inicial
+
+                    // Também mantém a funcionalidade para quando o destino for alterado
+                    $('#id_destino').change(function () {
+                        var destinoId = $(this).val();  // Captura o ID do destino selecionado
+                        filtrarGuiasMarcha(destinoId);  // Chama a função AJAX com o novo valor
+                    });
+                });
+
+            </script>
+        {% else %}
+            <script>
+                $(document).ready(function () {
+                    // Função para realizar a chamada AJAX
+                    function filtrarGuiasMarcha(destinoId) {
+                        if (destinoId) {  // Verifica se o destinoId existe
+                            $.ajax({
+                                url: "{% url 'filtrar_guias_marcha_internas_global' %}",
+                                data: {
+                                    'destino_id': destinoId
+                                },
+                                success: function (data) {
+                                    // Limpa o select de guias_marcha
+                                    $('#id_guias_marcha').empty();
+
+                                    // Itera sobre os dados retornados e adiciona as opções no select
+                                    $.each(data, function (index, guia) {
+                                        $('#id_guias_marcha').append('<option value="' + guia.id + '">' + guia.numero + '/' + guia.ano + '&nbsp;-&nbsp;' + guia.individual_pedido__user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura + '&nbsp;-&nbsp;' + guia.individual_pedido__user__pessoa_vinculada__nome + '</option>');
+                                    });
+
+                                    // Atualiza o Select2
+                                    $('#id_guias_marcha').select2().val(guiasSelecionadas).trigger('change'); // Atualiza o Select2 com os valores selecionados
+                                }
+                            });
+                        }
+                    }
+
+                    // Disparar o filtro assim que a página carregar
+                    var destinoInicial = $('#id_destino').val();  // Captura o valor do campo destino ao carregar
+                    filtrarGuiasMarcha(destinoInicial);  // Chama a função AJAX com o valor inicial
+
+                    // Também mantém a funcionalidade para quando o destino for alterado
+                    $('#id_destino').change(function () {
+                        var destinoId = $(this).val();  // Captura o ID do destino selecionado
+                        filtrarGuiasMarcha(destinoId);  // Chama a função AJAX com o novo valor
+                    });
+                });
+
+            </script>
+        {% endif %}
+    {% endif %}
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_recebido').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+    
+{% endblock content %}

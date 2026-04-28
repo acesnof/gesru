@@ -1,0 +1,145 @@
+from django.contrib import messages
+from django.http import HttpResponseRedirect
+from modulos.gestao.forms import *
+from modulos.gestao.decorators import *
+from modulos.gestao.models import *
+from django.utils import timezone
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.db.models import Q
+from django.shortcuts import render
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+def ccs_secretaria_gestao_guia_marcha(request):
+    subun_ccs = 1
+    ano_atual = int(datetime.now().year)
+    anos = list(range(2022, ano_atual + 11))
+    get_ano = request.GET.get('get_ano')
+
+    if get_ano != '' and get_ano is not None:
+        ano_escolhido = int(get_ano)
+    else:
+        ano_escolhido = int(timezone.now().year)
+
+    guias_marcha = GuiasMarcha.objects.filter(
+        Q(ano=ano_escolhido) &
+        Q(individual_pedido__user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
+        Q(individual_pedido__user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") &
+        Q(individual_pedido__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")
+    ).order_by('-ano', '-numero')
+
+    guias_vap_info = []
+    for guia in guias_marcha:
+        vap = GuiasMarchaPedidoVAP.objects.filter(guia_marcha=guia).first()
+        guias_vap_info.append({
+            'guia': guia,
+            'vap': vap
+        })
+
+    context = {
+        "anos": anos,
+        'subun_ccs': subun_ccs,
+        'guias_marcha': guias_marcha,
+        'ano_escolhido': ano_escolhido,
+        'guias_vap_info': guias_vap_info,
+    }
+    return render(request, 'gestao/comum/gestao_efetivos/guias_marcha/lista.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+def ccs_secretaria_gestao_guia_marcha_imprimir(request, pk=None):
+    guia_marcha = get_object_or_404(GuiasMarcha, id=pk)
+
+    context = {
+        'guia_marcha': guia_marcha,
+    }
+
+    return render(request, 'gestao/comum/gestao_efetivos/guias_marcha/imprimir.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+def ccs_secretaria_gestao_guia_marcha_vap_adicionar(request, pk=None):
+    guia_marcha = get_object_or_404(GuiasMarcha, id=pk)
+
+    form = GuiasMarchaPedidoVAPForm(request.POST or None, request.FILES or None, initial={'guia_marcha': pk})
+
+    if form.is_valid():
+        instance = form.save(commit=False)
+        instance.save()
+        messages.success(request, 'Pedido de VAP adicionado com sucesso!')
+        return HttpResponseRedirect(reverse("ccs_secretaria_gestao_guia_marcha"))
+
+    context = {
+        "form": form,
+        "guia_marcha": guia_marcha,
+    }
+
+    return render(request, 'gestao/ccs/secretaria/gestao_efetivos/guias_marcha/vap/adicionar.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+def ccs_secretaria_gestao_guia_marcha_vap_editar(request, pk=None):
+    vap = get_object_or_404(GuiasMarchaPedidoVAP, id=pk)
+    valor_km = ValorKmVAP.objects.all()
+    quantidade_transportados = vap.contar_transportados()
+
+    form = GuiasMarchaPedidoVAPForm(request.POST or None, request.FILES or None, instance=vap)
+
+    if form.is_valid():
+        instance = form.save(commit=False)
+        instance.save()
+        messages.success(request, 'Pedido de VAP editado com sucesso!')
+        return HttpResponseRedirect(reverse("ccs_secretaria_gestao_guia_marcha_vap_editar", kwargs={'pk': pk}))
+
+    context = {
+        "form": form,
+        "vap": vap,
+        "valor_km": valor_km,
+        "quantidade_transportados": quantidade_transportados,
+    }
+
+    return render(request, 'gestao/ccs/secretaria/gestao_efetivos/guias_marcha/vap/editar.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+def ccs_secretaria_gestao_guia_marcha_vap_apagar(request, pk=None):
+    vap = get_object_or_404(GuiasMarchaPedidoVAP, id=pk).delete()
+    context = {
+        'vap': vap,
+    }
+    return HttpResponseRedirect(reverse("ccs_secretaria_gestao_guia_marcha"))
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+def ccs_secretaria_gestao_guia_marcha_vap_imprimir(request, pk=None):
+    vap = get_object_or_404(GuiasMarchaPedidoVAP, id=pk)
+    valor_km = ValorKmVAP.objects.all()
+    quantidade_transportados = vap.contar_transportados()
+
+    context = {
+        "vap": vap,
+        "valor_km": valor_km,
+        "quantidade_transportados": quantidade_transportados,
+    }
+
+    return render(request, 'gestao/ccs/secretaria/gestao_efetivos/guias_marcha/vap/imprimir.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+def ccs_secretaria_gestao_guia_marcha_vap_autorizacao_proprietario(request, pk=None):
+    guia_marcha = get_object_or_404(GuiasMarcha, id=pk)
+
+    context = {
+        "guia_marcha": guia_marcha,
+    }
+
+    return render(request, 'gestao/ccs/secretaria/gestao_efetivos/guias_marcha/vap/autorizacao_proprietario.html', context)

@@ -1,0 +1,1002 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2.min.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2-bootstrap4.min.css" %}">
+
+    <style>
+        .planta-wrap {
+            display: flex;
+            gap: 15px;
+            height: calc(100vh - 160px);
+        }
+
+        .planta-sidebar {
+            width: 650px;
+            min-width: 420px;
+            max-width: 60vw;
+            resize: horizontal;
+            overflow: auto;
+            border: 1px solid rgba(0, 0, 0, .15);
+            border-radius: 6px;
+            padding: 10px;
+            background: #fff;
+        }
+
+        .planta-canvas {
+            flex: 1;
+            border: 1px solid rgba(0, 0, 0, .15);
+            border-radius: 6px;
+            background: #f7f7f7;
+            position: relative;
+            overflow: auto;
+            padding: 10px;
+        }
+
+        .planta-stage {
+            position: relative;
+            display: inline-block;
+            background: #fff;
+            border-radius: 6px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .08);
+        }
+
+        .planta-stage img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 6px;
+        }
+
+        .topbar-planta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .hint {
+            color: #666;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        /* MARKERS */
+        .marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            border-radius: 6px;
+            user-select: none;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            line-height: 1;
+            transition: filter .12s ease, box-shadow .12s ease, transform .12s ease, background-color .12s ease, border-color .12s ease;
+            cursor: pointer;
+        }
+
+        .marker.dep {
+            padding: 4px 6px;
+            font-size: 11px;
+            color: #111;
+            border: 1px solid rgba(0, 0, 0, .22);
+            background: #fff;
+        }
+
+        .marker.rec {
+            padding: 2px 4px;
+            font-size: 8px;
+            color: #111;
+            background: rgba(255, 255, 255, .92);
+            border: 1px solid rgba(0, 0, 0, .25);
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .10);
+        }
+
+        .marker.rec i {
+            font-size: 10px;
+            line-height: 1;
+        }
+
+        .gender-f {
+            background: #edcbe7 !important;
+        }
+
+        .gender-m {
+            background: #dce7f8 !important;
+        }
+
+        .marker.highlight {
+            box-shadow: 0 0 0 2px rgba(250, 247, 116, .65), 0 6px 16px rgba(0, 0, 0, .22) !important;
+            transform: translate(-50%, -50%) scale(1.08);
+            filter: saturate(1.2);
+        }
+
+        /* SIDEBAR */
+        .palette-section-title {
+            font-weight: 700;
+            margin: 8px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, .08);
+            padding-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .palette-section-title .count {
+            font-weight: 600;
+            color: #888;
+            font-size: 11px;
+        }
+
+        .sidebar-search {
+            margin-bottom: 10px;
+        }
+
+        .sidebar-search input {
+            width: 100%;
+            border: 1px solid rgba(0, 0, 0, .18);
+            border-radius: 6px;
+            padding: 7px 10px;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .sidebar-search input:focus {
+            border-color: rgba(26, 179, 148, .7);
+            box-shadow: 0 0 0 2px rgba(26, 179, 148, .12);
+        }
+
+        .sidebar-search .smallhint {
+            margin-top: 6px;
+            font-size: 11px;
+            color: #777;
+        }
+
+        #paletteDeps, #paletteRecs {
+            overflow-x: hidden;
+            padding-bottom: 4px;
+        }
+
+        .palette-item {
+            display: grid;
+            grid-template-columns:auto 1fr auto;
+            align-items: start;
+            gap: 8px;
+            border: 1px solid rgba(0, 0, 0, .12);
+            border-radius: 6px;
+            padding: 6px 8px;
+            margin-bottom: 6px;
+            background: #fff;
+            width: 100%;
+            box-sizing: border-box;
+            cursor: pointer;
+        }
+
+        .palette-item .left {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .palette-item .sub {
+            font-size: 10px;
+            color: #555;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        .palette-item .chip {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 0, 0, .12);
+            color: #666;
+            background: #f7f7f7;
+            justify-self: end;
+            align-self: center;
+        }
+
+        .palette-item.gender-f {
+            background: #edcbe7;
+            border-color: rgba(0, 0, 0, .18);
+        }
+
+        .palette-item.gender-m {
+            background: #dce7f8;
+            border-color: rgba(0, 0, 0, .18);
+        }
+
+        .palette-item:hover {
+            filter: brightness(0.985);
+        }
+
+        /* ✅ COLUNA ESQUERDA: ÍCONE + BOTÕES (compacto) */
+        .mini-col {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            flex: 0 0 auto;
+            min-width: 46px;
+        }
+
+        .mini-rec {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            line-height: 1;
+        }
+
+        .mini-rec i {
+            font-size: 12px;
+        }
+
+        .mini-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding-left: 1px;
+        }
+
+        .mini-actions a {
+            font-size: 14px;
+            text-decoration: none;
+            line-height: 1;
+        }
+
+        .dep-group {
+            margin-bottom: 10px;
+            border: 1px solid rgba(0, 0, 0, .10);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+            width: 100%;
+        }
+
+        .dep-group-header {
+            padding: 6px 8px;
+            font-weight: 700;
+            font-size: 12px;
+            background: #f6f6f6;
+            border-bottom: 1px solid rgba(0, 0, 0, .08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .dep-group-header .smallcount {
+            font-weight: 600;
+            font-size: 11px;
+            color: #888;
+        }
+
+        .dep-group-body {
+            padding: 6px;
+        }
+
+        .no-results {
+            font-size: 12px;
+            color: #777;
+            padding: 8px 4px;
+        }
+
+        /* FUTURAS (cinza claro) */
+        .future-line {
+            color: #b5b5b5;
+            font-size: 10px;
+            margin-top: 2px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .period {
+            font-size: 10px;
+            color: #999;
+            margin-left: 6px;
+            white-space: nowrap;
+        }
+
+        .ocup-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 2px;
+        }
+
+        /* ✅ Select2 dentro do modal: z-index */
+        .select2-container {
+            width: 100% !important;
+        }
+
+        .select2-dropdown {
+            z-index: 2055 !important;
+        }
+
+        /* acima do modal bootstrap */
+
+        /* Ajustar visual select2 para combinar com inputs bootstrap */
+        .select2-container .select2-selection--single {
+            height: 36px !important;
+            border: 1px solid #e5e6e7 !important;
+            border-radius: 0px !important;
+            padding: 6px 12px !important;
+        }
+
+        .select2-container .select2-selection__rendered {
+            line-height: 24px !important;
+            padding-left: 0 !important;
+        }
+
+        .select2-container .select2-selection__arrow {
+            height: 36px !important;
+            top: 0px !important;
+            right: 8px !important;
+        }
+
+        /* ✅ dropdown sempre acima do modal */
+        .select2-dropdown {
+            z-index: 2055 !important;
+        }
+
+        /* =========================
+   SELECT2 (MODAL) — estilo igual ao alojamentos.html
+   ========================= */
+        .select2-container .select2-selection--single {
+            height: 36px !important;
+            border: 1px solid #e5e6e7 !important;
+            border-radius: 0 !important;
+            padding: 6px 12px !important;
+            font-size: 11px !important; /* letra mais pequena */
+        }
+
+        .select2-container .select2-selection__rendered {
+            line-height: 24px !important;
+            padding-left: 0 !important;
+            font-size: 11px !important; /* letra mais pequena */
+        }
+
+        .select2-container .select2-selection__arrow {
+            height: 36px !important;
+            top: 0 !important;
+            right: 8px !important;
+        }
+
+        /* opções do dropdown */
+        .select2-results__option {
+            font-size: 11px !important;
+            padding: 4px 8px !important;
+        }
+
+        /* hover/seleção: verde inspinia */
+        .select2-container--default .select2-results__option--highlighted[aria-selected] {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+        }
+
+        /* hover (já tinhas) */
+        .select2-container--default .select2-results__option--highlighted[aria-selected] {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+        }
+
+        /* item ativo/selecionado (o azul que aparece na lista) */
+        .select2-container--default .select2-results__option[aria-selected="true"] {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+        }
+
+        /* fallback para o tema bootstrap4 (algumas versões aplicam esta classe) */
+        .select2-container--bootstrap4 .select2-results__option--highlighted[aria-selected] {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+        }
+
+        .mini-col {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+            min-width: 56px; /* coluna do ícone + botões */
+        }
+
+        .mini-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mini-actions a {
+            font-size: 14px;
+            text-decoration: none;
+            line-height: 1;
+        }
+
+        /* tamanho único para TODOS os botões (atual e futuro) */
+        .action-btn {
+            font-size: 15px; /* igual ao atual (ajusta se quiseres 14/16) */
+            text-decoration: none;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .action-btn i {
+            font-size: inherit; /* garante mesmo tamanho */
+        }
+
+        /* grupo de ações antes do texto */
+        .actions-inline {
+            display: inline-flex;
+            gap: 6px;
+            margin-right: 6px; /* espaço antes da identificação */
+            vertical-align: middle;
+        }
+
+
+    </style>
+
+    <!-- MODAL -->
+    <div class="modal fade" id="modalAlojamento">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header"><h4>Atribuição</h4></div>
+                <div class="modal-body" id="modalBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="topbar-planta">
+        <div>
+            <h3 class="text-navy" style="margin:10px;">Planta (Consulta) — {{ piso.edificio.nome }} / {{ piso.nome }}</h3>
+            <div class="hint" style="margin-left:10px;">
+                Clique num recurso (à esquerda) ou no ícone na planta para abrir a atribuição.
+                (A colocação/edição de marcadores é feita na Administração.)
+            </div>
+        </div>
+        <div>
+            <a class="btn btn-default btn-sm" href="{{ piso.planta.url }}" target="_blank">Abrir PNG original</a>
+        </div>
+    </div>
+
+    {% if erro %}
+        <div class="alert alert-warning">{{ erro }}</div>
+    {% else %}
+
+        <div class="planta-wrap">
+            <div class="planta-sidebar">
+                <div class="sidebar-search">
+                    <input id="searchLeft" type="text" placeholder="Pesquisar (dependência, recurso ou pessoa)...">
+                </div>
+
+                <div class="palette-section-title">
+                    <span>Dependências</span>
+                    <span class="count" id="countDeps"></span>
+                </div>
+                <div id="paletteDeps"></div>
+
+                <div class="palette-section-title" style="margin-top:14px;">
+                    <span>Recursos</span>
+                    <span class="count" id="countRecs"></span>
+                </div>
+                <div id="paletteRecs"></div>
+            </div>
+
+            <div class="planta-canvas">
+                <div id="stage" class="planta-stage">
+                    <img id="imgPlanta" src="{{ piso.planta.url }}" alt="Planta">
+                </div>
+            </div>
+        </div>
+
+    {% endif %}
+
+    <script>
+        const URL_DATA = "{% url 'ajax_planta_get_data_consulta' piso.id %}";
+
+        const stage = document.getElementById("stage");
+        const paletteDeps = document.getElementById("paletteDeps");
+        const paletteRecs = document.getElementById("paletteRecs");
+        const countDeps = document.getElementById("countDeps");
+        const countRecs = document.getElementById("countRecs");
+        const searchLeft = document.getElementById("searchLeft");
+
+        const markersByKey = new Map();
+
+        let DATA_DEPS = [];
+        let DATA_RECS = [];
+        let DATA_MARKERS = [];
+
+        function keyOf(tipo, itemId) {
+            return `${tipo}:${itemId}`;
+        }
+
+        function genderClass(g) {
+            if (g === "F") return "gender-f";
+            if (g === "M") return "gender-m";
+            return "";
+        }
+
+        function getRecIconHtml(nome) {
+            if (nome === "Cama") return '<i class="fas fa-bed"></i>';
+            if (nome === "Armário") return '<i class="fa fa-window-frame"></i>';
+            return '<i class="fas fa-square"></i>';
+        }
+
+        function getRecShortLabel(nome, numero) {
+            const prefix = (nome === "Cama") ? "C" : (nome === "Armário") ? "A" : "O";
+            return `${prefix}${numero}`;
+        }
+
+        function parseRecLabel(label) {
+            const m = (label || "").match(/^(Cama|Armário|Outro)\s+(\d+)$/);
+            if (!m) return {nome: null, numero: null};
+            return {nome: m[1], numero: parseInt(m[2], 10)};
+        }
+
+        function highlightMarker(tipo, itemId, on) {
+            const m = markersByKey.get(keyOf(tipo, itemId));
+            if (!m) return;
+            if (on) m.classList.add("highlight");
+            else m.classList.remove("highlight");
+        }
+
+        function escapeHtml(str) {
+            return (str || "").toString()
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        // -------------------------------------------------------
+        //  MODAL + SELECT2
+        // -------------------------------------------------------
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        const csrftoken = getCookie('csrftoken');
+
+        function openAtribuicaoForm(recurso_id, atrib_id = null) {
+            $("#modalAlojamento").modal("show");
+            $("#modalBody").html("Carregando...");
+
+            let url = `/unidade/gestao_alojamento/atribuicao/form/${recurso_id}/`;
+            if (atrib_id) url += `${atrib_id}/`;
+
+            $.get(url)
+                .done(function (resp) {
+                    if (resp.success) {
+                        $("#modalBody").html(resp.html);
+
+                        // ✅ garantir que o select2 inicializa depois do DOM e do modal estar visível
+                        setTimeout(() => initSelect2Modal(), 30);
+                    } else {
+                        $("#modalBody").html(`<div class="alert alert-danger">${resp.error || "Erro."}</div>`);
+                    }
+                })
+                .fail(function () {
+                    $("#modalBody").html(`<div class="alert alert-danger">Erro ao carregar o formulário.</div>`);
+                });
+        }
+
+        function initSelect2Modal() {
+            // pessoa
+            if ($("#id_pessoa_identificacao").length) {
+                const $el = $("#id_pessoa_identificacao");
+
+                // evitar duplicar select2 quando reabres modal
+                if ($el.hasClass("select2-hidden-accessible")) {
+                    $el.select2("destroy");
+                }
+
+                $el.select2({
+                    theme: "bootstrap4",
+                    width: "100%",
+                    dropdownParent: $("#modalAlojamento"),
+                    placeholder: "Selecione ou escreva...",
+                    tags: true,
+
+                    // cria TAG sem mostrar "Adicionar + ..."
+                    createTag: function (params) {
+                        const term = (params.term || "").trim();
+                        if (!term) return null;
+                        return {id: term, text: term, newTag: true};
+                    },
+
+                    // garante que o novo valor entra (sem UI extra)
+                    insertTag: function (data, tag) {
+                        data.unshift(tag);
+                    }
+                });
+            }
+
+            // género
+            if ($("#id_genero").length) {
+                const $g = $("#id_genero");
+                if ($g.hasClass("select2-hidden-accessible")) {
+                    $g.select2("destroy");
+                }
+                $g.select2({
+                    theme: "bootstrap4",
+                    width: "100%",
+                    dropdownParent: $("#modalAlojamento"),
+                    placeholder: ""
+                });
+            }
+        }
+
+        // também inicializa quando o modal “mostra” (caso abras muito rápido)
+        $("#modalAlojamento").on("shown.bs.modal", function () {
+            initSelect2Modal();
+        });
+
+        function submitAtribuicao() {
+            const form = $("#formAtribuicao");
+            $("#formErrors").html("");
+
+            $.post(form.attr("action"), form.serialize(), function (resp) {
+                if (resp.success) {
+                    location.reload();
+                    return;
+                }
+
+                if (resp.errors) {
+                    let html = "<div class='alert alert-danger'><ul>";
+                    Object.keys(resp.errors).forEach(function (field) {
+                        resp.errors[field].forEach(function (msg) {
+                            html += `<li>${msg}</li>`;
+                        });
+                    });
+                    html += "</ul></div>";
+                    $("#formErrors").html(html);
+                }
+            });
+        }
+
+        function deleteAtribuicao(id) {
+            if (!confirm("Tem a certeza que pretende apagar esta atribuição?")) return;
+
+            $.ajax({
+                url: `/unidade/gestao_alojamento/atribuicao/delete/${id}/`,
+                type: "POST",
+                headers: {"X-CSRFToken": csrftoken},
+                success: function (resp) {
+                    if (resp.success) location.reload();
+                }
+            });
+        }
+
+        // -------------------------------------------------------
+        //  SIDEBAR ITEMS
+        // -------------------------------------------------------
+        function makePaletteItemDEP(dep) {
+            const el = document.createElement("div");
+            el.className = "palette-item " + genderClass(dep.genero || "");
+            el.title = dep.nome;
+
+            el.innerHTML = `
+            <div class="left">
+                <div style="min-width:0; width:100%;">
+                    <div style="font-size:12px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                        ${escapeHtml(dep.nome)}
+                    </div>
+                    <div class="sub">—</div>
+                </div>
+            </div>
+            <span class="chip">DEP</span>
+        `;
+
+            el.addEventListener("mouseenter", () => highlightMarker("DEP", dep.id, true));
+            el.addEventListener("mouseleave", () => highlightMarker("DEP", dep.id, false));
+            return el;
+        }
+
+        function makePaletteItemREC(rec) {
+            const el = document.createElement("div");
+            el.className = "palette-item " + genderClass(rec.genero || "");
+
+            const label = rec.label || `${rec.nome} ${rec.numero}`;
+            const parsed = parseRecLabel(label);
+            const iconHtml = (parsed.nome && parsed.numero) ? getRecIconHtml(parsed.nome) : "";
+            const shortText = (parsed.nome && parsed.numero) ? getRecShortLabel(parsed.nome, parsed.numero) : label;
+
+            // atual
+            const ocup = (rec.ocupante || "").trim();
+            const atribId = rec.atrib_id;
+
+            // datas ATUAL (já vêm no JSON)
+            const aIni = rec.data_inicio || "";
+            const aFim = rec.data_fim || "";
+
+            // futuras
+            const futuras = Array.isArray(rec.futuras) ? rec.futuras : [];
+
+            const titleTxt = `${label} — ${rec.dep_nome || ""}${ocup ? " — " + ocup : ""}`;
+            el.title = titleTxt;
+
+            // ações atuais (coluna esquerda)
+            const leftActionsHtml = (atribId && ocup) ? `
+        <div class="rec-actions">
+            <a href="#" title="Editar" onclick="event.stopPropagation(); openAtribuicaoForm(${rec.id}, ${atribId});">
+                <i class="fas fa-pen-square text-navy"></i>
+            </a>
+            <a href="#" title="Apagar" onclick="event.stopPropagation(); deleteAtribuicao(${atribId});">
+                <i class="fas fa-times-square text-danger"></i>
+            </a>
+        </div>
+    ` : `<div class="rec-actions"></div>`;
+
+            // linha atual (texto + datas)
+            let atualLineHtml = `
+    <div class="rec-line">
+        <div class="sub line-text">—</div>
+    </div>
+`;
+
+            if (ocup) {
+                const datas = (aIni || aFim) ? ` [${aIni} a ${aFim}]` : "";
+                const star = starHtml(!!rec.responsavel_dependencia);
+
+                atualLineHtml = `
+        <div class="rec-line">
+            <div class="sub line-text" title="${escapeHtml(ocup)}">
+                <span class="actions-inline">
+                    <a class="action-btn" href="#" title="Editar"
+                       onclick="event.stopPropagation(); openAtribuicaoForm(${rec.id}, ${atribId});">
+                        <i class="fas fa-pen-square text-navy"></i>
+                    </a>
+                    <a class="action-btn" href="#" title="Apagar"
+                       onclick="event.stopPropagation(); deleteAtribuicao(${atribId});">
+                        <i class="fas fa-times-square text-danger"></i>
+                    </a>
+                </span>
+
+                ${star}<strong>${escapeHtml(ocup)}</strong>${escapeHtml(datas)}
+            </div>
+        </div>
+    `;
+            }
+
+            // linhas futuras com botões alinhados à esquerda
+            let futureHtml = "";
+            if (futuras.length) {
+                futureHtml = futuras.map(f => {
+                    const pessoa = (f.pessoa || "").trim();
+                    const ini = f.data_inicio || "";
+                    const fim = (f.permanente ? "-----" : (f.data_fim || ""));
+                    const fId = f.id; // precisa vir do JSON
+
+                    const actions = fId ? `
+            <span class="actions-inline">
+                <a class="action-btn" href="#" title="Editar"
+                   onclick="event.stopPropagation(); openAtribuicaoForm(${rec.id}, ${fId});">
+                    <i class="fas fa-pen-square text-navy"></i>
+                </a>
+                <a class="action-btn" href="#" title="Apagar"
+                   onclick="event.stopPropagation(); deleteAtribuicao(${fId});">
+                    <i class="fas fa-times-square text-danger"></i>
+                </a>
+            </span>
+        ` : "";
+
+                    return `
+    <div class="rec-line future-line" title="Futuro: ${escapeHtml(pessoa)}">
+        <div class="line-text">
+            ${actions}
+            ${starHtml(!!f.responsavel_dependencia)}${escapeHtml(pessoa)} [${ini} a ${fim}]
+        </div>
+    </div>
+`;
+                }).join("");
+            }
+
+
+            el.innerHTML = `
+  <div class="left">
+      <div class="mini-rec" title="${escapeHtml(label)}">${iconHtml}<strong>${escapeHtml(shortText)}</strong></div>
+      <div style="min-width:0; width:100%;">
+          <div class="sub" title="${escapeHtml(rec.dep_nome || "")}">${escapeHtml(rec.dep_nome || "")}</div>
+          ${atualLineHtml}
+          ${futureHtml}
+      </div>
+  </div>
+  <span class="chip">REC</span>
+`;
+
+
+            el.addEventListener("mouseenter", () => highlightMarker("REC", rec.id, true));
+            el.addEventListener("mouseleave", () => highlightMarker("REC", rec.id, false));
+            el.addEventListener("click", () => openAtribuicaoForm(rec.id));
+
+            return el;
+        }
+
+        // -------------------------------------------------------
+        //  MARKERS
+        // -------------------------------------------------------
+        function createMarker({tipo, item_id, label, x, y, z = 10, genero = "", ocupante = ""}) {
+            const el = document.createElement("div");
+            el.className = "marker " + (tipo === "DEP" ? "dep" : "rec") + " " + genderClass(genero);
+
+            el.style.left = x + "%";
+            el.style.top = y + "%";
+            el.style.zIndex = z;
+
+            if (tipo === "REC" && ocupante) el.title = ocupante;
+
+            if (tipo === "DEP") {
+                el.textContent = label;
+                el.style.cursor = "default";
+            } else {
+                const parsed = parseRecLabel(label);
+                if (parsed.nome && parsed.numero) {
+                    const icon = getRecIconHtml(parsed.nome);
+                    const shortLabel = getRecShortLabel(parsed.nome, parsed.numero);
+                    el.innerHTML = `${icon}<span>${shortLabel}</span>`;
+                    if (!el.title) el.title = label;
+                } else {
+                    el.textContent = label;
+                }
+
+                el.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    openAtribuicaoForm(item_id);
+                });
+            }
+
+            stage.appendChild(el);
+            markersByKey.set(keyOf(tipo, item_id), el);
+        }
+
+        // -------------------------------------------------------
+        //  RENDER agrupado por dependência
+        // -------------------------------------------------------
+        function renderRecursosAgrupados(recursos) {
+            const groups = {};
+            recursos.forEach(r => {
+                const dep = r.dep_nome || "Sem dependência";
+                if (!groups[dep]) groups[dep] = [];
+                groups[dep].push(r);
+            });
+
+            const depNames = Object.keys(groups).sort((a, b) => a.localeCompare(b, "pt"));
+            paletteRecs.innerHTML = "";
+
+            if (depNames.length === 0) {
+                paletteRecs.innerHTML = `<div class="no-results">Sem resultados.</div>`;
+                return;
+            }
+
+            depNames.forEach(depNome => {
+                const wrap = document.createElement("div");
+                wrap.className = "dep-group";
+
+                const header = document.createElement("div");
+                header.className = "dep-group-header";
+                header.innerHTML = `
+                <span title="${escapeHtml(depNome)}">${escapeHtml(depNome)}</span>
+                <span class="smallcount">${groups[depNome].length}</span>
+            `;
+
+                const body = document.createElement("div");
+                body.className = "dep-group-body";
+
+                groups[depNome].sort((a, b) => (a.label || "").localeCompare((b.label || ""), "pt"));
+                groups[depNome].forEach(rec => body.appendChild(makePaletteItemREC(rec)));
+
+                wrap.appendChild(header);
+                wrap.appendChild(body);
+                paletteRecs.appendChild(wrap);
+            });
+        }
+
+        function normalize(s) {
+            return (s || "")
+                .toString()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .trim();
+        }
+
+        function matchesRec(rec, q) {
+            if (!q) return true;
+
+            const futurasTxt = (Array.isArray(rec.futuras) ? rec.futuras.map(f => f.pessoa).join(" ") : "");
+            const blob = [
+                rec.label, rec.dep_nome, rec.ocupante, futurasTxt, rec.nome, String(rec.numero || ""),
+                rec.data_inicio, rec.data_fim
+            ].join(" ");
+
+            return normalize(blob).includes(q);
+        }
+
+        function matchesDep(dep, q) {
+            if (!q) return true;
+            return normalize(dep.nome).includes(q);
+        }
+
+        function renderAllFiltered(qRaw) {
+            const q = normalize(qRaw);
+
+            const depsFiltered = DATA_DEPS.filter(d => matchesDep(d, q));
+            paletteDeps.innerHTML = "";
+            if (depsFiltered.length === 0) paletteDeps.innerHTML = `<div class="no-results">Sem resultados.</div>`;
+            else depsFiltered.forEach(dep => paletteDeps.appendChild(makePaletteItemDEP(dep)));
+
+            const recsFiltered = DATA_RECS.filter(r => matchesRec(r, q));
+            renderRecursosAgrupados(recsFiltered);
+
+            countDeps.textContent = `${depsFiltered.length}/${DATA_DEPS.length}`;
+            countRecs.textContent = `${recsFiltered.length}/${DATA_RECS.length}`;
+        }
+
+        async function init() {
+            const r = await fetch(URL_DATA, {credentials: "same-origin"});
+            const data = await r.json();
+            if (!data.success) {
+                alert(data.error || "Erro ao carregar dados da planta.");
+                return;
+            }
+
+            DATA_DEPS = data.dependencias || [];
+            DATA_RECS = data.recursos || [];
+            DATA_MARKERS = data.marcacoes || [];
+
+            DATA_MARKERS.forEach(m => {
+                createMarker({
+                    tipo: m.tipo,
+                    item_id: m.item_id,
+                    label: m.label,
+                    x: m.x,
+                    y: m.y,
+                    z: m.z || 10,
+                    genero: m.genero || "",
+                    ocupante: m.ocupante || ""
+                });
+            });
+
+            renderAllFiltered("");
+
+            let t = null;
+            searchLeft.addEventListener("input", () => {
+                clearTimeout(t);
+                t = setTimeout(() => renderAllFiltered(searchLeft.value), 80);
+            });
+        }
+
+        init();
+    </script>
+
+    <script>
+        function starHtml(isResp) {
+            return isResp ? '<i class="fa-solid fa-star text-warning" title="Responsável pela dependência" style="margin-right:4px;"></i>' : '';
+        }
+    </script>
+
+    <script src="{% static "templates/inspinia/js/plugins/select2/select2.full.min.js" %}"></script>
+
+{% endblock %}

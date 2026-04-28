@@ -1,0 +1,633 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Relação de Refeições</title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 29.7cm 21cm;
+            margin: 8mm 10mm 8mm 10mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(0, 0, 0, 1);
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding-top: 5mm;
+            padding-bottom: 5mm;
+            padding-left: 10mm;
+            padding-right: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 350mm;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-top: 5mm;
+            padding-bottom: 5mm;
+            padding-left: 10mm;
+            padding-right: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 350mm;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+    <style>
+        .tb {
+            -webkit-print-color-adjust: exact;
+            border-collapse: collapse;
+            border-spacing: 0;
+            background-color: rgba(255, 255, 255, 1);
+        }
+
+        .tb td {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            border-style: solid;
+            border-width: 0px;
+            overflow: hidden;
+            word-break: normal;
+            border-color: red;
+            height: 10mm;
+        }
+
+        .tb .tit {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            border: 1px solid rgba(0, 0, 0, 1);
+            font-weight: bold;
+        }
+
+        .tb .se_apl {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .tb .ref {
+            font-family: Arial, sans-serif;
+            font-size: 8px;
+            border: 1px solid rgba(0, 0, 0, 1);
+            font-weight: bold;
+        }
+
+        .tb .hei2 {
+            height: 5px;
+        }
+
+        .tb .hei4 {
+            height: 10px;
+        }
+
+        .tb .hei6 {
+            height: 30px;
+        }
+
+        .tb .hei8 {
+            height: 35px;
+        }
+
+        .tb .hei10 {
+            height: 50px;
+        }
+
+        .tb .heilin {
+            height: 35px;
+        }
+
+        .tb .fakebor {
+            width: 20mm;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .tb .verticali {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            white-space: nowrap;
+        }
+
+        .tb .verticali2 {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(0deg);
+            white-space: nowrap;
+        }
+
+        .tb .bortop {
+            height: 25px;
+        }
+
+        .tb .borrig {
+            width: 25px;
+        }
+
+        .tb .fon24 {
+            font-size: 24px;
+        }
+
+        .tb .fon22 {
+            font-size: 22px;
+        }
+
+        .tb .fon20 {
+            font-size: 20px;
+        }
+
+        .tb .fon18 {
+            font-size: 18px;
+        }
+
+        .tb .fon16 {
+            font-size: 16px;
+        }
+
+        .tb .fon14 {
+            font-size: 14px;
+        }
+
+        .tb .fon12 {
+            font-size: 12px;
+        }
+
+        .tb .fon11 {
+            font-size: 11px;
+        }
+
+        .tb .fon10 {
+            font-size: 10px;
+        }
+
+        .tb .fon9 {
+            font-size: 9px;
+        }
+
+        .tb .fon8 {
+            font-size: 8px;
+        }
+
+        .tb .fon9 {
+            font-size: 7px;
+        }
+
+        .tb .bld {
+            font-weight: bold;
+        }
+
+        .tb .ver_bot {
+            vertical-align: bottom;
+        }
+
+        .tb .ver_top {
+            vertical-align: top;
+        }
+
+        .tb .ver_mid {
+            vertical-align: middle;
+        }
+
+        .tb .ali_rig {
+            text-align: right;
+        }
+
+        .tb .ali_left {
+            text-align: left;
+        }
+
+        .tb .ali_cen {
+            text-align: center;
+        }
+
+        .tb .ali_just {
+            text-align: justify;
+            text-justify: inter-word;
+        }
+
+        .tb .nrs {
+            font-size: 7px;
+            vertical-align: top;
+            text-align: left;
+            padding-left: 2px;
+        }
+
+        .tb .xxx {
+            font-size: 12px;
+            vertical-align: middle;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .tb .bt1 {
+            border-top: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .b1 {
+            border: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .br1 {
+            border-right: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bb1 {
+            border-bottom: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bb1line {
+            border-bottom: 1px solid rgba(68, 68, 68, 1);
+        }
+
+        .tb .bl1 {
+            border-left: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .b2 {
+            border: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bt2 {
+            border-top: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .br2 {
+            border-right: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bb2 {
+            border-bottom: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bl2 {
+            border-left: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bt3 {
+            border-top: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .br3 {
+            border-right: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bb3 {
+            border-bottom: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bl3 {
+            border-left: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .pdt2 {
+            padding-top: 2px;
+        }
+
+        .tb .pdt10 {
+            padding-top: 10px;
+        }
+
+        .tb .pdt30 {
+            padding-top: 30px;
+        }
+
+        .tb .pdb10 {
+            padding-bottom: 10px;
+        }
+
+        .tb .pdr2 {
+            padding-right: 2px;
+        }
+
+        .tb .pdb2 {
+            padding-bottom: 2px;
+        }
+
+        .tb .pdb10 {
+            padding-bottom: 10px;
+        }
+
+        .tb .pdb3 {
+            padding-bottom: 3px;
+        }
+
+        .tb .pdb4 {
+            padding-bottom: 4px;
+        }
+
+        .tb .pdb5 {
+            padding-bottom: 5px;
+        }
+
+        .tb .pdb6 {
+            padding-bottom: 6px;
+        }
+
+        .tb .pdl5 {
+            padding-left: 5px;
+        }
+
+        .tb .pdl2 {
+            padding-left: 2px;
+        }
+
+        .tb .bg01 {
+            background-color: rgba(240, 240, 240, 1);
+        }
+
+        .input-xs {
+            height: 24px !important;
+            padding: 2px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+            border-radius: 3px;
+        }
+
+        .input-group-xs > .form-control,
+        .input-group-xs > .input-group-addon,
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <span class="tit_h2 text-danger">Imprimir Relação de Refeições</span>
+    <br>
+    <br>
+    <div class="row">
+        <div class="col-sm-6">
+            <button class="btn btn-success btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+            <button class="btn btn-danger btn-xs" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="col-sm-6">
+            <span class="float-right">
+        <i class="fa fa-info-circle text-success"></i> <small class="text-success">Escolher data da Segunda-Feira do início da semana</small>
+    <form method="get" id="EscolhaDataHoraSemanaForm">
+        <div class="input-group">
+            <button type="submit" title="Hoje"
+                    class="btn btn-success btn-xs">
+                <i class="fas fa-calendar-alt"></i>
+            </button>
+            <input type="text" name="data"
+                   autocomplete="off"
+                   id="id_data_hora_filtro"
+                   class="form-control input-xs"/>
+            <span class="input-group-btn"></span>
+        </div>
+        <div class="d-none"><input value="{{ formacao_id }}" name="formacao"></div>
+    </form>
+    </span>
+        </div>
+    </div>
+</div>
+
+<div class="landscape" style="text-align: center;">
+    <div class="row">
+        <div class="col-sm-2" style="text-align: center;">
+        </div>
+        <div class="col-sm-8" style="text-align: center;">
+            <h2><b>REGIMENTO DE TRANSMISSÕES</b></h2>
+            <h3>SECÇÃO DE FORMAÇÃO</h3>
+            <h4>Relação de refeições a fornecer aos Formandos em curso na Secção de Formação do RTm</h4>
+        </div>
+        <div class="col-sm-2" style="text-align: center;">
+            <br>
+            <br>
+            <b>Visto</b><br>
+            _______________
+            <br>
+            _________
+        </div>
+    </div>
+    <br>
+    <div class="row">
+        <div class="col-sm-12" style="text-align: left;">
+            <h3><b>Curso/Estágio:</b>
+                {{ formacao.formacao_em_curso.pfa.numero|upper }} {{ formacao.formacao_em_curso.pfa.oferta_formativa.designacao|upper }}</h3>
+            <h3><b>Periodo:</b>
+                {% if formacao.formacao_em_curso.pfa.data_inicio.month == 12 %}{{ formacao.formacao_em_curso.pfa.data_inicio|date:'d' }}DEC{{ formacao.formacao_em_curso.pfa.data_inicio|date:'y' }}{% else %}{{ formacao.formacao_em_curso.pfa.data_inicio|date:'dMy'|upper }}{% endif %}
+                {% if formacao.formacao_em_curso.pfa.data_fim %}a {% if formacao.formacao_em_curso.pfa.data_fim.month == 12 %}{{ formacao.formacao_em_curso.pfa.data_fim|date:'d' }}DEC{{ formacao.formacao_em_curso.pfa.data_fim|date:'y' }}{% else %}{{ formacao.formacao_em_curso.pfa.data_fim|date:'dMy'|upper }}{% endif %}{% endif %}</h3>
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-sm-12" style="text-align: center;">
+            <h3><b>Semana:</b>
+                {% if data_false == 0 %}
+                    <b class="text-danger">Escola a data da Segunda-feira (início da semana)</b>
+                {% else %}
+                    {% if data_convertida.month == 12 %}{{ data_convertida|date:'d' }}DEC{{ data_convertida|date:'y' }}{% else %}{{ data_convertida|date:'dMy'|upper }}{% endif %}
+                    a
+                    {% if data_convertida_m5.month == 12 %}{{ data_convertida_m5|date:'d' }}DEC{{ data_convertida_m5|date:'y' }}{% else %}{{ data_convertida_m5|date:'dMy'|upper }}{% endif %}
+                {% endif %}
+            </h3>
+
+        </div>
+    </div>
+    <table class="tb" style="width: 100%;">
+        <thead>
+        <tr>
+            <th colspan="28" style="width: 2mm; text-align: right;"><small>(a) Caso seja aplicável</small></th>
+        </tr>
+        <tr>
+            <th class="tit text-uppercase bt2 bl2" rowspan="2">NIM</th>
+            <th class="tit text-uppercase bt2" rowspan="2">Posto</th>
+            <th class="tit text-uppercase bt2" rowspan="2">Nome</th>
+            <th class="tit text-uppercase bt2 br2" rowspan="2">UEO</th>
+            <th class="tit text-uppercase bt2 br2" colspan="3">Segunda</th>
+            <th class="tit text-uppercase bt2 br2" colspan="3">Terça</th>
+            <th class="tit text-uppercase bt2 br2" colspan="3">Quarta</th>
+            <th class="tit text-uppercase bt2 br2" colspan="3">Quinta</th>
+            <th class="tit text-uppercase bt2 br2" colspan="3">Sexta</th>
+            <th class="tit text-uppercase bt2 br2 se_apl" colspan="3">Sábado<br><small style="text-transform: lowercase;">(a)</small></th>
+            <th class="tit text-uppercase bt2 br2 se_apl" colspan="3">Domingo<br><small style="text-transform: lowercase;">(a)</small></th>
+            <th class="tit text-uppercase bt2 br2 se_apl" colspan="3">Segunda<br><small style="text-transform: lowercase;">(a)</small></th>
+        </tr>
+        <tr>
+            <th class="ref text-uppercase">1ª Ref</th>
+            <th class="ref text-uppercase">2ª Ref</th>
+            <th class="ref text-uppercase br2">3ª Ref</th>
+            <th class="ref text-uppercase">1ª Ref</th>
+            <th class="ref text-uppercase">2ª Ref</th>
+            <th class="ref text-uppercase br2">3ª Ref</th>
+            <th class="ref text-uppercase">1ª Ref</th>
+            <th class="ref text-uppercase">2ª Ref</th>
+            <th class="ref text-uppercase br2">3ª Ref</th>
+            <th class="ref text-uppercase">1ª Ref</th>
+            <th class="ref text-uppercase">2ª Ref</th>
+            <th class="ref text-uppercase br2">3ª Ref</th>
+            <th class="ref text-uppercase">1ª Ref</th>
+            <th class="ref text-uppercase">2ª Ref</th>
+            <th class="ref text-uppercase br2">3ª Ref</th>
+            <th class="ref text-uppercase se_apl">1ª Ref</th>
+            <th class="ref text-uppercase se_apl">2ª Ref</th>
+            <th class="ref text-uppercase se_apl br2">3ª Ref</th>
+            <th class="ref text-uppercase se_apl">1ª Ref</th>
+            <th class="ref text-uppercase se_apl">2ª Ref</th>
+            <th class="ref text-uppercase se_apl br2">3ª Ref</th>
+            <th class="ref text-uppercase se_apl">1ª Ref</th>
+            <th class="ref text-uppercase se_apl">2ª Ref</th>
+            <th class="ref text-uppercase se_apl br2">3ª Ref</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for formando in formandos %}
+            <tr class="text-uppercase">
+                <td class="br1 bl2 bb1 ver_mid">
+                    {% if formando.user.username %}
+                        {{ formando.user.username }}
+                    {% endif %}
+                </td>
+                <td class="br1 bl1 bb1 ver_mid">
+                    {% if formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                        {{ formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                    {% endif %}
+                </td>
+                <td class="ali_left bl1 bb1 pdl5 br1 ver_mid">
+                    {% if formando.user.pessoa_vinculada.nome %}
+                        {{ formando.user.pessoa_vinculada.nome_apelido_em_uso }}
+                    {% endif %}
+                </td>
+                <td class="bl1 br2 bb1 ver_mid">
+                    {% for formando in formando.user.formando_perfil.all %}
+                        {% if formando.ueo %}{{ formando.ueo.abreviatura }}{% endif %}
+                    {% endfor %}
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1 br2">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1 br2">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1 br2">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1 br2">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1 br2">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1 br2">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1 br2">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1">
+                </td>
+                <td class="b1 br2">
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+<div id="nao_imprimir">
+    <br>
+    <br>
+</div>
+
+{% include 'js.html' %}
+{% include 'js_datetimepickers.html' %}
+
+</body>
+</html>

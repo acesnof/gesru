@@ -1,0 +1,682 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+
+    <style>
+        .aloj-tree {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .aloj-tree ul {
+            list-style: none;
+            padding-left: 25px;
+            margin-bottom: 0;
+        }
+
+        .tree-node {
+            padding: 4px 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .tree-toggle {
+            width: 18px;
+            text-align: center;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+
+        .tree-icon {
+            margin-right: 6px;
+        }
+
+        .tree-label {
+            flex: 1;
+        }
+
+        .tree-actions button {
+            margin-left: 4px;
+        }
+
+        .tree-children {
+            display: none; /* começa colapsado */
+        }
+
+        .icon-rotate {
+            transition: transform .2s ease-in-out;
+        }
+
+        .icon-rotate.rotated {
+            transform: rotate(90deg);
+        }
+
+        .tree-node:hover {
+            background: rgba(240, 240, 240, 0.6);
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'unidade/gestao_alojamento/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/gestao_alojamento/">Gestão Alojamento</a></li>
+                        <li class="breadcrumb-item active"><strong>Administração</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                        <h4>
+                            ADMINISTRAÇÃO
+                            <small class="m-l-sm">Administração do espaço físico e recursos do alojamento na unidade</small>
+                            <div class="messages float-right text-navy">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        {{ message }}
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content">
+
+                        <div class="row m-b-sm">
+                            <div class="col-sm-12">
+                                <a style="margin-left: 5px;"
+                                   href="{% static 'pdf/instrucoes_gestao_alojamento.pdf' %}"
+                                   title="Instruções"
+                                   target="_blank"
+                                   class="btn btn-success btn-sm float-right">
+                                    <i class="fa-solid fa-info"></i>
+                                </a>
+                                {% if user_is_admin %}
+                                    <button class="btn btn-success btn-sm" onclick="openEdificioForm()">
+                                        <i class="fa fa-plus"></i> Novo Edifício
+                                    </button>
+                                    <a style="margin-left: 5px;" href="/unidade/gestao_alojamento/administracao/privilegios_atribuicao/" class="btn btn-success btn btn-outline btn-sm float-right">
+                                        <i class="fa fa-users-cog"></i> Privilégios de Atribuição
+                                    </a>
+                                {% endif %}
+                                <a href="/unidade/gestao_alojamento/informacoes_ordens_trabalho/" class="btn btn-danger btn btn-outline btn-sm float-right">
+                                    <i class="fas fa-hammer"></i> Informações / Ordens de Trabalho
+                                </a>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row">
+                            <div class="col-sm-12">
+
+                                <ul class="aloj-tree">
+
+                                    {% for edif in edificios %}
+                                        <li>
+                                            <div class="tree-node">
+                                                {# toggle só se tiver filhos #}
+                                                {% with pisos=edif.gestaoalojamentopiso_set.all %}
+                                                    {% if pisos %}
+                                                        <span class="tree-toggle"
+                                                              onclick="toggleNode('edif-{{ edif.id }}')">
+                                                            <i id="arrow-edif-{{ edif.id }}"
+                                                               class="fa fa-chevron-right icon-rotate"></i>
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="tree-toggle">
+                                                            <!-- sem filhos -->
+                                                        </span>
+                                                    {% endif %}
+                                                {% endwith %}
+
+                                                <i style="font-size: 15px;" class="fa fa-building text-danger tree-icon"></i>
+
+                                                <span class="tree-label">
+                                                    <strong>{{ edif.nome }}</strong>
+                                                </span>
+
+                                                <span class="tree-actions">
+                                                    {% if user_is_admin %}
+                                                        <button class="btn btn-xs btn-primary"
+                                                                onclick="openPisoForm({{ edif.id }}); event.stopPropagation();">
+                                                        + Piso
+                                                    </button>
+                                                    {% endif %}
+                                                    {% if user_is_admin %}
+                                                        <button class="btn btn-xs btn-warning"
+                                                                onclick="openEdificioForm({{ edif.id }}); event.stopPropagation();">
+                                                        Editar
+                                                    </button>
+                                                    {% endif %}
+                                                    {% if user_is_admin %}
+                                                        <button class="btn btn-xs btn-danger"
+                                                                onclick="deleteEdificio({{ edif.id }}); event.stopPropagation();">
+                                                        Apagar
+                                                    </button>
+                                                    {% endif %}
+                                                </span>
+                                            </div>
+
+                                            {% with pisos=edif.gestaoalojamentopiso_set.all %}
+                                                {% if pisos %}
+                                                    <ul class="tree-children" id="children-edif-{{ edif.id }}">
+                                                        {% for piso in pisos %}
+                                                            <li>
+                                                                <div class="tree-node">
+                                                                    {% with deps=piso.gestaoalojamentodependencia_set.all %}
+                                                                        {% if deps %}
+                                                                            <span class="tree-toggle"
+                                                                                  onclick="toggleNode('piso-{{ piso.id }}')">
+                                                                                <i id="arrow-piso-{{ piso.id }}"
+                                                                                   class="fa fa-chevron-right icon-rotate"></i>
+                                                                            </span>
+                                                                        {% else %}
+                                                                            <span class="tree-toggle"></span>
+                                                                        {% endif %}
+                                                                    {% endwith %}
+
+                                                                    <i style="font-size: 15px;" class="fa fa-layer-group text-success tree-icon"></i>
+
+                                                                    <span class="tree-label">
+                                                                        <strong>{{ piso.nome }}</strong>
+                                                                    </span>
+
+                                                                    <span class="tree-actions">
+                                                                        {% if piso.planta %}
+                                                                            <a class="btn btn-xs btn-success"
+                                                                               href="{% url 'alojamento_planta_piso' piso.id %}"
+                                                                               target="_blank"
+                                                                               onclick="event.stopPropagation();"> Planta</a>
+                                                                        {% endif %}
+                                                                        {% if user_is_admin %}
+                                                                            <button class="btn btn-xs btn-primary" onclick="openDependenciaForm({{ piso.id }}); event.stopPropagation();"> + Dependência</button>
+                                                                        {% endif %}
+                                                                        {% if user_is_admin %}
+                                                                            <button class="btn btn-xs btn-warning" onclick="openPisoForm(null, {{ piso.id }}); event.stopPropagation();"> Editar</button>
+                                                                        {% endif %}
+                                                                        {% if user_is_admin %}
+                                                                            <button class="btn btn-xs btn-danger" onclick="deletePiso({{ piso.id }}); event.stopPropagation();"> Apagar</button>
+                                                                        {% endif %}
+                                                                    </span>
+                                                                </div>
+
+                                                                {% with deps=piso.gestaoalojamentodependencia_set.all %}
+                                                                    {% if deps %}
+                                                                        <ul class="tree-children" id="children-piso-{{ piso.id }}">
+                                                                            {% for dep in deps %}
+                                                                                <li>
+                                                                                    <div class="tree-node">
+                                                                                        {% with recs=dep.gestaoalojamentorecursos_set.all %}
+                                                                                            {% if recs %}
+                                                                                                <span class="tree-toggle"
+                                                                                                      onclick="toggleNode('dep-{{ dep.id }}')">
+                                                                                                    <i id="arrow-dep-{{ dep.id }}"
+                                                                                                       class="fa fa-chevron-right icon-rotate"></i>
+                                                                                                </span>
+                                                                                            {% else %}
+                                                                                                <span class="tree-toggle"></span>
+                                                                                            {% endif %}
+                                                                                        {% endwith %}
+
+                                                                                        <i style="font-size: 15px;" class="fa fa-door-open text-warning tree-icon"></i>
+
+                                                                                        <span class="tree-label">
+                                                                                            <strong>{{ dep.nome }}</strong>
+                                                                                        </span>
+
+                                                                                        <span class="tree-actions">
+                                                                                                <button class="btn btn-xs btn-primary" onclick="openRecursoForm({{ dep.id }}); event.stopPropagation();"> + Recurso</button>
+                                                                                            {% if user_is_admin %}
+                                                                                                <button class="btn btn-xs btn-warning" onclick="openDependenciaForm(null, {{ dep.id }}); event.stopPropagation();"> Editar</button>
+                                                                                            {% endif %}
+                                                                                            {% if user_is_admin %}
+                                                                                                <button class="btn btn-xs btn-danger" onclick="deleteDependencia({{ dep.id }}); event.stopPropagation();"> Apagar</button>
+                                                                                            {% endif %}
+                                                                                        </span>
+                                                                                    </div>
+
+                                                                                    {% with recs=dep.gestaoalojamentorecursos_set.all %}
+                                                                                        {% if recs %}
+                                                                                            <ul class="tree-children" id="children-dep-{{ dep.id }}">
+                                                                                                {% for rec in recs %}
+                                                                                                    <li>
+                                                                                                        <div class="tree-node">
+                                                                                                            <span class="tree-toggle"></span>
+                                                                                                            {% if rec.nome == "Cama" %}
+                                                                                                                <i style="font-size: 15px;" class="fa fa-bed text-navy tree-icon"></i>
+                                                                                                            {% elif rec.nome == "Armário" %}
+                                                                                                                <i style="font-size: 15px;" class="fa fa-window-frame text-navy tree-icon"></i>
+                                                                                                            {% else %}
+                                                                                                                <i style="font-size: 15px;" class="fa fa-box text-navy tree-icon"></i>
+                                                                                                            {% endif %}
+                                                                                                            <span class="tree-label">
+                                                                                                                {{ rec.nome }} {{ rec.numero }}
+                                                                                                            </span>
+                                                                                                            <span class="tree-actions">
+                                                                                                                <button class="btn btn-xs btn-warning"
+                                                                                                                        onclick="openRecursoForm(null, {{ rec.id }}); event.stopPropagation();">
+                                                                                                                    Editar
+                                                                                                                </button>
+                                                                                                                <button class="btn btn-xs btn-danger"
+                                                                                                                        onclick="deleteRecurso({{ rec.id }}); event.stopPropagation();">
+                                                                                                                    Apagar
+                                                                                                                </button>
+                                                                                                            </span>
+                                                                                                        </div>
+                                                                                                    </li>
+                                                                                                {% endfor %}
+                                                                                            </ul>
+                                                                                        {% endif %}
+                                                                                    {% endwith %}
+                                                                                </li>
+                                                                            {% endfor %}
+                                                                        </ul>
+                                                                    {% endif %}
+                                                                {% endwith %}
+                                                            </li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                {% endif %}
+                                            {% endwith %}
+                                        </li>
+                                        {% empty %}
+                                        <li>
+                                            <em class="text-muted">Nenhum edifício registado.</em>
+                                        </li>
+                                    {% endfor %}
+
+                                </ul>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {# MODAL UNIVERSAL #}
+    <div class="modal inmodal" id="modalAlojamento" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content animated fadeInDown">
+                <div class="modal-header">
+                    <button type="button" class="close"
+                            data-dismiss="modal"><span aria-hidden="true">×</span></button>
+                    <h4 class="modal-title">
+                        <i class="fa fa-home"></i> Gestão de Alojamento
+                    </h4>
+                    <small class="font-bold">Criar ou editar edifícios, pisos, dependências e recursos.</small>
+                </div>
+                <div class="modal-body" id="modalAlojamentoBody">
+                    <!-- conteúdo injetado via AJAX -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // -------------------------------------------------------
+        // CSRF
+        // -------------------------------------------------------
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        const csrftoken = getCookie('csrftoken');
+
+        $.ajaxSetup({
+            beforeSend: function (xhr, settings) {
+                const csrfSafeMethod = /^(GET|HEAD|OPTIONS|TRACE)$/.test(settings.type);
+                if (!csrfSafeMethod && !this.crossDomain) {
+                    xhr.setRequestHeader("X-CSRFToken", csrftoken);
+                }
+            }
+        });
+
+        // -------------------------------------------------------
+        //  FUNÇÃO GERAL DE TOGGLE DA ÁRVORE
+        // -------------------------------------------------------
+        function toggleNode(idBase) {
+            const childrenId = "#children-" + idBase;
+            const arrowId = "#arrow-" + idBase;
+
+            const el = $(childrenId);
+            const arrow = $(arrowId);
+
+            if (!el.length) return;
+
+            if (el.is(":visible")) {
+                el.slideUp(150);
+                arrow.removeClass("rotated");
+
+                localStorage.removeItem("alojamento_expand_" + idBase);
+
+            } else {
+                el.slideDown(150);
+                arrow.addClass("rotated");
+
+                localStorage.setItem("alojamento_expand_" + idBase, "1");
+            }
+        }
+
+        // -------------------------------------------------------
+        //  RESTAURAR ESTADO DA ÁRVORE AO CARREGAR A PÁGINA
+        // -------------------------------------------------------
+        $(document).ready(function () {
+
+            $("[id^='children-']").each(function () {
+                const id = this.id.replace("children-", "");
+
+                if (localStorage.getItem("alojamento_expand_" + id)) {
+                    $("#" + this.id).show();
+                    $("#arrow-" + id).addClass("rotated");
+                }
+            });
+
+        });
+
+        // -------------------------------------------------------
+        //  EDIFÍCIO
+        // -------------------------------------------------------
+        function openEdificioForm(id) {
+            let url = id
+                ? "{% url 'ajax_edificio_edit' 0 %}".replace("0", id)
+                : "{% url 'ajax_edificio_form' %}";
+
+            $.get(url, function (resp) {
+                if (resp.success) {
+                    $("#modalAlojamentoBody").html(resp.html);
+                    $("#modalAlojamento").modal("show");
+
+                    $("#formEdificio").on("submit", function (e) {
+                        e.preventDefault();
+                        $.post(url, $(this).serialize())
+                            .done(function (resp2) {
+                                if (resp2.success) {
+                                    location.reload();
+                                } else {
+                                    alert("Erro ao guardar edifício.");
+                                }
+                            })
+                            .fail(function () {
+                                alert("Erro de comunicação com o servidor.");
+                            });
+                    });
+                }
+            });
+        }
+
+        function deleteEdificio(id) {
+            if (!confirm("Tem a certeza que pretende apagar este edifício e todos os seus elementos associados?"))
+                return;
+
+            const url = "{% url 'ajax_edificio_delete' 0 %}".replace("0", id);
+
+            $.post(url, {csrfmiddlewaretoken: csrftoken})
+                .done(function (resp) {
+                    if (resp.success) {
+                        location.reload();
+                    } else {
+                        alert("Erro ao apagar edifício.");
+                    }
+                })
+                .fail(function () {
+                    alert("Erro de comunicação com o servidor.");
+                });
+        }
+
+        // -------------------------------------------------------
+        //  PISO
+        // -------------------------------------------------------
+        function openPisoForm(edificioId, pisoId) {
+            let url;
+            if (pisoId) {
+                url = "{% url 'ajax_piso_edit' 0 %}".replace("0", pisoId);
+            } else {
+                url = "{% url 'ajax_piso_form' %}";
+                if (edificioId) {
+                    url += "?edificio=" + edificioId;
+                }
+            }
+
+            $.get(url, function (resp) {
+                if (resp.success) {
+                    $("#modalAlojamentoBody").html(resp.html);
+                    $("#modalAlojamento").modal("show");
+
+                    $("#formPiso").on("submit", function (e) {
+                        e.preventDefault();
+                        $.post(url, $(this).serialize())
+                            .done(function (resp2) {
+                                if (resp2.success) {
+                                    location.reload();
+                                } else {
+                                    alert("Erro ao guardar piso.");
+                                }
+                            })
+                            .fail(function () {
+                                alert("Erro de comunicação com o servidor.");
+                            });
+                    });
+                }
+            });
+        }
+
+        function deletePiso(id) {
+            if (!confirm("Tem a certeza que pretende apagar este piso e respetivas dependências/recursos?"))
+                return;
+
+            const url = "{% url 'ajax_piso_delete' 0 %}".replace("0", id);
+
+            $.post(url, {csrfmiddlewaretoken: csrftoken})
+                .done(function (resp) {
+                    if (resp.success) {
+                        location.reload();
+                    } else {
+                        alert("Erro ao apagar piso.");
+                    }
+                })
+                .fail(function () {
+                    alert("Erro de comunicação com o servidor.");
+                });
+        }
+
+        // -------------------------------------------------------
+        //  DEPENDÊNCIA
+        // -------------------------------------------------------
+        function openDependenciaForm(pisoId, dependenciaId) {
+            let url;
+            if (dependenciaId) {
+                url = "{% url 'ajax_dependencia_edit' 0 %}".replace("0", dependenciaId);
+            } else {
+                url = "{% url 'ajax_dependencia_form' %}";
+                if (pisoId) {
+                    url += "?piso=" + pisoId;
+                }
+            }
+
+            $.get(url, function (resp) {
+                if (resp.success) {
+                    $("#modalAlojamentoBody").html(resp.html);
+                    $("#modalAlojamento").modal("show");
+
+                    $("#formDependencia").on("submit", function (e) {
+                        e.preventDefault();
+                        $.post(url, $(this).serialize())
+                            .done(function (resp2) {
+                                if (resp2.success) {
+                                    location.reload();
+                                } else {
+                                    alert("Erro ao guardar dependência.");
+                                }
+                            })
+                            .fail(function () {
+                                alert("Erro de comunicação com o servidor.");
+                            });
+                    });
+                }
+            });
+        }
+
+        function deleteDependencia(id) {
+            if (!confirm("Tem a certeza que pretende apagar esta dependência e respetivos recursos?"))
+                return;
+
+            const url = "{% url 'ajax_dependencia_delete' 0 %}".replace("0", id);
+
+            $.post(url, {csrfmiddlewaretoken: csrftoken})
+                .done(function (resp) {
+                    if (resp.success) {
+                        location.reload();
+                    } else {
+                        alert("Erro ao apagar dependência.");
+                    }
+                })
+                .fail(function () {
+                    alert("Erro de comunicação com o servidor.");
+                });
+        }
+
+        // -------------------------------------------------------
+        //  RECURSO
+        // -------------------------------------------------------
+        function openRecursoForm(dependenciaId, recursoId) {
+            let url;
+            if (recursoId) {
+                url = "{% url 'ajax_recurso_edit' 0 %}".replace("0", recursoId);
+            } else {
+                url = "{% url 'ajax_recurso_form' %}";
+                if (dependenciaId) {
+                    url += "?dependencia=" + dependenciaId;
+                }
+            }
+
+            $.get(url, function (resp) {
+                if (resp.success) {
+                    $("#modalAlojamentoBody").html(resp.html);
+                    $("#modalAlojamento").modal("show");
+
+                    $("#formRecurso").on("submit", function (e) {
+                        e.preventDefault();
+                        $.post(url, $(this).serialize())
+                            .done(function (resp2) {
+                                if (resp2.success) {
+                                    location.reload();
+                                } else {
+                                    if (resp2.errors) {
+                                        alert("Erro ao guardar recurso:\n\n" + JSON.stringify(resp2.errors, null, 2));
+                                    } else if (resp2.error) {
+                                        alert("Erro ao guardar recurso:\n\n" + resp2.error);
+                                    } else {
+                                        alert("Erro ao guardar recurso (sem detalhes).");
+                                    }
+                                }
+                            })
+                            .fail(function () {
+                                alert("Erro de comunicação com o servidor.");
+                            });
+                    });
+                }
+            });
+        }
+
+        function deleteRecurso(id) {
+            if (!confirm("Tem a certeza que pretende apagar este recurso?"))
+                return;
+
+            const url = "{% url 'ajax_recurso_delete' 0 %}".replace("0", id);
+
+            $.post(url, {csrfmiddlewaretoken: csrftoken})
+                .done(function (resp) {
+                    if (resp.success) {
+                        location.reload();
+                    } else {
+                        alert("Erro ao apagar recurso.");
+                    }
+                })
+                .fail(function () {
+                    alert("Erro de comunicação com o servidor.");
+                });
+        }
+    </script>
+
+    <script>
+        function openPisoForm(edificioId, pisoId) {
+            let url;
+            if (pisoId) {
+                url = "{% url 'ajax_piso_edit' 0 %}".replace("0", pisoId);
+            } else {
+                url = "{% url 'ajax_piso_form' %}";
+                if (edificioId) {
+                    url += "?edificio=" + edificioId;
+                }
+            }
+
+            $.get(url, function (resp) {
+                if (resp.success) {
+                    $("#modalAlojamentoBody").html(resp.html);
+                    $("#modalAlojamento").modal("show");
+
+                    // ✅ IMPORTANTE: remover handlers antigos (senão acumula)
+                    $(document).off("submit", "#formPiso");
+
+                    // ✅ SUBMIT COM FORMDATA (envia ficheiro)
+                    $(document).on("submit", "#formPiso", function (e) {
+                        e.preventDefault();
+
+                        const form = this;
+                        const formData = new FormData(form);
+
+                        $.ajax({
+                            url: url,
+                            type: "POST",
+                            data: formData,
+                            processData: false,   // ✅ não transformar em querystring
+                            contentType: false,   // ✅ deixar o browser definir multipart/form-data
+                            success: function (resp2) {
+                                if (resp2.success) {
+                                    location.reload();
+                                } else {
+                                    // mostra erros do form se vierem
+                                    if (resp2.errors) {
+                                        alert("Erro ao guardar piso:\n\n" + JSON.stringify(resp2.errors, null, 2));
+                                    } else {
+                                        alert("Erro ao guardar piso.");
+                                    }
+                                }
+                            },
+                            error: function () {
+                                alert("Erro de comunicação com o servidor.");
+                            }
+                        });
+                    });
+                }
+            });
+        }
+    </script>
+
+{% endblock content %}

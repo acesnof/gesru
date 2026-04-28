@@ -1,0 +1,105 @@
+1 - colocar a pasta "gesru" em /home/rtm
+
+2 - colocar os ficheiros enable_ftp_remote.sh, setup_gesru_pt1.sh, setup_gesru_pt2.sh em /home/rtm
+
+abria o Terminal em /home/rtm
+
+Executar os seguintes comandos:
+
+chmod +x setup_gesru_pt1.sh setup_gesru_pt2.sh
+
+./setup_gesru_pt1.sh
+
+
+
+restart na maquina.
+
+
+
+abrir pgadmin
+
+adicionar o servidor
+
+restore à base de dados
+
+
+ou 
+
+Instalar primeiro o ftp (ver em baixo) e copiar ficheiro de backup para a maquina virtual /home/rtm e executar o comando de restore:
+
+PGPASSWORD="esi2019rt##" psql -U admin -h localhost -d gesru_db -f /home/rtm/gesrhu-db-backup-311025080001.sql
+
+
+
+
+
+
+./setup_gesru_pt2.sh
+
+
+____________________________________________________
+
+FTP e REMOTE ACCESS
+
+
+chmod +x ~/enable_ftp_remote.sh
+
+./enable_ftp_remote.sh
+
+
+
+
+____________________________________________________
+
+CRONTAB - BACKUP AUTOMATICO DA BASE DE DADOS AS 13H E 17H30 TODOS OS DIAS E MEDIAFILES
+
+sudo apt install p7zip-full
+
+crontab -e
+
+0 13 * * * PGPASSWORD='esi2019rt##' pg_dump -U admin -h localhost gesru_db > /home/rtm/Share/BK_AUTO_GESRU_DB/gesru_db_$(date +\%Y_\%m_\%d_\%H_\%M).sql
+0 13 * * * 7z a -t7z /home/rtm/Share/BK_AUTO_GESRU_DB/mediafiles_$(date +\%Y_\%m_\%d_\%H_\%M).7z /home/rtm/gesru/mediafiles > /dev/null 2>&1
+30 17 * * * PGPASSWORD='esi2019rt##' pg_dump -U admin -h localhost gesru_db > /home/rtm/Share/BK_AUTO_GESRU_DB/gesru_db_$(date +\%Y_\%m_\%d_\%H_\%M).sql
+30 17 * * * 7z a -t7z /home/rtm/Share/BK_AUTO_GESRU_DB/mediafiles_$(date +\%Y_\%m_\%d_\%H_\%M).7z /home/rtm/gesru/mediafiles > /dev/null 2>&1
+0 18 * * * bash -c 'cd /home/rtm/Share/BK_AUTO_GESRU_DB && ls -1tr *.sql 2>/dev/null | head -n 1 | xargs -r rm -f && ls -1tr *.7z 2>/dev/null | head -n 1 | xargs -r rm -f'
+
+
+Explicação do Crontab:
+
+
+1 linha: Backup a bd as 13h
+2 linha: Backup ao mediafiles em 7z as 13h
+3 linha: Backup a bd as 17h30
+4 linha: Backup ao mediafiles em 7z as 17h30
+5 linha: Apaga o dicheiro de backup sql e do backup mediafiles 7z mais antigo as 18h
+
+
+Alterar os horários:
+
+
+# min  hora  dia-do-mês  mês  dia-da-semana  comando
+  30    17       *         *        *        comando
+
+🛠 Exemplo: alterar para 10h15 e 19h45
+
+Troca para:
+
+15 10 * * * /usr/local/bin/gesru_backup.sh
+45 19 * * * /usr/local/bin/gesru_backup.sh
+45 19 * * * find /home/rtm/Share/BK_AUTO_GESRU_DB -name "gesru_db_*.sql.gz" -mtime +4 -delete
+
+_________________
+
+RESTAURO DA BASE DE DADOS - VINDA DO BACKUP AUTOMATICO:
+
+1 - criar uma base de dados limpa com o nome gesru_db
+o owner é o admin com a password esi2019rt##
+
+2 - Executar:
+
+PGPASSWORD='esi2019rt##' psql -U admin -d gesru_db -h localhost -f /home/rtm/Share/BK_AUTO_GESRU_DB/gesru_db_2025_08_22_15_22.sql
+
+
+
+
+

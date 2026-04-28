@@ -1,0 +1,339 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GesRU</title>
+    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
+    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/iCheck/custom.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2.min.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2-bootstrap4.min.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/style.css" %}">
+
+</head>
+
+<body class="md-skin fixed-nav fixed-nav-basic fixed-sidebar">
+
+<div id="wrapper">
+    {% include 'unidade/gestao_alojamento/barra_lateral.html' %}
+    <div id="page-wrapper" class="gray-bg dashbard-1">
+        <div class="row border-bottom">
+            {% include 'cabecalho_principal.html' %}
+        </div>
+        <div class="row wrapper border-bottom white-bg page-heading">
+            <div class="col-lg-10">
+                <h2>UNIDADE</h2>
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                    <li class="breadcrumb-item"><a href="/unidade/gestao_alojamento/">Gestão Alojamento</a></li>
+                    <li class="breadcrumb-item"><a href="/unidade/gestao_alojamento/administracao/">Administração</a></li>
+                    <li class="breadcrumb-item active"><strong>Privilégios de Atribuição</strong></li>
+                </ol>
+            </div>
+            <div class="col-lg-2"></div>
+        </div>
+
+        <div class="wrapper wrapper-content animated fadeInRight">
+            <div class="ibox">
+                <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                    <h4>
+                        PRIVILÉGIOS DE ATRIBUIÇÃO
+                        <small class="m-l-sm">
+                            Administração dos grupos que têm privilégios na atribuição de recursos de alojamento da unidade
+                        </small>
+                        <div class="messages float-right text-navy">
+                            {% if messages %}
+                                {% for message in messages %}
+                                    {{ message }}
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </h4>
+                </div>
+                <div class="ibox-content">
+                    <div class="row m-b-sm">
+                        <div class="col-sm-12">
+                            <button class="btn btn-success btn-sm" onclick="openPrivilegioForm()">
+                                <i class="fa fa-plus"></i> Criar Grupo
+                            </button>
+                            <a href="/unidade/gestao_alojamento/administracao/" class="btn btn-success btn btn-outline btn-sm float-right">
+                                <i class="fa fa-building"></i> Administração
+                            </a>
+                        </div>
+                    </div>
+                    <hr>
+
+                    <table class="table table-bordered table-hover">
+                        <thead>
+                        <tr>
+                            <th>Grupo</th>
+                            <th>Edifícios</th>
+                            <th>Pessoas com Acesso</th>
+                            <th class="text-center"></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for item in grupos %}
+                            <tr>
+                                <td><strong>{{ item.grupo.nome }}</strong></td>
+
+                                <td>
+                                    {% for ed in item.grupo.edificios.all %}
+                                        <i class="fa fa-building"></i> {{ ed.nome }}<br>
+                                    {% empty %}
+                                        <i class="text-muted">Nenhum edifício</i>
+                                    {% endfor %}
+                                </td>
+
+                                <td>
+                                    {% for p in item.pessoas %}
+                                        <div>
+                                            {{ p }}
+                                            <a href="javascript:void(0);"
+                                               onclick="removePessoaFromPrivilegio({{ item.grupo.id }}, {{ p.id }})"
+                                               class="text-danger"
+                                               title="Remover desta lista">
+                                                <i class="fa fa-times"></i>
+                                            </a>
+                                        </div>
+                                    {% empty %}
+                                        <i class="text-muted">Sem pessoas atribuídas</i>
+                                    {% endfor %}
+                                </td>
+
+                                <td class="text-center" style="width: 1%; white-space: nowrap; padding-left: 3px; padding-right: 3px;">
+                                    <button class="btn btn-warning btn-xs"
+                                            onclick="openPrivilegioForm({{ item.grupo.id }})"><i class="fa fa-edit"></i> Editar
+                                    </button>
+
+                                    <button class="btn btn-info btn-xs"
+                                            onclick="openPrivilegioPessoas({{ item.grupo.id }})"><i class="fa fa-user"></i> Pessoas
+                                    </button>
+
+                                    <button class="btn btn-danger btn-xs"
+                                            onclick="deletePrivilegio({{ item.grupo.id }})"><i class="fa fa-x"></i> Eliminar
+                                    </button>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+
+                </div>
+            </div>
+        </div>
+
+        {% include 'footer.html' %}
+    </div>
+</div>
+
+<!-- Modal para CRUD de Privilégios -->
+<div class="modal inmodal" id="modalPrivilegiosAlojamento" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content animated fadeInDown">
+
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">
+                    <span aria-hidden="true">×</span>
+                </button>
+
+                <h4 class="modal-title" id="modalPrivilegiosTitulo"></h4>
+                <small class="font-bold" id="modalPrivilegiosDescricao"></small>
+            </div>
+
+            <div class="modal-body" id="modalPrivilegiosBody">
+                <div class="text-center p-3">
+                    <i class="fa fa-spinner fa-spin fa-2x"></i><br>
+                    A carregar...
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Mainly scripts -->
+<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/popper.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/bootstrap.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
+
+<script>
+    // ============================================
+    //  FUNÇÃO GENÉRICA PARA INICIALIZAR SELECT2
+    //  (CHAMADA SEMPRE DEPOIS DO AJAX .html())
+    // ============================================
+    function initSelect2Privilegios() {
+        if (!$.fn.select2) {
+            console.warn("Select2 não está carregado.");
+            return;
+        }
+
+        $('#modalPrivilegiosAlojamento .select2').each(function () {
+            $(this).select2({
+                theme: "bootstrap4",
+                width: "100%",
+                dropdownParent: $('#modalPrivilegiosAlojamento')
+            });
+        });
+    }
+
+
+    // ---------- ABRIR MODAL CRIAR / EDITAR ----------
+    function openPrivilegioForm(id = null) {
+
+        if (id) {
+            $("#modalPrivilegiosTitulo").html('<i class="fa fa-edit"></i> Editar Grupo de Privilégios');
+            $("#modalPrivilegiosDescricao").html('Altere o nome e os edifícios associados a este grupo.');
+        } else {
+            $("#modalPrivilegiosTitulo").html('<i class="fa fa-plus-circle"></i> Criar Novo Grupo de Privilégios');
+            $("#modalPrivilegiosDescricao").html('Defina o nome e associe um ou mais edifícios.');
+        }
+
+        $("#modalPrivilegiosAlojamento").modal("show");
+
+        $("#modalPrivilegiosBody").html(`
+            <div class="text-center p-3">
+                <i class="fa fa-spinner fa-spin fa-2x"></i><br>A carregar...
+            </div>
+        `);
+
+        let url = "{% url 'ajax_privilegio_create' %}";
+        if (id) {
+            url = "{% url 'ajax_privilegio_form' 0 %}".replace("0", id);
+        }
+
+        $.get(url, function (resp) {
+            if (resp.success) {
+                $("#modalPrivilegiosBody").html(resp.html);
+                initSelect2Privilegios();   // ⚡ aqui!
+            } else {
+                $("#modalPrivilegiosBody").html(`<div class="alert alert-danger">${resp.error}</div>`);
+            }
+        });
+    }
+
+
+    // ---------- SUBMETER FORM GRUPO ----------
+    function submitPrivilegioForm() {
+        let form = $("#formPrivilegio");
+        $("#formErrorsPrivilegio").html("");
+
+        $.post(form.attr("action"), form.serialize(), function (resp) {
+            if (resp.success) {
+                location.reload();
+                return;
+            }
+
+            let html = "<div class='alert alert-danger'><ul>";
+            Object.keys(resp.errors).forEach(function (field) {
+                resp.errors[field].forEach(function (msg) {
+                    html += `<li>${msg}</li>`;
+                });
+            });
+            html += "</ul></div>";
+
+            $("#formErrorsPrivilegio").html(html);
+        });
+    }
+
+
+    // ---------- GERIR PESSOAS DO GRUPO ----------
+    function openPrivilegioPessoas(id) {
+
+        $("#modalPrivilegiosTitulo").html('<i class="fa fa-users-cog"></i> Gerir Pessoas do Grupo');
+        $("#modalPrivilegiosDescricao").html('Atribua as pessoas com permissão para administrar este grupo.');
+
+        $("#modalPrivilegiosAlojamento").modal("show");
+        $("#modalPrivilegiosBody").html(`
+            <div class="text-center p-3">
+                <i class="fa fa-spinner fa-spin fa-2x"></i><br>A carregar...
+            </div>
+        `);
+
+        $.get(`/unidade/gestao_alojamento/administracao/privilegios/pessoas/${id}/`, function (resp) {
+            if (resp.success) {
+                $("#modalPrivilegiosBody").html(resp.html);
+                initSelect2Privilegios();   // ⚡ aqui também!
+            } else {
+                $("#modalPrivilegiosBody").html(`<div class="alert alert-danger">${resp.error}</div>`);
+            }
+        });
+    }
+
+
+    // ---------- SUBMETER PESSOAS ----------
+    function submitPrivilegioPessoas() {
+        let form = $("#formPrivilegioPessoas");
+        $("#formErrorsPrivilegioPessoas").html("");
+
+        $.post(form.attr("action"), form.serialize(), function (resp) {
+            if (resp.success) {
+                location.reload();
+                return;
+            }
+
+            let html = "<div class='alert alert-danger'><ul>";
+            Object.keys(resp.errors).forEach(function (field) {
+                resp.errors[field].forEach(function (msg) {
+                    html += `<li>${msg}</li>`;
+                });
+            });
+            html += "</ul></div>";
+
+            $("#formErrorsPrivilegioPessoas").html(html);
+        });
+    }
+
+
+    // ---------- APAGAR GRUPO ----------
+    function deletePrivilegio(id) {
+        if (!confirm("Tem a certeza que deseja eliminar este grupo de privilégios?")) return;
+
+        $.ajax({
+            url: "{% url 'ajax_privilegio_delete' 0 %}".replace("0", id),
+            method: "POST",
+            headers: {"X-CSRFToken": "{{ csrf_token }}"},
+            success: function (resp) {
+                if (resp.success) location.reload();
+            }
+        });
+    }
+
+
+    // ---------- REMOVER PESSOA INDIVIDUAL DO GRUPO ----------
+    function removePessoaFromPrivilegio(grupo_id, pessoa_id) {
+
+        if (!confirm("Tem a certeza que deseja remover esta pessoa do grupo?")) return;
+
+        $.ajax({
+            url: `/unidade/gestao_alojamento/administracao/privilegios/remove_pessoa/${grupo_id}/${pessoa_id}/`,
+            method: "POST",
+            headers: {"X-CSRFToken": "{{ csrf_token }}"},
+            success: function (resp) {
+                if (resp.success) location.reload();
+            }
+        });
+    }
+</script>
+
+<!-- Custom and plugin javascript -->
+<script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/select2/select2.full.min.js" %}"></script>
+
+</body>
+</html>
+

@@ -1,0 +1,830 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+    <style>
+        /* 🔹 TABELA PRINCIPAL DO LIVRO DE ESCALA */
+        .tb_livro_escala table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px !important;
+        }
+
+        .tb_livro_escala th,
+        .tb_livro_escala td {
+            font-size: 11px !important;
+            text-align: center;
+            vertical-align: middle;
+            border: 1px solid rgba(28, 132, 198, 0.25);
+            padding: 3px 4px;
+        }
+
+        /* ---------- Largura e alinhamento da coluna PT/PD ---------- */
+        .tb_livro_escala th:nth-child(3),
+        .tb_livro_escala td:nth-child(3) {
+            text-align: center;
+            width: 7%;
+            min-width: 60px;
+            max-width: 70px;
+        }
+
+        /* 🔹 CABEÇALHOS COM CORES ESPECÍFICAS */
+        .tb_livro_escala th:nth-child(1) { /* ESCALA DE SERVIÇO */
+            background-color: #ebebeb !important;
+            color: #6e7173 !important;
+        }
+
+        .tb_livro_escala th:nth-child(2), /* EFETIVO */
+        .tb_livro_escala th:nth-child(5) { /* RESERVA */
+            background-color: #1c84c6 !important;
+            color: #fff !important;
+        }
+
+        .tb_livro_escala th:nth-child(3), /* PT/PD */
+        .tb_livro_escala th:nth-child(4) { /* EFETIVO PT/PD */
+            background-color: #97ccf0 !important;
+            color: #fff !important;
+        }
+
+        .tb_livro_escala th:nth-child(6) { /* EFETIVO INOPINADO */
+            background-color: #868686 !important;
+            color: #fff !important;
+        }
+
+        /* 🔹 ESTILO GERAL DOS CABEÇALHOS */
+        .tb_livro_escala th {
+            text-transform: uppercase;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        /* 🔹 SELECTS E INPUTS DENTRO DA TABELA */
+        .tb_livro_escala select,
+        .tb_livro_escala input,
+        .tb_livro_escala .select2-container .select2-selection__rendered {
+            font-size: 11px !important;
+            height: 26px !important;
+            line-height: 26px !important;
+        }
+
+        /* 🔹 SELECT2 PERSONALIZADO */
+        .select2-container--default .select2-selection--single {
+            height: 26px;
+            font-size: 11px;
+            border: 1px solid #ccc;
+        }
+
+        .select2-selection__rendered,
+        .select2-dropdown,
+        .select2-results__option,
+        .select2-search__field {
+            font-size: 11px !important;
+        }
+
+        /* 🔹 BOTÃO GUARDAR */
+        .btn-primary {
+            font-size: 12px;
+            padding: 5px 15px;
+        }
+
+        /* 🔹 EFEITO HOVER NAS LINHAS */
+        .tb_livro_escala tbody tr:hover {
+            background-color: rgba(0, 0, 0, 0.05);
+        }
+    </style>
+
+    <style>
+        #form-mes-ano select {
+            font-size: 12px;
+            padding: 2px 6px;
+        }
+
+        #form-mes-ano button {
+            padding: 3px 10px;
+            font-size: 12px;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/escalas_servico/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/escalas_servico/">Escalas de Serviço</a></li>
+                        <li class="breadcrumb-item active"><strong>Registo de Escala</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>REGISTO DE ESCALA
+                            <small class="m-l-sm">Gestão dos livros de escala de serviço da unidade</small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content btn-outline">
+                        <div class="row" style="margin-bottom: 10px;">
+                            <div class="col-sm-12">
+                                <a title="Voltar" style="margin-left: 5px;" href="/gestao/comando/secr_cmd/gestao/escalas_servico/" class="btn btn-danger btn-outline float-right" type="button"><i class="fa-solid fa-left"></i></a>
+                                <a title="Controlo Efetivo Inopinado" style="margin-left: 5px;" href="{% url 'comando_secrcmd_gestao_escalas_servico_registo_escala_controlo_efetivo_inopinado' %}" class="btn btn-warning btn-outline float-right" type="button"><i class="fa-solid fa-triangle-exclamation"></i> Controlo Efetivo Inopinado</a>
+                                <a title="Livros de Escala" href="{% url 'comando_secrcmd_gestao_escalas_servico_livros_escala' %}" target="_blank" class="btn btn-success float-right" type="button"><i class="fa-solid fa-book"></i> Livros de Escala</a>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-sm-12">
+
+                                <!-- 🔹 SELETOR DE DIA BASE -->
+                                <div class="card p-3 mb-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap">
+                                        <div class="d-flex align-items-center">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="irParaHoje()" style="margin-right: 5px;">Hoje</button>
+                                            <label for="id_dia_base" class="mb-0" style="font-size: 12px; font-weight: 500;"></label>
+                                            <input type="text"
+                                                   id="id_dia_base"
+                                                   class="form-control form-control-sm"
+                                                   style="width:120px; text-align:center;"
+                                                   autocomplete="off"
+                                                   value="{{ dia_base_pt }}">
+                                        </div>
+                                    </div>
+
+                                    <!-- 🔹 TABELA DE REGISTOS -->
+                                    <table class="table table-bordered text-center align-middle" style="font-size: 11px;">
+                                        {% for mes in meses %}
+                                            <tr>
+                                                <td style="width: 10%; font-weight: bold; background-color: #f3f3f3; vertical-align: middle;">
+                                                    {{ mes.nome }} {{ mes.ano }}
+                                                </td>
+                                                <td>
+                                                    {% for dia in mes.dias %}
+                                                        <div class="dia-bloco"
+                                                             style="
+                                                                     display: inline-block;
+                                                                     width: 26px;
+                                                                     height: 26px;
+                                                                     margin: 2px;
+                                                                     background-color: {{ dia.cor }};
+                                                                     {% if dia.is_fds or dia.is_feriado %}
+                                                                         border: 2px solid #ed5565;
+                                                                     {% else %}
+                                                                         border: 1px solid #999;
+                                                                     {% endif %}
+                                                                     border-radius: 4px;
+                                                                     cursor: pointer;
+                                                                     "
+                                                                {% if dia.tem_registo %}
+                                                             onclick="editarRegisto('{{ dia.data|date:'Y-m-d' }}', {{ dia.is_fds|yesno:'true,false' }}, {{ dia.is_feriado|yesno:'true,false' }})"
+                                                             title="Editar registo de {{ dia.data|date:'d/m/Y' }}"
+                                                                {% else %}
+                                                             onclick="adicionarRegisto('{{ dia.data|date:'Y-m-d' }}', {{ dia.is_fds|yesno:'true,false' }}, {{ dia.is_feriado|yesno:'true,false' }})"
+                                                             title="Criar novo registo em {{ dia.data|date:'d/m/Y' }}"
+                                                                {% endif %}
+                                                        >
+                                                            <span style="line-height: 26px; font-size: 11px;">{{ dia.dia }}</span>
+                                                        </div>
+                                                    {% endfor %}
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </table>
+
+                                    <!-- 🔹 LEGENDA DAS CORES -->
+                                    <div class="mt-2 mb-2 text-center" style="font-size: 11px;">
+                                        <div style="display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center;">
+                                            <div style="display: flex; align-items: center; gap: 5px;">
+                                                <div style="width: 18px; height: 18px; background-color: #dbdcdd; border: 1px solid #999; border-radius: 3px;"></div>
+                                                <span>Sem registo</span>
+                                            </div>
+                                            <div style="display: flex; align-items: center; gap: 5px;">
+                                                <div style="width: 18px; height: 18px; background-color: #fbfabd; border: 1px solid #999; border-radius: 3px;"></div>
+                                                <span>Em edição</span>
+                                            </div>
+                                            <div style="display: flex; align-items: center; gap: 5px;">
+                                                <div style="width: 18px; height: 18px; background-color: #aff3e6; border: 1px solid #999; border-radius: 3px;"></div>
+                                                <span>Pronto para O.S.</span>
+                                            </div>
+                                            <div style="display: flex; align-items: center; gap: 5px;">
+                                                <div style="width: 18px; height: 18px; background-color: #9ed0f1; border: 1px solid #999; border-radius: 3px;"></div>
+                                                <span>Publicado em O.S.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <script>
+                                    // ✅ Recarrega com o novo dia base
+                                    function mudarDiaBase(valorISO) {
+                                        if (valorISO) {
+                                            window.location.href = '?dia_base=' + valorISO;
+                                        }
+                                    }
+
+                                    // ✅ Botão "Hoje"
+                                    function irParaHoje() {
+                                        const hoje = new Date();
+                                        const ano = hoje.getFullYear();
+                                        const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+                                        const dia = String(hoje.getDate()).padStart(2, '0');
+                                        const dataHoje = `${dia}/${mes}/${ano}`;
+                                        $('#id_dia_base').val(dataHoje).trigger('change');
+                                        window.location.href = '?dia_base=' + `${ano}-${mes}-${dia}`;
+                                    }
+
+                                    // ✅ Configura o mesmo datepicker que já usas para o resto da app
+                                    $(document).ready(function () {
+                                        jQuery.datetimepicker.setLocale('pt');
+                                        jQuery('#id_dia_base').datetimepicker({
+                                            onGenerate: function (ct) {
+                                                jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                                                    .addClass('xdsoft_highlighted_fim_de_semana');
+                                            },
+                                            timepicker: false,
+                                            scrollMonth: false,
+                                            scrollInput: false,
+                                            lang: 'pt',
+                                            step: 30,
+                                            format: "d/m/Y",
+                                            formatDate: "d/m/Y",
+                                            dayOfWeekStart: 1,
+                                            highlightedDates: [
+                                                {% for feriado in feriados_anuais %}
+                                                    "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                                                {% endfor %}
+                                            ],
+                                            onSelectDate: function (ct) {
+                                                const ano = ct.getFullYear();
+                                                const mes = String(ct.getMonth() + 1).padStart(2, '0');
+                                                const dia = String(ct.getDate()).padStart(2, '0');
+                                                const dataIso = `${ano}-${mes}-${dia}`;
+                                                mudarDiaBase(dataIso);
+                                            },
+                                        });
+                                    });
+
+                                    function editarRegisto(dataISO, tipoEsperado) {
+                                        window.location.href = "?editar=" + dataISO + "&tipo_esperado=" + tipoEsperado;
+                                    }
+
+                                    function adicionarRegisto(dataISO, tipoEsperado) {
+                                        window.location.href = "?adicionar=" + dataISO + "&tipo_esperado=" + tipoEsperado;
+                                    }
+                                </script>
+                                {% if bloquear_campos %}
+                                    <div class="alert alert-warning text-center" style="font-size:13px;">
+                                        <i class="fa-solid fa-lock"></i> Este registo encontra-se <b>publicado</b> em O.S..
+                                        Apenas o campo <b>Efetivo Inopinado</b> e <b>Observações</b> podem ser alterados.
+                                        <br>
+                                        <small>O <b>Administrador</b> e o <b>Chefe da Secretaria de Comando</b> podem alterar todos os campos.</small>
+                                    </div>
+                                {% endif %}
+                                <form method="post" novalidate>
+                                    {% csrf_token %}
+
+                                    <div class="card p-3 mb-4">
+
+                                        {% if modo == "edicao" %}
+                                            <div class="alert alert-info text-center" style="font-size: 13px;">
+                                                <i class="fa-solid fa-pen-to-square"></i>
+                                                <strong>Modo: Edição</strong> — estás a editar o registo existente de {{ form.display_dia }}.
+                                                {% if form.instance.saiu_os %}
+                                                    <a href="{% url 'comando_secrcmd_gestao_escalas_servico_previsao_pdf' form.instance.dia|date:'Y-m-d' %}"
+                                                       class="btn btn-sm btn-success ml-3" target="_blank">
+                                                        <i class="fa-solid fa-magnifying-glass"></i> Ver versão O.S.
+                                                    </a>
+                                                {% else %}
+                                                    <a title="Não está pronto para O. S.!" class="btn btn-sm btn-secondary ml-3 disabled" style="pointer-events: none; opacity: 0.4; color: white">
+                                                        <i class="fa-solid fa-magnifying-glass"></i> Versão O.S. - Não está pronto!
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        {% else %}
+                                            <div class="alert alert-success text-center" style="font-size: 13px;">
+                                                <i class="fa-solid fa-plus-circle"></i>
+                                                <strong>Modo: Adicionar</strong> — estás a criar um novo registo de escala.
+                                            </div>
+                                        {% endif %}
+
+                                        <div class="row">
+                                            <div class="col-sm-4">
+                                                <div class="row">
+                                                    {% if modo == "edicao" %}
+                                                        <div class="col-sm-6">
+                                                            <label class="form-label">Dia do Serviço</label>
+                                                            <p class="form-control-plaintext" style="font-weight:bold; color:#1a1a1a;">
+                                                                {{ form.display_dia }}
+                                                            </p>
+                                                            {{ form.dia }}
+                                                        </div>
+                                                    {% else %}
+                                                        <div class="col-sm-6">{{ form.dia|as_crispy_field }}</div>
+                                                    {% endif %}
+
+                                                    <!-- 🔹 tipo_escala -->
+                                                    <div class="col-md-6">
+                                                        {% if bloquear_campos %}
+                                                            <label class="form-label">Tipo de Escala</label>
+                                                            <input type="text" class="form-control" value="{{ form.instance.get_tipo_escala_display|default:form.initial.tipo_escala }}" disabled>
+                                                            <input type="hidden" name="tipo_escala" value="{{ form.instance.tipo_escala|default:form.initial.tipo_escala }}">
+                                                        {% else %}
+                                                            {{ form.tipo_escala|as_crispy_field }}
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- 🔹 saiu_os -->
+                                            <div class="col-sm-2">
+                                                <div class="row">
+                                                    <div class="col-md-12">
+                                                        {% if bloquear_campos %}
+                                                            <div class="form-check d-flex align-items-center" style="gap:6px;">
+                                                                <input type="checkbox" class="form-check-input" {% if form.instance.saiu_os %}checked{% endif %} disabled>
+                                                                <label class="form-check-label mb-0">Pronto para publicação em O.S.</label>
+                                                            </div>
+                                                            <input type="hidden" name="saiu_os" value="{% if form.instance.saiu_os %}on{% endif %}">
+                                                        {% else %}
+                                                            {{ form.saiu_os|as_crispy_field }}
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <!-- 🔹 efetivado e numero_os -->
+                                            <div class="col-sm-4">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        {% if bloquear_campos %}
+                                                            <div class="form-check d-flex align-items-center" style="gap:6px; padding-bottom: 10px;">
+                                                                <input type="checkbox" class="form-check-input" {% if form.instance.efetivado %}checked{% endif %} disabled>
+                                                                <label class="form-check-label mb-0">Publicado em O.S.</label>
+                                                            </div>
+                                                            <input type="hidden" name="efetivado" value="{% if form.instance.efetivado %}on{% endif %}">
+                                                        {% else %}
+                                                            {{ form.efetivado|as_crispy_field }}
+                                                        {% endif %}
+
+                                                        {% if bloquear_campos %}
+                                                            <label class="form-label mt-2">N.º O.S.</label>
+                                                            <input type="text" class="form-control" value="{{ form.instance.numero_os }}" disabled>
+                                                            <input type="hidden" name="numero_os" value="{{ form.instance.numero_os }}">
+                                                        {% else %}
+                                                            {{ form.numero_os|as_crispy_field }}
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- 🔹 Observações -->
+                                        <div class="row">
+                                            <div class="col-sm-6"></div>
+                                            <div class="col-sm-6" style="padding-top: 10px;">{{ form.observacoes|as_crispy_field }}</div>
+                                        </div>
+
+                                    </div>
+
+
+                                    <div class="tb_livro_escala mb-4">
+                                        <table class="table table-bordered table-sm align-middle">
+                                            <thead class="table-primary text-center">
+                                            <tr>
+                                                <th>ESCALA DE SERVIÇO</th>
+                                                <th>EFETIVO</th>
+                                                <th>PT/PD</th>
+                                                <th>EFETIVO PT/PD</th>
+                                                <th>RESERVA</th>
+                                                <th title="Efetivo que entrou de serviço inopinadamente e não como publicado em O.S.">EFETIVO INOPINADO <i class="fa-solid fa-circle-info text-white"></i></th>
+                                                {% if mostrar_colunas_extra %}
+                                                    <th title="Serviço conta para o EFETIVO e para o EFETIVO INOPINADO." style="width: 1%; white-space: nowrap;">SVÇ 2 <i class="fa-solid fa-circle-info text-success"></i></th>
+                                                    <th title="Data/Hora e que o EFETIVO entrou de serviço." style="width: 1%; white-space: nowrap;">DATA/HORA EFETIVO <i class="fa-solid fa-circle-info text-success"></i></th>
+                                                    <th title="Data/Hora e que o EFETIVO INOPINADO entrou de serviço." style="width: 1%; white-space: nowrap;">DATA/HORA INOPINADO <i class="fa-solid fa-circle-info text-success"></i></th>
+                                                {% endif %}
+                                            </tr>
+                                            </thead>
+
+                                            <tbody>
+                                            {% for item in escalas_expandida %}
+                                                {% with escala=item.obj indice=item.indice %}
+                                                    <tr>
+                                                        <td class="fw-bold align-middle">
+                                                            {{ escala.nome }}{% if escala.total_efetivo|default:0 > 1 %} ({{ indice }}){% endif %}
+                                                        </td>
+
+                                                        {% if bloquear_campos %}
+                                                            <!-- EFETIVO -->
+                                                            <td>
+                                                                <select class="form-control" disabled>
+                                                                    <option selected>{{ valores_escala|get_item:escala.id|get_item:indice|get_item:'efetivo' }}</option>
+                                                                </select>
+                                                                <input type="hidden" name="efetivo_{{ escala.id }}_{{ indice }}"
+                                                                       value="{{ valores_escala|get_item:escala.id|get_item:indice|get_item:'efetivo' }}">
+                                                            </td>
+
+                                                            <!-- PT/PD -->
+                                                            <td>
+                                                                <select class="form-control" disabled>
+                                                                    <option selected>{{ valores_escala|get_item:escala.id|get_item:indice|get_item:'pt_pd' }}</option>
+                                                                </select>
+                                                                <input type="hidden" name="pt_pd_{{ escala.id }}_{{ indice }}"
+                                                                       value="{{ valores_escala|get_item:escala.id|get_item:indice|get_item:'pt_pd' }}">
+                                                            </td>
+
+                                                            <!-- EFETIVO PT/PD -->
+                                                            <td>
+                                                                <select class="form-control" disabled>
+                                                                    <option selected>{{ valores_escala|get_item:escala.id|get_item:indice|get_item:'efetivo_pt_pd' }}</option>
+                                                                </select>
+                                                                <input type="hidden" name="efetivo_pt_pd_{{ escala.id }}_{{ indice }}"
+                                                                       value="{{ valores_escala|get_item:escala.id|get_item:indice|get_item:'efetivo_pt_pd' }}">
+                                                            </td>
+
+                                                            <!-- RESERVA -->
+                                                            <td>
+                                                                <select class="form-control" disabled>
+                                                                    <option selected>{{ valores_escala|get_item:escala.id|get_item:indice|get_item:'reserva' }}</option>
+                                                                </select>
+                                                                <input type="hidden" name="reserva_{{ escala.id }}_{{ indice }}"
+                                                                       value="{{ valores_escala|get_item:escala.id|get_item:indice|get_item:'reserva' }}">
+                                                            </td>
+
+                                                            <!-- 🔹 EFETIVO INOPINADO (bloqueio independente do efetivado) -->
+                                                            <td>
+                                                                {% with chave=escala.id|blocked_key:indice %}
+                                                                    {% if not pode_editar_totalmente and chave in itens_inop_bloqueados %}
+                                                                        <!-- 🔒 BLOQUEADO (já lançado em O.S.) -->
+                                                                        <select class="form-control" disabled title="Publicado em O.S. — edição bloqueada">
+                                                                            <option selected>
+                                                                                {{ valores_escala|get_item:escala.id|get_item:indice|get_item:'efetivo_inopinado' }}
+                                                                            </option>
+                                                                        </select>
+                                                                        <input type="hidden"
+                                                                               name="efetivo_inopinado_{{ escala.id }}_{{ indice }}"
+                                                                               value="{{ valores_escala|get_item:escala.id|get_item:indice|get_item:'efetivo_inopinado' }}">
+                                                                    {% else %}
+                                                                        <!-- ✏️ EDITÁVEL -->
+                                                                        <select name="efetivo_inopinado_{{ escala.id }}_{{ indice }}" class="form-control select2-nomes">
+                                                                            <option value=""></option>
+                                                                            {% for p in pessoas_por_escala|get_item:escala.id %}
+                                                                                <option value="{{ p.nim_posto_forma_arma_nome_abreviado }}"
+                                                                                        {% if p.nim_posto_forma_arma_nome_abreviado == valores_escala|get_item:escala.id|get_item:indice|get_item:'efetivo_inopinado' %}
+                                                                                        selected
+                                                                                        {% endif %}>
+                                                                                    {{ p.nim_posto_forma_arma_nome_abreviado }}
+                                                                                </option>
+                                                                            {% endfor %}
+                                                                        </select>
+                                                                    {% endif %}
+                                                                {% endwith %}
+
+                                                            </td>
+
+                                                        {% else %}
+                                                            <!-- NORMAL: todos editáveis -->
+                                                            <td>
+                                                                <select name="efetivo_{{ escala.id }}_{{ indice }}" class="form-control select2-nomes">
+                                                                    <option value=""></option>
+                                                                    {% for p in pessoas_por_escala|get_item:escala.id %}
+                                                                        <option value="{{ p.nim_posto_forma_arma_nome_abreviado }}">{{ p.nim_posto_forma_arma_nome_abreviado }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </td>
+                                                            <td>
+                                                                <select name="pt_pd_{{ escala.id }}_{{ indice }}" class="form-control">
+                                                                    <option value=""></option>
+                                                                    <option value="PT">PT</option>
+                                                                    <option value="PD">PD</option>
+                                                                </select>
+                                                            </td>
+                                                            <td>
+                                                                <select name="efetivo_pt_pd_{{ escala.id }}_{{ indice }}" class="form-control select2-nomes">
+                                                                    <option value=""></option>
+                                                                    {% for p in pessoas_por_escala|get_item:escala.id %}
+                                                                        <option value="{{ p.nim_posto_forma_arma_nome_abreviado }}">{{ p.nim_posto_forma_arma_nome_abreviado }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </td>
+                                                            <td>
+                                                                <select name="reserva_{{ escala.id }}_{{ indice }}" class="form-control select2-nomes">
+                                                                    <option value=""></option>
+                                                                    {% for p in pessoas_por_escala|get_item:escala.id %}
+                                                                        <option value="{{ p.nim_posto_forma_arma_nome_abreviado }}">{{ p.nim_posto_forma_arma_nome_abreviado }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </td>
+                                                            <!-- EFETIVO INOPINADO -->
+                                                            <td>
+                                                                <select name="efetivo_inopinado_{{ escala.id }}_{{ indice }}" class="form-control select2-nomes">
+                                                                    <option value=""></option>
+                                                                    {% for p in pessoas_por_escala|get_item:escala.id %}
+                                                                        <option value="{{ p.nim_posto_forma_arma_nome_abreviado }}"
+                                                                                {% if p.nim_posto_forma_arma_nome_abreviado == valores_escala|get_item:escala.id|get_item:indice|get_item:'efetivo_inopinado' %}
+                                                                                selected
+                                                                                {% endif %}>
+                                                                            {{ p.nim_posto_forma_arma_nome_abreviado }}
+                                                                        </option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </td>
+
+                                                            {% with item_valores=valores_escala|get_item:escala.id|get_item:indice %}
+                                                                {% if mostrar_colunas_extra %}
+
+                                                                    {% with tem_inop=item_valores|get_item:"efetivo_inopinado" %}
+
+                                                                        <td>
+                                                                            <input type="checkbox"
+                                                                                   name="efetivo_inopinado_conta_para_dois_{{ escala.id }}_{{ indice }}"
+                                                                                   {% if item_valores and item_valores|get_item:"efetivo_inopinado_conta_para_dois" %}checked{% endif %}
+                                                                                   {% if not tem_inop %}disabled{% endif %}>
+                                                                        </td>
+
+                                                                        <td>
+                                                                            <input type="text"
+                                                                                   class="form-control datetimepicker-entrada"
+                                                                                   name="data_hora_entrada_efetivo_{{ escala.id }}_{{ indice }}"
+                                                                                   value="{{ item_valores|get_item:'data_hora_entrada_efetivo' }}"
+                                                                                   {% if not tem_inop %}disabled{% endif %}>
+                                                                        </td>
+
+                                                                        <td>
+                                                                            <input type="text"
+                                                                                   class="form-control datetimepicker-entrada"
+                                                                                   name="data_hora_entrada_efetivo_inopinado_{{ escala.id }}_{{ indice }}"
+                                                                                   value="{{ item_valores|get_item:'data_hora_entrada_efetivo_inopinado' }}"
+                                                                                   {% if not tem_inop %}disabled{% endif %}>
+                                                                        </td>
+
+                                                                    {% endwith %}
+
+                                                                {% endif %}
+                                                            {% endwith %}
+
+                                                        {% endif %}
+                                                    </tr>
+                                                {% endwith %}
+                                            {% endfor %}
+                                            </tbody>
+
+                                        </table>
+                                    </div>
+
+                                    <div class="mt-3 text-end">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fa-solid fa-save"></i> Guardar Registo
+                                        </button>
+                                    </div>
+
+                                </form>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            // 1️⃣ --- CONFIGURAÇÃO DO DATEPICKER ---
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_livro_escala').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false,
+                scrollMonth: false,
+                scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ],
+                onSelectDate: function (ct) {
+                    // Usa data local, não UTC
+                    const ano = ct.getFullYear();
+                    const mes = String(ct.getMonth() + 1).padStart(2, '0');
+                    const dia = String(ct.getDate()).padStart(2, '0');
+                    const dataIso = `${ano}-${mes}-${dia}`;
+                    atualizarTipoEscala(dataIso);
+                }
+            });
+
+
+// 2️⃣ --- FUNÇÃO AJAX PARA DEFINIR ESCALA A/B ---
+// Só preenche automaticamente se o campo estiver vazio
+            function atualizarTipoEscala(dataIso) {
+                if (!dataIso) return;
+
+                // Se o utilizador já escolheu manualmente um valor, não sobrescreve
+                const valorAtual = $('#id_tipo_escala').val();
+                if (valorAtual && valorAtual !== '') return;
+
+                $.ajax({
+                    url: "{% url 'ajax_definir_tipo_escala' %}",
+                    data: {data: dataIso},
+                    dataType: "json",
+                    success: function (resp) {
+                        const tipo = resp.tipo || "A";
+                        $('#id_tipo_escala').val(tipo);
+                        colorirTipo(tipo);
+                    },
+                    error: function () {
+                        $('#id_tipo_escala').val('A');
+                        colorirTipo('A');
+                    }
+                });
+            }
+
+
+            // 3️⃣ --- FUNÇÃO PARA COLORIR O CAMPO ---
+            function colorirTipo(tipo) {
+                const campo = $('#id_tipo_escala');
+                campo.removeClass('bg-primary bg-warning text-white');
+                if (tipo === 'A') campo.addClass('bg-primary text-white');
+                else if (tipo === 'B') campo.addClass('bg-warning text-white');
+            }
+
+
+            // 4️⃣ --- EVENTOS DE ATUALIZAÇÃO ---
+            $('#id_tipo_escala').on('change', function () {
+                colorirTipo($(this).val());
+            });
+
+            $('#id_data_livro_escala').on('change', function () {
+                const valor = $(this).val();
+                if (!valor) return;
+                const partes = valor.split('/');
+                if (partes.length === 3) {
+                    const dataIso = `${partes[2]}-${partes[1]}-${partes[0]}`;
+                    atualizarTipoEscala(dataIso);
+                }
+            });
+
+
+            // 5️⃣ --- INICIALIZAÇÃO AO CARREGAR A PÁGINA ---
+            const hojeInput = $('#id_data_livro_escala').val();
+            if (hojeInput) {
+                const p = hojeInput.split('/');
+                if (p.length === 3) {
+                    const dataIso = `${p[2]}-${p[1]}-${p[0]}`;
+                    atualizarTipoEscala(dataIso);
+                }
+            } else {
+                const hoje = new Date();
+                const dia = String(hoje.getDate()).padStart(2, '0');
+                const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+                const ano = hoje.getFullYear();
+                const dataHoje = `${dia}/${mes}/${ano}`;
+                $('#id_data_livro_escala').val(dataHoje);
+                atualizarTipoEscala(`${ano}-${mes}-${dia}`);
+            }
+
+            // ✅ Se estamos em modo edição, aplica já a cor ao campo tipo_escala
+            const tipoAtual = $('#id_tipo_escala').val();
+            if (tipoAtual) {
+                colorirTipo(tipoAtual);
+            }
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            // 🔹 Inicializa todos os dropdowns com Select2
+            $('.select2-nomes').select2({
+                placeholder: "Escolha...",
+                allowClear: true,
+                tags: true,  // ✅ Permite escrever livremente
+                width: '100%',
+                language: {
+                    noResults: function () {
+                        return "Escreva...";
+                    }
+                }
+            });
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            // 🔹 Inicializa todos os campos Select2
+            $('.select2-nomes').select2({
+                placeholder: "Escolha...",
+                allowClear: true,
+                tags: true,
+                width: '100%',
+                language: {
+                    noResults: function () {
+                        return "Escreva...";
+                    }
+                }
+            });
+
+            // 🔹 Se estivermos em modo edição, repõe os valores já gravados
+            {% if modo == "edicao" %}
+                {% for escala_id, itens in valores_escala.items %}
+                    {% for indice, campos in itens.items %}
+                        {% for campo_nome, valor in campos.items %}
+                            {% if valor %}
+                                var campo = $('[name="{{ campo_nome }}_{{ escala_id }}_{{ indice }}"]');
+                                if (campo.length) {
+                                    var newOption = new Option("{{ valor }}", "{{ valor }}", true, true);
+                                    campo.append(newOption).trigger('change');
+                                }
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                {% endfor %}
+            {% endif %}
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            $('form').on('submit', function (e) {
+                const efetivado = $('#id_efetivado').is(':checked');
+                const numero_os = $('#id_numero_os').val().trim();
+
+                if (efetivado && numero_os === "") {
+                    e.preventDefault();
+                    alert("⚠️ Tem de colocar o n.º da O.S. antes de efetivar o registo.");
+                    $('#id_numero_os').focus();
+                    return false;
+                }
+            });
+        });
+    </script>
+
+    {% if not pode_editar_totalmente %}
+        <script>
+            $(document).ready(function () {
+                // Lista JSON válida vinda do servidor
+                const bloqueados = JSON.parse('{{ itens_inop_bloqueados_json|escapejs }}'); // ["6_1","7_1",...]
+
+                // Reforço client-side (útil se houver reinit do Select2)
+                bloqueados.forEach(function (chave) {
+                    const seletor = `[name="efetivo_inopinado_${chave}"]`;
+                    const campo = $(seletor);
+                    if (campo.length) {
+                        campo.prop('disabled', true);
+                        if (campo.hasClass('select2-hidden-accessible')) {
+                            campo.select2('destroy');
+                        }
+                        campo.prop('disabled', true)
+                            .css({'background-color': '#e9ecef', 'pointer-events': 'none'});
+                    }
+                });
+            });
+        </script>
+    {% endif %}
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+
+            $('.datetimepicker-entrada').each(function () {
+                $(this).datetimepicker({
+                    onGenerate: function (ct) {
+                        jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                            .addClass('xdsoft_highlighted_fim_de_semana');
+                    },
+                    timepicker: true,
+                    lang: 'pt',
+                    step: 30,
+                    defaultSelect: false,
+                    format: "d/m/Y H:i",
+                    formatTime: "H:i",
+                    formatDate: "d/m/Y",
+                    dayOfWeekStart: 1,
+                    highlightedDates: [
+                        {% for feriado in feriados_anuais %}
+                            "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                        {% endfor %}
+                    ]
+                });
+            });
+        });
+    </script>
+
+{% endblock content %}

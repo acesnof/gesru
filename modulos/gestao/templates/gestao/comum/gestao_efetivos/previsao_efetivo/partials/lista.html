@@ -1,0 +1,405 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<style>
+    table#tabela-pessoas {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: auto;
+        border: 2px solid #3db294;
+    }
+
+    table#tabela-pessoas th {
+        border: 1px solid #3db294;
+        padding: 4px;
+        font-size: 12px;
+        vertical-align: middle;
+        height: 25px;
+        text-align: center;
+        font-weight: lighter;
+        text-transform: uppercase;
+    }
+
+    table#tabela-pessoas td {
+        border: 1px solid #3db294;
+        padding: 4px;
+        font-size: 10px;
+        vertical-align: middle;
+        height: 25px;
+        text-align: center;
+        color: #113129;
+    }
+
+    .ajuste {
+        padding-left: 5px;
+        padding-right: 5px;
+        width: 1%;
+        white-space: nowrap;
+    }
+
+    table#tabela-pessoas tbody td:nth-child(6) {
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    table#tabela-pessoas tbody td:nth-child(10) {
+        text-align: left;
+        vertical-align: middle;
+    }
+
+    table#tabela-pessoas tbody tr:hover {
+        background-color: #f2f2f2;
+    }
+
+    .select2-container .select2-selection--single,
+    .select2-container--default .select2-selection--multiple,
+    .select2-container .select2-dropdown,
+    .select2-container--default .select2-results > .select2-results__options {
+        font-size: 10px !important;
+    }
+
+    .filtro-select2 {
+        font-size: 10px;
+    }
+
+    .ident_b {
+        background-color: #3db294;
+        color: white;
+    }
+
+    .ident {
+        background-color: #3db294;
+    }
+
+    .foto-coluna img {
+        border-radius: 5px;
+        object-fit: cover;
+    }
+
+    table#tabela-pessoas th:nth-child(2),
+    table#tabela-pessoas th:nth-child(3),
+    table#tabela-pessoas th:nth-child(4),
+    table#tabela-pessoas td:nth-child(2),
+    table#tabela-pessoas td:nth-child(3),
+    table#tabela-pessoas td:nth-child(4) {
+        padding-left: 5px;
+        padding-right: 5px;
+        width: 7%;
+        white-space: nowrap;
+    }
+
+    .select2-container--default .select2-results__option--highlighted[aria-selected] {
+        background-color: #3db294 !important;
+        color: white !important;
+    }
+</style>
+
+<div class="row">
+    <div class="col-sm-3">
+        <div style="margin-bottom: 10px;">
+            <input type="text" id="filtro-global" class="form-control" placeholder="Pesquisa rápida..." style="font-size: 12px; width: 100%; height: 31px;">
+        </div>
+    </div>
+    <div class="col-sm-6">
+        <div id="contador-situacoes" style="margin-bottom: 10px; font-weight: bold; font-size: 20px;">
+            TOTAL: <span id="total-situacoes" class="text-danger">0</span>
+            <small class="m-l-sm" style="font-size: 12px; font-weight: normal;">
+                em {{ data_hora_ref|date:'d/m/Y H:i' }}
+                {% if modo_previsao == 'nao_presentes' %}
+                    — Não Presentes
+                {% else %}
+                    — Presentes
+                {% endif %}
+            </small>
+        </div>
+    </div>
+    <div class="col-sm-3">
+        <button id="exportar-excel" class="btn btn-success btn-xs float-right" style="margin-bottom: 10px;">
+            <i class="fa fa-file-excel"></i> Exportar Excel
+        </button>
+    </div>
+</div>
+
+<table id="tabela-pessoas">
+    <thead>
+    <tr>
+        <th class="ident_b"></th>
+        <th class="ident_b">NIM</th>
+        <th class="ident_b">Posto</th>
+        <th class="ident_b">Arma<br>Serviço</th>
+        <th class="ident_b">Qualificação</th>
+        <th class="ident_b">Nome</th>
+        <th class="ident_b">FPS</th>
+        <th class="ident_b">SubUn</th>
+        <th class="ident_b">Situação Atual</th>
+        <th class="ident_b">Função/Cargo/Impedimento</th>
+        <th class="ident_b">Situação Diária</th>
+        <th class="ident_b"></th>
+    </tr>
+    <tr>
+        <th class="ident"></th>
+        {% for i in colunas_filtro %}
+            <th class="ident"><select class="form-control filtro-select2" multiple></select></th>
+        {% endfor %}
+        <th class="ident"></th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for p in pessoas_info %}
+        <tr>
+            <td class="foto-coluna">
+                {% if p.foto %}
+                    <img src="{{ p.foto.url }}" width="35px" height="35px"/>
+                {% else %}
+                    <img src="{% static "img/fotos/user.png" %}" width="35px" height="35px">
+                {% endif %}
+            </td>
+            <td>{{ p.nim }}</td>
+            <td data-ordem="{{ p.posto_ordem|default_if_none:9999|floatformat:'3' }}">{{ p.posto }}</td>
+            <td data-ordem="{{ p.arma_servico_ordem|default_if_none:9999|floatformat:'3' }}">{{ p.arma_servico }}</td>
+            <td>{{ p.qualificacao }}</td>
+            <td>{{ p.nome }}</td>
+            <td data-ordem="{{ p.fps_ordem|default_if_none:9999|floatformat:'3' }}">{{ p.fps }}</td>
+            <td data-ordem="{{ p.subun_ordem|default_if_none:9999|floatformat:'3' }}">{{ p.subun }}</td>
+            <td>{{ p.situacao_atual }}</td>
+            <td data-ordem="{{ p.funcao_ordem|default_if_none:9999|floatformat:'3' }}">{{ p.funcoes|safe }}</td>
+            <td>
+                {% if p.situacao_diaria %}
+                    <span class="{% if p.situacao_diaria.situacao_diaria.situacao == 'Serviço' %}label label-warning{% else %}label label-danger{% endif %}"
+                          title="De: {{ p.situacao_diaria.data_hora_inicio|date:'d/m/Y H:i' }} Até: {{ p.situacao_diaria.data_hora_fim|date:'d/m/Y H:i' }}{% if p.situacao_diaria.observacoes %} | {{ p.situacao_diaria.observacoes }}{% endif %}">
+                        {{ p.situacao_diaria.situacao_diaria.situacao }}{% if p.situacao_diaria.situacao_diaria.tipo %} / {{ p.situacao_diaria.situacao_diaria.tipo }}{% endif %}
+                    </span>
+                {% endif %}
+            </td>
+
+            <td class="ajuste">
+                <a title="Detalhe" href="#"
+                   onclick="window.open('/gestao/{{ route_base }}{% if usa_secretaria %}/secretaria{% endif %}/pessoas_vinculadas/{{ p.id }}/detalhe/','_blank');">
+                    <i title="Detalhe" class="fa-solid fa-square-user fa-2x text-success"></i>
+                </a>
+
+                <a title="Situações Diárias" href="#"
+                   onclick="window.open('/gestao/{{ route_base }}{% if usa_secretaria %}/secretaria{% endif %}/{{ p.id }}/situacoes_diarias/individual/lista/','_blank');">
+                    <i title="Situações Diárias" class="fa-solid fa-square-s fa-2x text-navy"></i>
+                </a>
+
+                <a title="Gestão Dias Mérito" href="#"
+                   onclick="window.open('/gestao/{{ route_base }}{% if usa_secretaria %}/secretaria{% endif %}/{{ p.id }}/situacoes_diarias/individual/gestao/merito_dispensa/','_blank');">
+                    <i title="Gestão Dias Mérito" class="fa-solid fa-square-m fa-2x text-info"></i>
+                </a>
+
+                <a title="Gestão Férias" href="#"
+                   onclick="window.open('/gestao/{{ route_base }}{% if usa_secretaria %}/secretaria{% endif %}/{{ p.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/','_blank');">
+                    <i title="Gestão Férias" class="fa-solid fa-square-f fa-2x text-danger"></i>
+                </a>
+
+                {% if request.user|has_group:'ADMIN Administradores' or request.user|has_group:'CCS Adjunto do Comandante' or request.user|has_group:'CompGE Adjunto do Comandante' or request.user|has_group:'BTm Adjunto do Comandante' or request.user|has_group:'BTm CCS Adjunto do Comandante' or request.user|has_group:'BTm CTm Adjunto do Comandante' or request.user|has_group:'BTm CTmAp Adjunto do Comandante' or request.user|has_group:'EM SecPes Pessoal Sargento de Pessoal' %}
+                    &nbsp;
+                    <a title="Alterar Password" href="#"
+                       onclick="window.open('/gestao/{{ route_base }}{% if usa_secretaria %}/secretaria{% endif %}/{{ p.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/','_blank');">
+                        <i title="Alterar Password" class="fa-solid fa-unlock fa-2x" style="color: grey"></i>
+                    </a>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="12">Nenhum resultado encontrado.</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<script>
+    (function () {
+        $('.filtro-select2').select2({
+            placeholder: "Filtro...",
+            width: '100%',
+            allowClear: true
+        });
+
+        function limparTexto(txt) {
+            return txt ? txt.replace(/\s+/g, ' ').trim() : '';
+        }
+
+        function filtrarTabela() {
+            const global = limparTexto(document.getElementById("filtro-global").value);
+            let total = 0;
+
+            const filtros = Array.from(document.querySelectorAll('.filtro-select2')).map(sel => $(sel).val() || []);
+
+            document.querySelectorAll("#tabela-pessoas tbody tr").forEach(row => {
+                const tds = Array.from(row.querySelectorAll("td"));
+                const valores = tds.map(td => limparTexto(td.textContent));
+
+                const dadosFiltraveis = [
+                    valores[1],
+                    valores[2],
+                    valores[3],
+                    valores[4],
+                    valores[5],
+                    valores[6],
+                    valores[7],
+                    valores[8],
+                    valores[9],
+                    valores[10]
+                ];
+
+                const passaColunas = filtros.every((filtro, i) =>
+                    filtro.length === 0 || filtro.includes(dadosFiltraveis[i])
+                );
+
+                const passaGlobal = !global || row.textContent.toLowerCase().includes(global.toLowerCase());
+
+                row.style.display = (passaColunas && passaGlobal) ? '' : 'none';
+                if (passaColunas && passaGlobal) total++;
+            });
+
+            document.getElementById("total-situacoes").textContent = total;
+        }
+
+        function carregarFiltros() {
+            const linhas = document.querySelectorAll("#tabela-pessoas tbody tr");
+            const filtros = document.querySelectorAll(".filtro-select2");
+
+            const filtrosData = {
+                1: new Set(),
+                2: {},
+                3: {},
+                4: new Set(),
+                5: new Set(),
+                6: {},
+                7: {},
+                8: new Set(),
+                9: new Set(),
+                10: new Set()
+            };
+
+            linhas.forEach(tr => {
+                const tds = tr.querySelectorAll("td");
+                if (tds.length < 11) return;
+
+                filtrosData[1].add(tds[1].textContent.trim());
+
+                const posto = tds[2].textContent.trim();
+                const postoOrdem = parseFloat((tds[2].dataset.ordem || '9999').replace(',', '.'));
+                if (posto) filtrosData[2][posto] = postoOrdem;
+
+                const arma = tds[3].textContent.trim();
+                const armaOrdem = parseFloat((tds[3].dataset.ordem || '9999').replace(',', '.'));
+                if (arma) filtrosData[3][arma] = armaOrdem;
+
+                const qual = tds[4].textContent.trim();
+                if (qual) filtrosData[4].add(qual);
+
+                filtrosData[5].add(tds[5].textContent.trim());
+
+                const fps = tds[6].textContent.trim();
+                const fpsOrdem = parseFloat((tds[6].dataset.ordem || '9999').replace(',', '.'));
+                if (fps) filtrosData[6][fps] = fpsOrdem;
+
+                const subun = tds[7].textContent.trim();
+                const subunOrdem = parseFloat((tds[7].dataset.ordem || '9999').replace(',', '.'));
+                if (subun) filtrosData[7][subun] = subunOrdem;
+
+                filtrosData[8].add(tds[8].textContent.trim());
+                filtrosData[9].add(tds[9].textContent.trim());
+                filtrosData[10].add(tds[10].textContent.trim());
+            });
+
+            for (let col = 1; col <= 10; col++) {
+                const select = filtros[col - 1];
+                select.innerHTML = "";
+
+                if ([2, 3, 6, 7].includes(col)) {
+                    Object.entries(filtrosData[col])
+                        .sort((a, b) => a[1] - b[1])
+                        .forEach(([valor]) => {
+                            const opt = document.createElement("option");
+                            opt.value = valor;
+                            opt.textContent = valor;
+                            select.appendChild(opt);
+                        });
+                } else {
+                    Array.from(filtrosData[col]).sort().forEach(valor => {
+                        const opt = document.createElement("option");
+                        opt.value = valor;
+                        opt.textContent = valor;
+                        select.appendChild(opt);
+                    });
+                }
+            }
+
+            filtrarTabela();
+        }
+
+        document.getElementById("filtro-global").addEventListener("input", filtrarTabela);
+        $('.filtro-select2').on('change', filtrarTabela);
+
+        carregarFiltros();
+
+        document.getElementById("exportar-excel").addEventListener("click", function () {
+            const tabela = document.getElementById("tabela-pessoas");
+
+            const linhas = Array.from(tabela.querySelectorAll("tbody tr"))
+                .filter(tr => tr.style.display !== 'none');
+
+            if (!linhas.length) {
+                alert("Nenhuma linha visível para exportar.");
+                return;
+            }
+
+            // 🔹 HEADERS (ignora primeira coluna)
+            const headers = Array.from(tabela.querySelectorAll("thead tr")[0].children)
+                .slice(1) // remove coluna da foto
+                .map(th => th.textContent.trim());
+
+            // 🔹 DADOS
+            const dados = [];
+
+            linhas.forEach(tr => {
+                const linha = Array.from(tr.children)
+                    .slice(1) // remove coluna da foto
+                    .map(td => td.textContent.trim());
+
+                dados.push(linha);
+            });
+
+            // 🔹 TITULO DINÂMICO
+            const dataHora = document.getElementById("id_data_hora").value || "";
+            const data = dataHora.split(" ")[0]; // só a data
+
+            let titulo = "";
+            if (typeof modoPrevisao !== "undefined" && modoPrevisao === "nao_presentes") {
+                titulo = `Não Presentes em ${data}`;
+            } else {
+                titulo = `Presentes em ${data}`;
+            }
+
+            // 🔹 CRIA SHEET COM TÍTULO + CABEÇALHO + DADOS
+            const ws_data = [
+                [titulo],          // linha 1 (título)
+                [],                // linha em branco
+                headers,           // cabeçalhos
+                ...dados           // dados
+            ];
+
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+
+            // 🔹 opcional: merge do título (fica bonito)
+            ws['!merges'] = [{
+                s: {r: 0, c: 0},
+                e: {r: 0, c: headers.length - 1}
+            }];
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Pessoas");
+
+            // 🔹 nome do ficheiro
+            const hoje = new Date();
+            const nome = `${titulo.replace(/\s+/g, "_").replace(/\//g, "_")}.xlsx`;
+            XLSX.writeFile(wb, nome);
+        });
+    })();
+</script>

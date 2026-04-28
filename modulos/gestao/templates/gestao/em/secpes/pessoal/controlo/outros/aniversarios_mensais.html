@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/em/secpes/pessoal/controlo/medalhas/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE PESSOAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item active">Aniversários Mensais</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid #e7eaec;">
+                                <h4>ANIVERSÁRIOS MENSAIS
+                                    <small class="m-l-sm">Lista de aniversariantes e sua situação diária</small>
+                                </h4>
+                            </div>
+                            <div class="ibox-content">
+                                <div class="row">
+                                    <div class="col-sm-2">
+                                        <form method="GET">
+                                            <label for="id_data_filtro">Escolha a data pretendida:</label>
+                                            <input type="text" id="id_data_filtro" name="data_filtro" value="{{ data_filtro }}" class="form-control">
+
+                                            <div class="form-check">
+                                                <input type="checkbox" id="id_incluir_mes_atual" name="incluir_mes_atual" class="form-check-input" {{ incluir_mes_atual }}>
+                                                <label class="form-check-label" for="id_incluir_mes_atual">Incluir aniversariantes do mês atual</label>
+                                            </div>
+
+                                            <button type="submit" class="btn btn-primary m-t-sm">Filtrar</button>
+                                        </form>
+                                    </div>
+
+                                    <div class="col-sm-8"></div>
+
+                                    <div class="col-sm-2" style="text-align: right;">
+                                        <h2 class="text-success">{{ data_filtro }}</h2>
+                                        <br>
+                                        <div class="label label-danger"><strong style="font-size: 26px;">{{ pessoas_disponiveis }}</strong><br>Pessoas Disponíveis</div>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <button class="btn btn-success mt-2 float-right" onclick="imprimirTabela()">
+                                            Imprimir
+                                        </button>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <div id="tabela-impressao">
+
+                                            <table class="table table-bordered m-t-md">
+                                                <thead>
+                                                <tr>
+                                                    <th>Identificação</th>
+                                                    <th>Data de aniversário</th>
+                                                    <th>Situação Diária</th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                {% for pessoa in aniversariantes %}
+                                                    <tr>
+                                                        <td>{{ pessoa.identificacao }}</td>
+                                                        <td>{{ pessoa.dia_aniversario }} de {{ pessoa.mes_aniversario }}</td>
+                                                        <td>
+                                                            {% if pessoa.situacao %}
+                                                                <span class="label label-danger" title="Início: {{ pessoa.situacao_inicio|date:'d/m/Y' }} | Fim: {{ pessoa.situacao_fim|date:'d/m/Y' }}{% if pessoa.observacoes %} | Obs: {{ pessoa.observacoes }}{% endif %}">
+                                                    {{ pessoa.situacao }}
+                                                </span>
+                                                            {% else %}
+
+                                                            {% endif %}
+                                                        </td>
+                                                    </tr>
+                                                {% empty %}
+                                                    <tr>
+                                                        <td colspan="3" class="text-center">Nenhum aniversariante encontrado.</td>
+                                                    </tr>
+                                                {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_filtro').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        function imprimirTabela() {
+            var conteudo = document.getElementById('tabela-impressao').innerHTML;
+            var janelaImpressao = window.open('', '', 'width=800,height=600');
+            janelaImpressao.document.write('<html><head><title>Lista Aniversariantes: {{ data_filtro }}</title>');
+            janelaImpressao.document.write('<style>');
+            janelaImpressao.document.write('body { font-family: Arial, sans-serif; margin: 20px; }');
+            janelaImpressao.document.write('table { width: 100%; border-collapse: collapse; margin-top: 20px; }');
+            janelaImpressao.document.write('th, td { border: 1px solid #000; padding: 8px; text-align: left; }');
+            janelaImpressao.document.write('th { background-color: #f2f2f2; }');
+            janelaImpressao.document.write('</style></head><body>');
+            janelaImpressao.document.write('<h2>Lista Aniversariantes: {{ data_filtro }} - {{ pessoas_disponiveis }} Pessoas disponíveis</h2>');
+            janelaImpressao.document.write(conteudo);
+            janelaImpressao.document.write('</body></html>');
+            janelaImpressao.document.close();
+            janelaImpressao.print();
+        }
+    </script>
+
+{% endblock content %}

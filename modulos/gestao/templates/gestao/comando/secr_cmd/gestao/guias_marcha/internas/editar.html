@@ -1,0 +1,1404 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+
+        @page {
+            size: 21cm 29.7cm;
+            margin: 5mm 20mm 5mm 20mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 50px;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 300mm;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 50px auto;
+            padding: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 300mm;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            @page {
+                size: 21cm 29.7cm;
+                margin: 10mm 5mm 5mm 5mm;
+
+            }
+
+            html {
+                zoom: 100%;
+            }
+
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+    <style>
+        .pg_frente {
+            padding-top: 5px;
+        }
+
+        .pg_frente table {
+            width: 100%;
+            font-size: 16px;
+            border-collapse: collapse;
+            color: black;
+        }
+
+        .pg_frente .pad_top_10 {
+            padding-top: 10px;
+        }
+
+        .pg_frente .pad_bot_10 {
+            padding-top: 10px;
+        }
+
+        .pg_frente .pad_top_15 {
+            padding-top: 15px;
+        }
+
+        .pg_frente .pad_bot_15 {
+            padding-top: 15px;
+        }
+
+        .pg_frente .bl_1 {
+            border-left: 1px solid black;
+        }
+
+        .pg_frente .bb_1 {
+            border-bottom: 1px solid black;
+        }
+
+        .pg_frente .br_1 {
+            border-right: 1px solid black;
+        }
+
+        .pg_frente .bt_1 {
+            border-top: 1px solid black;
+        }
+
+        .pg_frente .bl_2 {
+            border-left: 2px solid black;
+        }
+
+        .pg_frente .bb_2 {
+            border-bottom: 2px solid black;
+        }
+
+        .pg_frente .br_2 {
+            border-right: 2px solid black;
+        }
+
+        .pg_frente .bt_2 {
+            border-top: 2px solid black;
+        }
+
+        .pg_frente .cabecalho_col_1 {
+            width: 27%;
+            padding-top: 15px;
+            padding-bottom: 15px;
+            text-align: center;
+        }
+
+        .pg_frente .cabecalho_col_2 {
+            width: 46%;
+            text-align: center;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .pg_frente .cabecalho_col_3 {
+            width: 27%;
+            padding-left: 10px;
+            padding-top: 5px;
+            padding-bottom: 5px;
+        }
+
+        .pg_frente .font_9 {
+            font-size: 9px;
+        }
+
+        .pg_frente .font_10 {
+            font-size: 10px;
+        }
+
+        .pg_frente .font_11 {
+            font-size: 11px;
+        }
+
+        .pg_frente .font_12 {
+            font-size: 12px;
+        }
+
+        .pg_frente .font_13 {
+            font-size: 13px;
+        }
+
+        .pg_frente .font_14 {
+            font-size: 14px;
+        }
+
+        .pg_frente .font_15 {
+            font-size: 15px;
+        }
+
+        .pg_frente .font_24 {
+            font-size: 24px;
+        }
+
+        .pg_frente .font_bold {
+            font-weight: bold;
+        }
+
+        .pg_frente .ajuste_top {
+            padding-top: 15px;
+        }
+
+        .pg_frente .ajuste_bot {
+            padding-bottom: 15px;
+        }
+
+        .verticali {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            white-space: nowrap;
+            font-size: 12px;
+        }
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/guias_marcha/internas/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/guias_marcha/">Guias de Marcha</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/">Internas</a></li>
+                        <li class="breadcrumb-item active"><strong>Editar</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>GUIAS DE MARCHA
+                            <small class="m-l-sm">Editar a Guia de Marcha.</small>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                            <div class="landscape_tit">
+                                {% csrf_token %}
+
+                                <div class="d-none">
+                                    {#                                    {{ form.nr_gesdoc }}#}
+                                    {{ form.pameex }}
+                                    {#                                    {{ form.destino_interno_1 }}#}
+                                    {{ form.destino_interno_2 }}
+                                    {#                                    {{ form.destino_interno_3 }}#}
+                                    {#                                    {{ form.publicacao_marcha }}#}
+                                    {#                                    {{ form.data_publicacao_marcha }}#}
+                                    {#                                    {{ form.publicacao_regresso }}#}
+                                    {#                                    {{ form.data_publicacao_regresso }}#}
+                                    {#                                    {{ form.data }}#}
+                                    {{ form.delegacao }}
+                                    {{ form.funcao_quem_assina }}
+                                    {{ form.nome_quem_assina }}
+                                    {{ form.posto_quem_assina }}
+                                    {{ form.tipo }}
+                                    {{ form.numero }}
+                                    {{ form.ano }}
+                                    {{ form.numero_aut }}
+                                    {{ form.unidade_superior }}
+                                    {{ form.unidade }}
+                                    {{ form.subunidade }}
+                                    {{ form.marcha_deste }}
+                                    {{ form.em }}
+                                    {{ form.individual }}
+                                    {#                                    {{ form.individual_pedido }}#}
+                                    {#                                    {{ form.para_pedido }}#}
+                                    {{ form.coletiva_1 }}
+                                    {{ form.coletiva_2 }}
+                                    {{ form.coletiva_3 }}
+                                    {{ form.coletiva_4 }}
+                                    {{ form.coletiva_5 }}
+                                    {{ form.coletiva_6 }}
+                                    {{ form.coletiva_7 }}
+                                    {{ form.coletiva_8 }}
+                                    {{ form.coletiva_9 }}
+                                    {{ form.coletiva_10 }}
+                                    {{ form.coletiva_11 }}
+                                    {{ form.coletiva_12 }}
+                                    {{ form.coletiva_13 }}
+                                    {{ form.coletiva_14 }}
+                                    {{ form.coletiva_15 }}
+                                    {{ form.coletiva_16 }}
+                                    {{ form.coletiva_17 }}
+                                    {{ form.coletiva_18 }}
+                                    {{ form.coletiva_19 }}
+                                    {{ form.coletiva_20 }}
+                                    {{ form.coletiva_21 }}
+                                    {{ form.coletiva_22 }}
+                                    {{ form.coletiva_23 }}
+                                    {{ form.coletiva_24 }}
+                                    {{ form.coletiva_25 }}
+                                    {{ form.coletiva_26 }}
+                                    {{ form.coletiva_27 }}
+                                    {{ form.coletiva_28 }}
+                                    {{ form.coletiva_29 }}
+                                    {{ form.coletiva_30 }}
+                                    {{ form.coletiva_31 }}
+                                    {{ form.coletiva_32 }}
+                                    {{ form.coletiva_33 }}
+                                    {{ form.coletiva_34 }}
+                                    {{ form.coletiva_35 }}
+                                    {{ form.coletiva_36 }}
+                                    {{ form.coletiva_37 }}
+                                    {{ form.coletiva_38 }}
+                                    {{ form.coletiva_39 }}
+                                    {{ form.coletiva_40 }}
+                                    {{ form.coletiva_41 }}
+                                    {{ form.coletiva_42 }}
+                                    {{ form.coletiva_43 }}
+                                    {{ form.coletiva_44 }}
+                                    {{ form.coletiva_45 }}
+                                    {{ form.coletiva_46 }}
+                                    {{ form.coletiva_47 }}
+                                    {{ form.coletiva_48 }}
+                                    {{ form.coletiva_49 }}
+                                    {{ form.coletiva_50 }}
+                                    {{ form.coletiva_51 }}
+                                    {{ form.coletiva_52 }}
+                                    {{ form.coletiva_53 }}
+                                    {{ form.coletiva_54 }}
+                                    {{ form.coletiva_55 }}
+                                    {{ form.coletiva_56 }}
+                                    {{ form.coletiva_57 }}
+                                    {{ form.coletiva_58 }}
+                                    {{ form.coletiva_59 }}
+                                    {{ form.coletiva_60 }}
+                                    {{ form.coletiva_61 }}
+                                    {{ form.coletiva_62 }}
+                                    {{ form.coletiva_63 }}
+                                    {{ form.coletiva_64 }}
+                                    {{ form.coletiva_65 }}
+                                    {{ form.coletiva_66 }}
+                                    {{ form.coletiva_observacoes_1 }}
+                                    {{ form.coletiva_observacoes_2 }}
+                                    {{ form.coletiva_observacoes_3 }}
+                                    {{ form.coletiva_observacoes_4 }}
+                                    {{ form.coletiva_observacoes_5 }}
+                                    {{ form.coletiva_observacoes_6 }}
+                                    {{ form.coletiva_observacoes_7 }}
+                                    {{ form.coletiva_observacoes_8 }}
+                                    {{ form.coletiva_observacoes_9 }}
+                                    {{ form.coletiva_observacoes_10 }}
+                                    {{ form.coletiva_observacoes_11 }}
+                                    {{ form.coletiva_observacoes_12 }}
+                                    {{ form.coletiva_observacoes_13 }}
+                                    {{ form.coletiva_observacoes_14 }}
+                                    {{ form.coletiva_observacoes_15 }}
+                                    {{ form.coletiva_observacoes_16 }}
+                                    {{ form.coletiva_observacoes_17 }}
+                                    {{ form.coletiva_observacoes_18 }}
+                                    {{ form.coletiva_observacoes_19 }}
+                                    {{ form.coletiva_observacoes_20 }}
+                                    {{ form.coletiva_observacoes_21 }}
+                                    {{ form.coletiva_observacoes_22 }}
+                                    {{ form.coletiva_observacoes_23 }}
+                                    {{ form.coletiva_observacoes_24 }}
+                                    {{ form.coletiva_observacoes_25 }}
+                                    {{ form.coletiva_observacoes_26 }}
+                                    {{ form.coletiva_observacoes_27 }}
+                                    {{ form.coletiva_observacoes_28 }}
+                                    {{ form.coletiva_observacoes_29 }}
+                                    {{ form.coletiva_observacoes_30 }}
+                                    {{ form.coletiva_observacoes_31 }}
+                                    {{ form.coletiva_observacoes_32 }}
+                                    {{ form.coletiva_observacoes_33 }}
+                                    {{ form.coletiva_observacoes_34 }}
+                                    {{ form.coletiva_observacoes_35 }}
+                                    {{ form.coletiva_observacoes_36 }}
+                                    {{ form.coletiva_observacoes_37 }}
+                                    {{ form.coletiva_observacoes_38 }}
+                                    {{ form.coletiva_observacoes_39 }}
+                                    {{ form.coletiva_observacoes_40 }}
+                                    {{ form.coletiva_observacoes_41 }}
+                                    {{ form.coletiva_observacoes_42 }}
+                                    {{ form.coletiva_observacoes_43 }}
+                                    {{ form.coletiva_observacoes_44 }}
+                                    {{ form.coletiva_observacoes_45 }}
+                                    {{ form.coletiva_observacoes_46 }}
+                                    {{ form.coletiva_observacoes_47 }}
+                                    {{ form.coletiva_observacoes_48 }}
+                                    {{ form.coletiva_observacoes_49 }}
+                                    {{ form.coletiva_observacoes_50 }}
+                                    {{ form.coletiva_observacoes_51 }}
+                                    {{ form.coletiva_observacoes_52 }}
+                                    {{ form.coletiva_observacoes_53 }}
+                                    {{ form.coletiva_observacoes_54 }}
+                                    {{ form.coletiva_observacoes_55 }}
+                                    {{ form.coletiva_observacoes_56 }}
+                                    {{ form.coletiva_observacoes_57 }}
+                                    {{ form.coletiva_observacoes_58 }}
+                                    {{ form.coletiva_observacoes_59 }}
+                                    {{ form.coletiva_observacoes_60 }}
+                                    {{ form.coletiva_observacoes_61 }}
+                                    {{ form.coletiva_observacoes_62 }}
+                                    {{ form.coletiva_observacoes_63 }}
+                                    {{ form.coletiva_observacoes_64 }}
+                                    {{ form.coletiva_observacoes_65 }}
+                                    {{ form.coletiva_observacoes_66 }}
+                                    {{ form.anexos_1 }}
+                                    {{ form.anexos_2 }}
+                                    {{ form.anexos_3 }}
+                                    {{ form.anexos_4 }}
+                                    {{ form.anexos_5 }}
+                                    {{ form.anexos_6 }}
+                                    {{ form.anexos_7 }}
+                                    {{ form.anexos_8 }}
+                                    {{ form.anexos_9 }}
+                                    {{ form.anexos_10 }}
+                                    {{ form.anexos_11 }}
+                                    {{ form.anexos_12 }}
+                                    {{ form.anexos_13 }}
+                                    {{ form.anexos_14 }}
+                                    {{ form.anexos_15 }}
+                                    {{ form.anexos_16 }}
+                                    {{ form.anexos_17 }}
+                                    {{ form.anexos_18 }}
+                                    {{ form.anexos_19 }}
+                                    {{ form.anexos_20 }}
+                                    {{ form.anexos_21 }}
+                                    {{ form.anexos_22 }}
+                                    {{ form.anexos_23 }}
+                                    {{ form.anexos_24 }}
+                                    {{ form.anexos_25 }}
+                                    {{ form.anexos_26 }}
+                                    {{ form.anexos_27 }}
+                                    {{ form.anexos_28 }}
+                                    {{ form.anexos_29 }}
+                                    {{ form.anexos_30 }}
+                                    {{ form.anexos_31 }}
+                                    {{ form.anexos_32 }}
+                                    {{ form.anexos_33 }}
+                                    {{ form.anexos_34 }}
+                                    {{ form.anexos_35 }}
+                                    {{ form.anexos_36 }}
+                                    {{ form.anexos_37 }}
+                                    {{ form.anexos_38 }}
+                                    {{ form.anexos_39 }}
+                                    {{ form.anexos_40 }}
+                                    {{ form.anexos_41 }}
+                                    {{ form.anexos_42 }}
+                                    {{ form.anexos_43 }}
+                                    {{ form.anexos_44 }}
+                                    {{ form.anexos_45 }}
+                                    {{ form.anexos_46 }}
+                                    {{ form.anexos_47 }}
+                                    {{ form.anexos_48 }}
+                                    {{ form.anexos_49 }}
+                                    {{ form.anexos_50 }}
+                                    {{ form.em_virtude_de_l1 }}
+                                    {{ form.em_virtude_de_l2 }}
+                                    {{ form.para }}
+                                    {{ form.a_fim_de_l1 }}
+                                    {{ form.a_fim_de_l2 }}
+                                    {{ form.pela_seguinte_via }}
+                                    {{ form.pela_seguinte_via_observacoes }}
+                                    {#                                    {{ form.data_hora_inicio }}#}
+                                    {#                                    {{ form.data_hora_fim }}#}
+                                    {{ form.situacao_administrativa }}
+                                    {{ form.estado_pagamento }}
+                                    {{ form.guia_transferencia_vencimentos }}
+                                    {{ form.entidade_suporta_custos }}
+                                    {{ form.atividade_pa_l1 }}
+                                    {{ form.atividade_pa_l2 }}
+                                    {{ form.atividade_pa_l3 }}
+                                    {{ form.atividade_pa_l4 }}
+                                    {{ form.atividade_pa_l5 }}
+                                    {{ form.atividade_pa_l6 }}
+                                    {{ form.atividade_pa_l7 }}
+                                    {{ form.atividade_pa_l8 }}
+                                    {{ form.atividade_pa_l9 }}
+                                    {{ form.atividade_pa_l10 }}
+                                </div>
+
+                                {% if request.user|has_group:'ADMIN Administradores' %}
+                                    <div class="row" style="background-color: rgb(255, 236, 161, 0.8)">
+                                        <div class="col-sm-6">
+                                            <h3>Campos temporários (Só visível para administradores)</h3>
+                                            Militar/Civil:
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <br>
+                                            <br>
+                                            Destino
+                                        </div>
+                                    </div>
+                                    <div class="row" style="background-color: rgb(255, 236, 161, 0.8)">
+                                        <div class="col-sm-6">
+                                            {{ form.individual_pedido }}
+                                            <br>
+                                            <br>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            {{ form.para_pedido }}
+                                            <br>
+                                            <br>
+                                        </div>
+                                    </div>
+                                    <div class="row" style="background-color: rgb(255, 236, 161, 0.8)">
+                                        <div class="col-sm-6">
+                                            {{ form.ignorar_alertas }} Ignorar Alertas
+                                            <br>
+                                            <br>
+                                        </div>
+                                        <div class="col-sm-6">
+
+                                            <br>
+                                            <br>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                {% else %}
+                                    <div class="d-none">
+                                        {{ form.individual_pedido }}{{ form.para_pedido }}
+                                    </div>
+                                {% endif %}
+
+                                <table class="tg" id="nao_imprimir" style="background-color: transparent">
+                                    <tr>
+                                        <th style="width: 55mm;">
+                                            <h2 class="text-danger">Editar</h2>
+                                        </th>
+                                        <th style="width: 95mm;">
+                                            <span class="">{{ form.colocacao_transfererencia }} Colocação/Transferência/Curso > 60 dias </span>
+                                        </th>
+                                        <th style="width: 75mm;">
+                                            <span class="">Entrada GesDoc: {{ form.nr_gesdoc }}</span>
+                                        </th>
+                                        <th style="width: 75mm;">
+                                            <span class="">Publicação Marcha: {{ form.publicacao_marcha }}</span>
+                                        </th>
+                                        <th style="width: 75mm;">
+                                            <span>Publicação Regresso: {{ form.publicacao_regresso }}</span>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <th style="width: 75mm;">
+
+                                        </th>
+                                        <th style="width: 75mm;">
+
+                                        </th>
+                                        <th style="width: 75mm;">
+
+                                        </th>
+                                        <th style="width: 75mm;">
+                                            <span class="">Data: {{ form.data_publicacao_marcha }}</span>
+                                        </th>
+                                        <th style="width: 75mm;">
+                                            <span>Data: {{ form.data_publicacao_regresso }}</span>
+                                        </th>
+                                    </tr>
+                                    <tr>
+                                        <th style="width: 150mm;">
+                                            <button class="btn btn-primary btn-xs" type="submit"><i
+                                                    class="fas fa-save"></i> Gravar
+                                            </button>
+                                            <button class="btn btn-danger btn-xs" type="button"
+                                                    onclick="location.href = '/gestao/comando/secr_cmd/gestao/guias_marcha/internas/';">
+                                                <i class="fas fa-undo-alt"></i> Cancelar
+                                            </button>
+                                        </th>
+                                        <th style="width: 75mm;">
+
+                                        </th>
+                                        <th colspan="2" style="width: 150mm; text-align: left">
+                                            <br>
+                                            DISTRIBUIÇÃO:&nbsp;&nbsp;&nbsp;&nbsp;{{ form.destino_interno_1 }} Secção Pessoal&nbsp;&nbsp;&nbsp;&nbsp;{{ form.destino_interno_3 }} Financeira
+                                        </th>
+                                    </tr>
+                                </table>
+                            </div>
+
+                            <div class="landscape">
+                                <div class="pg_frente">
+
+                                    <table>
+
+                                        <tr>
+                                            <td class="cabecalho_col_1 font_13 font_bold bl_2 bt_2 bb_2" rowspan="3">
+                                                <img src="{% static "img/icones/sr_c.png" %}" height="50px">
+                                                <br>
+                                                MINISTÉRIO DA DEFESA NACIONAL
+                                                <br>
+                                                EXÉRCITO PORTUGUÊS
+                                            </td>
+
+                                            <td class="cabecalho_col_2 bl_1 br_1 bt_2 bb_2" rowspan="3">
+
+                                                <div st>
+                                                    <b class="font_24">GUIA DE MARCHA</b>
+                                                </div>
+
+                                                <div style="font-weight: bold; padding-top: 10px;">
+                                                    <table style="padding-top: 20px;">
+                                                        <tr>
+                                                            <td style="width: 30%;"></td>
+                                                            <td>N.º</td>
+                                                            <td style="border-bottom: 1px solid black;">{{ guia_marcha.numero }}</td>
+                                                            <td> /</td>
+                                                            <td style="border-bottom: 1px solid black; width: 80px;">{{ guia_marcha.ano }}</td>
+                                                            <td style="width: 30%;"></td>
+                                                        </tr>
+                                                    </table>
+                                                </div>
+
+                                                <div style="padding-top: 10px;">
+                                                    <table style="padding-top: 20px; font-size: 14px;">
+                                                        <tr>
+                                                            <td style="width: 15%;"></td>
+                                                            <td><b>Autorização n.º:</b> {% if guia_marcha.numero_aut %}{{ guia_marcha.numero_aut }}{% else %}_____________________{% endif %}</td>
+                                                            <td></td>
+                                                            <td style="width: 15%;"></td>
+                                                        </tr>
+                                                    </table>
+                                                </div>
+
+                                            </td>
+
+                                            <td class="cabecalho_col_3 ajuste_top bt_2 br_2">
+                                                <table>
+                                                    <tr>
+                                                        <td><b>CMD</b></td>
+                                                        <td style="border-bottom: 1px solid black; width: 50%;">{{ guia_marcha.unidade_superior }}</td>
+                                                        <td style="width: 10%;"></td>
+                                                    </tr>
+                                                </table>
+                                            </td>
+
+                                        </tr>
+
+                                        <tr>
+                                            <td class="cabecalho_col_3 br_2">
+                                                <table>
+                                                    <tr>
+                                                        <td><b>U/E/O</b></td>
+                                                        <td style="border-bottom: 1px solid black; width: 50%;">{{ guia_marcha.unidade }}</td>
+                                                        <td style="width: 10%;"></td>
+                                                    </tr>
+                                                </table>
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <td class="cabecalho_col_3 ajuste_bot br_2 bb_2">
+                                                <table>
+                                                    <tr>
+                                                        <td><b>SubU/E/O</b></td>
+                                                        <td style="border-bottom: 1px solid black; width: 50%;">{% if guia_marcha.subunidade %}{{ guia_marcha.subunidade }}{% endif %}</td>
+                                                        <td style="width: 10%;"></td>
+                                                    </tr>
+                                                </table>
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <td colspan="3" style="height: 5px;">
+
+                                            </td>
+                                        </tr>
+
+                                    </table>
+
+                                    <table style="border: 2px solid black;">
+                                        <tr>
+                                            <td>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="height: 15px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">Em virtude de (a)</td>
+                                                        <td style="border-bottom: 1px solid black;">{% if guia_marcha.em_virtude_de_l1 %}{{ guia_marcha.em_virtude_de_l1 }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">Marcha deste (b)</td>
+                                                        <td style="border-bottom: 1px solid black; width: 50%;">{% if guia_marcha.marcha_deste %}{{ guia_marcha.marcha_deste }}{% endif %}</td>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">em (c)</td>
+                                                        <td style="border-bottom: 1px solid black;">{% if guia_marcha.em %}{{ guia_marcha.em }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">para (b)</td>
+                                                        <td style="border-bottom: 1px solid black;">{% if guia_marcha.para %}{{ guia_marcha.para }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">A fim de (d)</td>
+                                                        <td style="border-bottom: 1px solid black;">{% if guia_marcha.a_fim_de_l1 %}{{ guia_marcha.a_fim_de_l1 }}{% else %}<span style="color: transparent;">&nbsp;</span>{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="width: 5px;"></td>
+                                                        <td style="border-bottom: 1px solid black;">{% if guia_marcha.a_fim_de_l2 %}{{ guia_marcha.a_fim_de_l2 }}{% else %}<span style="color: transparent;">&nbsp;</span>{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">o/a (e)</td>
+                                                        <td style="border-bottom: 1px solid black;">{% if guia_marcha.individual %}{{ guia_marcha.individual }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">pela seguinte via (f)</td>
+                                                        <td style="border-bottom: 1px solid black;">{% if guia_marcha.pela_seguinte_via %}{{ guia_marcha.pela_seguinte_via }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <br>
+                                                <br>
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">DATA-HORA DO INÍCIO DA MARCHA:</td>
+                                                        <td style="border-bottom: 1px solid black;">{{ form.data_hora_inicio }}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; padding-top: 10px; height: 35px;">DATA-HORA PREVISÍVEL DE FIM DA MARCHA:</td>
+                                                        <td style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.data_hora_fim }}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; padding-top: 10px; height: 35px;">SITUAÇÃO ADMINISTRATIVA:</td>
+                                                        <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.situacao_administrativa %}{{ guia_marcha.situacao_administrativa }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <br>
+                                                <br>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">- Estado de pagamento</td>
+                                                        <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.estado_pagamento %}{{ guia_marcha.estado_pagamento }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <br>
+                                                <br>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">- Guia de Transferência de Vencimentos (g)</td>
+                                                        <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.guia_transferencia_vencimentos %}{{ guia_marcha.guia_transferencia_vencimentos }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <br>
+                                                <br>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">ENTIDADE QUE SUPORTA OS CUSTOS (h):</td>
+                                                        <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.entidade_suporta_custos %}{{ guia_marcha.entidade_suporta_custos }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">ATIVIDADE DO PA (i):</td>
+                                                        <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.atividade_pa_l1 %}{{ guia_marcha.atividade_pa_l1 }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <br>
+                                                <br>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">OUTRAS INDICAÇÕES:</td>
+                                                        <td style="border-bottom: 0px solid black; padding-top: 10px;">{% if guia_marcha.atividade_pa_l2 %}{{ guia_marcha.atividade_pa_l2 }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l3 %}{{ guia_marcha.atividade_pa_l3 }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l4 %}{{ guia_marcha.atividade_pa_l4 }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l5 %}{{ guia_marcha.atividade_pa_l5 }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l6 %}{{ guia_marcha.atividade_pa_l6 }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l7 %}{{ guia_marcha.atividade_pa_l7 }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l8 %}{{ guia_marcha.atividade_pa_l8 }}{% endif %}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="width: 50%;"></td>
+                                                        <td style="text-align: center; font-size: 16px;">Quartel no Porto, {{ form.data }}</td>
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+
+                                                <br>
+
+                                                <table>
+                                                    <tr>
+                                                        <td style="width: 5%;"></td>
+
+                                                        <td style="width: 30%;">
+
+                                                            <table style="text-align: center; font-size: 12px; border: 2px solid black;">
+                                                                <tr>
+                                                                    <td>
+                                                                        <b>Horário das refeições</b>
+                                                                        <br>
+                                                                        U/E/O
+                                                                        <br>
+                                                                        1ª Refeição das 07h30 às 08h00
+                                                                        <br>
+                                                                        2ª Refeição das 12h35 às 13h30
+                                                                        <br>
+                                                                        3ª Refeição das 19h00 às 20h00
+                                                                        <br>
+                                                                        ___________________________________
+
+                                                                    </td>
+                                                                    <td>
+                                                                        <img src="{% static "img/secrcmd/gm-qr-code.png" %}" class="" width="100px">
+                                                                    </td>
+                                                                </tr>
+
+                                                            </table>
+                                                        </td>
+
+                                                        <td style="width: 15%;"></td>
+
+                                                        <td style="text-align: center;">
+
+                                                            {{ guia_marcha.delegacao }}
+                                                            <br>
+                                                            {{ guia_marcha.funcao_quem_assina }}
+                                                            <br>
+                                                            <br>
+                                                            _______________________________________________________
+                                                            <br>
+                                                            <br>
+                                                            _________________________________
+                                                            <br>
+                                                            <span style="font-size: 14px;">{{ guia_marcha.nome_quem_assina }}</span>
+                                                            <br>
+                                                            <span style="font-size: 14px;">{{ guia_marcha.posto_quem_assina }}</span>
+                                                        </td>
+
+                                                        <td style="width: 5px;">
+                                                            <span class="verticali">(Selo em Branco)</span>
+                                                        </td>
+                                                    </tr>
+                                                </table>
+                                                <br>
+                                            </td>
+                                        </tr>
+
+                                        <tr style="border-top: 2px solid black;">
+                                            <td colspan="3">
+                                                <table>
+                                                    <tr>
+                                                        <td style="width: 39%; padding-left: 30px; font-size: 11px; vertical-align: top;">
+                                                            a)&nbsp;&nbsp;&nbsp;&nbsp;Despacho da Entidade que determina a marcha;<br>
+                                                            b)&nbsp;&nbsp;&nbsp;&nbsp;Designação da U/E/O de onde sai e para onde se desloca;<br>
+                                                            c)&nbsp;&nbsp;&nbsp;&nbsp;Localidade de onde sai e para onde se desloca;<br>
+                                                            d)&nbsp;&nbsp;&nbsp;&nbsp;Descrição da tarefa que vai desenvolver;<br>
+                                                            e)&nbsp;&nbsp;&nbsp;&nbsp;NIM_Posto_Nome;<br>
+                                                            f)&nbsp;&nbsp;&nbsp;&nbsp;Modalidade de transporte;
+                                                        </td>
+
+                                                        <td style="width: 59%; padding-left: 10px; font-size: 11px; vertical-align: top;">
+                                                            g)&nbsp;&nbsp;&nbsp;&nbsp;Em anexo ou a enviar por nota;<br>
+                                                            h)&nbsp;&nbsp;&nbsp;&nbsp;Código, designação e número do despacho da entidade à qual vão ser imputados os custos;<br>
+                                                            i)&nbsp;&nbsp;&nbsp;&nbsp;Código, designação da atividade do Plano de Atividades na qual se insere a deslocação;<br>
+                                                            j)&nbsp;&nbsp;&nbsp;&nbsp;Assinatura do(a) Comandante, Diretor(a) ou Chefe da U/E/O e selo branco.<br><br>
+                                                            <span class="float-right" style="font-weight: bold;">Modelo D1 PAD 045-01 Documentação Militar</span>
+                                                        </td>
+
+                                                        <td style="width: 5px;"></td>
+                                                    </tr>
+                                                </table>
+                                            </td>
+                                        </tr>
+                                    </table>
+
+
+                                </div>
+                            </div>
+
+                            <div class="pagebreak"></div>
+
+                            <div class="landscape">
+                                <div class="pg_frente">
+
+                                    <table>
+
+                                        <tr>
+                                            <td class="cabecalho_col_1 font_13 font_bold bl_2 bt_2 bb_2" rowspan="3">
+                                                <img src="{% static "img/icones/sr_c.png" %}" height="50px">
+                                                <br>
+                                                MINISTÉRIO DA DEFESA NACIONAL
+                                                <br>
+                                                EXÉRCITO PORTUGUÊS
+                                            </td>
+
+                                            <td class="cabecalho_col_2 bl_1 br_1 bt_2 bb_2" rowspan="3">
+
+                                                <div st>
+                                                    <b class="font_24">GUIA DE MARCHA</b>
+                                                </div>
+
+                                                <div style="font-weight: bold; padding-top: 10px;">
+                                                    <table style="padding-top: 20px;">
+                                                        <tr>
+                                                            <td style="width: 30%;"></td>
+                                                            <td>N.º</td>
+                                                            <td style="border-bottom: 1px solid black;"><span id="numero_gm"></span></td>
+                                                            <td> /</td>
+                                                            <td style="border-bottom: 1px solid black;"><span id="ano_gm"></span></td>
+                                                            <td style="width: 30%;"></td>
+                                                        </tr>
+                                                    </table>
+                                                </div>
+
+                                                <div style="padding-top: 10px;">
+                                                    <table style="padding-top: 20px; font-size: 14px;">
+                                                        <tr>
+                                                            <td style="width: 15%;"></td>
+                                                            <td><br></td>
+                                                            <td><br></td>
+                                                            <td style="width: 15%;"></td>
+                                                        </tr>
+                                                    </table>
+                                                </div>
+
+                                            </td>
+
+                                            <td class="cabecalho_col_3 ajuste_top bt_2 br_2">
+                                                <table>
+                                                    <tr>
+                                                        <td><b>CMD</b></td>
+                                                        <td style="border-bottom: 1px solid black; width: 50%;"><span id="unidade_superior_gm"></span></td>
+                                                        <td style="width: 10%;"></td>
+                                                    </tr>
+                                                </table>
+                                            </td>
+
+                                        </tr>
+
+                                        <tr>
+                                            <td class="cabecalho_col_3 br_2">
+                                                <table>
+                                                    <tr>
+                                                        <td><b>U/E/O</b></td>
+                                                        <td style="border-bottom: 1px solid black; width: 50%;"><span id="unidade_gm"></span></td>
+                                                        <td style="width: 10%;"></td>
+                                                    </tr>
+                                                </table>
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <td class="cabecalho_col_3 ajuste_bot br_2 bb_2">
+                                                <table>
+                                                    <tr>
+                                                        <td><b>SubU/E/O</b></td>
+                                                        <td style="border-bottom: 1px solid black; width: 50%;"><span id="subunidade_gm"></span></td>
+                                                        <td style="width: 10%;"></td>
+                                                    </tr>
+                                                </table>
+                                            </td>
+                                        </tr>
+
+                                        <tr>
+                                            <td colspan="3" style="height: 5px;">
+
+                                            </td>
+                                        </tr>
+
+                                    </table>
+
+                                    <table style="border: 2px solid black;">
+
+                                        <tr>
+                                            <td colspan="5" style="text-align: center; font-size: 18px; border-bottom: 1px solid black; padding-top: 15px;">Pessoal adicional:</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td style="width: 20%; text-align: center; font-size: 18px; border-bottom: 1px solid black;">NIM</td>
+                                            <td style="width: 20%; text-align: center; font-size: 18px; border: 1px solid black;">Posto</td>
+                                            <td style="width: 56%; text-align: center; font-size: 18px; border-bottom: 1px solid black;">Nome</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_1 %}{{ guia_marcha.coletiva_1 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_2 %}{{ guia_marcha.coletiva_2 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_3 %}{{ guia_marcha.coletiva_3 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_4 %}{{ guia_marcha.coletiva_4 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_5 %}{{ guia_marcha.coletiva_5 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_6 %}{{ guia_marcha.coletiva_6 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_7 %}{{ guia_marcha.coletiva_7 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_8 %}{{ guia_marcha.coletiva_8 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_9 %}{{ guia_marcha.coletiva_9 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_10 %}{{ guia_marcha.coletiva_10 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_11 %}{{ guia_marcha.coletiva_11 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_12 %}{{ guia_marcha.coletiva_12 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_13 %}{{ guia_marcha.coletiva_13 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_14 %}{{ guia_marcha.coletiva_14 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_15 %}{{ guia_marcha.coletiva_15 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_16 %}{{ guia_marcha.coletiva_16 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_17 %}{{ guia_marcha.coletiva_17 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_18 %}{{ guia_marcha.coletiva_18 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_19 %}{{ guia_marcha.coletiva_19 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_20 %}{{ guia_marcha.coletiva_20 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_21 %}{{ guia_marcha.coletiva_21 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_22 %}{{ guia_marcha.coletiva_22 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                            <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.coletiva_23 %}{{ guia_marcha.coletiva_23 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td style="width: 5px; border-top: 2px solid black;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-bottom: 10px; border-top: 2px solid black; text-align: center; font-size: 18px;">Averbamentos:</td>
+                                            <td style="width: 5px; border-top: 2px solid black;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_1 %}{{ guia_marcha.anexos_1 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_2 %}{{ guia_marcha.anexos_2 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_3 %}{{ guia_marcha.anexos_3 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_4 %}{{ guia_marcha.anexos_4 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_5 %}{{ guia_marcha.anexos_5 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_6 %}{{ guia_marcha.anexos_6 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_7 %}{{ guia_marcha.anexos_7 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_8 %}{{ guia_marcha.anexos_8 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_9 %}{{ guia_marcha.anexos_9 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding-top: 10px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_10 %}{{ guia_marcha.anexos_10 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="width: 5px;"></td>
+                                            <td colspan="3" style="padding: 10px;">{% if guia_marcha.anexos_11 %}{{ guia_marcha.anexos_11 }}{% else %}&nbsp;{% endif %}</td>
+                                            <td style="width: 5px;"></td>
+                                        </tr>
+
+                                    </table>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        document.getElementById("id_data").className += "form-control ali_cen";
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            $(".escolha_militar_guia_marcha_individual").select2({
+                placeholder: "",
+                allowClear: true,
+                width: '100%'
+            }).val('').trigger('change');
+
+            // Atualizar o campo de texto com o valor selecionado
+            $(".escolha_militar_guia_marcha_individual").on('change', function () {
+                var selectedText = $(this).find("option:selected").text();
+                $('input[name="individual"]').val(selectedText);
+            });
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            $(".escolha_militar_guia_marcha_destino").select2({
+                placeholder: "",
+                allowClear: true,
+                width: '100%'
+            }).val('').trigger('change');
+
+            // Atualizar o campo de texto com o valor selecionado
+            $(".escolha_militar_guia_marcha_destino").on('change', function () {
+                var selectedText = $(this).find("option:selected").text();
+                $('input[name="para"]').val(selectedText);
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Seleciona os campos do formulário
+            const numeroInput = document.querySelector("[name='numero']");
+            const numeroAutInput = document.querySelector("[name='numero_aut']");
+            const anoSelect = document.querySelector("[name='ano']");
+            const subunidadeSelect = document.querySelector("[name='subunidade']");
+            const unidadeSelect = document.querySelector("[name='unidade']");
+            const unidadeSuperiorSelect = document.querySelector("[name='unidade_superior']");
+
+            // Seleciona os spans onde os valores serão replicados
+            const numeroSpan = document.getElementById("numero_gm");
+            const numeroAutSpan = document.getElementById("numero_aut_gm");
+            const anoSpan = document.getElementById("ano_gm");
+            const subunidadeSpan = document.getElementById("subunidade_gm");
+            const unidadeSpan = document.getElementById("unidade_gm");
+            const unidadeSuperiorSpan = document.getElementById("unidade_superior_gm");
+
+            // Função para atualizar os valores dos spans
+            function atualizarValor(input, span) {
+                if (input && span) {
+                    span.textContent = input.value;
+                }
+            }
+
+            // Atualiza os spans com os valores iniciais ao carregar a página
+            atualizarValor(numeroInput, numeroSpan);
+            atualizarValor(numeroAutInput, numeroAutSpan);
+            atualizarValor(anoSelect, anoSpan);
+            atualizarValor(subunidadeSelect, subunidadeSpan);
+            atualizarValor(unidadeSelect, unidadeSpan);
+            atualizarValor(unidadeSuperiorSelect, unidadeSuperiorSpan);
+
+            // Captura mudanças nos inputs normais (numero e numero_aut)
+            if (numeroInput) {
+                numeroInput.addEventListener("input", function () {
+                    atualizarValor(numeroInput, numeroSpan);
+                });
+            }
+
+            if (numeroAutInput) {
+                numeroAutInput.addEventListener("input", function () {
+                    atualizarValor(numeroAutInput, numeroAutSpan);
+                });
+            }
+
+            // Função para capturar mudanças no Select2
+            function adicionarEventoSelect2(selectElement, spanElement) {
+                if (selectElement) {
+                    // Se o Select2 já estiver carregado
+                    if ($(selectElement).hasClass("select2-hidden-accessible")) {
+                        $(selectElement).on("select2:select", function () {
+                            atualizarValor(selectElement, spanElement);
+                        });
+                    } else {
+                        // Aguarda o carregamento do Select2
+                        $(selectElement).on("select2:open", function () {
+                            $(selectElement).on("select2:select", function () {
+                                atualizarValor(selectElement, spanElement);
+                            });
+                        });
+                    }
+                }
+            }
+
+            // Adiciona eventos para cada campo Select2
+            adicionarEventoSelect2(anoSelect, anoSpan);
+            adicionarEventoSelect2(subunidadeSelect, subunidadeSpan);
+            adicionarEventoSelect2(unidadeSelect, unidadeSpan);
+            adicionarEventoSelect2(unidadeSuperiorSelect, unidadeSuperiorSpan);
+        });
+    </script>
+
+
+{% endblock content %}

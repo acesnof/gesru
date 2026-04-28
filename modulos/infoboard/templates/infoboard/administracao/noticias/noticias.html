@@ -1,0 +1,263 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+
+    <style>
+        select.form-control {
+            height: 35px !important;
+            padding: 6px 12px !important;
+        }
+
+        table.tabela_noticias {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        table.tabela_noticias th,
+        table.tabela_noticias td {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 6px 6px;
+            vertical-align: middle;
+        }
+
+        table.tabela_noticias thead th {
+            background: #1ab394;
+            color: #fff;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            border-color: rgba(0, 0, 0, 0.18);
+        }
+
+        table.tabela_noticias tbody tr:hover {
+            background: rgba(200, 200, 200, 0.5);
+        }
+
+        .select2-container .select2-selection--multiple,
+        .select2-container .select2-selection--single,
+        .select2-container .select2-dropdown,
+        .select2-container--default .select2-results > .select2-results__options {
+            font-size: 10px !important;
+        }
+
+        .filtro-select2 {
+            font-size: 10px;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'infoboard/administracao/noticias/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>INÍCIO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/infoboard/">Infoboard</a></li>
+                        <li class="breadcrumb-item"><a href="/infoboard/administracao/">Administração</a></li>
+                        <li class="breadcrumb-item active"><strong>Notícias</strong></li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0,0,0,.2)">
+                        <h4>
+                            NOTÍCIAS
+                            <small class="m-l-sm">Lista das notícias a serem apresentadas no InfoBoard</small>
+                            {% if messages %}
+                                {% for message in messages %}
+                                    <span class="text-navy float-right"><i
+                                            class="fas fa-check"></i> {{ message }}</span>
+                                {% endfor %}
+                            {% endif %}
+                        </h4>
+                    </div>
+
+                    <div class="ibox-content">
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <button class="btn btn-danger" id="btnAddNoticia" type="button">
+                                    <i class="fas fa-plus"></i> Adicionar Notícia
+                                </button>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="table-responsive">
+                            <table class="tabela_noticias">
+                                <thead style="background-color: rgba(95,184,154,0.3)">
+                                <tr>
+                                    <th style="vertical-align: middle;">Data</th>
+                                    <th style="vertical-align: middle;">Estado</th>
+                                    <th style="vertical-align: middle;">Notícia</th>
+                                    <th style="vertical-align: middle; width: 120px;" class="text-center"></th>
+                                </tr>
+                                </thead>
+                                <tbody id="tbodyNoticias">
+                                {% for noticia in noticias %}
+                                    {% include "infoboard/administracao/noticias/partials/_linha.html" with noticia=noticia %}
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <style>
+        .modal-noticia-wide {
+            max-width: 1200px;
+            width: 95%;
+        }
+    </style>
+
+    <!-- Modal container -->
+    <div class="modal fade" id="modalNoticia" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-noticia-wide" role="document">
+            <div class="modal-content" id="modalNoticiaContent">
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        (function () {
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie('csrftoken');
+
+            function showFlash(msg) {
+                const box = $('#jsFlashMsg');
+                $('#jsFlashMsgText').text(msg);
+                box.stop(true, true).fadeIn(150).delay(2500).fadeOut(250);
+            }
+
+            function openModal(html) {
+                $('#modalNoticiaContent').html(html);
+                $('#modalNoticia').modal('show');
+            }
+
+            function loadForm(pk) {
+                $.ajax({
+                    url: "{% url 'administracao_noticias_modal_form' %}",
+                    method: "GET",
+                    data: pk ? {pk: pk} : {},
+                    success: function (resp) {
+                        openModal(resp.html);
+                    },
+                    error: function () {
+                        alert("Erro ao abrir formulário.");
+                    }
+                });
+            }
+
+            function loadDelete(pk) {
+                $.ajax({
+                    url: "{% url 'administracao_noticias_modal_apagar' %}",
+                    method: "GET",
+                    data: {pk: pk},
+                    success: function (resp) {
+                        openModal(resp.html);
+                    },
+                    error: function () {
+                        alert("Erro ao abrir apagar.");
+                    }
+                });
+            }
+
+            // Adicionar
+            $('#btnAddNoticia').on('click', function () {
+                loadForm(null);
+            });
+
+            // Editar / Apagar (delegation)
+            $('#tbodyNoticias').on('click', '.jsEditNoticia', function () {
+                loadForm($(this).data('id'));
+            });
+
+            $('#tbodyNoticias').on('click', '.jsDeleteNoticia', function () {
+                loadDelete($(this).data('id'));
+            });
+
+            // Submeter form (multipart) dentro do modal
+            $(document).on('submit', '#formNoticia', function (e) {
+                e.preventDefault();
+
+                const form = this;
+                const formData = new FormData(form);
+
+                $.ajax({
+                    url: "{% url 'administracao_noticias_guardar' %}",
+                    method: "POST",
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    headers: {"X-CSRFToken": csrftoken},
+                    success: function (resp) {
+                        if (resp.a_criar) {
+                            $('#tbodyNoticias').prepend(resp.linha_html);
+                        } else {
+                            $('#noticiaRow_' + resp.id).replaceWith(resp.linha_html);
+                        }
+                        $('#modalNoticia').modal('hide');
+                        showFlash(resp.message);
+                    },
+                    error: function (xhr) {
+                        // Re-render do modal com erros
+                        try {
+                            const resp = JSON.parse(xhr.responseText);
+                            openModal(resp.html);
+                        } catch (e) {
+                            alert("Erro ao guardar.");
+                        }
+                    }
+                });
+            });
+
+            // Confirmar apagar
+            $(document).on('click', '#btnConfirmDeleteNoticia', function () {
+                const pk = $(this).data('id');
+
+                $.ajax({
+                    url: "{% url 'administracao_noticias_apagar_ajax' %}",
+                    method: "POST",
+                    data: {pk: pk},
+                    headers: {"X-CSRFToken": csrftoken},
+                    success: function (resp) {
+                        $('#noticiaRow_' + resp.id).remove();
+                        $('#modalNoticia').modal('hide');
+                        showFlash(resp.message);
+                    },
+                    error: function () {
+                        alert("Erro ao apagar.");
+                    }
+                });
+            });
+
+        })();
+    </script>
+{% endblock content %}

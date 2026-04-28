@@ -1,0 +1,474 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+    <style>
+        .tb_escalas_servico table {
+            width: 100%;
+            font-size: 11px;
+            border: 2px solid grey;
+            color: rgba(10, 69, 57, 1);
+            border-collapse: collapse;
+        }
+
+        .tb_escalas_servico table td,
+        .tb_escalas_servico table th {
+            border: 1px solid grey;
+            padding-left: 3px;
+        }
+
+        .tb_escalas_servico table th.centrado,
+        .tb_escalas_servico table td.centrado {
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .tb_escalas_servico th.cabecalho_escalas {
+            text-align: left;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            font-weight: lighter;
+            font-size: 12px;
+            text-transform: uppercase;
+            background-color: rgba(26, 179, 148, 1);
+            color: white;
+        }
+
+        .tb_escalas_servico th.cabecalho_escalados {
+            text-align: left;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            font-weight: lighter;
+            font-size: 12px;
+            text-transform: uppercase;
+            background-color: rgba(237, 85, 101, 1);
+            color: white;
+        }
+
+        .tb_escalas_servico tr:hover:not(thead tr) {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(10, 69, 57, 1);
+        }
+
+
+    </style>
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/escalas_servico/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item active"><strong>Escalas de Serviço</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>ESCLAS DE SERVIÇO
+                            <small class="m-l-sm">Gestão das escalas de serviço da unidade</small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        <div class="row">
+                            <div class="col-sm-12">
+
+
+                                {% if escala_adicionar == 1 or escala_editar == 1 %}
+
+                                    {% if form.non_field_errors %}
+                                        <div class="alert alert-danger alert-dismissable">
+                                            <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
+                                            </button>
+                                            {% for error in form.non_field_errors %}
+                                                <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+
+                                    <div class="ibox">
+                                        <div class="ibox-title" style="border-bottom: 1px solid #e7eaec;">
+                                            <h5 class="text-danger">{% if escala_adicionar == 1 %}Adicionar{% else %}Editar{% endif %} Escala de Serviço</h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link">
+                                                    <i class="fa fa-chevron-up"></i>
+                                                </a>
+                                                <a class="fullscreen-link">
+                                                    <i class="fa fa-expand"></i>
+                                                </a>
+                                                <a class="close-link">
+                                                    <i class="fa fa-times"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <form method="post" action="" enctype="multipart/form-data">
+                                                {% csrf_token %}
+
+                                                <div class="row" style="background-color: #e4e4e4; padding-top: 10px; padding-bottom: 10px;">
+                                                    <div class="col-sm-2">
+                                                        <i class="fa-solid fa-power-off fa-2x"></i> {{ form.ativa|as_crispy_field }}
+                                                        <br>
+                                                        <i class="fa-solid fa-list fa-2x"></i> {{ form.espelho_os|as_crispy_field }}
+                                                    </div>
+                                                    <div class="d-none">
+                                                        <i class="fa-solid fa-tv fa-2x"></i>
+                                                        <small>Só deve colocar o visto se a escala poder ser vista no Infoboard (Excel Escalas).</small>
+                                                        <br>
+                                                        {{ form.infoboard|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-3">
+                                                        <i class="fa-solid fa-tv fa-2x"></i>
+                                                        <br>
+                                                        <small>Escolher a posição de visualização no infoboard.</small>
+                                                        <br>
+                                                        <small>A escala tem de ser legível para visualização (Ativar no Django Admin).</small>
+                                                        {{ form.infoboard_posicao|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2" style="text-align: center;">
+                                                        <img src="{% static "img/infoboard/visualizacao/infoboard_1.png" %}" width="200px">
+                                                    </div>
+                                                    <div class="col-sm-2" style="text-align: center;">
+                                                        <img src="{% static "img/infoboard/visualizacao/infoboard_2.png" %}" width="200px">
+                                                    </div>
+                                                    <div class="col-sm-3">
+                                                        <h4 class="text-success">Escalas elegíveis para vizualização Infoboard:</h4>
+                                                        <span class="text-danger"><i class="fa-regular fa-triangle-exclamation"></i> Não alterar abreviaturas atuais!</span>
+                                                        <br>
+                                                        <table style="font-size: 9px; width: 100%;">
+                                                            <tr style="border-bottom: 1px solid gray;">
+                                                                <th>
+                                                                    Escala
+                                                                </th>
+                                                                <th>
+                                                                    Abreviatura
+                                                                </th>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Oficial Superior de Assistência</td>
+                                                                <td>OfDia</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Oficial Dia</td>
+                                                                <td>OfSupAss</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Graduado Dia</td>
+                                                                <td>GradDia</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Comandante da Guarda/Sargento Dia</td>
+                                                                <td>CmdtGuarda_SargDia</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Comandante da Guarda</td>
+                                                                <td>CmdtGuarda</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Sargento Dia</td>
+                                                                <td>SargDia</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Plantão da Guarda</td>
+                                                                <td>PlGuarda</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Condutor Dia</td>
+                                                                <td>CondDia</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Socorrista de Dia</td>
+                                                                <td>SocorDia</td>
+                                                            </tr>
+                                                            <tr>
+                                                                <td>Quarteleiro AMG</td>
+                                                                <td>QuartAMG</td>
+                                                            </tr>
+                                                        </table>
+
+                                                    </div>
+                                                </div>
+
+                                                <div class="row">
+                                                    <div class="col-sm-2">
+                                                        {{ form.ordem|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.tipo_servico|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-4">
+                                                        {{ form.nome|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.abreviatura|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.total_efetivo|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <hr>
+
+                                                <div class="row">
+                                                    <div class="col-sm-2">
+                                                        {{ form.escala_a|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.escala_b|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <hr>
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        <h5>Se aplicável:</h5>
+                                                    </div>
+                                                </div>
+                                                <div class="row" style="font-size: 10px;">
+                                                    <div class="col-sm-1">
+                                                        {{ form.seg|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-1">
+                                                        {{ form.ter|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-1">
+                                                        {{ form.qua|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-1">
+                                                        {{ form.qui|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-1">
+                                                        {{ form.sex|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-1">
+                                                        {{ form.sab|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-1">
+                                                        {{ form.dom|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <hr>
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true, this.form.submit();"><i class="fa fa fa-save"></i> Gravar</button>
+                                                        <a href="/gestao/comando/secr_cmd/gestao/escalas_servico/" class="btn btn-outline btn-white btn-sm" type="button"><i class="fa fa-undo-alt"></i> Cancelar</a>
+                                                    </div>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+
+                                {% else %}
+
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <a title="Adicionar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/livro_escalas/" class="btn btn-default btn-outline float-right" type="button"><i class="fa fa-book"></i> Registo de Escala (antigo)</a>
+                                            <span class="float-right">&nbsp</span>
+                                            <a title="Adicionar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/registo_escala/" class="btn btn-success float-right" type="button"><i class="fa fa-book"></i> Registo de Escala</a>
+
+                                            {% if request.user|has_group:'ADMIN Administradores' %}
+                                                <a title="Adicionar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/adicionar/" class="btn btn-danger" type="button"><i class="fa fa-plus"></i> Adicionar Escala</a>
+                                                <br>
+                                                <br>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                {% endif %}
+
+                                <div class="tabs-container">
+                                    <ul class="nav nav-tabs" role="tablist">
+                                        {% for tipo in tipos_servico %}
+                                            <li>
+                                                <a class="nav-link {% if forloop.first %}active{% endif %}"
+                                                   data-toggle="tab"
+                                                   href="#tab-{{ tipo.id }}">{{ tipo.nome }}</a>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+
+                                    <div class="tab-content">
+                                        {% for tipo in tipos_servico %}
+                                            <div role="tabpanel" id="tab-{{ tipo.id }}" class="tab-pane {% if forloop.first %}active{% endif %}">
+                                                <div class="panel-body">
+                                                    <div class="tb_escalas_servico">
+                                                        <table>
+                                                            <thead>
+                                                            <tr>
+                                                                <th class="cabecalho_escalas"></th>
+                                                                <th class="cabecalho_escalas">Ordem</th>
+                                                                <th class="cabecalho_escalas">Designação</th>
+                                                                <th class="cabecalho_escalas">Tipo de Escala</th>
+                                                                <th class="cabecalho_escalas centrado">Infoboard</th>
+
+                                                                {% if request.user|has_group:'ADMIN Administradores' %}
+                                                                    <th class="cabecalho_escalas"></th>
+                                                                {% endif %}
+
+                                                                <th class="cabecalho_escalados">Total em escala</th>
+                                                                <th class="cabecalho_escalados"></th>
+
+                                                            </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                            {% for escala in tipo.escalasservico_set.all %}
+                                                                <tr>
+                                                                    <td class="centrado">
+                                                                        {% if escala.ativa %}
+                                                                            <i class="fa-solid fa-square fa-2x text-navy"></i>
+                                                                        {% else %}
+                                                                            <i class="fa-solid fa-square fa-2x text-danger"></i>
+                                                                        {% endif %}
+                                                                        {% if escala.espelho_os %}
+                                                                            <br><small style="border: 1px solid #1ab394; padding-left: 3px; padding-right: 3px; padding-top: 1px;">O S</small>
+                                                                        {% endif %}
+                                                                    </td>
+                                                                    <td style="width: 1%; white-space: nowrap; padding-right: 20px; padding-left: 20px;">{{ escala.ordem }}</td>
+                                                                    <td>{{ escala.nome }} <small>({{ escala.abreviatura }})</small></td>
+                                                                    <td>
+                                                                        {% if escala.escala_a %}<label class="label label-primary"> Escala A</label>{% endif %}
+                                                                        {% if escala.escala_b %}<label class="label label-danger"> Escala B</label>{% endif %}
+                                                                        {% if escala.escala_outra %}<label class="label label-primary"> Outra</label>{% endif %}
+                                                                        {% if escala.seg %}<label class="label label-success"> Seg.</label>{% endif %}
+                                                                        {% if escala.ter %}<label class="label label-success"> Ter.</label>{% endif %}
+                                                                        {% if escala.qua %}<label class="label label-success"> Qua.</label>{% endif %}
+                                                                        {% if escala.qui %}<label class="label label-success"> Qui.</label>{% endif %}
+                                                                        {% if escala.sex %}<label class="label label-success"> Sex.</label>{% endif %}
+                                                                        {% if escala.sab %}<label class="label label-success"> Sab.</label>{% endif %}
+                                                                        {% if escala.dom %}<label class="label label-success"> Dom.</label>{% endif %}
+
+                                                                    {% if escala.total_efetivo %}<br><b>{{ escala.total_efetivo }}</b> <i class="fa-solid fa-user"></i>{% endif %}
+
+                                                                    </td>
+
+                                                                    <td class="centrado">
+
+                                                                        {% if escala.infoboard and escala.infoboard_posicao and escala.ativa == True %}
+                                                                            <i class="fa-solid fa-tv fa-2x text-navy"></i>
+                                                                            <i class="fa-solid fa-{{ escala.infoboard_posicao }}"></i>
+                                                                        {% elif escala.infoboard and escala.infoboard_posicao and escala.ativa == False %}
+                                                                            <i class="fa-solid fa-tv fa-2x" style="color: #e8e8e8;"></i>
+                                                                            <i class="fa-solid fa-{{ escala.infoboard_posicao }}" style="color: #e8e8e8;"></i>
+                                                                        {% else %}
+
+                                                                        {% endif %}
+
+                                                                    </td>
+
+                                                                    {% if request.user|has_group:'ADMIN Administradores' %}
+                                                                        <td class="centrado">
+                                                                            <a title="Editar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/{{ escala.id }}/editar/">
+                                                                                <i class="fa-solid fa-square-pen fa-3x text-navy"></i>
+                                                                            </a>
+                                                                            <a title="Apagar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/{{ escala.id }}/apagar/" onclick="return confirm('Tem certeza que deseja apagar a escala de {{ escala.nome|upper }}?');">
+                                                                                <i class="fa-solid fa-square-xmark fa-3x text-danger"></i>
+                                                                            </a>
+                                                                        </td>
+                                                                    {% endif %}
+
+                                                                    <td class="text-left" style="padding-right: 5px; padding-left: 5px;">
+                                                                        {% with stats=estatisticas_escalas|dict_get:escala.id %}
+                                                                            {% if stats %}
+                                                                                <table style="border: 0px solid transparent;">
+                                                                                    <tr style="background-color: #e7eaec;">
+                                                                                        <th style="width: 33.333%;">TOTAL</th>
+                                                                                        <th style="width: 33.333%;">DISPENSADOS</th>
+                                                                                        <th style="width: 33.333%;">DISPONÍVEIS</th>
+                                                                                    </tr>
+                                                                                    <tr>
+                                                                                        <td><b>{{ stats.total }}</b></td>
+                                                                                        <td>{{ stats.dispensados }}</td>
+                                                                                        <td>{{ stats.disponiveis }}</td>
+                                                                                    </tr>
+                                                                                </table>
+                                                                            {% endif %}
+                                                                        {% endwith %}
+                                                                    </td>
+
+
+                                                                    <td style="width: 1%; white-space: nowrap; padding-right: 20px; padding-left: 20px;">
+                                                                        <a title="Pessoal escalado" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/">
+                                                                            <i class="fa-solid fa-square-user fa-3x text-success"></i>
+                                                                        </a>
+                                                                        <a title="Adicionar pessoa à escala" href="/gestao/comando/secr_cmd/gestao/escalas_servico/escala/{{ escala.id }}/escalados/adicionar/">
+                                                                            <i class="fa-solid fa-square-plus fa-3x text-danger"></i>
+                                                                        </a>
+                                                                    </td>
+
+                                                                </tr>
+                                                            {% empty %}
+                                                                <tr>
+                                                                    <td colspan="8" class="text-center">Nenhuma escala cadastrada para este tipo de serviço.</td>
+                                                                </tr>
+                                                            {% endfor %}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const escalaA = document.getElementById("id_escala_a");
+            const escalaB = document.getElementById("id_escala_b");
+            const diasSemana = [
+                document.getElementById("id_seg"),
+                document.getElementById("id_ter"),
+                document.getElementById("id_qua"),
+                document.getElementById("id_qui"),
+                document.getElementById("id_sex"),
+                document.getElementById("id_sab"),
+                document.getElementById("id_dom"),
+            ];
+
+            function toggleDiasSemana() {
+                const escalaSelecionada = escalaA.checked || escalaB.checked;
+
+                diasSemana.forEach(dia => {
+                    dia.disabled = escalaSelecionada;
+                    if (escalaSelecionada) {
+                        dia.checked = false;
+                    }
+                });
+            }
+
+            function toggleEscalas() {
+                const algumDiaSelecionado = diasSemana.some(dia => dia.checked);
+
+                escalaA.disabled = algumDiaSelecionado;
+                escalaB.disabled = algumDiaSelecionado;
+
+                if (algumDiaSelecionado) {
+                    escalaA.checked = false;
+                    escalaB.checked = false;
+                }
+            }
+
+            escalaA.addEventListener("change", toggleDiasSemana);
+            escalaB.addEventListener("change", toggleDiasSemana);
+            diasSemana.forEach(dia => dia.addEventListener("change", toggleEscalas));
+        });
+    </script>
+
+{% endblock content %}

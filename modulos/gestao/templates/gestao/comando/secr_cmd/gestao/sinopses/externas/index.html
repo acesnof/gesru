@@ -1,0 +1,288 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+    <style>
+        .input-xs {
+            height: 25px !important;
+            width: 155px;
+            line-height: 1.5;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.4rem;
+        }
+
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .buttons-html5 {
+            height: 31px;
+        }
+    </style>
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/sinopses/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/sinopses">Sinopses</a></li>
+                        <li class="breadcrumb-item active"><strong>Guias de Marcha Externas</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>SINOPSES - GUIAS DE MARCHA EXTERNAS
+                            <small class="m-l-sm">Gestão das sinopses das guias de marcha externas.</small>
+                            <span class="float-right messages">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                            </span>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-3">
+                                <a type="button" class="btn btn-danger btn-xs" href="/gestao/sinopses/comando/secr_cmd/gestao/sinopses/guias_marcha_externas/adicionar/"><i class="fa-solid fa-plus"></i> Adicionar Sinopse Externa</a>
+                            </div>
+                            <div class="col-sm-7"></div>
+                            <div class="col-sm-2">
+                                <div class="float-right">
+                                    <form method="get">
+                                        <select class="form-control input-xs" name='get_ano' onchange='this.form.submit()'>
+                                            <option>Filtrar sinopses por ano...</option>
+                                            {% for ano in anos %}
+                                                <option value="{{ ano }}">{{ ano }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <noscript><input type="submit" value="Submit"></noscript>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <h2 class="text-danger float-right">{{ ano_escolhido }}</h2>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="table-responsive">
+                            <table id="lista_guias_marcha_exerna_sinopses_externas" class="table table-hover table-condensed" style="width:100%; font-size: 11px;">
+                                <thead style="background-color: rgba(26,179,148,1); color: white; font-weight: bold; text-transform: uppercase;">
+                                <tr style=" border-radius: 15px;">
+                                    <th></th>
+                                    <th style="vertical-align: middle;">Número</th>
+                                    <th style="vertical-align: middle;">Data</th>
+                                    <th style="vertical-align: middle;">Destino</th>
+                                    <th style="vertical-align: middle;">Guias de Marcha</th>
+                                    <th style="vertical-align: middle;">Via a<br>devolver</th>
+                                    <th style="vertical-align: middle;">Observações</th>
+                                    <th style="vertical-align: middle;">Estado</th>
+                                    <th style="vertical-align: middle;"></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for sinopse in sinopses %}
+                                    <tr>
+                                        <td></td>
+                                        <td style="vertical-align: middle;">{{ sinopse.numero }}</td>
+                                        <td style="vertical-align: middle;">{{ sinopse.data|date:'d/m/Y' }}</td>
+                                        <td style="vertical-align: middle;"><b>{{ sinopse.destino }}</b></td>
+                                        <td style="vertical-align: middle;">
+                                            {% if sinopse.guias_marcha.all %}
+                                                {% for guia in sinopse.guias_marcha.all %}
+                                                    {{ guia.numero }} - {{ guia.identificacao }}<br>
+                                                {% endfor %}
+                                            {% else %}
+                                                <span>Nenhuma Guia de Marcha Associada</span>
+                                            {% endif %}
+                                        </td>
+                                    
+                                        <td style="vertical-align: middle;">{{ sinopse.via_a_devolver }}</td>
+                                    
+                                        <td style="vertical-align: middle;">{{ sinopse.observacoes }}</td>
+                                    
+                                        <td style="vertical-align: middle; width: 1%; white-space: nowrap; padding-left: 10px; padding-right: 10px;">
+                                            {% if sinopse.recebido == True %}
+                                                <span class="label label-primary">Recebido</span>{% if sinopse.data_recebido %} Em {{ sinopse.data_recebido|date:'d/m/Y' }}{% endif %}
+                                            {% else %}
+                                                <span class="label label-danger">Não Recebido</span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; width: 1%; white-space: nowrap; padding-left: 10px;">
+                                            {% if sinopse.todas_guias_ano_atual %}
+                                                <a title="Editar" href="/gestao/sinopses/comando/secr_cmd/gestao/sinopses/{{ sinopse.id }}/guias_marcha_externas/editar/">
+                                                    <i class="fa-solid fa-square-pen fa-2x text-navy"></i>
+                                                </a>
+                                            {% else %}
+                                                <a title="Editar" href="/gestao/sinopses/comando/secr_cmd/gestao/sinopses/{{ sinopse.id }}/guias_marcha_externas/editar_global/">
+                                                    <i class="fa-solid fa-square-pen fa-2x text-navy"></i>
+                                                </a>
+                                            {% endif %}
+                                            <a title="Apagar" href="/gestao/sinopses/comando/secr_cmd/gestao/sinopses/{{ sinopse.id }}/guias_marcha_externas/apagar/" onclick="return confirm('Tem a certeza que deseja apagar esta Sinopse n.º {{ sinopse.numero }}?');">
+                                                <i class="fa-solid fa-square-xmark fa-2x text-danger"></i>
+                                            </a>
+                                            &nbsp;&nbsp;
+                                            <a title="Imprimir" href="#" onclick="window.open('/gestao/sinopses/comando/secr_cmd/gestao/sinopses/{{ sinopse.id }}/guias_marcha_externas/imprimir/', '_blank');">
+                                                <i class="fa-solid fa-print fa-2x text-success"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            $('#lista_guias_marcha_exerna_sinopses_externas').dataTable({
+                pageLength: 100,
+                responsive: true,
+                dom: '<"html5buttons"B>lTfgiptp',
+                buttons: [
+                    {
+                        extend: 'pdfHtml5',
+                        text: 'PDF',
+                        title: 'Lista de Sinopses Externas em {% now 'dMy' %} | Ano: {{ ano_escolhido }}',
+                        orientation: 'portrait', // Altera para orientação vertical (retrato)
+                        exportOptions: {
+                            columns: [1, 2, 3, 4, 5, 6, 7],
+                            format: {
+                                body: function (data, row, column, node) {
+                                    // Verifica se o conteúdo possui HTML
+                                    var tempDiv = document.createElement("div");
+                                    tempDiv.innerHTML = data;
+
+                                    // Coluna 3 é a de Guias de Marcha
+                                    if (column === 3) {
+                                        // Substituir quebras de linha por ponto e vírgula
+                                        return tempDiv.textContent.trim().replace(/\s*\n\s*/g, '; ');
+                                    }
+
+                                    // Para todas as outras colunas, apenas retorna o texto removendo HTML
+                                    return tempDiv.textContent || tempDiv.innerText || "";
+                                }
+                            }
+                        },
+                        customize: function (doc) {
+                            doc.pageMargins = [15, 15, 15, 15];
+                            doc.defaultStyle.fontSize = 6;
+                            doc.styles.tableHeader.fontSize = 7;
+                            doc.styles.title.fontSize = 9;
+                            doc.styles.title = {
+                                fontSize: '12',
+                                alignment: 'left'
+                            };
+
+                            // Remove espaços ao redor do título
+                            doc.content[0].text = doc.content[0].text.trim();
+
+                            // Adiciona um rodapé
+                            doc['footer'] = (function (page, pages) {
+                                return {
+                                    columns: [
+                                        'GesRU - Gestão dos Recursos da Unidade',
+                                        {
+                                            alignment: 'right',
+                                            text: ['página ', {text: page.toString()}, ' de ', {text: pages.toString()}]
+                                        }
+                                    ],
+                                    margin: [10, 0]
+                                };
+                            });
+
+                            var objLayout = {};
+                            objLayout['hLineWidth'] = function (i) {
+                                return 0.5;
+                            };
+                            objLayout['vLineWidth'] = function (i) {
+                                return 0.5;
+                            };
+                            objLayout['hLineColor'] = function (i) {
+                                return '#aaa';
+                            };
+                            objLayout['vLineColor'] = function (i) {
+                                return '#aaa';
+                            };
+                            objLayout['paddingLeft'] = function (i) {
+                                return 4;
+                            };
+                            objLayout['paddingRight'] = function (i) {
+                                return 4;
+                            };
+
+                            doc.content[1].layout = objLayout;
+                        }
+                    }
+                ],
+                "order": [[0, 'asc']],
+                "language": {
+                    "decimal": "",
+                    "emptyTable": "Sem registos para mostrar",
+                    "info": "Total: _TOTAL_",
+                    "infoEmpty": "A mostrar de 0 até 0 de 0 registos",
+                    "infoFiltered": "(filtrado de _MAX_ registos no total)",
+                    "infoPostFix": "",
+                    "thousands": ",",
+                    "lengthMenu": "Mostrar _MENU_ registos",
+                    "loadingRecords": "A carregar...",
+                    "processing": "A processar...",
+                    "search": "Procurar:",
+                    "zeroRecords": "Não foram encontrados registos",
+                    "paginate": {
+                        "first": "Primeiro",
+                        "last": "Último",
+                        "next": "Seguinte",
+                        "previous": "Anterior"
+                    },
+                    "aria": {
+                        "sortAscending": ": Ordenar colunas de forma ascendente",
+                        "sortDescending": ": Ordenar colunas de forma descendente"
+                    }
+                },
+                "searching": true,
+                "info": true,
+                columnDefs: [
+                    {
+                        targets: [0, 1, 3, 5, 6, 7, 8],
+                        orderable: false,
+                    },
+                    {
+                        targets: [0],
+                        visible: false,
+                    },
+                    {type: 'de_date', targets: [1]},
+                ],
+            });
+        });
+    </script>
+
+
+{% endblock content %}

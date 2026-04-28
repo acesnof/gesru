@@ -1,0 +1,1539 @@
+from django.contrib.auth.models import User
+from modulos.administracao.models import *
+from django.contrib.auth.models import User
+from modulos.pessoas.vinculadas.models import PessoaVinculada
+import os
+from io import BytesIO
+from django.core.files.base import ContentFile
+from django.utils.text import slugify
+from PIL import Image, UnidentifiedImageError
+import uuid
+from datetime import date
+from django.core.exceptions import ValidationError
+from django.db.models import Q
+from django.conf import settings
+from django.db import models
+from django.utils import timezone
+from modulos.pessoas.vinculadas.models import PessoaVinculada
+
+# Gastos Mensais
+
+# Impressões
+
+
+class GastosMensaisImpressao(models.Model):
+    class Meta:
+        ordering = ['data']
+        verbose_name = 'Gasto Mensal - Impressão'
+        verbose_name_plural = 'Gastos Mensais - Impressões'
+
+    data = models.DateField(blank=False, null=True, verbose_name='Data')
+    pb = models.PositiveIntegerField(null=True, blank=False, verbose_name='Preto/Branco')
+    cores = models.PositiveIntegerField(null=True, blank=False, verbose_name='Cores')
+
+    def __str__(self):
+        return '{} - {}/{}'.format(self.data, self.pb, self.cores)
+
+
+auditlog.register(GastosMensaisImpressao)
+
+
+# Gestão de Alojamento
+
+
+class NumeracaoCamas(models.Model):
+    LOCAL = (
+        ('MOFI', 'Messe de Oficiais'),
+        ('MSAR', 'Messe de Sargentos'),
+        ('CCTM', 'Caserna da CTm'),
+        ('CNR8', 'Caserna Nº8'),
+        ('CCTMAP', 'Caserna da CTmAp'),
+        ('CCCS', 'Caserna da CCS'),
+    )
+    ANDAR = (
+        ('RC', 'Rés-do-Chão'),
+        ('1A', '1º Andar'),
+    )
+
+    class Meta:
+        ordering = ['local', 'quarto', 'cama']
+        verbose_name = 'Gestão Alojamento - Numeração da Cama'
+        verbose_name_plural = 'Gestão Alojamento - Numeração das Camas'
+
+    local = models.CharField(max_length=255, null=True, blank=False, choices=LOCAL, verbose_name='Local')
+    andar = models.CharField(max_length=255, null=True, blank=False, choices=ANDAR, verbose_name='Andar')
+    quarto = models.CharField(max_length=255, null=True, blank=False, verbose_name='Quarto/Compartimento')
+    cama = models.CharField(max_length=255, null=True, blank=False, verbose_name='Cama')
+
+    def __str__(self):
+        return 'Quarto: {} / Cama: {}'.format(self.quarto, self.cama)
+
+
+auditlog.register(NumeracaoCamas)
+
+
+class AtribuicaoAlojamento(models.Model):
+    class Meta:
+        ordering = ['user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa']
+        verbose_name = 'Gestão Alojamento - Atribuição de alojamento'
+        verbose_name_plural = 'Gestão Alojamento - Atribuições de alojamentos'
+
+    user = models.ForeignKey(User, related_name='pessoa_vinculada_alojamento', on_delete=models.CASCADE)
+    alojamento = models.ForeignKey(NumeracaoCamas, related_name='alojamento_cama', on_delete=models.CASCADE)
+    data_inicio = models.DateField(null=True, blank=False, verbose_name='Data de início')
+    data_fim = models.DateField(null=True, blank=False, verbose_name='Data de fim')
+    isolamento = models.BooleanField(null=True, verbose_name='Isolamento')
+    observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name='Observações')
+
+    def __str__(self):
+        return '{} - ({}) - de {} a {}'.format(self.user, self.alojamento, self.data_inicio, self.data_fim)
+
+    def clean(self):
+        data_inicio = self.data_inicio
+        data_fim = self.data_fim
+
+        if data_inicio > data_fim:
+            raise ValidationError("Data de início não pode ser maior que a Data de fim!")
+        else:
+            if AtribuicaoAlojamento.objects.exclude(id=self.id).filter(alojamento_id=self.alojamento_id).filter(
+                    Q(data_inicio__gte=self.data_inicio, data_fim__lte=self.data_fim) |
+                    Q(data_fim__gte=self.data_inicio, data_fim__lte=self.data_fim) |
+                    Q(data_inicio__lte=self.data_fim, data_fim__gte=self.data_fim) |
+                    Q(data_inicio__lte=self.data_inicio, data_fim__gte=self.data_inicio)
+            ).exists():
+                raise ValidationError("Essa cama já está atribuída nessas datas!")
+
+            # if AtribuicaoAlojamento.objects.exclude(id=self.id).filter(alojamento_id=self.alojamento_id).filter(
+            #         (Q(data_inicio__gte=self.data_inicio, data_fim__lte=self.data_fim) |
+            #          Q(data_fim__gte=self.data_inicio, data_fim__lte=self.data_fim) |
+            #          Q(data_inicio__lte=self.data_fim, data_fim__gte=self.data_fim) |
+            #          Q(data_inicio__lte=self.data_inicio, data_fim__gte=self.data_inicio)) &
+            #         (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
+            #          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
+            #          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
+            #          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
+            # ).exists():
+            #     raise ValidationError("Essa cama já está atribuída nessas datas!")
+
+
+auditlog.register(AtribuicaoAlojamento)
+
+
+# Atas
+
+class AtasReuniaoComando(models.Model):
+    class Meta:
+        ordering = ['-data']
+        verbose_name = 'Ata da reunião do Comando'
+        verbose_name_plural = 'Atas das reuniões do Comando'
+
+    data = models.DateField(null=True, blank=False, verbose_name='Data')
+    observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name='Observações')
+    datas = models.FileField(upload_to='files_unidade_datas_importantes/', null=True, blank=True, verbose_name='Datas Importantes (pdf)')
+    agenda = models.FileField(upload_to='files_unidade_agenda_agenda/', null=True, blank=True, verbose_name='Agenda (pdf)')
+    ai_evo = models.FileField(upload_to='files_unidade_atas/', null=True, blank=True, verbose_name='Action Items Evolução (pdf)')
+    ata = models.FileField(upload_to='files_unidade_atas/', null=True, blank=True, verbose_name='Ata da Reunião do Comando (pdf)')
+
+    def __str__(self):
+        return 'Reunião do Comando de {}'.format(self.data)
+
+
+auditlog.register(AtasReuniaoComando)
+
+
+class GestaoAlojamentoEdificios(models.Model):
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'Gestão Alojamento - Edifício'
+        verbose_name_plural = 'Gestão Alojamento - Edifícios'
+
+    nome = models.CharField(max_length=255, null=True, blank=False, verbose_name='Nome')
+    inoperacional = models.BooleanField(default=False, verbose_name='Inop')
+    data_inoperacional = models.DateField(null=True, blank=True, verbose_name="Data")
+
+    def __str__(self):
+        return '{}'.format(self.nome)
+
+
+auditlog.register(GestaoAlojamentoEdificios)
+
+
+def upload_planta_piso(instance, filename):
+    """
+    Guarda sempre em: mediafiles/img_plantas_unidade/
+    e força extensão .png (mesmo que o upload venha com .jpg, etc.)
+    """
+    base_name = os.path.splitext(filename)[0]
+    safe_name = slugify(base_name) or "planta"
+    return f"img_plantas_unidade/{safe_name}.png"
+
+
+class GestaoAlojamentoPiso(models.Model):
+    PISO = (
+        ("CAVE", "CAVE"),
+        ("R/C", "R/C"),
+        ("1º ANDAR", "1º ANDAR"),
+        ("2º ANDAR", "2º ANDAR"),
+    )
+
+    class Meta:
+        ordering = ['edificio', 'nome']
+        verbose_name = 'Gestão Alojamento - Edifício - Piso'
+        verbose_name_plural = 'Gestão Alojamento - Edifícios - Pisos'
+
+    edificio = models.ForeignKey(
+        "GestaoAlojamentoEdificios",
+        null=True,
+        blank=False,
+        verbose_name='Edifício',
+        on_delete=models.SET_NULL
+    )
+
+    nome = models.CharField(
+        max_length=255,
+        choices=PISO,
+        null=True,
+        blank=False,
+        verbose_name='Nome'
+    )
+
+    inoperacional = models.BooleanField(default=False, verbose_name='Inop')
+    data_inoperacional = models.DateField(null=True, blank=True, verbose_name="Data")
+
+    # ✅ NOVO CAMPO: Planta do piso (vai ficar sempre PNG e 1280px largura)
+    planta = models.ImageField(
+        upload_to=upload_planta_piso,
+        null=True,
+        blank=True,
+        verbose_name="Planta (1280px, PNG)"
+    )
+
+    def __str__(self):
+        return f"{self.edificio} - {self.nome}"
+
+    def clean(self):
+        """
+        Validação: garante que é uma imagem válida.
+        (Não bloqueia JPG etc., porque nós vamos converter para PNG no save.)
+        """
+        super().clean()
+
+        if self.planta and hasattr(self.planta, "file"):
+            try:
+                self.planta.file.seek(0)
+                Image.open(self.planta.file).verify()
+                self.planta.file.seek(0)
+            except (UnidentifiedImageError, OSError):
+                raise ValidationError({"planta": "O ficheiro enviado não é uma imagem válida."})
+
+    def save(self, *args, **kwargs):
+        """
+        1) Guarda normal
+        2) Se existir planta: converte para PNG + redimensiona para 1280px largura
+        3) Volta a guardar o ficheiro já tratado
+        """
+        super().save(*args, **kwargs)
+
+        if not self.planta:
+            return
+
+        # Abre a imagem a partir do storage
+        try:
+            self.planta.open("rb")
+            img = Image.open(self.planta)
+        except (UnidentifiedImageError, OSError):
+            return  # se por algum motivo falhar aqui, não rebenta a app
+
+        # ✅ Converte para RGBA (mantém transparências se existirem) e garante PNG
+        img = img.convert("RGBA")
+
+        # ✅ Força largura 1280 mantendo proporção
+        target_width = 1280
+        if img.width != target_width:
+            ratio = target_width / float(img.width)
+            target_height = int(img.height * ratio)
+            img = img.resize((target_width, target_height), Image.LANCZOS)
+
+        # ✅ Exporta para PNG em memória
+        buffer = BytesIO()
+        img.save(buffer, format="PNG", optimize=True)
+        buffer.seek(0)
+
+        # ✅ Define nome final consistente (podes ajustar como quiseres)
+        edificio_str = slugify(str(self.edificio)) if self.edificio else "edificio"
+        piso_str = slugify(str(self.nome)) if self.nome else "piso"
+        final_name = f"img_plantas_unidade/{edificio_str}-{piso_str}-planta.png"
+
+        # Se já existia ficheiro com outro nome, opcionalmente apaga-o
+        # (para não acumular ficheiros)
+        old_name = self.planta.name
+        if old_name and old_name != final_name:
+            try:
+                storage = self.planta.storage
+                if storage.exists(old_name):
+                    storage.delete(old_name)
+            except Exception:
+                pass
+
+        # ✅ Guarda o ficheiro tratado SEM loop infinito
+        self.planta.save(final_name, ContentFile(buffer.getvalue()), save=False)
+        super().save(update_fields=["planta"])
+
+
+auditlog.register(GestaoAlojamentoPiso)
+
+
+class GestaoAlojamentoDependencia(models.Model):
+    class Meta:
+        ordering = ['edificio_piso', 'nome']
+        verbose_name = 'Gestão Alojamento - Edifício - Piso - Dependência'
+        verbose_name_plural = 'Gestão Alojamento - Edifícios - Pisos - Dependências'
+
+    edificio_piso = models.ForeignKey(GestaoAlojamentoPiso, null=True, blank=False, verbose_name='Edifício/Piso', on_delete=models.SET_NULL)
+    nome = models.CharField(max_length=255, null=True, blank=False, verbose_name='Nome')
+    inoperacional = models.BooleanField(default=False, verbose_name='Inop')
+    data_inoperacional = models.DateField(null=True, blank=True, verbose_name="Data")
+
+    def __str__(self):
+        return '{} - {}'.format(self.edificio_piso, self.nome)
+
+
+auditlog.register(GestaoAlojamentoDependencia)
+
+
+class GestaoAlojamentoRecursos(models.Model):
+    class Meta:
+        ordering = ['edificio_piso_dependencia', 'nome', 'numero']
+        verbose_name = 'Gestão Alojamento - Edifício - Piso - Dependência - Recurso'
+        verbose_name_plural = 'Gestão Alojamento - Edifícios - Pisos - Dependências - Recursos'
+
+    RECURSO = (
+        ("Cama", "Cama"),
+        ("Armário", "Armário"),
+        ("Outro", "Outro"),
+    )
+
+    edificio_piso_dependencia = models.ForeignKey(
+        GestaoAlojamentoDependencia,
+        null=True,
+        blank=False,
+        verbose_name='Dependência',
+        on_delete=models.SET_NULL,
+    )
+
+    nome = models.CharField(
+        max_length=255,
+        choices=RECURSO,
+        null=True,
+        blank=False,
+        verbose_name='Tipo'
+    )
+
+    inoperacional = models.BooleanField(default=False, verbose_name='Inop')
+    data_inoperacional = models.DateField(null=True, blank=True, verbose_name="Data")
+
+    numero = models.PositiveIntegerField(default=1)
+
+    def __str__(self):
+        return f"{self.nome} {self.numero}"
+
+
+auditlog.register(GestaoAlojamentoRecursos)
+
+
+class GestaoAlojamentoAtribuicao(models.Model):
+    GENERO = (
+        ("", ""),
+        ("M", "M"),
+        ("F", "F"),
+    )
+
+    class Meta:
+        ordering = ['recurso', 'data_inicio']
+        verbose_name = 'Gestão do Alojamento - Atribuição'
+        verbose_name_plural = 'Gestão do Alojamento - Atribuições'
+
+    permanente = models.BooleanField(
+        default=False,
+        verbose_name="Atribuição Permanente"
+    )
+
+    recurso = models.ForeignKey(
+        "GestaoAlojamentoRecursos",
+        related_name="atribuicoes",
+        on_delete=models.CASCADE,
+        verbose_name="Recurso"
+    )
+
+    pessoa_identificacao = models.CharField(
+        max_length=255,
+        null=True,
+        blank=False,
+        verbose_name="Identificação da Pessoa"
+    )
+
+    genero = models.TextField(
+        null=True,
+        choices=GENERO,
+        blank=False,
+        default="",
+        verbose_name="Género"
+    )
+
+    data_inicio = models.DateField(null=True, blank=False, verbose_name="Início da Ocupação")
+    data_fim = models.DateField(null=True, blank=True, verbose_name="Fim da Ocupação")
+    responsavel_dependencia = models.BooleanField(default=False, verbose_name='Responsável pela dependência')
+    observacoes = models.TextField(null=True, blank=True, default="", verbose_name="Observações")
+
+    def __str__(self):
+        return f"{self.recurso} - {self.pessoa_identificacao}"
+
+    @property
+    def ativo(self):
+        """Recurso ocupado se permanente OU se a data estiver dentro do intervalo."""
+        hoje = date.today()
+        if self.permanente:
+            return True
+        if not self.data_inicio:
+            return False
+        return self.data_inicio <= hoje <= (self.data_fim or hoje)
+
+    # -----------------------------
+    # Helpers (intervalos)
+    # -----------------------------
+    def _intervalo_self(self):
+        """
+        Devolve (inicio, fim) da atribuição.
+        - Permanente: fim = date.max
+        - Temporária: fim = data_fim (se não houver, assume data_inicio)
+        """
+        ini = self.data_inicio
+        if not ini:
+            return None, None
+
+        if self.permanente:
+            return ini, date.max
+
+        fim = self.data_fim or ini
+        return ini, fim
+
+    def _intervalo_other(self, other):
+        ini = other.data_inicio
+        if not ini:
+            return None, None
+        if other.permanente:
+            return ini, date.max
+        fim = other.data_fim or ini
+        return ini, fim
+
+    def _fmt_periodo(self, ini, fim, permanente=False):
+        if not ini:
+            return "—"
+        if permanente or fim == date.max:
+            return f"{ini.strftime('%d/%m/%Y')} a -----"
+        return f"{ini.strftime('%d/%m/%Y')} a {fim.strftime('%d/%m/%Y')}"
+
+    def _overlap(self, a_ini, a_fim, b_ini, b_fim):
+        if not all([a_ini, a_fim, b_ini, b_fim]):
+            return False
+        return a_ini <= b_fim and b_ini <= a_fim
+
+    # 🔥🔥🔥 VALIDAÇÃO FINAL + REGRA DE OURO 🔥🔥🔥
+    def clean(self):
+        # Se ainda não tem recurso (form.save(commit=False)), não validar ainda
+        if not self.recurso_id:
+            return
+
+        # Regras base
+        if not self.data_inicio:
+            raise ValidationError({"data_inicio": ["A data de início é obrigatória."]})
+
+        genero = (self.genero or "").strip()
+        if genero not in ("M", "F"):
+            raise ValidationError({"genero": ["Tem de indicar o género (M ou F)."]})
+
+        # Não permitir data_fim < data_inicio (quando não é permanente)
+        if not self.permanente:
+            if not self.data_fim:
+                raise ValidationError({"data_fim": ["A data de fim é obrigatória se não for permanente."]})
+            if self.data_fim < self.data_inicio:
+                raise ValidationError({"data_fim": ["A data de fim não pode ser anterior ao início."]})
+        else:
+            # permanente -> data_fim deve ser None
+            self.data_fim = None
+
+        # -----------------------------
+        # 1) Bloqueio normal de overlap no MESMO RECURSO (o que já tinhas)
+        # -----------------------------
+        outras_mesmo_recurso = self.recurso.atribuicoes.exclude(id=self.id)
+
+        for a in outras_mesmo_recurso:
+            if a.permanente:
+                raise ValidationError({"__all__": ["Este recurso tem uma atribuição permanente ativa."]})
+
+            if self.permanente and (a.data_fim is None or a.data_fim >= self.data_inicio):
+                raise ValidationError({"__all__": ["Não pode definir como permanente, há ocupações existentes."]})
+
+            # overlap simples no mesmo recurso
+            a_ini, a_fim = self._intervalo_other(a)
+            s_ini, s_fim = self._intervalo_self()
+            if self._overlap(s_ini, s_fim, a_ini, a_fim):
+                raise ValidationError({
+                    "__all__": [
+                        "Este recurso já está atribuído entre "
+                        f"{a_ini.strftime('%d/%m/%Y')} e "
+                        f"{(a_fim.strftime('%d/%m/%Y') if a_fim != date.max else '-----')}."
+                    ]
+                })
+
+        # -----------------------------
+        # 2) ✅ REGRA DE OURO (por DEPENDÊNCIA)
+        #     Na mesma dependência não pode existir overlap M vs F
+        # -----------------------------
+        dep = getattr(self.recurso, "edificio_piso_dependencia", None)
+        if not dep:
+            return  # sem dependência associada, não dá para aplicar regra
+
+        s_ini, s_fim = self._intervalo_self()
+        if not s_ini or not s_fim:
+            return
+
+        # Buscar atribuições de TODOS os recursos da mesma dependência
+        # Pré-filtro DB para reduzir resultados: (inicio <= s_fim) e (fim >= s_ini OU permanente)
+        qs = (
+            GestaoAlojamentoAtribuicao.objects
+            .filter(recurso__edificio_piso_dependencia=dep)
+            .exclude(id=self.id)
+            .filter(
+                data_inicio__isnull=False,
+                data_inicio__lte=s_fim
+            )
+            .filter(
+                Q(permanente=True) |
+                Q(data_fim__isnull=True) |
+                Q(data_fim__gte=s_ini)
+            )
+        )
+
+        for other in qs.select_related("recurso"):
+            other_genero = (other.genero or "").strip()
+            if other_genero not in ("M", "F"):
+                continue  # se houver lixo antigo, ignora para não bloquear tudo
+
+            # Só interessa se for género diferente
+            if other_genero == genero:
+                continue
+
+            o_ini, o_fim = self._intervalo_other(other)
+            if not self._overlap(s_ini, s_fim, o_ini, o_fim):
+                continue
+
+            # CONFLITO!
+            periodo_self = self._fmt_periodo(s_ini, s_fim, self.permanente)
+            periodo_other = self._fmt_periodo(o_ini, o_fim, other.permanente)
+
+            raise ValidationError({
+                "genero": [
+                    "REGRA DE OURO: Nesta dependência não pode existir ocupação M e F em simultâneo.\n"
+                    f"Conflito detetado na dependência '{dep.nome}'.\n"
+                    f"Já existe ocupação do género '{other_genero}' no período {periodo_other} "
+                    f"(Recurso: {other.recurso}).\n"
+                    f"A atribuição que está a tentar criar/editar é género '{genero}' no período {periodo_self}."
+                ]
+            })
+
+
+auditlog.register(GestaoAlojamentoAtribuicao)
+
+
+class GestaoAlojamentoPrivilegio(models.Model):
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'Privilégio de Atribuição'
+        verbose_name_plural = 'Privilégios de Atribuição'
+
+    nome = models.CharField(max_length=255, verbose_name="Nome do Grupo")
+    edificios = models.ManyToManyField(
+        GestaoAlojamentoEdificios,
+        blank=True,  # para poderes gravar sem nenhum edifício (se quiseres)
+        verbose_name="Edifícios Associados"
+    )
+
+    def __str__(self):
+        return self.nome
+
+
+auditlog.register(GestaoAlojamentoPrivilegio)
+
+
+class GestaoAlojamentoPrivilegioPessoas(models.Model):
+    class Meta:
+        ordering = ['privilegio', 'id']
+        verbose_name = 'Gestão do Alojamento - Atribuição de Pessoas ao Privilégio'
+        verbose_name_plural = 'Gestão do Alojamento - Atribuições de Pessoas aos Privilégios'
+
+    privilegio = models.ForeignKey(
+        GestaoAlojamentoPrivilegio,
+        null=True,
+        on_delete=models.CASCADE,
+        verbose_name="Grupo de Privilégio"
+    )
+
+    pessoas = models.ManyToManyField(
+        PessoaVinculada,
+        blank=True,  # para permitir zero pessoas (e depois ires adicionando)
+        verbose_name="Pessoas com Acesso"
+    )
+
+    def __str__(self):
+        return f"{self.privilegio} — {self.pessoas.count()} pessoas"
+
+
+auditlog.register(GestaoAlojamentoPrivilegioPessoas)
+
+
+class GestaoAlojamentoDependenciaOrdemTrabalho(models.Model):
+    class Meta:
+        ordering = ['dependencia', 'data_abertura']
+        verbose_name = 'Gestão do Alojamento - Informação / Ordem de Trabalho'
+        verbose_name_plural = 'Gestão do Alojamento - Informações / Ordens de Trabalho'
+
+    dependencia = models.ForeignKey(GestaoAlojamentoDependencia, null=True, on_delete=models.SET_NULL, verbose_name="Dependência")
+    data_abertura = models.DateField(null=True, blank=False, verbose_name="Data da abertura")
+    descricao = models.TextField(null=True, blank=True, default="", verbose_name="Descrição")
+    nr_ordem_trabalho = models.TextField(null=True, blank=True, default="", verbose_name="N.º Ordem de Trabalho (se aplicável)")
+    nr_gesdoc = models.TextField(null=True, blank=True, default="", verbose_name="N.º GesDoc (se aplicável)")
+    data_gesdoc = models.DateField(null=True, blank=True, verbose_name="Data GesDoc")
+    fechado = models.BooleanField(default=False, verbose_name='Fechado')
+    data_fecho = models.DateField(null=True, blank=True, verbose_name="Data de fecho")
+    observacoes = models.TextField(null=True, blank=True, default="", verbose_name="Observações")
+
+    def __str__(self):
+        return '{} [{}] - {}'.format(self.dependencia, self.data_abertura, self.descricao)
+
+
+auditlog.register(GestaoAlojamentoDependenciaOrdemTrabalho)
+
+
+class GestaoAlojamentoPlantaMarcacao(models.Model):
+    """
+    Guarda a posição (x,y) de um item (Dependência ou Recurso) em cima da planta do Piso.
+    x/y são percentagens (0..100) relativas ao container da imagem.
+    """
+
+    TIPO_ITEM = (
+        ("DEP", "Dependência"),
+        ("REC", "Recurso"),
+    )
+
+    class Meta:
+        ordering = ["tipo_item", "id"]
+        verbose_name = "Gestão Alojamento - Planta - Marcação"
+        verbose_name_plural = "Gestão Alojamento - Planta - Marcações"
+        unique_together = ("piso", "tipo_item", "dependencia", "recurso")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+
+    piso = models.ForeignKey(
+        "GestaoAlojamentoPiso",
+        on_delete=models.CASCADE,
+        related_name="marcacoes_planta",
+        verbose_name="Piso"
+    )
+
+    tipo_item = models.CharField(max_length=3, choices=TIPO_ITEM)
+
+    dependencia = models.ForeignKey(
+        "GestaoAlojamentoDependencia",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="marcacoes_planta",
+        verbose_name="Dependência"
+    )
+
+    recurso = models.ForeignKey(
+        "GestaoAlojamentoRecursos",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="marcacoes_planta",
+        verbose_name="Recurso"
+    )
+
+    # percentagens (0..100)
+    x = models.FloatField(default=0)  # left %
+    y = models.FloatField(default=0)  # top %
+
+    # opcional: para sobreposições (camadas)
+    z = models.PositiveIntegerField(default=10)
+
+    def clean(self):
+        # coerência item
+        if self.tipo_item == "DEP":
+            if not self.dependencia_id or self.recurso_id:
+                raise ValidationError("Marcação DEP tem de ter dependencia e não pode ter recurso.")
+            # garantir que a dependencia pertence ao piso
+            if self.dependencia and self.dependencia.edificio_piso_id != self.piso_id:
+                raise ValidationError("A dependência não pertence a este piso.")
+        elif self.tipo_item == "REC":
+            if not self.recurso_id or self.dependencia_id:
+                raise ValidationError("Marcação REC tem de ter recurso e não pode ter dependencia.")
+            # garantir que o recurso pertence ao piso (via dependencia)
+            if self.recurso and self.recurso.edificio_piso_dependencia:
+                dep = self.recurso.edificio_piso_dependencia
+                if dep.edificio_piso_id != self.piso_id:
+                    raise ValidationError("O recurso não pertence a este piso.")
+        else:
+            raise ValidationError("Tipo inválido.")
+
+        # limites
+        if not (0 <= self.x <= 100) or not (0 <= self.y <= 100):
+            raise ValidationError("Coordenadas fora dos limites (0..100).")
+
+    def __str__(self):
+        if self.tipo_item == "DEP" and self.dependencia:
+            return f"{self.piso} - DEP - {self.dependencia.nome}"
+        if self.tipo_item == "REC" and self.recurso:
+            return f"{self.piso} - REC - {self.recurso}"
+        return f"{self.piso} - Marcação"
+
+
+# Gestão do Parque Informático
+
+
+class LocaisAtribuicao(models.Model):
+    class Meta:
+        ordering = ['local']
+        verbose_name = 'Material Informático - Local'
+        verbose_name_plural = 'Material Informático - Local'
+        constraints = [
+            models.UniqueConstraint(
+                models.functions.Lower('local'),
+                name='unique_local_atribuicao_lower'
+            )
+        ]
+
+    local = models.CharField(
+        max_length=255,
+        verbose_name='Local',
+        unique=False,  # ⚠️ deixamos False porque usamos constraint
+        null=True,
+        blank=False
+    )
+
+    def __str__(self):
+        return self.local
+
+
+auditlog.register(LocaisAtribuicao)
+
+
+class MaterialInformatico(models.Model):
+    TIPO_PI = (
+        ("DESKTOP", "DESKTOP"),
+        ("SERVIDOR", "SERVIDOR"),
+        ("PORTÁTIL", "PORTÁTIL"),
+        ("MONITOR", "MONITOR"),
+        ("PROJETOR", "PROJETOR"),
+        ("IMPRESSORA", "IMPRESSORA"),
+        ("SCAN", "SCAN"),
+        ("UPS", "UPS"),
+        ("SWITCH", "SWITCH"),
+        ("ROUTER", "ROUTER"),
+        ("ACCESS POINT", "ACCESS POINT"),
+        ("OUTRO", "OUTRO"),
+    )
+
+    ESTADO_PI = (
+        ("OP", "OP"),
+        ("INOP", "INOP"),
+    )
+
+    SITUACAO_ATUAL_PI = (
+        ("EM USO", "EM USO"),
+        ("EM RESERVA", "EM RESERVA"),
+        ("EM REPARAÇÃO", "EM REPARAÇÃO"),
+        ("PARA ABATE", "PARA ABATE"),
+        ("COM PROPOSTA DE ABATE", "COM PROPOSTA DE ABATE"),
+        ("ABATIDO", "ABATIDO"),
+        ("DESTRUÍDO", "DESTRUÍDO"),
+        ("OUTRO", "OUTRO"),
+    )
+
+    class Meta:
+        ordering = ['tipo']
+        verbose_name = 'Material Informático'
+        verbose_name_plural = 'Material Informático'
+
+    tipo = models.CharField(max_length=255, choices=TIPO_PI, null=True, blank=True, verbose_name='Tipo')
+    estado = models.CharField(max_length=255, choices=ESTADO_PI, null=True, blank=True, verbose_name='Estado')
+    situacao_atual = models.CharField(max_length=255, choices=SITUACAO_ATUAL_PI, null=True, blank=True, verbose_name='Situação Atual')
+    quantidade = models.PositiveIntegerField(null=True, blank=True, verbose_name='Quantidade')
+    marca = models.CharField(max_length=255, null=True, blank=True, verbose_name='Marca')
+    modelo = models.CharField(max_length=255, null=True, blank=True, verbose_name='Modelo')
+    sn = models.CharField(max_length=255, null=True, blank=True, verbose_name='N.º de Série')
+    ram = models.CharField(max_length=255, null=True, blank=True, verbose_name='RAM')
+    processador = models.CharField(max_length=255, null=True, blank=True, verbose_name='Processador')
+    disco_1 = models.CharField(max_length=255, null=True, blank=True, verbose_name='Disco 1')
+    disco_2 = models.CharField(max_length=255, null=True, blank=True, verbose_name='Disco 2')
+    carga = models.BooleanField(default=False, verbose_name='À Carga')
+    data_aumento = models.DateField(null=True, blank=True, verbose_name='Data de Aumento')
+    nr_proposta_abate = models.CharField(max_length=255, null=True, blank=True, verbose_name='N.º da Proposta de Abate')
+    data_proposta_abate = models.DateField(null=True, blank=True, verbose_name='Data da Proposta de Abate')
+    observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name='Observações')
+
+    def __str__(self):
+        return '{} - {}/{} - S/N: {}'.format(self.tipo, self.marca, self.modelo, self.sn)
+
+
+auditlog.register(MaterialInformatico)
+
+
+class DistribuicaoMaterialInformatico(models.Model):
+    class Meta:
+        ordering = ['local_atribuicao']
+        verbose_name = 'Material Informático - Distribuição'
+        verbose_name_plural = 'Material Informático - Distribuição'
+
+    material = models.ForeignKey(MaterialInformatico, null=True, blank=True, verbose_name='Material', on_delete=models.CASCADE)
+    local_atribuicao = models.ForeignKey(LocaisAtribuicao, null=True, blank=True, verbose_name='Local/Função - Atribuição', on_delete=models.SET_NULL)
+    pessoa_atribuicao = models.ForeignKey(PessoaVinculada, null=True, blank=True, on_delete=models.SET_NULL, verbose_name="Pessoa - Atribuição")
+    data_atribuicao = models.DateField(null=True, blank=True, verbose_name='Data da Atribuição')
+    observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name='Observações')
+    em_falta = models.BooleanField(default=False, verbose_name='Em falta')
+
+    def __str__(self):
+        return '{} [{}] {} - {}'.format(self.material, self.data_atribuicao, self.local_atribuicao, self.pessoa_atribuicao)
+
+
+auditlog.register(DistribuicaoMaterialInformatico)
+
+
+
+class GuiaEntrega(models.Model):
+    class Meta:
+        verbose_name = "Guia de Entrega"
+        verbose_name_plural = "Guias de Entrega"
+        ordering = ["-ano", "-numero_seq", "-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["ano", "numero_seq"], name="uniq_guia_entrega_numero_por_ano"),
+        ]
+
+    ano = models.PositiveIntegerField(verbose_name="Ano", default=timezone.now().year)
+    numero_seq = models.PositiveIntegerField(verbose_name="Número (sequencial do ano)")
+    arquivado = models.BooleanField(default=False, verbose_name="Arquivado")
+
+    pessoa = models.ForeignKey(
+        PessoaVinculada,  # ✅ agora é o model real
+        on_delete=models.PROTECT,
+        related_name="guias_entrega",
+        verbose_name="Pessoa"
+    )
+
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="guias_entrega_criadas",
+        verbose_name="Criado por"
+    )
+
+    criado_em = models.DateTimeField(default=timezone.now, verbose_name="Criado em")
+    observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name="Observações")
+
+    @property
+    def numero_formatado(self) -> str:
+        return f"{self.numero_seq:02d}/{self.ano}"
+
+    def __str__(self):
+        return self.numero_formatado
+        return base or "Item"
+
+
+auditlog.register(GuiaEntrega)
+
+
+class GuiaEntregaItem(models.Model):
+    class Meta:
+        verbose_name = "Guia de Entrega - Item"
+        verbose_name_plural = "Guias de Entrega - Itens"
+        ordering = ["id"]
+
+    guia = models.ForeignKey(
+        GuiaEntrega,
+        on_delete=models.CASCADE,
+        related_name="itens",
+        verbose_name="Guia"
+    )
+
+    distribuicao = models.OneToOneField(
+        "unidade.DistribuicaoMaterialInformatico",
+        on_delete=models.PROTECT,
+        related_name="guia_item",
+        verbose_name="Distribuição"
+    )
+
+    def __str__(self):
+        return f"{self.guia.numero_formatado} - {self.distribuicao_id}"
+        return base or "Item"
+
+
+auditlog.register(GuiaEntregaItem)
+
+
+class GuiaEntregaArquivo(models.Model):
+    class Meta:
+        verbose_name = "Guia de Entrega - Arquivo"
+        verbose_name_plural = "Guias de Entrega - Arquivo"
+        ordering = ["-arquivado_em", "-id"]
+
+    guia = models.OneToOneField(
+        "unidade.GuiaEntrega",
+        on_delete=models.PROTECT,
+        related_name="arquivo",
+        verbose_name="Guia"
+    )
+
+    arquivado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="guias_entrega_arquivadas",
+        verbose_name="Arquivado por"
+    )
+    arquivado_em = models.DateTimeField(default=timezone.now, verbose_name="Arquivado em")
+
+    numero_formatado = models.CharField(max_length=20, verbose_name="Número (texto)")
+    data_guia = models.CharField(max_length=20, verbose_name="Data (texto)")
+    pessoa_texto = models.CharField(max_length=255, verbose_name="Pessoa (texto)")
+    local_texto = models.CharField(max_length=255, null=True, blank=True, verbose_name="Local (texto)")
+
+    # Observação geral da guia (não das linhas)
+    observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name="Observações (texto)")
+
+    def __str__(self):
+        return f"{self.numero_formatado} (Arquivo)"
+        return base or "Item"
+
+
+auditlog.register(GuiaEntregaArquivo)
+
+
+class GuiaEntregaArquivoItem(models.Model):
+    class Meta:
+        verbose_name = "Guia de Entrega - Arquivo - Item"
+        verbose_name_plural = "Guias de Entrega - Arquivo - Itens"
+        ordering = ["id"]
+
+    arquivo = models.ForeignKey(
+        GuiaEntregaArquivo,
+        on_delete=models.CASCADE,
+        related_name="itens",
+        verbose_name="Arquivo"
+    )
+
+    tipo = models.CharField(max_length=120, blank=True, default="", verbose_name="Tipo")
+    marca = models.CharField(max_length=120, blank=True, default="", verbose_name="Marca")
+    modelo = models.CharField(max_length=120, blank=True, default="", verbose_name="Modelo")
+    sn = models.CharField(max_length=120, blank=True, default="", verbose_name="S/N")
+
+    qtd = models.PositiveIntegerField(default=1, verbose_name="Qtd.")
+    observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name="Observações (item)")
+
+    def __str__(self):
+        mm = " / ".join([x for x in [self.marca, self.modelo] if x]).strip()
+        base = (self.tipo or "").strip()
+        if mm:
+            base = f"{base} — {mm}" if base else mm
+        if self.sn:
+            base = f"{base} (S/N: {self.sn})" if base else f"S/N: {self.sn}"
+        return base or "Item"
+
+
+auditlog.register(GuiaEntregaArquivoItem)
+
+
+# Reunião do Comando - NOVO 2026
+
+class ReuniaoComandoGrupos(models.Model):
+    class Meta:
+        ordering = ['ordem']
+        verbose_name = 'Reunião do Comando - Grupo'
+        verbose_name_plural = 'Reunião do Comando - Grupos'
+
+    nome = models.CharField(max_length=50, null=True, blank=False, verbose_name="Nome")
+    abreviatura = models.CharField(max_length=20, null=True, blank=False, verbose_name="Abreviatura")
+    ordem = models.PositiveIntegerField(null=True, blank=False, unique=True, verbose_name='Ordenação')
+    cmdt_consideracoes_finais = models.BooleanField(default=False, verbose_name='Comandante / Considerações Finais')
+    consideracoes_finais = models.BooleanField(default=False, verbose_name='Considerações Finais')
+
+    def __str__(self):
+        return '[{}] {}'.format(self.ordem, self.nome)
+
+
+auditlog.register(ReuniaoComandoGrupos)
+
+
+class ReuniaoComandoGruposPessoas(models.Model):
+    grupo = models.ForeignKey(
+        ReuniaoComandoGrupos,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="pessoas_grupo"
+    )
+
+    pessoas = models.ManyToManyField(
+        PessoaVinculada,
+        related_name="grupos_reuniao"
+    )
+
+    def __str__(self):
+        return f"{self.grupo} — {self.pessoas.count()} pessoas"
+
+
+auditlog.register(ReuniaoComandoGruposPessoas)
+
+
+class ReuniaoComando(models.Model):
+    class Meta:
+        ordering = ['-data_hora_inicio']
+        verbose_name = 'Reunião do Comando'
+        verbose_name_plural = 'Reuniões do Comando'
+
+    numero = models.PositiveIntegerField(
+        null=True,
+        blank=False,
+        verbose_name='Número da Ata'
+    )
+
+    data_hora_inicio = models.DateTimeField(
+        null=True,
+        blank=False,
+        verbose_name="Data/Hora início"
+    )
+
+    data_hora_fim = models.DateTimeField(
+        null=True,
+        blank=False,
+        verbose_name="Data/Hora fim"
+    )
+
+    ata = models.FileField(
+        upload_to='files_atas_reunioes_comando/',
+        null=True,
+        blank=True
+    )
+
+    def __str__(self):
+        return f"Ata {self.numero} - {self.data_hora_inicio}"
+
+
+auditlog.register(ReuniaoComando)
+
+
+class ReuniaoComandoParticipante(models.Model):
+    class Meta:
+        verbose_name = 'Reunião do Comando - Participante'
+        verbose_name_plural = 'Reuniões do Comando - Participantes'
+
+    reuniao = models.ForeignKey('ReuniaoComando', on_delete=models.CASCADE)
+    grupo = models.ForeignKey(ReuniaoComandoGrupos, on_delete=models.CASCADE)
+    pessoa = models.ForeignKey(PessoaVinculada, on_delete=models.CASCADE)
+
+    def __str__(self):
+        return f"{self.reuniao.numero} - {self.grupo.abreviatura} - {self.pessoa.nim_posto_forma_arma_nome_completo}"
+
+
+auditlog.register(ReuniaoComandoParticipante)
+
+
+class ReuniaoComandoAgenda(models.Model):
+    class Meta:
+        ordering = ['reuniao_comando__numero']
+        verbose_name = 'Reunião do Comando - Ata - Agenda'
+        verbose_name_plural = 'Reuniões do Comando - Ata - Agenda'
+
+    reuniao_comando = models.ForeignKey(ReuniaoComando, null=True, on_delete=models.SET_NULL, verbose_name="Reunião do Comando")
+    item = models.CharField(max_length=255, verbose_name="Item")
+
+
+auditlog.register(ReuniaoComandoAgenda)
+
+
+class ReuniaoComandoAtaItem(models.Model):
+    TIPO_CHOICES = [
+        ("grupo", "Grupo"),
+        ("cf", "Considerações Finais"),
+        ("cmdt_cf", "Cmdt Considerações Finais"),
+    ]
+
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "Reunião do Comando - Ata - Item"
+        verbose_name_plural = "Reuniões do Comando - Ata - Itens"
+
+    reuniao_comando = models.ForeignKey(
+        ReuniaoComando,
+        on_delete=models.CASCADE
+    )
+
+    grupo = models.ForeignKey(
+        ReuniaoComandoGrupos,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL
+    )
+
+    tipo = models.CharField(
+        max_length=10,
+        choices=TIPO_CHOICES,
+        default="grupo"
+    )
+
+    item = models.CharField(
+        max_length=1000
+    )
+
+    def __str__(self):
+        return self.item
+
+
+auditlog.register(ReuniaoComandoAtaItem)
+
+
+class ReuniaoComandoAtaSubitem(models.Model):
+    class Meta:
+        ordering = ["id"]
+        verbose_name = "Reunião do Comando - Ata - Subitem"
+        verbose_name_plural = "Reuniões do Comando - Ata - Subitens"
+
+    item = models.ForeignKey(
+        ReuniaoComandoAtaItem,
+        on_delete=models.CASCADE,
+        related_name="subitens"
+    )
+
+    subitem = models.CharField(
+        max_length=2000
+    )
+
+    def __str__(self):
+        return self.subitem
+
+
+# Datas Relevantes (Gestão SOIS)
+
+class DatasRelevantes(models.Model):
+    class Meta:
+        ordering = ['data']
+        verbose_name = 'SOIS - Data Relevante'
+        verbose_name_plural = 'SOIS - Datas Relevantes'
+
+    data = models.DateField(null=True, blank=False, verbose_name='Data')
+    evento = models.CharField(max_length=255, null=True, blank=False, verbose_name="Evento")
+    descricao = models.CharField(max_length=255, null=True, blank=False, verbose_name="Descrição (se necessário)")
+
+    def __str__(self):
+        return '{} - {} - {}'.format(self.data, self.evento, self.descricao)
+
+
+auditlog.register(DatasRelevantes)
+
+
+class AtividadesPendentes(models.Model):
+    ORIGEM_CHOICES = (
+        ('Reunião Comando', 'Reunião Comando'),
+        ('Revista Unidade', 'Revista Unidade'),
+        ('Outras situações', 'Outras situações'),
+    )
+
+    PRIORIDADE_CHOICES = (
+        (1, '1'),
+        (2, '2'),
+        (3, '3'),
+    )
+
+    class Meta:
+        ordering = ['-data', '-numero']
+        verbose_name = 'Unidade - Atividade Pendente'
+        verbose_name_plural = 'Unidade - Atividades Pendentes'
+
+    numero = models.PositiveIntegerField(null=True, blank=False, verbose_name='Número')
+    origem = models.CharField(max_length=255, choices=ORIGEM_CHOICES, null=True, blank=False, verbose_name="Origem")
+    data = models.DateField(null=True, blank=False, verbose_name='Data')
+    data_limite = models.DateField(null=True, blank=True, verbose_name='Data limite execução')
+    designacao = models.CharField(max_length=255, null=True, blank=False, verbose_name="Designação")
+    prioridade = models.PositiveSmallIntegerField(
+        choices=PRIORIDADE_CHOICES,
+        default=3,
+        null=False,
+        blank=False,
+        verbose_name='Prioridade'
+    )
+    intensao_do_cmdt = models.TextField(null=True, blank=True, default="", verbose_name="Intenção do Comandante")
+    grupo_atribuicao = models.ManyToManyField(ReuniaoComandoGrupos, blank=False, verbose_name="Grupo(s) - Atribuição")
+    pessoa_atribuicao = models.ForeignKey(PessoaVinculada, null=True, blank=False, on_delete=models.SET_NULL, verbose_name="Pessoa - Atribuição")
+    concluido = models.BooleanField(default=False, verbose_name='Fechado/Concluído')
+    data_fechado = models.DateField(null=True, blank=True, verbose_name='Data de fecho/conclusão')
+    observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name='Observações')
+
+    def __str__(self):
+        return '{} - {} - {}'.format(self.numero, self.data, self.designacao)
+
+
+auditlog.register(AtividadesPendentes)
+
+
+class AtividadesPendentesAtualizacoes(models.Model):
+    class Meta:
+        ordering = ['-data', '-id']
+        verbose_name = 'Unidade - Atividades Pendentes - Atualização'
+        verbose_name_plural = 'Unidade - Atividades Pendentes - Atualizações'
+
+    atividade_pendente = models.ForeignKey(
+        AtividadesPendentes,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='atualizacoes',
+        verbose_name="Atividade Pendente"
+    )
+
+    data = models.DateField(null=True, blank=False, verbose_name='Data')
+    atualizacao = models.CharField(max_length=255, null=True, blank=False, verbose_name="Atualização")
+
+    efetuado_por_user = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='atividades_pendentes_atualizacoes',
+        verbose_name='Efetuado por (user)'
+    )
+
+    date_stamp = models.DateTimeField(
+        auto_now=True,
+        verbose_name='Data/Hora registo'
+    )
+
+    def __str__(self):
+        return '[{}] {} - {}'.format(self.atividade_pendente, self.data, self.atualizacao)
+
+
+auditlog.register(AtividadesPendentesAtualizacoes)
+
+
+class ReuniaoComandoAtividadePendente(models.Model):
+    class Meta:
+        ordering = ['atividade_pendente__numero', 'atividade_pendente__data']
+        verbose_name = 'Reunião do Comando - Atividade Pendente'
+        verbose_name_plural = 'Reunião do Comando - Atividades Pendentes'
+        unique_together = ('reuniao', 'atividade_pendente')
+
+    reuniao = models.ForeignKey(
+        ReuniaoComando,
+        on_delete=models.CASCADE,
+        related_name='atividades_pendentes_reuniao'
+    )
+
+    atividade_pendente = models.ForeignKey(
+        AtividadesPendentes,
+        on_delete=models.CASCADE,
+        related_name='reunioes_comando'
+    )
+
+    def __str__(self):
+        if self.atividade_pendente and self.atividade_pendente.data:
+            return f"Ata {self.reuniao.numero} - AP {self.atividade_pendente.numero:02d}/{str(self.atividade_pendente.data.year)[-2:]}"
+        return f"Ata {self.reuniao.numero} - AP"
+
+
+auditlog.register(ReuniaoComandoAtividadePendente)
+
+# =========================================================
+# Gestão de Eventos e Tarefas
+# =========================================================
+
+class GestaoEventosTarefasGrupos(models.Model):
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'Gestão Eventos e Tarefas - Secção/Grupo'
+        verbose_name_plural = 'Gestão Eventos e Tarefas - Secções/Grupos'
+
+    nome = models.CharField(
+        max_length=150,
+        null=True,
+        blank=False,
+        verbose_name="Nome do Grupo"
+    )
+
+    def __str__(self):
+        return f"{self.nome}"
+
+
+auditlog.register(GestaoEventosTarefasGrupos)
+
+
+class GestaoEventosTarefasGruposPessoas(models.Model):
+    class Meta:
+        ordering = ['grupo__nome', 'id']
+        verbose_name = 'Gestão Eventos e Tarefas - Grupo - Pessoas'
+        verbose_name_plural = 'Gestão Eventos e Tarefas - Grupos - Pessoas'
+
+    grupo = models.ForeignKey(
+        GestaoEventosTarefasGrupos,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="pessoas_grupo",
+        verbose_name="Secção/Grupo"
+    )
+
+    pessoas = models.ManyToManyField(
+        PessoaVinculada,
+        related_name="grupos_gestao_eventos_tarefas",
+        verbose_name="Pessoas"
+    )
+
+    def __str__(self):
+        return f"{self.grupo} — {self.pessoas.count()} pessoas"
+
+
+auditlog.register(GestaoEventosTarefasGruposPessoas)
+
+
+class GestaoEventosTarefas(models.Model):
+    TIPO_CHOICES = (
+        ("Interno", "Interno"),
+        ("Externo", "Externo"),
+    )
+
+    ESTADO_CHOICES = (
+        ("Concluído", "Concluído"),
+        ("Em curso", "Em curso"),
+        ("Não concluído", "Não concluído"),
+    )
+
+    PUBLICACAO_CHOICES = (
+        ("Não", "Não"),
+        ("Sim", "Sim"),
+    )
+
+    class Meta:
+        ordering = ['-data_hora_inicio', '-numero']
+        verbose_name = 'Gestão Eventos e Tarefas - Evento/Tarefa'
+        verbose_name_plural = 'Gestão Eventos e Tarefas - Eventos/Tarefas'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['numero', 'data_hora_inicio'],
+                name='unique_gestao_eventos_tarefas_numero_datahora_inicio'
+            )
+        ]
+
+    numero = models.PositiveIntegerField(
+        null=True,
+        blank=False,
+        verbose_name='Número'
+    )
+
+    tipo = models.CharField(
+        max_length=20,
+        choices=TIPO_CHOICES,
+        null=True,
+        blank=False,
+        verbose_name='Tipo'
+    )
+
+    grupo = models.ForeignKey(
+        GestaoEventosTarefasGrupos,
+        null=True,
+        blank=False,
+        on_delete=models.SET_NULL,
+        verbose_name='Secção/Grupo'
+    )
+
+    designacao = models.CharField(
+        max_length=255,
+        null=True,
+        blank=False,
+        verbose_name='Designação'
+    )
+
+    local = models.CharField(
+        max_length=255,
+        null=True,
+        blank=False,
+        verbose_name='Local'
+    )
+
+    data_hora_inicio = models.DateTimeField(
+        null=True,
+        blank=False,
+        verbose_name='Data/Hora Início'
+    )
+
+    efetivo_oficiais = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Oficiais'
+    )
+
+    efetivo_sargentos = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Sargentos'
+    )
+
+    efetivo_pracas = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Praças'
+    )
+
+    efetivo_civis = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Civis'
+    )
+
+    meios_empregues = models.TextField(
+        null=True,
+        blank=True,
+        default="",
+        verbose_name='Meios Empregues'
+    )
+
+    previsao_fim = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name='Previsão de Fim'
+    )
+
+    estado = models.CharField(
+        max_length=20,
+        choices=ESTADO_CHOICES,
+        default='Não concluído',
+        verbose_name='Estado'
+    )
+
+    data_hora_fim = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name='Data/Hora Fim'
+    )
+
+    entidade_apoiada = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Entidade Apoiada'
+    )
+
+    referencia_processo = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Referência do Processo'
+    )
+
+    link_fotos = models.TextField(
+        null=True,
+        blank=True,
+        verbose_name='Link para fotos'
+    )
+
+    publicacao_interna = models.CharField(
+        max_length=5,
+        choices=PUBLICACAO_CHOICES,
+        default='Não',
+        verbose_name='Publicação Interna'
+    )
+
+    link_publicacao_interna = models.TextField(
+        null=True,
+        blank=True,
+        verbose_name='Link para Publicação Interna'
+    )
+
+    publicacao_externa = models.CharField(
+        max_length=5,
+        choices=PUBLICACAO_CHOICES,
+        default='Não',
+        verbose_name='Publicação Externa'
+    )
+
+    link_publicacao_externa = models.TextField(
+        null=True,
+        blank=True,
+        verbose_name='Link para Publicação Externa'
+    )
+
+    observacoes = models.TextField(
+        null=True,
+        blank=True,
+        default="",
+        verbose_name='Observações'
+    )
+
+    criado_em = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Criado em'
+    )
+
+    atualizado_em = models.DateTimeField(
+        auto_now=True,
+        verbose_name='Atualizado em'
+    )
+
+    @property
+    def numero_formatado(self):
+        if not self.numero or not self.data_hora_inicio:
+            return ""
+        return f"{self.numero:02d}/{str(self.data_hora_inicio.year)[-2:]}"
+
+    @property
+    def efetivo_total(self):
+        return (
+            (self.efetivo_oficiais or 0) +
+            (self.efetivo_sargentos or 0) +
+            (self.efetivo_pracas or 0) +
+            (self.efetivo_civis or 0)
+        )
+
+    def __str__(self):
+        return f"{self.numero_formatado} - {self.designacao} - {self.local}"
+
+    def clean(self):
+        erros = {}
+
+        if self.data_hora_inicio and self.previsao_fim:
+            if self.previsao_fim < self.data_hora_inicio:
+                erros["previsao_fim"] = "A previsão de fim não pode ser anterior à data/hora de início."
+
+        if self.data_hora_inicio and self.data_hora_fim:
+            if self.data_hora_fim < self.data_hora_inicio:
+                erros["data_hora_fim"] = "A data/hora de fim não pode ser anterior à data/hora de início."
+
+        if self.estado == "Concluído" and not self.data_hora_fim:
+            erros["data_hora_fim"] = "Se o estado for Concluído, tem de indicar a Data/Hora Fim."
+
+        if self.estado != "Concluído" and self.data_hora_fim:
+            # permitido, mas normalmente não faz sentido; mantemos sem erro
+            pass
+
+        if self.publicacao_interna == "Sim" and not (self.link_publicacao_interna or "").strip():
+            erros["link_publicacao_interna"] = "Se a Publicação Interna for 'Sim', tem de indicar o respetivo link."
+
+        if self.publicacao_externa == "Sim" and not (self.link_publicacao_externa or "").strip():
+            erros["link_publicacao_externa"] = "Se a Publicação Externa for 'Sim', tem de indicar o respetivo link."
+
+        if erros:
+            raise ValidationError(erros)
+
+    def save(self, *args, **kwargs):
+        if self.numero is None and self.data_hora_inicio:
+            ano = self.data_hora_inicio.year
+            ultimo = GestaoEventosTarefas.objects.filter(
+                data_hora_inicio__year=ano
+            ).order_by('-numero').first()
+
+            self.numero = (ultimo.numero + 1) if ultimo and ultimo.numero else 1
+
+        super().save(*args, **kwargs)
+
+
+auditlog.register(GestaoEventosTarefas)

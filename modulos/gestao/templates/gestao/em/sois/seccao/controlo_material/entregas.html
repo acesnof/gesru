@@ -1,0 +1,400 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <style>
+        .input-xs {
+            height: 25px !important;
+            width: 155px;
+            line-height: 1.5;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.4rem;
+        }
+
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+    </style>
+    <div id="wrapper">
+        {% include 'gestao/em/sois/seccao/controlo_material/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/">SOIS</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/seccao/">Secção</a></li>
+                        <li class="breadcrumb-item active"><strong>Controlo Material</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>CONTROLO MATERIAL
+                            <small class="m-l-sm">Controlo do material da SOIS</small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <table style="width: 100%; border: 2px solid rgba(0, 0, 0, 0.5);" class="table table-hover">
+                                    <tr>
+                                        <th colspan="2" style="width: 40%; background-color: rgba(28, 132, 198, 1); color: white; font-weight: lighter; text-align: center; font-size: 18px;">MATERIAL <a title="Adicionar" href="/gestao/em/sois/seccao/controlo_material/adicionar_material/" style="color: white"><i class="fa-solid fa-circle-plus"></i></a></th>
+                                        <th style="width: 60%; background-color: rgba(28, 132, 198, 1); color: white; font-weight: lighter; text-align: center; font-size: 18px;">STOCK</th>
+                                    </tr>
+                                    {% for material in material %}
+                                        <tr>
+
+                                            <td style="">{{ material.material }}<br>
+                                                <a title="Editar" href="/gestao/em/sois/seccao/controlo_material/{{ material.id }}/editar_material/"><i class="fa-solid fa-pen-circle text-navy"></i></a>
+                                                <a title="Apagar" onclick="return confirm('Tem a certeza que deseja apagar este material?');" href="/gestao/em/sois/seccao/controlo_material/{{ material.id }}/apagar_material/"><i class="fa-solid fa-circle-xmark text-danger"></i></a>
+                                            </td>
+
+                                            <td style="text-align: center;">
+                                                <img src="/mediafiles/{{ material.foto }}" width="128px">
+                                            </td>
+
+                                            <td style="">
+                                                <table style="width: 100%;">
+                                                    <tr>
+                                                        <th style="text-align: center; width: 33.33%; background-color: rgba(0, 0, 0, 0.05);">
+                                                            REQUISITADO
+                                                        </th>
+                                                        <th style="text-align: center; width: 33.33%; background-color: rgba(0, 0, 0, 0.05);">
+                                                            RECEBIDO
+                                                        </th>
+                                                        <th style="text-align: center; width: 33.33%; background-color: rgba(0, 0, 0, 0.05);">
+                                                            ENTREGUE
+                                                        </th>
+                                                    </tr>
+                                                    <tr class="d-none">
+                                                        <td style="text-align: center;">
+                                                            {% for requisicao in material_requisicoes %}
+                                                                {% if material.id == requisicao.material_id %}
+                                                                    {% if requisicao.quantidade_requisitada %}
+                                                                        <div class="item_requisitado{{ material.id }}">{{ requisicao.quantidade_requisitada }}</div>
+                                                                    {% else %}
+                                                                        <div class="item_requisitado{{ material.id }}">0</div>
+                                                                    {% endif %}
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                        </td>
+                                                        <td style="text-align: center;">
+                                                            {% for recebido in material_requisicoes %}
+                                                                {% if material.id == recebido.material_id %}
+                                                                    {% if recebido.quantidade_recebida %}
+                                                                        <div class="item_recebido{{ material.id }}">{{ recebido.quantidade_recebida }}</div>
+                                                                    {% else %}
+                                                                        <div class="item_recebido{{ material.id }}">0</div>
+                                                                    {% endif %}
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                        </td>
+                                                        <td style="text-align: center;">
+                                                            {% for entregue in material_entregues %}
+                                                                {% if material.id == entregue.material_id %}
+                                                                    {% if entregue.quantidade_entregue %}
+                                                                        <div class="item_entregue{{ material.id }}">{{ entregue.quantidade_entregue }}</div>
+                                                                    {% else %}
+                                                                        <div class="item_entregue{{ material.id }}">0</div>
+                                                                    {% endif %}
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td style="text-align: center;">
+                                                            <div id="resultado_requisitado{{ material.id }}">0</div>
+                                                        </td>
+                                                        <td style="text-align: center;">
+                                                            <div id="resultado_recebido{{ material.id }}">0</div>
+                                                        </td>
+                                                        <td style="text-align: center;">
+                                                            <div id="resultado_entregue{{ material.id }}">0</div>
+                                                        </td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td colspan="3" class="text-danger" style="font-weight: bold; font-size: 18px; text-align: center;">
+                                                            <div id="stock{{ material.id }}">0</div>
+                                                        </td>
+                                                    </tr>
+                                                </table>
+                                                <script>
+                                                    var items_recebidos{{ material.id }} = $('.item_recebido{{ material.id }}'),
+                                                        resultados_recebidos{{ material.id }} = $('#resultado_recebido{{ material.id }}'),
+                                                        sum_recebidos{{ material.id }} = 0;
+
+                                                    $.each(items_recebidos{{ material.id }}, function (value) {
+                                                        var itemValue = parseFloat(items_recebidos{{ material.id }}[value].innerHTML);
+                                                        sum_recebidos{{ material.id }} += !isNaN(itemValue) ? itemValue : 0;
+                                                    });
+
+                                                    resultados_recebidos{{ material.id }}.html(sum_recebidos{{ material.id }});
+
+
+                                                    var items_requisitados{{ material.id }} = $('.item_requisitado{{ material.id }}'),
+                                                        resultados_requisitados{{ material.id }} = $('#resultado_requisitado{{ material.id }}'),
+                                                        sum_requisitados{{ material.id }} = 0;
+
+                                                    $.each(items_requisitados{{ material.id }}, function (value) {
+                                                        var itemValue = parseFloat(items_requisitados{{ material.id }}[value].innerHTML);
+                                                        sum_requisitados{{ material.id }} += !isNaN(itemValue) ? itemValue : 0;
+                                                    });
+
+                                                    resultados_requisitados{{ material.id }}.html(sum_requisitados{{ material.id }});
+
+
+                                                    var items_entregues{{ material.id }} = $('.item_entregue{{ material.id }}'),
+                                                        resultados_entregues{{ material.id }} = $('#resultado_entregue{{ material.id }}'),
+                                                        sum_entregues{{ material.id }} = 0;
+
+                                                    $.each(items_entregues{{ material.id }}, function (value) {
+                                                        var itemValue = parseFloat(items_entregues{{ material.id }}[value].innerHTML);
+                                                        sum_entregues{{ material.id }} += !isNaN(itemValue) ? itemValue : 0;
+                                                    });
+
+                                                    resultados_entregues{{ material.id }}.html(sum_entregues{{ material.id }});
+
+
+                                                    var
+                                                        stock{{ material.id }} = $('#stock{{ material.id }}'),
+                                                        sum_stock{{ material.id }} = sum_recebidos{{ material.id }} - sum_entregues{{ material.id }};
+
+                                                    stock{{ material.id }}.html(sum_stock{{ material.id }});
+
+                                                </script>
+                                            </td>
+
+                                        </tr>
+                                    {% endfor %}
+                                </table>
+                            </div>
+                            <div class="col-sm-6">
+
+                                {% if entregas == 1 or entregas_global == 1 or entregas_adicionar == 1 or entregas_editar == 1 %}
+                                    <a href="/gestao/em/sois/seccao/controlo_material/" class="btn btn-success btn-outline btn-xs">Requisições</a>
+                                    <a href="/gestao/em/sois/seccao/controlo_material/entregas/" class="btn btn-success btn-xs">Entregas</a>
+                                {% else %}
+                                    <a href="/gestao/em/sois/seccao/controlo_material/" class="btn btn-success btn-xs">Requisições</a>
+                                    <a href="/gestao/em/sois/seccao/controlo_material/entregas/" class="btn btn-succes btn-outlines btn-xs">Entregas</a>
+                                {% endif %}
+                                <hr>
+
+
+                                {% if entregas_adicionar == 1 or entregas_editar == 1 %}
+
+                                    <form method="post" action="" enctype="multipart/form-data">
+                                        {% csrf_token %}
+                                        <br>
+                                        <div class="row">
+                                            <div class="col-sm-12">
+                                                <h2 class="text-success">{% if entregas_adicionar == 1 %}Adicionar{% elif entregas_editar == 1 %}Editar{% endif %} Requisição</h2>
+                                            </div>
+                                        </div>
+                                        <hr>
+                                        <div class="row">
+                                            <div class="col-sm-12">
+                                                {{ form.material|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-sm-4">
+                                                {{ form.quantidade_entregue|as_crispy_field }}
+                                            </div>
+                                            <div class="col-sm-4">
+                                                {{ form.data|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-sm-12">
+                                                {{ form.user|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <hr>
+                                        <div class="row">
+                                            <div class="col-sm-6">
+                                                {{ form.entregue_nim|as_crispy_field }}
+                                            </div>
+                                            <div class="col-sm-3">
+                                                {{ form.entregue_posto|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-sm-12">
+                                                {{ form.entregue_nome|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <br>
+                                        <div class="ibox-content">
+                                            <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true,this.form.submit();"><i
+                                                    class="fa fa fa-save"></i>
+                                                {% if entregas_adicionar == 1 %}Gravar{% elif entregas_editar == 1 %}Atualizar{% endif %}
+                                            </button>
+                                            <button class="btn btn-outline btn-white btn-sm" type="button"
+                                                    onclick="location.href = '/gestao/em/sois/seccao/controlo_material/entregas/';">
+                                                <i class="fa fa-undo-alt"></i> Cancelar
+                                            </button>
+                                        </div>
+                                    </form>
+
+                                {% else %}
+
+                                    {% if entregas_global == 1 %}
+                                        <table style="width: 100%">
+                                            <tr>
+                                                <td><h2 class="text-success">Entregas Global <a title="Adicionar" href="/gestao/em/sois/seccao/controlo_material/adicionar_entrega/"><i class="fa-solid fa-circle-plus"></i></a></h2></td>
+                                                <td><a href="/gestao/em/sois/seccao/controlo_material/entregas/" class="label label-success float-right">{% now 'Y' %}</a></td>
+                                            </tr>
+                                        </table>
+                                        <hr>
+                                        <table id="tabela_sois_material_entregas" style="width: 100%;" class="table table-hover">
+                                            <thead style="background-color: rgba(28, 132, 198, 1); color: white; text-transform: uppercase; font-weight: lighter;">
+                                            <tr>
+                                                <th></th>
+                                                <th>Material</th>
+                                                <th>Quantidade</th>
+                                                <th>Data</th>
+                                                <th>Entregue a:</th>
+                                                <th></th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            {% for entrega in material_entregues %}
+                                                <tr>
+                                                    <td></td>
+                                                    <td style="vertical-align: middle">{{ entrega.material }}</td>
+                                                    <td style="vertical-align: middle">{{ entrega.quantidade_entregue }}</td>
+                                                    <td style="vertical-align: middle">{{ entrega.data|date:'d/m/Y' }}</td>
+                                                    <td style="vertical-align: middle">
+                                                        {% if entrega.user %}
+                                                            {{ entrega.user.user.username }} {{ entrega.user.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }} {{ entrega.user.user.pessoa_vinculada.nome_apelido_em_uso }}
+                                                        {% else %}
+                                                            {% if entrega.entregue_nim %}{{ entrega.entregue_nim }}{% endif %}
+                                                            {% if entrega.entregue_posto %}{{ entrega.entregue_posto }}{% endif %}
+                                                            {% if entrega.entregue_nome %}{{ entrega.entregue_nome }}{% endif %}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td style="vertical-align: middle;" align="right">
+                                                        <a title="Editar" href="/gestao/em/sois/seccao/controlo_material/{{ entrega.id }}/editar_entrega/"><i class="fa-solid fa-pen-circle text-navy fa-1x"></i></a>
+                                                        <a title="Apagar" onclick="return confirm('Tem a certeza que deseja apagar esta entrega?');" href="/gestao/em/sois/seccao/controlo_material/{{ entrega.id }}/apagar_entrega/"><i class="fa-solid fa-circle-xmark text-danger fa-1x"></i></a>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    {% else %}
+                                        <table style="width: 100%">
+                                            <tr>
+                                                <td><h2 class="text-success">Entregue em {{ ano_escolhido }} <a title="Adicionar" href="/gestao/em/sois/seccao/controlo_material/adicionar_entrega/"><i class="fa-solid fa-circle-plus"></i></a></h2></td>
+                                                <td>
+                                                    <form method="get">
+                                                        <select class="form-control input-xs float-right" name='get_ano'
+                                                                onchange='this.form.submit()'>
+                                                            <option>Filtrar por ano...</option>
+                                                            <option>2021</option>
+                                                            <option>2022</option>
+                                                            <option>2023</option>
+                                                            <option>2024</option>
+                                                            <option>2025</option>
+                                                            <option>2026</option>
+                                                            <option>2027</option>
+                                                            <option>2028</option>
+                                                            <option>2029</option>
+                                                            <option>2030</option>
+                                                            <option>2031</option>
+                                                            <option>2032</option>
+                                                            <option>2033</option>
+                                                            <option>2034</option>
+                                                            <option>2035</option>
+                                                            <option>2036</option>
+                                                            <option>2037</option>
+                                                            <option>2038</option>
+                                                            <option>2039</option>
+                                                            <option>2040</option>
+                                                            <option>2041</option>
+                                                            <option>2042</option>
+                                                            <option>2043</option>
+                                                            <option>2044</option>
+                                                            <option>2045</option>
+                                                            <option>2046</option>
+                                                            <option>2047</option>
+                                                            <option>2048</option>
+                                                            <option>2049</option>
+                                                            <option>2050</option>
+                                                        </select>
+                                                        <noscript><input type="submit" value="Submit"></noscript>
+                                                    </form>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                        <hr>
+                                        <table id="tabela_sois_material_entregas" style="width: 100%;" class="table table-hover">
+                                            <thead style="background-color: rgba(28, 132, 198, 1); color: white; text-transform: uppercase; font-weight: lighter;">
+                                            <tr>
+                                                <th></th>
+                                                <th>Material</th>
+                                                <th>Quantidade</th>
+                                                <th>Data</th>
+                                                <th>Entregue a:</th>
+                                                <th></th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            {% for entrega in entregue_ano_corrente %}
+                                                <tr>
+                                                    <td></td>
+                                                    <td style="vertical-align: middle">{{ entrega.material }}</td>
+                                                    <td style="vertical-align: middle">{{ entrega.quantidade_entregue }}</td>
+                                                    <td style="vertical-align: middle">{{ entrega.data|date:'d/m/Y' }}</td>
+                                                    <td style="vertical-align: middle">
+                                                        {% if entrega.user %}
+                                                            {{ entrega.user.user.username }} {{ entrega.user.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }} {{ entrega.user.user.pessoa_vinculada.nome_apelido_em_uso }}
+                                                        {% else %}
+                                                            {% if entrega.entregue_nim %}{{ entrega.entregue_nim }}{% endif %}
+                                                            {% if entrega.entregue_posto %}{{ entrega.entregue_posto }}{% endif %}
+                                                            {% if entrega.entregue_nome %}{{ entrega.entregue_nome }}{% endif %}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td style="vertical-align: middle;" align="right">
+                                                        <a title="Editar" href="/gestao/em/sois/seccao/controlo_material/{{ entrega.id }}/editar_entrega/"><i class="fa-solid fa-pen-circle text-navy fa-1x"></i></a>
+                                                        <a title="Apagar" onclick="return confirm('Tem a certeza que deseja apagar esta entrega?');" href="/gestao/em/sois/seccao/controlo_material/{{ entrega.id }}/apagar_entrega/"><i class="fa-solid fa-circle-xmark text-danger fa-1x"></i></a>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    {% endif %}
+
+                                {% endif %}
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+
+{% endblock content %}
+
+
+
+
+

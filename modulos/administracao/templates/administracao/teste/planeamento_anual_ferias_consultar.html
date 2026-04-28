@@ -1,0 +1,602 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tabela Fixa</title>
+    {% include "css.html" %}
+    <style>
+        body {
+            background-color: rgba(0, 0, 0, 0.15);
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11px;
+            overflow: scroll;
+            width: 100%;
+        }
+
+        /* Estilos para a tabela */
+        .table-container {
+            max-width: 99.9%;
+            max-height: 70%;
+            overflow-x: auto;
+            position: relative; /* Importante para posicionar os elementos fixos */
+        }
+
+        .my-table {
+            -webkit-print-color-adjust: exact;
+            background-color: rgba(255, 255, 255, 1);
+            width: 100%;
+            border-collapse: collapse;
+            border-spacing: 0;
+            font-size: 12px;
+        }
+
+        .my-table .identificacao {
+            min-width: 700px;
+            padding-left: 20px;
+        }
+
+        .my-table th, .my-table td {
+            border: 1px solid rgba(200, 200, 200, 1);
+            text-align: left;
+            min-width: 19px;
+        }
+
+        .my-table th {
+            background-color: #f2f2f2;
+        }
+
+        /* Estilos para as partes fixas da tabela */
+        .my-table .fixed-header,
+        .my-table .fixed-footer {
+            position: sticky;
+            background-color: white;
+            z-index: 2;
+            top: 0; /* Garante que fiquem fixadas no topo */
+        }
+
+        .my-table .fixed-footer {
+            bottom: 0; /* Garante que fiquem fixadas na base */
+        }
+
+        .my-table .fixed-left {
+            position: sticky;
+            left: 0;
+            background-color: rgba(255, 255, 255, 1);
+            z-index: 1;
+        }
+
+        .atividade_reduzida {
+            width: 19px;
+            height: 19px;
+            background-color: rgba(200, 200, 200, 1);
+            color: rgba(202, 21, 39, 1);
+            font-weight: bold;
+        }
+
+        .presente {
+            width: 19px;
+            height: 19px;
+        }
+
+        .ausente {
+            width: 19px;
+            height: 19px;
+            background-color: rgba(243, 122, 122, 1);
+            border-radius: 5px;
+        }
+
+        .ausente.fnd {
+            width: 19px;
+            height: 19px;
+            background-color: rgba(180, 180, 180, 1);
+            border-radius: 5px;
+            font-size: 7px;
+            vertical-align: middle;
+            text-align: center;
+            padding-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="nao_imprimir" class="landscape_tit" style="font-size: x-small; padding: 20px;">
+    <form method="post" action="{% url 'planeamento_ferias_anual_consultar' %}">
+        {% csrf_token %}
+
+        <table style="width: 100%">
+            <tr>
+                <td rowspan="2" style="width: 25px; border-right: 1px solid rgba(181, 181, 181, 1); border-bottom: 1px solid rgba(181, 181, 181, 1); border-top: 1px solid rgba(181, 181, 181, 1); padding-top: 8px">
+                    <div class="meses">
+                        <input type="checkbox" name="tudo_meses" id="tudo_meses" class="all" value="1"><label style="vertical-align: middle;" for="tudo_meses"><i style="color: transparent">.</i></label>
+                    </div>
+                </td>
+                <td colspan="3" style="padding-left: 10px; padding-top: 8px; border-bottom: 1px solid rgba(181, 181, 181, 1); border-top: 1px solid rgba(181, 181, 181, 1);">
+                    <div class="meses">
+                        {% for month_num, month_name in nomes_meses.items %}
+                            <input type="checkbox" name="months" value="{{ month_num }}" {% if month_num in meses_selecionados %}checked{% endif %}>
+                            <label style="text-transform: capitalize; vertical-align: middle;"> {{ month_name }}&nbsp;&nbsp;&nbsp;</label>
+                        {% endfor %}
+
+                        <label style="text-transform: capitalize; vertical-align: middle;" for="year">Ano:</label>
+                        <select style="text-transform: capitalize; vertical-align: top;" name="year" id="year">
+                            {% for y in anos %}
+                                <option value="{{ y }}" {% if y == ano_selecionado %}selected{% endif %}>{{ y }}</option>
+                            {% endfor %}
+                        </select>
+
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <table style="width: 100%">
+            <tr>
+                <td rowspan="2" style="width: 25px; border-right: 1px solid rgba(181, 181, 181, 1); border-bottom: 1px solid rgba(181, 181, 181, 1); padding-top: 8px">
+                    <div class="postos">
+                        <input type="checkbox" name="tudo_postos" id="tudo_postos" class="all" value="1"><label style="vertical-align: middle;" for="tudo_postos"><i style="color: transparent">.</i></label>
+                    </div>
+                </td>
+                <td style="padding-left: 10px; padding-top: 8px">
+                    <div class="oficiais">
+                        <input type="checkbox" name="tudo_oficiais" id="tudo_oficiais" class="all" value="1"><label style="vertical-align: middle;" for="tudo_oficiais"><b class="text-danger">&nbsp;Oficiais</b></label>
+                    </div>
+                </td>
+                <td style="padding-left: 10px; padding-top: 8px">
+                    <div class="sargentos">
+                        <input type="checkbox" name="tudo_sargentos" id="tudo_sargentos" class="all" value="1"><label style="vertical-align: middle;" for="tudo_sargentos"><b class="text-navy">&nbsp;Sargentos</b></label>
+                    </div>
+                </td>
+                <td style="padding-left: 10px; padding-top: 8px">
+                    <div class="pracas">
+                        <input type="checkbox" name="tudo_pracas" id="tudo_pracas" class="all" value="1"><label style="vertical-align: middle;" for="tudo_pracas"><b class="text-warning">&nbsp;Praças</b></label>
+                    </div>
+                </td>
+                <td style="padding-left: 10px; padding-top: 8px">
+                    <div class="civis">
+                        <input type="checkbox" name="tudo_civis" id="tudo_civis" class="all" value="1"><label style="vertical-align: middle;" for="tudo_civis"><b class="text-success">&nbsp;Civis</b></label>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td style="padding-left: 10px; border-bottom: 1px solid rgba(181, 181, 181, 1); padding-top: 8px">
+                    <div class="postos oficiais">
+                        {% if cor == "Cor" %}
+                            <input type="checkbox" checked="checked" value="Cor" name="get_cor" id="get_cor"><label style="vertical-align: middle;" for="get_cor">&nbsp;Cor&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="Cor" name="get_cor" id="get_cor"><label style="vertical-align: middle;" for="get_cor">&nbsp;Cor&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if tcor == "TCor" %}
+                            <input type="checkbox" checked="checked" value="TCor" name="get_tcor" id="get_tcor"><label style="vertical-align: middle;" for="get_tcor">&nbsp;TCor&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="TCor" name="get_tcor" id="get_tcor"><label style="vertical-align: middle;" for="get_tcor">&nbsp;TCor&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if maj == "Maj" %}
+                            <input type="checkbox" checked="checked" value="Maj" name="get_maj" id="get_maj"><label style="vertical-align: middle;" for="get_maj">&nbsp;Maj&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="Maj" name="get_maj" id="get_maj"><label style="vertical-align: middle;" for="get_maj">&nbsp;Maj&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if cap == "Cap" %}
+                            <input type="checkbox" checked="checked" value="Cap" name="get_cap" id="get_cap"><label style="vertical-align: middle;" for="get_cap">&nbsp;Cap&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="Cap" name="get_cap" id="get_cap"><label style="vertical-align: middle;" for="get_cap">&nbsp;Cap&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if ten == "Ten" %}
+                            <input type="checkbox" checked="checked" value="Ten" name="get_ten" id="get_ten"><label style="vertical-align: middle;" for="get_ten">&nbsp;Ten&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="Ten" name="get_ten" id="get_ten"><label style="vertical-align: middle;" for="get_ten">&nbsp;Ten&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if alf == "Alf" %}
+                            <input type="checkbox" checked="checked" value="Alf" name="get_alf" id="get_alf"><label style="vertical-align: middle;" for="get_alf">&nbsp;Alf&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="Alf" name="get_alf" id="get_alf"><label style="vertical-align: middle;" for="get_alf">&nbsp;Alf&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if aspof == "AspOf" %}
+                            <input type="checkbox" checked="checked" value="AspOf" name="get_aspof" id="get_aspof"><label style="vertical-align: middle;" for="get_aspof">&nbsp;AspOf&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="AspOf" name="get_aspof" id="get_aspof"><label style="vertical-align: middle;" for="get_aspof">&nbsp;AspOf&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                    </div>
+                </td>
+                <td style="padding-left: 10px; border-bottom: 1px solid rgba(181, 181, 181, 1); padding-top: 8px">
+                    <div class="postos sargentos">
+                        {% if smor == "SMor" %}
+                            <input type="checkbox" checked="checked" value="SMor" name="get_smor" id="get_smor"><label style="vertical-align: middle;" for="get_smor">&nbsp;SMor&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="SMor" name="get_smor" id="get_smor"><label style="vertical-align: middle;" for="get_smor">&nbsp;SMor&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if sch == "SCh" %}
+                            <input type="checkbox" checked="checked" value="SCh" name="get_sch" id="get_sch"><label style="vertical-align: middle;" for="get_sch">&nbsp;SCh&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="SCh" name="get_sch" id="get_sch"><label style="vertical-align: middle;" for="get_sch">&nbsp;SCh&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if saj == "SAj" %}
+                            <input type="checkbox" checked="checked" value="SAj" name="get_saj" id="get_saj"><label style="vertical-align: middle;" for="get_saj">&nbsp;SAj&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="SAj" name="get_saj" id="get_saj"><label style="vertical-align: middle;" for="get_saj">&nbsp;SAj&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if prsarg == "1Sarg" %}
+                            <input type="checkbox" checked="checked" value="1Sarg" name="get_prsarg" id="get_prsarg"><label style="vertical-align: middle;" for="get_prsarg">&nbsp;1Sarg&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="1Sarg" name="get_prsarg" id="get_prsarg"><label style="vertical-align: middle;" for="get_prsarg">&nbsp;1Sarg&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if sesarg == "2Sarg" %}
+                            <input type="checkbox" checked="checked" value="2Sarg" name="get_sesarg" id="get_sesarg"><label style="vertical-align: middle;" for="get_sesarg">&nbsp;2Sarg&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="2Sarg" name="get_sesarg" id="get_sesarg"><label style="vertical-align: middle;" for="get_sesarg">&nbsp;2Sarg&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if furr == "Furr" %}
+                            <input type="checkbox" checked="checked" value="Furr" name="get_furr" id="get_furr"><label style="vertical-align: middle;" for="get_furr">&nbsp;Furr&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="Furr" name="get_furr" id="get_furr"><label style="vertical-align: middle;" for="get_furr">&nbsp;Furr&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if sefurr == "2Furr" %}
+                            <input type="checkbox" checked="checked" value="2Furr" name="get_sefurr" id="get_sefurr"><label style="vertical-align: middle;" for="get_sefurr">&nbsp;2Furr&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="2Furr" name="get_sefurr" id="get_sefurr"><label style="vertical-align: middle;" for="get_sefurr">&nbsp;2Furr&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                    </div>
+                </td>
+                <td style="padding-left: 10px; border-bottom: 1px solid rgba(181, 181, 181, 1); padding-top: 8px">
+                    <div class="postos pracas">
+
+                        {% if cbmor == "CbMor" %}
+                            <input type="checkbox" checked="checked" value="CbMor" name="get_cbmor" id="get_cbmor"><label style="vertical-align: middle;" for="get_cbmor">&nbsp;CbMor&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="CbMor" name="get_cbmor" id="get_cbmor"><label style="vertical-align: middle;" for="get_cbmor">&nbsp;CbMor&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+
+                        {% if cbsec == "CbSec" %}
+                            <input type="checkbox" checked="checked" value="CbSec" name="get_cbsec" id="get_cbsec"><label style="vertical-align: middle;" for="get_cbsec">&nbsp;CbSec&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="CbSec" name="get_cbsec" id="get_cbsec"><label style="vertical-align: middle;" for="get_cbsec">&nbsp;CbSec&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+
+                        {% if cbadj == "CbAdj" %}
+                            <input type="checkbox" checked="checked" value="CbAdj" name="get_cbadj" id="get_cbadj"><label style="vertical-align: middle;" for="get_cbadj">&nbsp;CbAdj&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="CbAdj" name="get_cbadj" id="get_cbadj"><label style="vertical-align: middle;" for="get_cbadj">&nbsp;CbAdj&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if prcb == "1Cb" %}
+                            <input type="checkbox" checked="checked" value="1Cb" name="get_prcb" id="get_prcb"><label style="vertical-align: middle;" for="get_prcb">&nbsp;1Cb&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="1Cb" name="get_prcb" id="get_prcb"><label style="vertical-align: middle;" for="get_prcb">&nbsp;1Cb&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if secb == "2Cb" %}
+                            <input type="checkbox" checked="checked" value="2Cb" name="get_secb" id="get_secb"><label style="vertical-align: middle;" for="get_secb">&nbsp;2Cb&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="2Cb" name="get_secb" id="get_secb"><label style="vertical-align: middle;" for="get_secb">&nbsp;2Cb&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if sold == "Sold" %}
+                            <input type="checkbox" checked="checked" value="Sold" name="get_sold" id="get_sold"><label style="vertical-align: middle;" for="get_sold">&nbsp;Sold&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="Sold" name="get_sold" id="get_sold"><label style="vertical-align: middle;" for="get_sold">&nbsp;Sold&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                    </div>
+                </td>
+                <td style="padding-left: 10px; border-bottom: 1px solid rgba(181, 181, 181, 1); padding-top: 8px">
+                    <div class="postos civis">
+                        {% if asstec == "AssTec" %}
+                            <input type="checkbox" checked="checked" value="AssTec" name="get_asstec" id="get_asstec"><label style="vertical-align: middle;" for="get_asstec">&nbsp;AssTec&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="AssTec" name="get_asstec" id="get_asstec"><label style="vertical-align: middle;" for="get_asstec">&nbsp;AssTec&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if assop == "AssOp" %}
+                            <input type="checkbox" checked="checked" value="AssOp" name="get_assop" id="get_assop"><label style="vertical-align: middle;" for="get_assop">&nbsp;AssOp&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="AssOp" name="get_assop" id="get_assop"><label style="vertical-align: middle;" for="get_assop">&nbsp;AssOp&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if tia == "TIA" %}
+                            <input type="checkbox" checked="checked" value="TIA" name="get_tia" id="get_tia"><label style="vertical-align: middle;" for="get_tia">&nbsp;TIA</label>
+                        {% else %}
+                            <input type="checkbox" value="TIA" name="get_tia" id="get_tia"><label style="vertical-align: middle;" for="get_tia">&nbsp;TIA</label>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+        </table>
+
+        <table style="width: 100%">
+            <tr>
+                <td rowspan="2" style="width: 25px;border-bottom: 1px solid rgba(181, 181, 181, 1);  border-right: 1px solid rgba(181, 181, 181, 1); padding-top: 8px;">
+                    <div class="subunidades">
+                        <input type="checkbox" name="tudo_subunidades" id="tudo_subunidades" class="all" value="1"><label style="vertical-align: middle;" for="tudo_subunidades"><i style="color: transparent">.</i></label>
+                    </div>
+                </td>
+                <td style="width: 130px; padding-left: 10px; padding-top: 8px">
+
+                </td>
+                <td style="width: 250px; padding-left: 10px; padding-top: 8px">
+                    <div class="btm">
+                        <input type="checkbox" name="tudo_btm" id="tudo_btm" class="all" value="1"><label style="vertical-align: middle;" for="tudo_btm"><b class="text-info">&nbsp;BTm</b></label>
+                    </div>
+                </td>
+                <td style="padding-left: 10px; padding-top: 8px">
+                </td>
+                <td style="padding-left: 10px; padding-top: 8px">
+                </td>
+            </tr>
+            <tr>
+                <td style="border-bottom: 1px solid rgba(181, 181, 181, 1); width: 190px; padding-left: 10px; padding-top: 8px;">
+                    <div class="subunidades">
+                        {% if ccs == "CCS" %}
+                            <input type="checkbox" checked="checked" value="CCS" name="get_ccs" id=""><label style="vertical-align: middle;" for="get_janeiro">&nbsp;CCS&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="CCS" name="get_ccs" id=""><label style="vertical-align: middle;" for="get_janeiro">&nbsp;CCS&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if compge == "CompGE" %}
+                            <input type="checkbox" checked="checked" value="CompGE" name="get_compge" id=""><label style="vertical-align: middle;" for="get_janeiro">&nbsp;CompGE&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="CompGE" name="get_compge" id=""><label style="vertical-align: middle;" for="get_janeiro">&nbsp;CompGE&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                    </div>
+                </td>
+                <td style="border-bottom: 1px solid rgba(181, 181, 181, 1); padding-left: 10px; padding-top: 8px">
+                    <div class="subunidades btm">
+                        {% if ccs_btm == "BTm/CCS" %}
+                            <input type="checkbox" checked="checked" value="BTm/CCS" name="get_ccs_btm" id=""><label style="vertical-align: middle;" for="get_janeiro">&nbsp;CCS/BTm&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="BTm/CCS" name="get_ccs_btm" id=""><label style="vertical-align: middle;" for="get_janeiro">&nbsp;CCS/BTm&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if ctm == "BTm/CTm" %}
+                            <input type="checkbox" checked="checked" value="CTm" name="get_ctm" id=""><label style="vertical-align: middle;" for="get_janeiro">&nbsp;CTm&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="CTm" name="get_ctm" id=""><label style="vertical-align: middle;" for="get_janeiro">&nbsp;CTm&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                        {% if ctmap == "BTm/CTmAp" %}
+                            <input type="checkbox" checked="checked" value="CTmAp" name="get_ctmap" id=""><label style="vertical-align: middle;" for="get_janeiro">&nbsp;CTmAp&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" value="CTmAp" name="get_ctmap" id=""><label style="vertical-align: middle;" for="get_janeiro">&nbsp;CTmAp&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                    </div>
+                </td>
+                <td style="border-bottom: 1px solid rgba(181, 181, 181, 1); padding-left: 10px; padding-top: 8px; font-size: 10px;">
+                    {% if organico_sim == False and organico_nao == False %}
+                        <input type="radio" checked="checked" class="organico" value="1" name="get_org_sim" id=""><label style="vertical-align: middle;" for="get_janeiro" title="Caso pretenda filtrar só os militares orgânicos da subunidade (Só para CCS e CCS/BTm).">&nbsp;Orgânico&nbsp;&nbsp;&nbsp;</label>
+                    {% else %}
+                        <input type="radio" class="organico" value="1" name="get_org_sim" id=""><label style="vertical-align: middle;" for="get_janeiro" title="Caso pretenda filtrar só os militares orgânicos da subunidade (Só para CCS e CCS/BTm).">&nbsp;Orgânico&nbsp;&nbsp;&nbsp;</label>
+                    {% endif %}
+                    {% if organico_sim == True and organico_nao == True %}
+                        <input type="radio" checked="checked" class="organico" value="1" name="get_org_nao" id=""><label style="vertical-align: middle;" for="get_janeiro" title="Caso pretenda filtrar só os militares não orgânicos sa subunidade (Só para CCS e CCS/BTm).">&nbsp;Não Orgâncio</label>
+                    {% else %}
+                        <input type="radio" class="organico" value="1" name="get_org_nao" id=""><label style="vertical-align: middle;" for="get_janeiro" title="Caso pretenda filtrar só os militares não orgânicos da subunidade (Só para CCS e CCS/BTm).">&nbsp;Não Orgâncio</label>
+                    {% endif %}
+                </td>
+                <td style="border-bottom: 1px solid rgba(181, 181, 181, 1); padding-left: 10px; padding-top: 8px">
+                </td>
+            </tr>
+        </table>
+
+        <br>
+        <button type="submit" class="btn btn-success btn-outline btn-xs"><i class="fa fa-search"></i> Filtrar</button>
+
+        <a href="#" class="btn btn-success btn-outline btn-xs" onclick="location.href = '/gestao/pesquisas/previsao_efetivo/planeamento_ferias_anual/geral/imprimir/';"><i class="fa fa-times"></i></a>
+    </form>
+</div>
+
+<div class="table-container">
+    <table class="my-table">
+        <thead class="fixed-header">
+        <tr>
+            <th class="fixed-left" style="padding-left: 20px; background-color: #f2f2f2;">IDENTIFICAÇÃO</th>
+            {% for day in dias %}
+                <th style="vertical-align: middle; text-align: center;" {% if day in feriados or day.weekday == 5 or day.weekday == 6 %}class="atividade_reduzida"{% endif %}><span style="font-size: 8px; font-weight: lighter; text-transform: uppercase;">{{ day|date:'M' }}</span><br><span style="font-size: 14px; font-weight: lighter;">{{ day|date:'d' }}</span><br><span style="font-size: 8px; font-weight: lighter;">{{ day|date:'D' }}</span></th>
+            {% endfor %}
+        </tr>
+        </thead>
+
+        <tfoot class="fixed-footer">
+        <tr>
+            <td class="fixed-left" id="total-rows"></td>
+        </tr>
+        </tfoot>
+
+        <tbody>
+
+        {% for pessoa, dias_presenca in dados.items %}
+            <tr>
+                <!-- Nome da pessoa -->
+                <td class="fixed-left identificacao">{{ pessoa.pessoa_vinculada }}</td>
+                <!-- Loop pelos dias -->
+                {% for day in dias %}
+                    <!-- Verifica se o dia está presente -->
+                    {% if day in dias_presenca %}
+                        <td style="text-align: center; vertical-align: middle; {% if day in feriados or day.weekday == 5 or day.weekday == 6 %}background-color: rgba(150, 150, 150, 0.2);{% endif %}">
+                            {% if pessoa|filter_situacao_diaria_fnd:day %}
+                                <div title="{{ day|date:'d/m/Y' }}" class="ausente fnd">FND</div>
+                            {% else %}
+                                <div title="{{ day|date:'d/m/Y' }}" class="ausente"></div>
+                            {% endif %}
+                        </td>
+                    {% else %}
+                        <td style="text-align: center; {% if day in feriados or day.weekday == 5 or day.weekday == 6 %}background-color: rgba(150, 150, 150, 0.2);{% endif %}">
+                            <div title="" class="presente"><i style="display: none">1</i></div>
+                        </td>
+                    {% endif %}
+                {% endfor %}
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    window.onload = function () {
+        var table = document.querySelector('.my-table');
+        var header = table.querySelector('.fixed-header');
+        var footer = table.querySelector('.fixed-footer');
+        var leftColumn = table.querySelectorAll('.fixed-left');
+
+        if (table && header && footer && leftColumn) {
+            // Fixa o cabeçalho quando o topo da tabela está fora da visão
+            var tableOffset = table.offsetTop;
+
+            function fixTableHeader() {
+                if (window.pageYOffset > tableOffset) {
+                    header.style.visibility = 'visible';
+                } else {
+                    header.style.visibility = 'hidden';
+                }
+            }
+
+            window.addEventListener('scroll', fixTableHeader);
+
+            // Fixa o rodapé quando o fim da tabela está fora da visão
+            var footerOffset = table.offsetTop + table.offsetHeight - footer.offsetHeight;
+
+            function fixTableFooter() {
+                if (window.pageYOffset < footerOffset) {
+                    footer.style.visibility = 'visible';
+                } else {
+                    footer.style.visibility = 'hidden';
+                }
+            }
+
+            window.addEventListener('scroll', fixTableFooter);
+
+            // Fixa a primeira coluna quando a tabela é rolada horizontalmente ou verticalmente
+            leftColumn.forEach(function (leftCell) {
+                var cellOffset = leftCell.offsetLeft;
+
+                function fixLeftColumn() {
+                    if (tableOffset <= window.pageYOffset && footerOffset >= window.pageYOffset) {
+                        leftCell.style.visibility = 'visible';
+                    } else {
+                        leftCell.style.visibility = 'hidden';
+                    }
+                }
+
+                window.addEventListener('scroll', fixLeftColumn);
+            });
+
+            // Função para calcular a soma, o total de linhas e a porcentagem
+            function calculateFooterValues() {
+                var tbodyRows = table.tBodies[0].rows.length;
+                document.querySelector('.fixed-footer .fixed-left').textContent = "TOTAL:" + tbodyRows;
+
+                var footerRow = table.querySelector('.fixed-footer tr');
+                var columnCount = table.rows[0].cells.length;
+
+                for (var i = 1; i < columnCount; i++) {
+                    var columnSum = 0;
+                    var columnCells = table.querySelectorAll('tbody td:nth-child(' + (i + 1) + ')');
+                    columnCells.forEach(function (cell) {
+                        var cellContent = parseInt(cell.textContent);
+                        if (!isNaN(cellContent)) {
+                            columnSum += cellContent;
+                        }
+                    });
+                    var newCell = document.createElement('td');
+                    newCell.textContent = columnSum;
+
+                    // Calcula a porcentagem
+                    var porcentagemPresentes = (columnSum / tbodyRows) * 100;
+
+                    // Adiciona a porcentagem abaixo da soma na mesma célula
+                    var percentageSpan = document.createElement('span');
+                    percentageSpan.textContent = porcentagemPresentes.toFixed(0) + "%";
+                    percentageSpan.style.fontSize = "8px";
+                    percentageSpan.style.display = "block"; // Para exibir em uma nova linha
+                    percentageSpan.style.textAlign = "center";
+                    newCell.appendChild(percentageSpan);
+
+                    footerRow.appendChild(newCell);
+
+                    // Adiciona a cor de fundo rosa se a porcentagem for inferior a 50%
+                    if (porcentagemPresentes < 50) {
+                        newCell.style.backgroundColor = "#ffb3b3";
+                    } else {
+                        // Adiciona a cor de fundo verde claro se a porcentagem for 50% ou superior
+                        newCell.style.backgroundColor = "#b3ffc9";
+                    }
+                }
+            }
+
+            calculateFooterValues();
+        }
+    };
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var table = document.querySelector("table.my-table");
+        var tbody = table.querySelector("tbody");
+
+        // Adiciona eventos de mouseover e mouseout a todas as células da tabela
+        var cells = tbody.querySelectorAll("td");
+        cells.forEach(function (cell) {
+            cell.addEventListener("mouseover", function () {
+                // Obtém o índice da coluna da célula atual
+                var cellIndex = cell.cellIndex;
+
+                // Obtém todas as células da coluna correspondente
+                var columnCells = table.querySelectorAll("tbody td:nth-child(" + (cellIndex + 1) + ")");
+
+                // Define a cor de fundo da coluna
+                columnCells.forEach(function (columnCell) {
+                    columnCell.style.backgroundColor = "#c8e6e4";
+                });
+
+                // Define a cor de fundo da linha
+                var row = cell.parentNode;
+                row.style.backgroundColor = "#c8e6e4";
+
+                // Define a cor de fundo da primeira célula da linha (fixada)
+                var fixedLeftCell = row.querySelector(".fixed-left");
+                fixedLeftCell.style.backgroundColor = "#c8e6e4";
+            });
+
+            cell.addEventListener("mouseout", function () {
+                // Restaura a cor de fundo da célula
+                cell.style.backgroundColor = "";
+
+                // Restaura a cor de fundo da linha
+                var row = cell.parentNode;
+                row.style.backgroundColor = "";
+
+                // Restaura a cor de fundo da primeira célula da linha (fixada)
+                var fixedLeftCell = row.querySelector(".fixed-left");
+                fixedLeftCell.style.backgroundColor = "";
+
+                // Restaura a cor de fundo de todas as células da coluna
+                var cellIndex = cell.cellIndex;
+                var columnCells = table.querySelectorAll("tbody td:nth-child(" + (cellIndex + 1) + ")");
+                columnCells.forEach(function (columnCell) {
+                    columnCell.style.backgroundColor = "";
+                });
+            });
+        });
+    });
+</script>
+
+<script>
+    $(document).ready(function () {
+        $('.meses').checkboxall();
+        $('.postos').checkboxall();
+        $('.oficiais').checkboxall();
+        $('.sargentos').checkboxall();
+        $('.pracas').checkboxall();
+        $('.civis').checkboxall();
+        $('.subunidades').checkboxall();
+        $('.btm').checkboxall();
+    })
+</script>
+
+<script>
+    $(".organico").each(function () {
+        $(this).change(function () {
+            $(".organico").prop('checked', false);
+            $(this).prop('checked', true);
+        });
+    });
+</script>
+
+{% include 'js.html' %}
+
+</body>
+</html>

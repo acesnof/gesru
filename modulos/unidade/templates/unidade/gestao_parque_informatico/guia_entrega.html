@@ -1,0 +1,617 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guia de Entrega - {{ guia.numero_formatado }}</title>
+
+    {% include 'css.html' %}
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #d8d8d8;
+            font-family: "Arial", sans-serif;
+            color: #000;
+            height: 100%;
+        }
+
+        /* === Barra de topo FIXA === */
+        .top-bar {
+            position: fixed; /* 🔹 fixa no topo */
+            top: 0;
+            left: 0;
+            right: 0;
+            background-color: #f5f5f5;
+            border-bottom: 1px solid #bbb;
+            padding: 8px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            z-index: 999;
+        }
+
+        .filters form {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 12px;
+        }
+
+        .filters select, .filters input {
+            font-size: 12px;
+            padding: 3px 6px;
+            height: 26px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+
+        .top-left {
+            font-size: 12px;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            max-width: 78%;
+        }
+
+        .top-left .title {
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        .top-left .subtitle {
+            font-size: 12px;
+            color: #555;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 6px;
+        }
+
+        .btn-print, .btn-close {
+            font-size: 12px;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            color: #fff;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-print {
+            background-color: #1c84c6;
+        }
+
+        .btn-print:hover {
+            background-color: #17699c;
+        }
+
+        .btn-close {
+            background-color: #ed5565;
+        }
+
+        .btn-close:hover {
+            background-color: #c63e4e;
+        }
+
+        /* === Corpo principal === */
+        .preview-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding-top: 80px; /* 🔹 Compensa altura da barra fixa */
+            padding-bottom: 25px;
+        }
+
+        .a4-page {
+            background-color: #fff;
+            width: 260mm;
+            min-height: 360mm;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.35);
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 🔹 Margens internas controladas por padding */
+        .content {
+            padding: 10mm 10mm 10mm 10mm; /* margens uniformes */
+        }
+
+        /* === Impressão === */
+        @media print {
+            html, body {
+                background: #fff;
+                height: auto;
+                margin: 0;
+                padding: 0;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            /* 🔹 Remove padding extra no topo na impressão */
+            .content {
+                padding-top: 0 !important;
+            }
+
+            /* 🔹 Esconde a barra superior */
+            .top-bar {
+                display: none !important;
+            }
+
+            /* 🔹 Remove sombras e ajustes visuais */
+            .preview-wrapper {
+                padding: 0;
+                margin: 0;
+            }
+
+            .a4-page {
+                box-shadow: none;
+                border-radius: 0;
+                margin: 0;
+                width: 100%;
+                min-height: auto;
+                page-break-after: always;
+            }
+
+            /* ✅ Margens físicas exatas da página impressa */
+            @page {
+                size: A4 portrait;
+                margin: 5mm 5mm 5mm 5mm;
+            }
+
+        }
+
+    </style>
+
+    <style>
+        /* ===== RESET/ISOLAMENTO PARA NÃO SER “COMIDO” POR BOOTSTRAP/INSPINIA ===== */
+        table.tbl-rtm, table.tbl-rtm * {
+            box-sizing: border-box !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            color: #000 !important;
+        }
+
+        /* ===== BASE COMUM ===== */
+        table.tbl-rtm {
+            width: 100% !important;
+            border-collapse: collapse !important;
+            border-spacing: 0 !important;
+            table-layout: fixed !important;
+            border: 2px solid #000 !important; /* bordo exterior */
+            background: #fff !important;
+            margin: 0 !important;
+        }
+
+        table.tbl-rtm td, table.tbl-rtm th {
+            border: 1px solid #000 !important; /* grelha interior */
+            padding: 8px 10px !important;
+            vertical-align: middle !important;
+            font-size: 12px !important;
+            font-weight: 400 !important;
+            background: #fff !important;
+        }
+
+        /* utilitários */
+        table.tbl-rtm .center {
+            text-align: center !important;
+        }
+
+        table.tbl-rtm .bold {
+            font-weight: 700 !important;
+        }
+
+        table.tbl-rtm .upper {
+            text-transform: uppercase !important;
+        }
+
+        table.tbl-rtm .small {
+            font-size: 11px !important;
+        }
+
+        table.tbl-rtm .gray {
+            background: #d9d9d9 !important;
+        }
+
+        table.tbl-rtm .tight {
+            padding-top: 6px !important;
+            padding-bottom: 6px !important;
+        }
+
+        /* linhas assinatura (tabela 1) */
+        table.tbl-rtm .sig-wrap {
+            margin-top: 10px !important;
+        }
+
+        table.tbl-rtm .sig-line {
+            height: 0 !important;
+            border-bottom: 1px solid #000 !important;
+            width: 70% !important;
+            margin: 18px auto 0 !important;
+        }
+
+        table.tbl-rtm .sig-line.small {
+            width: 28% !important;
+            margin-top: 14px !important;
+        }
+
+        /* ===== TABELA 2 (caixas) ===== */
+        table.tbl-rtm-sign td {
+            height: 140px !important;
+            vertical-align: top !important;
+            padding-top: 18px !important;
+        }
+
+        /* divisórias grossas */
+        table.tbl-rtm-sign .mid-v {
+            border-right: 2px solid #000 !important;
+        }
+
+        table.tbl-rtm-sign .mid-h {
+            border-bottom: 2px solid #000 !important;
+        }
+
+        /* linhas “NOME/POSTO” */
+        table.tbl-rtm-sign .line-inline {
+            display: inline-block !important;
+            border-bottom: 1px solid #000 !important;
+            width: 220px !important;
+            height: 14px !important;
+            vertical-align: middle !important;
+            margin-left: 6px !important;
+            transform: translateY(-2px) !important;
+        }
+    </style>
+
+</head>
+
+<body>
+
+<!-- Barra superior fixa -->
+<div class="top-bar">
+    <div class="top-left">
+        <div class="title">Guia de Entrega — {{ guia.numero_formatado }}</div>
+        <div class="subtitle"><strong>Pessoa:</strong> {{ pessoa }}</div>
+    </div>
+
+    <div class="buttons">
+        <button class="btn-close" type="button" onclick="window.close();">
+            <i class="fas fa-times"></i> Fechar
+        </button>
+        <button class="btn-print" type="button" onclick="window.print();">
+            <i class="fa fa-print"></i> Imprimir
+        </button>
+    </div>
+</div>
+
+<!-- 🔹 Folha A4 ORIGINAL -->
+<div class="preview-wrapper">
+    <div class="a4-page">
+        <div class="content">
+            <br>
+            <!-- ====================== TABELA 1 ====================== -->
+            <table class="tbl-rtm">
+                <colgroup>
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                </colgroup>
+
+                <tr>
+                    <td class="center bold upper" colspan="3" rowspan="2"><img src="{% static "img/icones/sr_c.png" %}" height="60px"></td>
+                    <td class="center upper bold small" colspan="5" rowspan="2">
+                        <h2>REGIMENTO DE TRANSMISSÕES</h2>
+                        <h4>COMPANHIA DE COMANDO E SERVIÇOS</h4>
+                        <h4>SECÇÃO DE COMUNICAÇÕES E SISTEMAS DE INFORMAÇÃO</h4>
+                        <h4>EQUIPA DE SISTEMAS DE INFORMAÇÃO</h4>
+                    </td>
+                </tr>
+                <tr></tr>
+
+                <tr>
+                    <td class="center upper bold" colspan="8"><h3>GUIA INTERNA N.º {{ guia.numero_formatado }}</h3></td>
+                </tr>
+
+                <tr>
+                    <td class="center bold upper" colspan="2"><h4>DATA: {% now 'd/m/Y' %}</h4></td>
+                    <td class="center bold upper" colspan="2"><h4>EXEMPLAR Nº1<br>ORIGINAL</h4></td>
+                    <td class="center upper" colspan="4">
+                        <span class="bold">VISTO</span><br>
+                        O Cmdt da SCSI
+                        <div class="sig-wrap">
+                            <div class="sig-line"></div>
+                            <br>
+                            <div class="sig-line small"></div>
+                        </div>
+                        <br>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th class="center gray bold tight" colspan="3">Designação</th>
+                    <th class="center gray bold tight" colspan="2">S/N</th>
+                    <th class="center gray bold tight" colspan="1">Qtd.</th>
+                    <th class="center gray bold tight" colspan="2">Observações</th>
+                </tr>
+                {% for distribuicao in distribuicoes %}
+                    <tr>
+                        <td class="center upper" colspan="3">{% if distribuicao.material.tipo %}{{ distribuicao.material.tipo|upper }}{% endif %} {% if distribuicao.material.marca == None or distribuicao.material.marca == "None" or distribuicao.material.marca == Null or distribuicao.material.marca == "" %}{% else %} / {{ distribuicao.material.marca|upper }}{% endif %}</td>
+                        <td class="center" colspan="2">{% if distribuicao.material.sn %}{{ distribuicao.material.sn|upper }}{% endif %}</td>
+                        <td class="center" colspan="1">0{% if distribuicao.material.quantidade %}{{ distribuicao.material.quantidade }}{% else %}1{% endif %}</td>
+                        <td class="center" colspan="2">{% if distribuicao.observacoes %}{{ distribuicao.observacoes }}{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+            <!-- ====================== TABELA 2 ====================== -->
+            <table class="tbl-rtm tbl-rtm-sign">
+                <colgroup>
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                </colgroup>
+
+                <tr>
+                    <td class="center mid-v mid-h" colspan="4">
+                        <span class="upper bold">ENTREGUEI EM:</span><span class="upper"> ............ / ............ / ............</span><br><br>
+                        <br>
+                        <span class="upper bold">O DELEGADO DA ESI/SCSI/CCS</span>
+                        <br>
+                        <br>
+                        <div class="sig-wrap">
+                            <div class="sig-line"></div>
+                            <br>
+                            <div class="sig-line small"></div>
+                            <br>
+                        </div>
+                    </td>
+
+                    <td class="center mid-h" colspan="4">
+                        <span class="upper bold">RECEBI EM:</span><span class="upper"> ............ / ............ / ............</span><br><br>
+                        <span class="upper bold">NOME:</span><span class="line-inline"></span><br>
+                        <br>
+                        <span class="upper bold">POSTO:</span><span class="line-inline"></span>
+                        <br>
+                        <br>
+                        <div class="sig-wrap">
+                            <div class="sig-line"></div>
+                            <br>
+                            <div class="sig-line small"></div>
+                            <br>
+                        </div>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="center mid-v" colspan="4">
+                        <span class="upper bold">RECEBI EM:</span><span class="upper"> ............ / ............ / ............</span><br><br>
+                        <br>
+                        <span class="upper bold">O DELEGADO DA ESI/SCSI/CCS</span>
+                        <br>
+                        <br>
+                        <div class="sig-wrap">
+                            <div class="sig-line"></div>
+                            <br>
+                            <div class="sig-line small"></div>
+                            <br>
+                        </div>
+                    </td>
+
+                    <td class="center" colspan="4">
+                        <span class="upper bold">ENTREGUEI EM:</span><span class="upper"> ............ / ............ / ............</span><br><br>
+                        <span class="upper bold">NOME:</span><span class="line-inline"></span><br>
+                        <br>
+                        <span class="upper bold">POSTO:</span><span class="line-inline"></span>
+                        <br>
+                        <br>
+                        <div class="sig-wrap">
+                            <div class="sig-line"></div>
+                            <br>
+                            <div class="sig-line small"></div>
+                            <br>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="pagebreak"></div>
+
+<!-- 🔹 Folha A4 DUPLICADO -->
+<div class="preview-wrapper">
+    <div class="a4-page">
+        <div class="content">
+            <br>
+            <!-- ====================== TABELA 1 ====================== -->
+            <table class="tbl-rtm">
+                <colgroup>
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                </colgroup>
+
+                <tr>
+                    <td class="center bold upper" colspan="3" rowspan="2"><img src="{% static "img/icones/sr_c.png" %}" height="60px"></td>
+                    <td class="center upper bold small" colspan="5" rowspan="2">
+                        <h2>REGIMENTO DE TRANSMISSÕES</h2>
+                        <h4>COMPANHIA DE COMANDO E SERVIÇOS</h4>
+                        <h4>SECÇÃO DE COMUNICAÇÕES E SISTEMAS DE INFORMAÇÃO</h4>
+                        <h4>EQUIPA DE SISTEMAS DE INFORMAÇÃO</h4>
+                    </td>
+                </tr>
+                <tr></tr>
+
+                <tr>
+                    <td class="center upper bold" colspan="8"><h3>GUIA INTERNA N.º {{ guia.numero_formatado }}</h3></td>
+                </tr>
+
+                <tr>
+                    <td class="center bold upper" colspan="2"><h4>DATA: {% now 'd/m/Y' %}</h4></td>
+                    <td class="center bold upper" colspan="2"><h4>EXEMPLAR Nº2<br>DUPLICADO</h4></td>
+                    <td class="center upper" colspan="4">
+                        <span class="bold">VISTO</span><br>
+                        O Cmdt da SCSI
+                        <div class="sig-wrap">
+                            <div class="sig-line"></div>
+                            <br>
+                            <div class="sig-line small"></div>
+                        </div>
+                        <br>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th class="center gray bold tight" colspan="3">Designação</th>
+                    <th class="center gray bold tight" colspan="2">S/N</th>
+                    <th class="center gray bold tight" colspan="1">Qtd.</th>
+                    <th class="center gray bold tight" colspan="2">Observações</th>
+                </tr>
+                {% for distribuicao in distribuicoes %}
+                    <tr>
+                        <td class="center upper" colspan="3">{% if distribuicao.material.tipo %}{{ distribuicao.material.tipo|upper }}{% endif %} {% if distribuicao.material.marca == None or distribuicao.material.marca == "None" or distribuicao.material.marca == Null or distribuicao.material.marca == "" %}{% else %} / {{ distribuicao.material.marca|upper }}{% endif %}</td>
+                        <td class="center" colspan="2">{% if distribuicao.material.sn %}{{ distribuicao.material.sn|upper }}{% endif %}</td>
+                        <td class="center" colspan="1">0{% if distribuicao.material.quantidade %}{{ distribuicao.material.quantidade }}{% else %}1{% endif %}</td>
+                        <td class="center" colspan="2">{% if distribuicao.observacoes %}{{ distribuicao.observacoes }}{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </table>
+
+            <!-- ====================== TABELA 2 ====================== -->
+            <table class="tbl-rtm tbl-rtm-sign">
+                <colgroup>
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                    <col style="width:12.5%">
+                </colgroup>
+
+                <tr>
+                    <td class="center mid-v mid-h" colspan="4">
+                        <span class="upper bold">ENTREGUEI EM:</span><span class="upper"> ............ / ............ / ............</span><br><br>
+                        <br>
+                        <span class="upper bold">O DELEGADO DA ESI/SCSI/CCS</span>
+                        <br>
+                        <br>
+                        <div class="sig-wrap">
+                            <div class="sig-line"></div>
+                            <br>
+                            <br>
+                            <div class="sig-line small"></div>
+                            <br>
+                        </div>
+                    </td>
+
+                    <td class="center mid-h" colspan="4">
+                        <span class="upper bold">RECEBI EM:</span><span class="upper"> ............ / ............ / ............</span><br><br>
+                        <span class="upper bold">NOME:</span><span class="line-inline"></span><br>
+                        <br>
+                        <br>
+                        <span class="upper bold">POSTO:</span><span class="line-inline"></span>
+                        <br>
+                        <div class="sig-wrap">
+                            <div class="sig-line"></div>
+                            <br>
+                            <div class="sig-line small"></div>
+                            <br>
+                        </div>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="center mid-v" colspan="4">
+                        <span class="upper bold">RECEBI EM:</span><span class="upper"> ............ / ............ / ............</span><br><br>
+                        <span class="upper bold">O DELEGADO DA ESI/SCSI/CCS</span>
+                        <br>
+                        <div class="sig-wrap">
+                            <div class="sig-line"></div>
+                            <br>
+                            <div class="sig-line small"></div>
+                            <br>
+                        </div>
+                    </td>
+
+                    <td class="center" colspan="4">
+                        <span class="upper bold">ENTREGUEI EM:</span><span class="upper"> ............ / ............ / ............</span><br><br>
+                        <span class="upper bold">NOME:</span><span class="line-inline"></span><br>
+                        <br>
+                        <span class="upper bold">POSTO:</span><span class="line-inline"></span>
+                        <br>
+                        <br>
+                        <div class="sig-wrap">
+                            <div class="sig-line"></div>
+                            <br>
+                            <div class="sig-line small"></div>
+                            <br>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% include 'js.html' %}
+{% include 'js_datetimepickers.html' %}
+
+<script>
+    $(document).ready(function () {
+        jQuery.datetimepicker.setLocale('pt');
+        jQuery('#id_data_inicio_filtro, #id_data_fim_filtro').datetimepicker({
+            onGenerate: function (ct) {
+                jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                    .addClass('xdsoft_highlighted_fim_de_semana');
+            },
+            timepicker: false,
+            scrollMonth: false,
+            scrollInput: false,
+            lang: 'pt',
+            step: 30,
+            format: "d/m/Y",
+            formatDate: "d/m/Y",
+            dayOfWeekStart: 1,
+            highlightedDates: [
+                {% for feriado in feriados_anuais %}
+                    "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                {% endfor %}
+            ]
+        });
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,787 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Modelo 16 -
+        {{ pessoa_vinculada.user.username }}
+        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+            {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+            {% endif %}
+        {% endif %}
+        {{ pessoa_vinculada.nome_apelido_em_uso }}
+    </title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 21cm 29.7cm;
+            margin: 2mm 2mm 2mm 10mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            color: black;
+            width: 1100px;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-top: 5mm;
+            padding-bottom: 5mm;
+            padding-left: 10mm;
+            padding-right: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 1100px;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+    <style>
+        .tg {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }
+
+        .tg .tnr {
+
+            font-family: "Times New Roman", Times, serif;
+        !important;
+        }
+
+        .tg td {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            padding: 6px 0px;
+            border-style: solid;
+            border-width: 0px;
+            overflow: hidden;
+            word-break: normal;
+            border-color: red;
+        }
+
+        .tg th {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            font-weight: normal;
+            padding: 0px 0px;
+            border-style: solid;
+            border-width: 0px;
+            overflow: hidden;
+            word-break: normal;
+            border-color: red;
+        }
+
+        .tg .tg-cly1 {
+            text-align: left;
+            vertical-align: middle
+        }
+
+        .tg .tg-0lax {
+            text-align: left;
+            vertical-align: top
+        }
+
+        .tg .bt1 {
+            border-top: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .br1 {
+            border-right: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .bb1 {
+            border-bottom: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .bl1 {
+            border-left: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .bt2 {
+            border-top: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .br2 {
+            border-right: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .bb2 {
+            border-bottom: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .bl2 {
+            border-left: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .b1 {
+            border: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .b2 {
+            border: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .cen {
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .tg .pad10 {
+            padding: 5px;
+        }
+
+        .tg .he15 {
+            height: 20px;
+        }
+
+        .tg .he30 {
+            height: 30px;
+        }
+
+        .tg .wid15 {
+            width: 25px;
+        }
+
+        .tg .wid1mm {
+            width: 15mm;
+            font-size: 11px;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .tg .wid11mm {
+            width: 20mm;
+            font-size: 11px;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .tg .wid2mm {
+            width: 13mm;
+            font-size: 11px;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .tg .wid22mm {
+            width: 13mm;
+            font-size: 11px;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .tg .wid3mm {
+            width: 12mm;
+            font-size: 11px;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .tg .widc1 {
+            line-height: 2;
+            font-weight: bold;
+        }
+
+        .tg .widc1 .t1 {
+            line-height: 2;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .tg .widc1 .t2 {
+            line-height: 2;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .tg .widc1 .t3 {
+            line-height: 2;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .tg .widc2 {
+            line-height: 2;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .tg .widc3 {
+            line-height: 2;
+        }
+
+        .tg .widc4 {
+            line-height: 2;
+            font-size: 14px;
+        }
+
+        .tg .tal {
+            text-align: left;
+            padding-left: 5px;
+        }
+
+        .tg .bld {
+            font-weight: bold;
+        }
+
+        .tg .valtop {
+            vertical-align: top;
+        }
+
+        .data1 input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 100px;
+            text-align: center;
+        }
+
+        .digitos1 input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 40px;
+            text-align: center;
+        }
+
+        .texto1 input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 80px;
+            font-size: 20px;
+        }
+
+        .texto2 input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 80px;
+            font-size: 20px;
+            text-align: left;
+            padding-left: 10px;
+        }
+
+        .servico1 input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 300px;
+        }
+
+    </style>
+
+    <style>
+
+        .verticalix9pl10 {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            white-space: nowrap;
+            font-size: 9px;
+            padding-left: 10px;
+        }
+
+        .verticalix9pr10 {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            white-space: nowrap;
+            font-size: 9px;
+            padding-right: 10px;
+        }
+    </style>
+
+    <style>
+        select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            border: none; /* If you want to remove the border as well */
+            background: none;
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <div class="row">
+        <div class="col-sm-12">
+            <span class="tit_h2 text-danger">Modelo 16 - Informação de Requerimento </span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-12">
+            <h3>
+                {{ pessoa_vinculada.user.username }}
+                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                    {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                {% endif %}
+                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+                {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+                {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                        {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                    {% endif %}
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto %}
+                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto.abreviatura }}
+                    {% endif %}
+                {% endif %}
+                {% if pessoa_vinculada.nome %}
+                    {{ pessoa_vinculada.nome }}
+                {% endif %}
+            </h3>
+        </div>
+    </div>
+
+    <hr>
+    <div class="row">
+        <div class="col-sm-12">
+            <button class="btn btn-primary btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+        </div>
+    </div>
+
+
+</div>
+
+<div class="landscape" style="padding-top: 10mm">
+    <table class="tg">
+        <tr>
+            <th rowspan="6"><span class="verticalix9pl10 tnr">Modelo 16 do RGSUE (EME – 1ª Série - 1988)</span>
+            </th>
+            <th class="b2 tnr" style="font-size: 13px; width: 70mm; height: 40mm;">
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="text-align: right; font-size: 13px; font-weight: bold; width: 40%; vertical-align: bottom;">S.</td>
+                        <td class="tnr" style="text-align: center; font-size: 13px; font-weight: bold; width: 20%;"><img src="{% static "img/icones/so_sr.png" %}" height="50px"></td>
+                        <td class="tnr" style="text-align: left; font-size: 13px; font-weight: bold; width: 40%; vertical-align: bottom;">R.</td>
+                    </tr>
+                    <tr>
+                        <td class="tnr" colspan="3" style="text-align: center; font-size: 13px;">
+                            <b>MINISTÉRIO DA DEFESA NACIONAL</b><br>
+                            EXÉRCITO PORTUGUÊS<br>
+                            <b>PESSOAL</b><br>
+                            <b>Pretensões</b>
+                        </td>
+                    </tr>
+                </table>
+            </th>
+
+            <th class="b2 tnr" style="font-size: 22px; font-weight: bold; vertical-align: middle; text-align: center; width: 120mm;">
+                <div>INFORMAÇÃO</div>
+                <div style="padding-bottom: 5mm; padding-top: 5mm">DE</div>
+                <div>REQUERIMENTO</div>
+            </th>
+
+            <th class="b2 tnr" style="font-size: 20px; width: 70mm;">
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" colspan="2" style="text-align: center; font-size: 20px; font-weight: bold;">CFT</td>
+                    </tr>
+                    <tr>
+                        <td class="tnr" style="padding-left: 10px; font-size: 20px; width: 30%">Un(Estab)</td>
+                        <td class="tnr" style="padding-left: 10px; font-size: 20px; font-weight: bold;">RTm</td>
+                    </tr>
+                    <tr>
+                        <td class="tnr" style="padding-left: 10px; font-size: 20px; width: 30%">Subunidade</td>
+                        <td class="tnr" style="padding-left: 10px; font-size: 20px; font-weight: bold;">{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</td>
+                    </tr>
+                    <tr>
+                        <td class="tnr" style="padding-left: 10px; font-size: 20px; width: 30%">Data</td>
+                        <td class="tnr" style="padding-left: 10px; font-size: 20px; font-weight: bold;"><span class="texto1"><input style="width: 100%; text-align: left;" type="text" value="{% now "d/m/Y" %}"></span></td>
+                    </tr>
+                </table>
+            </th>
+
+            <th rowspan="6"><span class="verticalix9pr10 tnr">
+                (a) O que pretende, fins a atingir e motivos que levaram o peticionário a requerer. (b) Os que interessam para apreciação da pretensão e não constem do texto de pessoa_vinculada. Estes elementos são substituídos pela nota de assentos nos casos em que está ou for determinado o seu envio.
+                <br>
+                (c) O Comandante ou Director ou Chefe</span>
+            </th>
+        </tr>
+
+
+        <tr>
+            <td class="b2" colspan="3" style="padding: 5px">
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 35%;">REQUERIMENTO registado com o N.º</td>
+                        <td class="tnr" style="font-size: 20px; width: 30%; text-align: center; border-bottom: 1px solid black;"><span class="texto1"><input style="width: 100%; text-align: center;" type="text" value="{% if oferecimento_individual.nr_mod16 %}{{ oferecimento_individual.nr_mod16 }}{% endif %}"></span></td>
+                        <td class="tnr" style="font-size: 20px; width: 15%; text-align: center;">Em (Data)</td>
+                        <td class="tnr" style="font-size: 20px; width: 20%; text-align: center; border-bottom: 1px solid black;"><span class="texto1"><input style="width: 100%; text-align: center;" type="text" value="{% now "d/m/Y" %}"></span></td>
+                    </tr>
+                </table>
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 12%;">De (Nome)</td>
+                        <td class="tnr" style="font-size: 20px; width: 88%; padding-left: 10px; border-bottom: 1px solid black;"><span class="texto2"><input style="width: 100%;" type="text" value="{{ pessoa_vinculada.nome }}"></span></td>
+                    </tr>
+                </table>
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 17%;">(Posto/Categoria)</td>
+                        <td class="tnr" style="font-size: 20px; width: 48%; padding-left: 10px; border-bottom: 1px solid black;"><span class="texto2"><input style="width: 100%; text-align: left;" type="text" value="{% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto %} {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto.abreviatura }}{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Praça" %}{% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_praca_rc_rv %} ''{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_praca_rc_rv }}''{% endif %}{% endif %}"></span>
+                        </td>
+                        <td class="tnr" style="font-size: 20px; width: 15%; text-align: center;">(NIM))</td>
+                        <td class="tnr" style="font-size: 20px; width: 20%; text-align: center; border-bottom: 1px solid black;"><span class="texto2"><input style="width: 100%; text-align: center;" type="text" value="{{ pessoa_vinculada.user.username }}"></span></td>
+                    </tr>
+                </table>
+            </td>
+
+        </tr>
+
+        <tr>
+            <td class="b2" colspan="3" style="padding: 5px;">
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 20%;">Matéria requerida (a)</td>
+                        <td class="tnr" style="font-size: 20px; width: 80%; padding-left: 10px; border-bottom: 1px solid black;"><span class="texto1"><input style="width: 100%;" type="text" value=""></span></td>
+                    </tr>
+                </table>
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="width: 100%; padding-left: 10px; border-bottom: 1px solid black;"><span class="texto1"><input style="width: 100%;" type="text"></span></td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+
+        <tr>
+            <td class="b2 tnr" colspan="3" style="text-align: center; font-weight: bold; padding: 5px;">
+                <span style="font-size: 20px;">INFORMAÇÃO DO CHEFE</span>
+                <br>
+                <span style="font-size: 20px;">De quem o Requerente depende directamente</span>
+            </td>
+        </tr>
+
+        <tr>
+            <td class="b2" colspan="3" style="padding: 5px">
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 100%;">1. O requerimento satisfaz as condições expressas na alínea c) do número 2 do Artigo 102º do RGSUE –</td>
+                    </tr>
+                </table>
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 2%;"></td>
+                        <td class="tnr" style="font-size: 20px; width: 8%;">1ª Parte:</td>
+                        <td class="tnr" style="font-size: 20px; width: 90%; text-align: center;"><span class="texto1"><input style="width: 100%; text-align: left;" type="text" value="SIM"></span></td>
+                    </tr>
+                </table>
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 100%;">2. Legislação ou determinações relativas à pretensão, que:</td>
+                    </tr>
+                </table>
+                <textarea class="tnr" style="background-color: rgba(0, 0, 0, 0.1); width: 100%; border-color: transparent; resize: none; overflow:hidden; text-align: left; padding-left: 10px; font-size: 20px; border-radius: 5px;" rows="3">
+- A autorizam:
+- Favorece: Nada a referir
+- Se opõem ao seu deferimento: Nada a referir
+</textarea>
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 100%;">3. Influência que o deferimento da pretensão pode ter na regularidade do serviço</td>
+                    </tr>
+                </table>
+                <textarea class="tnr" style="background-color: rgba(0, 0, 0, 0.1); width: 100%; border-color: transparent; resize: none; text-align: left; padding-left: 10px; font-size: 20px; border-radius: 5px;" rows="1">
+</textarea>
+
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 100%;">4. Prejuízo para terceiros, que o informante considera resultar do deferimento da pretensão</td>
+                    </tr>
+                </table>
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 100%; text-align: center;"><span class="texto1"><input style="width: 100%; text-align: left; padding-left: 10px;" type="text" value="Desconhece-se"></span></td>
+                    </tr>
+                </table>
+
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 100%;">5. Assentamento do requerente (b)</td>
+                    </tr>
+                </table>
+                <textarea class="tnr" style="background-color: rgba(0, 0, 0, 0.1); width: 100%; border-color: transparent; resize: none; text-align: left; padding-left: 10px; font-size: 20px; border-radius: 5px;" rows="7">
+- Faz parte do efetivo desta Unidade desde {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_unidade_estabelecimento_orgao %}{% if pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_unidade_estabelecimento_orgao.month == 12 %}{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_unidade_estabelecimento_orgao|date:'d' }}Dec{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_unidade_estabelecimento_orgao|date:'y' }}{% else %}{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_unidade_estabelecimento_orgao|date:'dMy' }}{% endif %}{% else %}__________{% endif %}. É {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso }}{% endif %} desde {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.data_posto_categoria_civil %}{% if pessoa_vinculada.user.pessoa_vinculada_identificacao.data_posto_categoria_civil.month == 12 %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.data_posto_categoria_civil|date:'d' }}Dec{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.data_posto_categoria_civil|date:'y' }}{% else %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.data_posto_categoria_civil|date:'dMy' }}{% endif %}{% else %}__________{% endif %}.
+- Desempenha funções de {% if check_funcao %}{% for funcao_organica in funcao_organica %}{% if funcao_organica.descricao_completa %}{{ funcao_organica.descricao_completa }}{% else %}{% if funcao_organica.cargo %}{{ funcao_organica.cargo }}{% endif %} {% if funcao_organica.referencia %}da {{ funcao_organica.referencia|title }}{% endif %} do {{ funcao_organica.qop.nome|title }} ({{ funcao_organica.referencia.referencia }}.{{ funcao_organica.numero_ordem }}){% endif %}.{% endfor %}{% else %} __________________________________________________________.{% endif %}
+- Cumpriu as PAF referentes ao __º Sem/____. O militar tem como {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" or  pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}AGPSP {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.agps.area|title }}{% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}GMP {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.gmp.guarnicao|title }}{% endif %}
+- Não tem qualquer tipo de processo pendente.
+{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.regime_inicial %}{% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" or  pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.regime_inicial == "RV" %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_anos > 0 %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_anos == 1 %}{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_anos }} ano{% else %} {{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_anos }}anos{% endif %}{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_meses > 0 %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_meses == 1 %}{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_meses }} mês{% else %} {{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_meses }}meses{% endif %}{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_dias > 0 %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_dias == 1 %}{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_dias }} dia{% else %} {{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_disponibilidade_dias }}dias{% endif %}{% endif %}{% elif pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.regime_inicial == "RC" %}- Falta {% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_anos > 0 %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_anos == 1 %}{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_anos }} ano, {% else %}{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_anos }} anos, {% endif %}{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_meses > 0 %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_meses == 1 %}{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_meses }} mês {% else %}{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_meses }} meses {% endif %}{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_dias > 0 %}e {% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_dias == 1 %}{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_dias }} dia {% else %}{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_disponibilidade_dias }} dias{% endif %}{% endif %}{% endif %} {% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.regime_inicial == "RV" %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_fim_quinto_contrato %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_fim_quinto_contrato.month == 12 %}({{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_fim_quinto_contrato|date:'d' }}Dec{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_fim_quinto_contrato|date:'y' }}){% else %}({{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rv_fim_quinto_contrato|date:'dMy' }}){% endif %}{% endif %}{% elif pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.regime_inicial == "RC" %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_fim_quinto_contrato %}{% if pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_fim_quinto_contrato.month == 12 %}({{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_fim_quinto_contrato|date:'d' }}Dec{{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_fim_quinto_contrato|date:'y' }}){% else %}({{ pessoa_vinculada.user.pessoa_vinculada_gestao_contratual.inicio_rc_fim_quinto_contrato|date:'dMy' }}){% endif %}{% endif %}{% endif %} para passar à disponibilidade.{% endif %}{% endif %}</textarea>
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 100%;">6. Proposta:</td>
+                    </tr>
+                </table>
+                <textarea class="tnr" style="background-color: rgba(0, 0, 0, 0.1); width: 100%; border-color: transparent; resize: none; text-align: left; padding-left: 10px; font-size: 20px; border-radius: 5px;" rows="4">
+</textarea>
+
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 50%;"></td>
+                        <td class="tnr" style="font-size: 20px; width: 50%; text-align: center;">Quartel em Porto, _____ de _____________ de ________</td>
+                    </tr>
+                </table>
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 50%;"></td>
+                        <td class="tnr" style="font-size: 20px; width: 100%; text-align: center;"><span class="texto1"><input style="width: 100%; text-align: center;" type="text" value="O Comandante do BTm"></span></td>
+                    </tr>
+                </table>
+                <br>
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 50%;"></td>
+                        <td class="tnr" style="font-size: 20px; width: 100%; text-align: center; border-bottom: 1px solid black;"></td>
+                    </tr>
+                </table>
+                <br>
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 50%;"></td>
+                        <td class="tnr" style="font-size: 20px; width: 15%; text-align: center;"></td>
+                        <td class="tnr" style="font-size: 20px; width: 20%; text-align: center; border-bottom: 1px solid black;"></td>
+                        <td class="tnr" style="font-size: 20px; width: 15%; text-align: center;"></td>
+                    </tr>
+                </table>
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td class="tnr" style="font-size: 20px; width: 50%;"></td>
+                        <td class="tnr" style="font-size: 16px; width: 50%; text-align: center;">
+                        </td>
+                    </tr>
+                </table>
+
+
+            </td>
+        </tr>
+    </table>
+
+
+    <div class="row" style="width: 282mm">
+        <div class="col-sm-4" style="text-align: center; font-size: 9px; width: 20%; padding-top: 5px;">
+            DSP – GA - 911
+        </div>
+        <div class="col-sm-4" style="text-align: center; font-size: 9px; width: 60%; padding-top: 5px;">
+            Exclusivo do Exército Português
+            <br>
+            Proibida a reprodução
+        </div>
+        <div class="col-sm-4" style="text-align: center; font-size: 9px; width: 20%; padding-top: 5px;">
+            CEGRAF/Ex – Mod 459/GM
+        </div>
+    </div>
+</div>
+
+<div class="pagebreak"></div>
+
+<div id="nao_imprimir">
+    <br>
+    <br>
+</div>
+
+<div class="landscape" style="padding-top: 10mm;">
+    <table class="tg">
+        <tr>
+            <th>
+                <span class="verticalix9pl10">&nbsp;</span>
+            </th>
+
+            <th class="b2 tnr" style="width: 260mm; vertical-align: top; padding-top: 10px; padding-left: 10px; line-height: 2.3">
+                <span class="" style="font-size: 16px; font-weight: bold">INFORMAÇÃO</span>
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                <br>
+                <div class="row" style="width: 263mm">
+                    <div class="col-sm-4" style="width: 143mm"></div>
+                    <div class="col-sm-8" style="text-align: center; width: 120mm">
+                        Quartel em Porto, _____ de _____________ de ________
+                        <br>
+                        <br>
+                        <span class="" style="font-size: 16px; font-weight: bold"><span class="texto1"><input style="width: 70%; text-align: center;" type="text" value=""></span></span>
+                        <br>
+                        <br>
+                        ______________________________________
+                        <br>
+                        _____________________
+                    </div>
+                </div>
+                <br>
+                <div style="border-bottom: 2px solid; width: 253mm;"><h1></h1></div>
+                <br>
+                <span class="" style="font-size: 16px; font-weight: bold;">INFORMAÇÃO</span>
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                _________________________________________________________________________________________________________________________________________
+                <br>
+                <br>
+                <div class="row" style="width: 263mm">
+                    <div class="col-sm-4" style="width: 143mm"></div>
+                    <div class="col-sm-8" style="text-align: center; width: 120mm">
+                        Quartel em Porto, _____ de _____________ de ________
+                        <br>
+                        <br>
+                        <span class="" style="font-size: 16px; font-weight: bold"><span class="texto1"><input style="width: 70%; text-align: center;" type="text" value=""></span></span>
+                        <br>
+                        <br>
+                        ______________________________________
+                        <br>
+                        _____________________
+                        <br>
+                        <br>
+                        <br>
+                    </div>
+                </div>
+
+
+            </th>
+
+            <th>
+                <span class="verticalix9pr10 tnr">
+                <b>NOTA</b> – O Despacho da entidade competente é lançado directamente no Requerimento, datado e assinado sob Sêlo em Branco. Pode ser por meio de Carimbo e Datador mas sempre assinado à mão.
+                </span>
+            </th>
+
+        </tr>
+    </table>
+</div>
+
+<div id="nao_imprimir">
+    <br>
+    <br>
+    <br>
+</div>
+
+{% include 'js.html' %}
+
+</body>
+</html>

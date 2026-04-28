@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'infoboard/administracao/aniversarios/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>INÍCIO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/infoboard/">Infoboard</a></li>
+                        <li class="breadcrumb-item"><a href="/infoboard/administracao/">Administração</a></li>
+                        <li class="breadcrumb-item active">Aniversários</li>
+                        <li class="breadcrumb-item active"><strong>Global</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>ANIVERSÁRIOS
+                            <small class="m-l-sm">Lista de aniversários apresentados no InfoBoard</small>
+
+                            {% if messages %}
+                                {% for message in messages %}
+                                    <span class="text-navy float-right"><i
+                                            class="fas fa-check"></i> {{ message }}</span>
+                                {% endfor %}
+                            {% endif %}
+
+                        </h4>
+                    </div>
+
+                    {% if modo.modo == "1" %}
+                        <div class="ibox-content" style="">
+                            <div class="row">
+                                <div class="col-sm-12">
+                                    <span class="text-success"><i class="fa fa-info-circle fa-2x"></i> Os aniversários encontram-se em modo <strong>AUTOMÁTICO</strong>!</span>
+                                    {% if request.user|has_group:'ADMIN Administradores' %}
+                                        <button class="btn btn-success btn-xs float-right" type="button"
+                                                onclick="location.href = '/infoboard/administracao/aniversarios/modo/editar/';">
+                                            <i class="fas fa-gear"></i> Modo Aniversários
+                                        </button>
+                                    {% endif %}
+                                    <hr>
+                                    <button class="btn btn-default btn-outline btn-xs float-right" type="button"
+                                            onclick="location.href = '/infoboard/administracao/aniversarios/';">
+                                        <i class="fas fa-list-alt"></i> Lista de Aniversários
+                                    </button>
+                                </div>
+                            </div>
+                            <br>
+                            <div class="table-responsive">
+                                <table id="infoboard_aniversarios_aut" class="table table-hover">
+                                    <thead style="background-color: rgba(95,184,154,0.3)">
+                                    <tr>
+                                        <th style="vertical-align: middle; width: 20%;">NIM</th>
+                                        <th style="vertical-align: middle">Identificação</th>
+                                        <th style="vertical-align: middle; width: 15%;">Data de nascimento</th>
+                                        <th style="vertical-align: middle; width: 15%;"></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for pessoa_vinculada in aniversarios_aut %}
+                                        <tr>
+                                            <td style="vertical-align: middle">
+                                                {% if pessoa_vinculada.user.username  %}
+                                                    {{ pessoa_vinculada.user.username }}
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                    <b>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>
+                                                {% endif %}
+                                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" or pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                                    {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura }}
+                                                {% else %}
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura %}
+                                                        {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura|title }}
+                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto %}
+                                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto }}
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endif %}
+                                                {% if pessoa_vinculada.user.pessoa_vinculada.nome %}
+                                                    {{ pessoa_vinculada.user.pessoa_vinculada.nome_apelido_em_uso|title }}
+                                                {% endif %}
+                                            </td>
+                                            <td style="vertical-align: middle">
+                                                {% if pessoa_vinculada.data_nascimento %}
+                                                    {{ pessoa_vinculada.data_nascimento|date:'d/m/Y' }}
+                                                {% endif %}
+                                            </td>
+
+                                            <td style="vertical-align: middle" align="center">
+                                                <a title="Naturalidade" class="btn btn-success btn-circle btn-outline"
+                                                   href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/naturalidade/editar/"><span
+                                                        class="fa fa-user"></span></a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="ibox-content" style="">
+                            <div class="row">
+                                <div class="col-sm-12">
+                                    <span class="text-success"><i class="fa fa-info-circle fa-2x"></i> Os aniversários encontram-se em modo <strong>MANUAL</strong>!</span>
+                                    {% if request.user|has_group:'ADMIN Administradores' %}
+                                        <button class="btn btn-success btn-xs float-right" type="button"
+                                                onclick="location.href = '/infoboard/administracao/aniversarios/modo/editar/';">
+                                            <i class="fas fa-gear"></i> Modo Aniversários
+                                        </button>
+                                    {% endif %}
+                                    <hr>
+                                    <button class="btn btn-primary btn-xs" type="button"
+                                            onclick="location.href = '/infoboard/administracao/aniversarios/adicionar/';">
+                                        <i class="fas fa-calendar-alt"></i> Adicionar Dia de Aniversários
+                                    </button>
+                                    <button class="btn btn-default btn-outline btn-xs float-right" type="button"
+                                            onclick="location.href = '/infoboard/administracao/aniversarios/global/';">
+                                        <i class="fas fa-list-alt"></i> Lista de Aniversários Global
+                                    </button>
+                                </div>
+                            </div>
+                            <br>
+                            <div class="table-responsive">
+                                <table id="infoboard_aniversarios" class="table table-hover">
+                                    <thead style="background-color: rgba(95,184,154,0.3)">
+                                    <tr>
+                                        <th style="vertical-align: middle">Data</th>
+                                        <th style="vertical-align: middle">Aniversariante 1</th>
+                                        <th style="vertical-align: middle">Aniversariante 2</th>
+                                        <th style="vertical-align: middle">Aniversariante 3</th>
+                                        <th style="vertical-align: middle">Aniversariante 4</th>
+                                        <th style="vertical-align: middle">Aniversariante 5</th>
+                                        <th style="vertical-align: middle"></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for aniversario in aniversarios %}
+                                        <tr>
+                                            <td style="vertical-align: middle">
+                                                {% if aniversario.data %}
+                                                    {{ aniversario.data|date:'d/m/Y' }}
+                                                {% endif %}
+                                            </td>
+                                            <td style="vertical-align: middle">
+                                                {% if aniversario.aniversariante1 %}
+                                                    {{ aniversario.aniversariante1 }}
+                                                {% endif %}
+                                            </td>
+                                            <td style="vertical-align: middle">
+                                                {% if aniversario.aniversariante2 %}
+                                                    {{ aniversario.aniversariante2 }}
+                                                {% endif %}
+                                            </td>
+                                            <td style="vertical-align: middle">
+                                                {% if aniversario.aniversariante3 %}
+                                                    {{ aniversario.aniversariante3 }}
+                                                {% endif %}
+                                            </td>
+                                            <td style="vertical-align: middle">
+                                                {% if aniversario.aniversariante4 %}
+                                                    {{ aniversario.aniversariante4 }}
+                                                {% endif %}
+                                            </td>
+                                            <td style="vertical-align: middle">
+                                                {% if aniversario.aniversariante5 %}
+                                                    {{ aniversario.aniversariante5 }}
+                                                {% endif %}
+                                            </td>
+
+                                            <td style="vertical-align: middle" align="center">
+                                                <a title="Detalhe" class="btn btn-info btn-circle btn-outline"
+                                                   href="/infoboard/administracao/aniversarios/{{ aniversario.id }}/detalhe/"><span
+                                                        class="fa fa-search"></span></a>
+                                                <a title="Editar" class="btn btn-success btn-circle btn-outline"
+                                                   href="/infoboard/administracao/aniversarios/{{ aniversario.id }}/editar/"><span
+                                                        class="fa fa-edit"></span></a>
+                                                <a title="Apagar" class="btn btn-danger btn-circle btn-outline"
+                                                   href="/infoboard/administracao/aniversarios/{{ aniversario.id }}/apagar/"><span
+                                                        class="fa fa-times"></span></a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}

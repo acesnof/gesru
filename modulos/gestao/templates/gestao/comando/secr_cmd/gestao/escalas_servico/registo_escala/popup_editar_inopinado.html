@@ -1,0 +1,112 @@
+<form id="formEditarInopinado" method="post" action="{{ request.path }}" novalidate>
+    {% csrf_token %}
+
+    <div class="mb-3 form-check">
+        {{ form.lancado_em_os }}
+        <label class="form-check-label" for="id_lancado_em_os">Lançado em O.S.</label>
+        <div class="invalid-feedback d-block" data-error-for="lancado_em_os"></div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="id_data_os">Data O.S.</label>
+        {{ form.data_os }}
+        <div class="invalid-feedback d-block" data-error-for="data_os"></div>
+    </div>
+
+    <div class="mb-3">
+        <label class="form-label" for="id_numero_os">N.º O.S.</label>
+        {{ form.numero_os }}
+        <div class="invalid-feedback d-block" data-error-for="numero_os"></div>
+    </div>
+
+    <div class="text-end">
+        <button type="submit" class="btn btn-success btn-sm">
+            <i class="fa fa-save"></i> Guardar
+        </button>
+        <button type="button" class="btn btn-default btn-outline btn-sm" data-dismiss="modal">Cancelar</button>
+    </div>
+</form>
+
+<script>
+    (function () {
+        const $form = $("#formEditarInopinado");
+
+        function renderErrors(errors) {
+            $form.find("[data-error-for]").text(""); // limpa
+            for (const [field, msgs] of Object.entries(errors)) {
+                const $slot = $form.find(`[data-error-for="${field}"]`);
+                if ($slot.length) $slot.text(msgs.join(" "));
+            }
+        }
+
+        // Torna os campos obrigatórios quando marcar "Lançado"
+        $form.on("change", "#id_lancado_em_os", function () {
+            const checked = this.checked;
+            $("#id_data_os, #id_numero_os").prop("required", checked);
+        }).trigger("change");
+
+        $form.on("submit", function (e) {
+            e.preventDefault();
+            const postUrl = $form.attr('action');      // ✅ usa a action correta
+            const data = $form.serialize();
+
+            $.ajax({
+                url: postUrl,
+                method: "POST",
+                data: data,
+                success: function (resp) {
+                    if (resp && resp.success) {
+                        // Fecha o modal e atualiza a linha (ou a página toda)
+                        $('#modalInopinado').modal('hide');   // ✅ fecha
+                        location.reload();
+                    }
+                },
+                error: function (xhr) {
+                    try {
+                        const payload = JSON.parse(xhr.responseText);
+                        if (payload && payload.errors) {
+                            renderErrors(payload.errors);
+                            return;
+                        }
+                    } catch (e) {
+                    }
+                    alert("Erro ao guardar. Verifique os campos.");
+                }
+            });
+        });
+    })();
+</script>
+
+<script>
+    // ✅ Configura o mesmo datepicker que já usas para o resto da app
+    $(document).ready(function () {
+        jQuery.datetimepicker.setLocale('pt');
+        jQuery('#id_data_os').datetimepicker({
+            onGenerate: function (ct) {
+                jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                    .addClass('xdsoft_highlighted_fim_de_semana');
+            },
+            timepicker: false,
+            scrollMonth: false,
+            scrollInput: false,
+            lang: 'pt',
+            step: 30,
+            format: "d/m/Y",
+            formatDate: "d/m/Y",
+            dayOfWeekStart: 1,
+            highlightedDates: [
+                {% for feriado in feriados_anuais %}
+                    "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                {% endfor %}
+            ],
+            onSelectDate: function (ct) {
+                const ano = ct.getFullYear();
+                const mes = String(ct.getMonth() + 1).padStart(2, '0');
+                const dia = String(ct.getDate()).padStart(2, '0');
+                const dataIso = `${ano}-${mes}-${dia}`;
+                mudarDiaBase(dataIso);
+            },
+        });
+    });
+</script>
+

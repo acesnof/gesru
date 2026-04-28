@@ -1,0 +1,371 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/em/secpes/pessoal/gestao_efetivos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE PESSOAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item active"><strong>Gestão de Efetivos</strong></li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>GESTÃO DE EFETIVOS
+                            <small class="m-l-sm">Gestão e de todo o efetivo da unidade</small>
+                        </h4>
+                    </div>
+
+                    <div class="ibox-content">
+
+                        <style>
+                            .ge-dashboard {
+                                display: grid;
+                                grid-template-columns: repeat(3, minmax(0, 1fr));
+                                gap: 14px;
+                            }
+
+                            .ge-tile {
+                                position: relative;
+                                display: flex;
+                                flex-direction: column;
+                                justify-content: space-between;
+                                padding: 16px 18px;
+                                border-radius: 6px;
+                                text-decoration: none !important;
+                                color: #ffffff !important;
+                                overflow: hidden;
+                                box-shadow: 0 3px 10px rgba(0, 0, 0, 0.10);
+                                transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.16s ease;
+                                min-height: 138px;
+                            }
+
+                            .ge-tile:hover {
+                                transform: translateY(-3px);
+                                box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16);
+                                color: #ffffff !important;
+                            }
+
+                            .ge-tile:focus {
+                                color: #ffffff !important;
+                                outline: none;
+                            }
+
+                            .ge-tile::after {
+                                content: "";
+                                position: absolute;
+                                right: -22px;
+                                top: -22px;
+                                width: 95px;
+                                height: 95px;
+                                border-radius: 50%;
+                                background: rgba(255, 255, 255, 0.12);
+                            }
+
+                            .ge-tile::before {
+                                content: "";
+                                position: absolute;
+                                right: 16px;
+                                bottom: 10px;
+                                width: 58px;
+                                height: 58px;
+                                border-radius: 50%;
+                                background: rgba(255, 255, 255, 0.08);
+                            }
+
+                            .ge-tile-topo,
+                            .ge-tile-rodape {
+                                position: relative;
+                                z-index: 2;
+                            }
+
+                            .ge-tile-icone {
+                                font-size: 34px;
+                                line-height: 1;
+                                margin-bottom: 10px;
+                                display: inline-block;
+                            }
+
+                            .ge-tile-titulo {
+                                font-size: 18px;
+                                font-weight: 700;
+                                line-height: 1.2;
+                                margin: 0;
+                                color: #ffffff !important;
+                            }
+
+                            .ge-tile-subtitulo {
+                                font-size: 12px;
+                                line-height: 1.35;
+                                margin-top: 6px;
+                                color: rgba(255, 255, 255, 0.92);
+                            }
+
+                            .ge-tile-link {
+                                font-size: 11px;
+                                font-weight: 600;
+                                letter-spacing: .3px;
+                                text-transform: uppercase;
+                                color: rgba(255, 255, 255, 0.95);
+                            }
+
+                            .ge-tile--sage {
+                                background: linear-gradient(135deg, #ccd5ae 0%, #b7c391 100%);
+                                color: #2f3820 !important;
+                            }
+
+                            .ge-tile--sage .ge-tile-titulo,
+                            .ge-tile--sage .ge-tile-subtitulo,
+                            .ge-tile--sage .ge-tile-link {
+                                color: #2f3820 !important;
+                            }
+
+                            .ge-tile--beige {
+                                background: linear-gradient(135deg, #e9edc9 0%, #d8ddb1 100%);
+                                color: #49503a !important;
+                            }
+
+                            .ge-tile--beige .ge-tile-titulo,
+                            .ge-tile--beige .ge-tile-subtitulo,
+                            .ge-tile--beige .ge-tile-link {
+                                color: #49503a !important;
+                            }
+
+                            .ge-tile--cornsilk {
+                                background: linear-gradient(135deg, #fefae0 0%, #efe9c7 100%);
+                                color: #5b5539 !important;
+                            }
+
+                            .ge-tile--cornsilk .ge-tile-titulo,
+                            .ge-tile--cornsilk .ge-tile-subtitulo,
+                            .ge-tile--cornsilk .ge-tile-link {
+                                color: #5b5539 !important;
+                            }
+
+                            .ge-tile--papaya {
+                                background: linear-gradient(135deg, #faedcd 0%, #e8d6aa 100%);
+                                color: #5f5235 !important;
+                            }
+
+                            .ge-tile--papaya .ge-tile-titulo,
+                            .ge-tile--papaya .ge-tile-subtitulo,
+                            .ge-tile--papaya .ge-tile-link {
+                                color: #5f5235 !important;
+                            }
+
+                            .ge-tile--bronze {
+                                background: linear-gradient(135deg, #d4a373 0%, #bb8655 100%);
+                                color: #3f2b19 !important;
+                            }
+
+                            .ge-tile--bronze .ge-tile-titulo,
+                            .ge-tile--bronze .ge-tile-subtitulo,
+                            .ge-tile--bronze .ge-tile-link {
+                                color: #3f2b19 !important;
+                            }
+
+                            .ge-tile--olive {
+                                background: linear-gradient(135deg, #bfc89a 0%, #9fad72 100%);
+                                color: #2f3820 !important;
+                            }
+
+                            .ge-tile--olive .ge-tile-titulo,
+                            .ge-tile--olive .ge-tile-subtitulo,
+                            .ge-tile--olive .ge-tile-link {
+                                color: #2f3820 !important;
+                            }
+
+                            .ge-tile--gold {
+                                background: linear-gradient(135deg, #dbc98c 0%, #c8b16a 100%);
+                                color: #4c4324 !important;
+                            }
+
+                            .ge-tile--gold .ge-tile-titulo,
+                            .ge-tile--gold .ge-tile-subtitulo,
+                            .ge-tile--gold .ge-tile-link {
+                                color: #4c4324 !important;
+                            }
+
+                            .ge-tile--stone {
+                                background: linear-gradient(135deg, #c8ccb3 0%, #aeb39a 100%);
+                                color: #39402f !important;
+                            }
+
+                            .ge-tile--stone .ge-tile-titulo,
+                            .ge-tile--stone .ge-tile-subtitulo,
+                            .ge-tile--stone .ge-tile-link {
+                                color: #39402f !important;
+                            }
+
+                            .ge-tile--sand {
+                                background: linear-gradient(135deg, #eadfbe 0%, #d8c79f 100%);
+                                color: #5a5037 !important;
+                            }
+
+                            .ge-tile--sand .ge-tile-titulo,
+                            .ge-tile--sand .ge-tile-subtitulo,
+                            .ge-tile--sand .ge-tile-link {
+                                color: #5a5037 !important;
+                            }
+
+                            .ge-tile--khaki {
+                                background: linear-gradient(135deg, #d8d2a6 0%, #bfb779 100%);
+                                color: #4d4827 !important;
+                            }
+
+                            .ge-tile--khaki .ge-tile-titulo,
+                            .ge-tile--khaki .ge-tile-subtitulo,
+                            .ge-tile--khaki .ge-tile-link {
+                                color: #4d4827 !important;
+                            }
+
+                            @media (max-width: 991px) {
+                                .ge-dashboard {
+                                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                                }
+                            }
+
+                            @media (max-width: 767px) {
+                                .ge-dashboard {
+                                    grid-template-columns: 1fr;
+                                }
+
+                                .ge-tile {
+                                    min-height: 125px;
+                                }
+
+                                .ge-tile-titulo {
+                                    font-size: 16px;
+                                }
+                            }
+                        </style>
+
+                        <div class="ge-dashboard">
+
+                            <!-- 1ª linha -->
+                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/previsao_efetivo/" class="ge-tile ge-tile--sage">
+                                <div class="ge-tile-topo">
+                                    <i class="fa-solid fa-calendar-check ge-tile-icone"></i>
+                                    <div class="ge-tile-titulo">Previsão Efetivo</div>
+                                    <div class="ge-tile-subtitulo">Consulta nominal do efetivo presente e não presente.</div>
+                                </div>
+                                <div class="ge-tile-rodape">
+                                    <div class="ge-tile-link">Abrir módulo</div>
+                                </div>
+                            </a>
+
+                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/alteracoes_individuais/" class="ge-tile ge-tile--khaki">
+                                <div class="ge-tile-topo">
+                                    <i class="fa-solid fa-user-pen ge-tile-icone"></i>
+                                    <div class="ge-tile-titulo">Alterações Individuais</div>
+                                    <div class="ge-tile-subtitulo">Registo e consulta de alterações individuais do pessoal.</div>
+                                </div>
+                                <div class="ge-tile-rodape">
+                                    <div class="ge-tile-link">Abrir módulo</div>
+                                </div>
+                            </a>
+
+                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/impedimentos/" class="ge-tile ge-tile--cornsilk">
+                                <div class="ge-tile-topo">
+                                    <i class="fa-solid fa-hammer ge-tile-icone"></i>
+                                    <div class="ge-tile-titulo">Impedimentos</div>
+                                    <div class="ge-tile-subtitulo">Gestão dos impedimentos e situações associadas ao pessoal.</div>
+                                </div>
+                                <div class="ge-tile-rodape">
+                                    <div class="ge-tile-link">Abrir módulo</div>
+                                </div>
+                            </a>
+
+                            <!-- 2ª linha -->
+                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/" class="ge-tile ge-tile--sand">
+                                <div class="ge-tile-topo">
+                                    <i class="fa-solid fa-file-contract ge-tile-icone"></i>
+                                    <div class="ge-tile-titulo">Gestão Contratual</div>
+                                    <div class="ge-tile-subtitulo">Consulta e controlo contratual do efetivo da unidade.</div>
+                                </div>
+                                <div class="ge-tile-rodape">
+                                    <div class="ge-tile-link">Abrir módulo</div>
+                                </div>
+                            </a>
+
+                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/requerimentos/" class="ge-tile ge-tile--papaya">
+                                <div class="ge-tile-topo">
+                                    <i class="fa-solid fa-file-signature ge-tile-icone"></i>
+                                    <div class="ge-tile-titulo">Requerimentos</div>
+                                    <div class="ge-tile-subtitulo">Acesso aos requerimentos e respetivo tratamento administrativo.</div>
+                                </div>
+                                <div class="ge-tile-rodape">
+                                    <div class="ge-tile-link">Abrir módulo</div>
+                                </div>
+                            </a>
+
+                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/" class="ge-tile ge-tile--olive">
+                                <div class="ge-tile-topo">
+                                    <i class="fa-solid fa-user-check ge-tile-icone"></i>
+                                    <div class="ge-tile-titulo">Nomeação Pessoal</div>
+                                    <div class="ge-tile-subtitulo">Nomeações, atribuições e distribuição de pessoal.</div>
+                                </div>
+                                <div class="ge-tile-rodape">
+                                    <div class="ge-tile-link">Abrir módulo</div>
+                                </div>
+                            </a>
+
+                            <!-- 3ª linha -->
+                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/estatuto/" class="ge-tile ge-tile--stone">
+                                <div class="ge-tile-topo">
+                                    <i class="fa-solid fa-laptop-house ge-tile-icone"></i>
+                                    <div class="ge-tile-titulo">Trabalhador / Estudante</div>
+                                    <div class="ge-tile-subtitulo">Gestão do estatuto e dos respetivos registos associados.</div>
+                                </div>
+                                <div class="ge-tile-rodape">
+                                    <div class="ge-tile-link">Abrir módulo</div>
+                                </div>
+                            </a>
+
+                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/formacao_academica/" class="ge-tile ge-tile--gold">
+                                <div class="ge-tile-topo">
+                                    <i class="fa-solid fa-book-open-reader ge-tile-icone"></i>
+                                    <div class="ge-tile-titulo">Formação Académica</div>
+                                    <div class="ge-tile-subtitulo">Consulta e atualização da formação académica do efetivo.</div>
+                                </div>
+                                <div class="ge-tile-rodape">
+                                    <div class="ge-tile-link">Abrir módulo</div>
+                                </div>
+                            </a>
+
+                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/cursos_formacoes/" class="ge-tile ge-tile--bronze">
+                                <div class="ge-tile-topo">
+                                    <i class="fa-solid fa-graduation-cap ge-tile-icone"></i>
+                                    <div class="ge-tile-titulo">Cursos / Formações</div>
+                                    <div class="ge-tile-subtitulo">Gestão de cursos, formações e qualificações do pessoal.</div>
+                                </div>
+                                <div class="ge-tile-rodape">
+                                    <div class="ge-tile-link">Abrir módulo</div>
+                                </div>
+                            </a>
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+{% endblock content %}

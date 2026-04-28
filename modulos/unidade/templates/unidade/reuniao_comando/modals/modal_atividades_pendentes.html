@@ -1,0 +1,139 @@
+{% load custom_filters %}
+
+<div class="modal-header">
+    <h4 class="modal-title">
+        Ata {{ reuniao.numero|stringformat:"02d" }}/{{ reuniao.data_hora_inicio|date:"Y" }} — Atividades Pendentes
+    </h4>
+    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+</div>
+
+<div class="modal-body">
+
+    <style>
+        table.tabela_aps_modal {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        table.tabela_aps_modal th,
+        table.tabela_aps_modal td {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 6px 6px;
+            vertical-align: middle;
+        }
+
+        table.tabela_aps_modal thead th {
+            background: #1ab394;
+            color: #fff;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            border-color: rgba(0, 0, 0, 0.18);
+            text-align: center;
+        }
+
+        table.tabela_aps_modal tbody tr.linha-ap-adicionada {
+            background: rgba(237, 85, 101, 0.2);
+        }
+
+        table.tabela_aps_modal tbody tr:hover {
+            background: rgba(200, 200, 200, 0.35);
+        }
+
+        .ap-designacao {
+            font-weight: 600;
+        }
+
+        .ap-ultima-atualizacao {
+            display: block;
+            font-size: 10px;
+            color: #666;
+            font-style: italic;
+            margin-top: 3px;
+        }
+
+        .bloco-topo-aps {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .bloco-topo-aps-esquerda {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .bloco-filtro-ano {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .bloco-filtro-ano label {
+            margin: 0;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .bloco-filtro-ano select {
+            height: 31px;
+            padding-top: 3px;
+            padding-bottom: 3px;
+        }
+    </style>
+
+    <div class="bloco-topo-aps">
+        <div class="bloco-topo-aps-esquerda">
+
+            <div class="bloco-filtro-ano">
+                <label for="filtroAnoAtividadesPendentes">Ano</label>
+                <select id="filtroAnoAtividadesPendentes"
+                        class="form-control input-sm"
+                        onchange="filtrarAtividadesPendentesAno({{ reuniao.id }})">
+                    {% for a in anos %}
+                        <option value="{{ a }}" {% if a == ano %}selected{% endif %}>
+                            {{ a }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                {% if mostrar == "todas" %}
+                    <button type="button"
+                            class="btn btn-default btn-xs"
+                            onclick="alternarListaAtividadesPendentes({{ reuniao.id }}, 'abertas')">
+                        Só não concluídas
+                    </button>
+                {% else %}
+                    <button type="button"
+                            class="btn btn-default btn-xs"
+                            onclick="alternarListaAtividadesPendentes({{ reuniao.id }}, 'todas')">
+                        Lista completa
+                    </button>
+                {% endif %}
+            </div>
+
+        </div>
+
+        <div>
+            {% if mostrar == "todas" %}
+                <span class="label label-primary">A mostrar: todas</span>
+            {% else %}
+                <span class="label label-success">A mostrar: só não concluídas</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div id="containerTabelaAtividadesPendentes">
+        {% include 'unidade/reuniao_comando/modals/partials/lista_atividades_pendentes.html' %}
+    </div>
+
+</div>

@@ -1,0 +1,615 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+    <style>
+        table.tabela_material {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        table.tabela_material th, table.tabela_material td {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 6px 6px;
+            vertical-align: middle;
+        }
+
+        table.tabela_material thead th {
+            background: #1ab394;
+            color: #fff;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            border-color: rgba(0, 0, 0, 0.18);
+        }
+
+        table.tabela_material tbody tr:hover {
+            background: rgba(200, 200, 200, 0.25);
+        }
+
+        tr.row-distribuido {
+            background: rgba(200, 200, 200, 0.5) !important;
+        }
+
+        tr.row-selecionado {
+            background: rgba(252, 249, 218, 1) !important;
+        }
+
+        td.col-selecao {
+            text-align: center;
+            vertical-align: middle;
+            width: 70px;
+        }
+
+        .select2-container .select2-selection--multiple,
+        .select2-container .select2-selection--single,
+        .select2-container .select2-dropdown,
+        .select2-container--default .select2-results > .select2-results__options {
+            font-size: 10px !important;
+        }
+
+        /* 🔥 Alinhar dropdown da pessoa (monospace) */
+        .select2-mono + .select2-container .select2-results__option,
+        .select2-mono + .select2-container .select2-selection__rendered {
+            font-family: monospace;
+        }
+
+        /* ✅ Modal mais largo (Bootstrap 3 / Inspinia) */
+        .modal-xl {
+            width: 92%;
+            max-width: 1400px;
+        }
+    </style>
+
+    <style>
+        /* -----------------------------
+           SELECT2 IGUAL AO INPUT (INSPINIA)
+           ----------------------------- */
+
+        .select2-container {
+            width: 100% !important;
+        }
+
+        /* Caixa do select2 (single) */
+        .select2-container--default .select2-selection--single {
+            height: 34px !important; /* igual input bootstrap */
+            border-radius: 0 !important; /* cantos quadrados */
+            border: 1px solid #e5e6e7 !important;
+            padding: 6px 30px 6px 12px !important;
+            background-color: #fff !important;
+            box-shadow: none !important;
+            display: flex !important;
+            align-items: center !important; /* centra vertical */
+        }
+
+        /* Texto escolhido */
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 1.42857143 !important;
+            padding: 0 !important;
+            color: #676a6c !important;
+            font-size: 12px !important;
+        }
+
+        /* Seta do dropdown */
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 32px !important;
+            top: 1px !important;
+            right: 6px !important;
+        }
+
+        /* Caixa de pesquisa do dropdown */
+        .select2-container--default .select2-search--dropdown .select2-search__field {
+            border-radius: 0 !important;
+            border: 1px solid #e5e6e7 !important;
+            height: 30px !important;
+        }
+
+        /* Botão + ao lado do select */
+        .btn-add-local {
+            height: 35px;
+            border-radius: 0;
+            padding: 6px 10px;
+        }
+
+        .btn-add-local {
+            height: 34px;
+        }
+
+        /* wrapper: select + botão lado a lado */
+        .local-flex {
+            display: flex;
+            align-items: center;
+            gap: 3px; /* ✅ espaço 3px */
+        }
+
+        /* select ocupa o resto */
+        .local-flex-select {
+            flex: 1;
+        }
+
+        /* botão igual ao input (altura e cantos quadrados) */
+        .btn-add-local {
+            height: 34px;
+            border-radius: 0;
+            padding: 6px 10px;
+            line-height: 1.42857143;
+        }
+
+        /* garantir que o select2 ocupa a largura toda dentro do flex */
+        .local-flex-select .select2-container {
+            width: 100% !important;
+        }
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'unidade/gestao_parque_informatico/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/gestao_parque_informatico/">Gestão Parque Informático</a></li>
+                        <li class="breadcrumb-item active"><strong>Distribuição</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>DISTRIBUIÇÃO <small class="m-l-sm">Distribuição do material informático da unidade</small></h4>
+                    </div>
+
+                    <div class="ibox-content">
+
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <button type="button"
+                                        class="btn btn-warning btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'parque_informatico_locais_index' %}'">
+                                    <i class="fas fa-home"></i> Gestão Locais
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico_guias_entrega' %}'">
+                                    <i class="fas fa-file-invoice"></i> Guias Entrega
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico_distribuicao' %}'">
+                                    <i class="fa-solid fa-share-from-square"></i> Distribuição
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico' %}'">
+                                    <i class="fas fa-desktop-alt"></i> Parque Informático
+                                </button>
+                            </div>
+                        </div>
+                        <hr>
+
+                        <div class="row" style="margin-bottom: 10px;">
+                            <div class="col-sm-12">
+                                <div class="pull-left">
+                                    <button id="btn-atribuir-varios" class="btn btn-success btn-xs" disabled>
+                                        <i class="fas fa-long-arrow-right"></i> Atribuir vários
+                                    </button>
+                                    <span class="label label-default" style="margin-left: 10px;">
+                                    Clica na linha ou na checkbox para selecionar
+                                </span>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div id="tabela-distribuicao-wrapper"></div>
+
+                        <!-- Modal genérico (mais largo) -->
+                        <div class="modal fade" id="modal-generico" tabindex="-1" role="dialog" aria-hidden="true">
+                            <div class="modal-dialog modal-xl" role="document">
+                                <div class="modal-content">
+                                    <div class="modal-body" id="modal-generico-body"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <!-- Modal para criar Local (separado para evitar conflitos) -->
+    <div class="modal fade" id="modal-local" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document" style="width: 55%; max-width: 800px;">
+            <div class="modal-content">
+                <div class="modal-body" id="modal-local-body"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+
+            // =========================
+            // Bootstrap 3 + Select2 dentro do modal
+            // =========================
+            if ($.fn.modal && $.fn.modal.Constructor) {
+                $.fn.modal.Constructor.prototype.enforceFocus = function () {
+                };
+            }
+
+            // =========================
+            // CSRF
+            // =========================
+            function getCookie(name) {
+                var cookieValue = null;
+                if (document.cookie && document.cookie !== "") {
+                    var cookies = document.cookie.split(";");
+                    for (var i = 0; i < cookies.length; i++) {
+                        var cookie = $.trim(cookies[i]);
+                        if (cookie.substring(0, name.length + 1) === (name + "=")) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            var csrftoken = getCookie("csrftoken");
+
+            $.ajaxSetup({
+                beforeSend: function (xhr, settings) {
+                    var method = (settings.type || "").toUpperCase();
+                    if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && method !== "TRACE") {
+                        xhr.setRequestHeader("X-CSRFToken", csrftoken);
+                    }
+                    // ✅ ajuda a view a distinguir AJAX vs navegação normal
+                    xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
+                }
+            });
+
+            // =========================
+            // Mensagens inline no modal
+            // =========================
+            function ensureInlineBox($ctx) {
+                var $box = $ctx.find(".js-inline-msg");
+                if (!$box.length) {
+                    $ctx.prepend('<div class="alert js-inline-msg" style="display:none; margin-bottom:12px;"></div>');
+                    $box = $ctx.find(".js-inline-msg");
+                }
+                return $box;
+            }
+
+            function showInlineMsg($ctx, msg, type) {
+                type = type || "warning";
+                var $box = ensureInlineBox($ctx);
+                $box
+                    .stop(true, true)
+                    .removeClass("alert-warning alert-danger alert-info alert-success")
+                    .addClass("alert-" + type)
+                    .html(msg)
+                    .fadeIn(150);
+            }
+
+            // =========================
+            // Select2 no modal
+            // =========================
+            function initSelect2NoModal($ctx) {
+                var $modal = $("#modal-generico");
+                $ctx.find(".select2").each(function () {
+                    var $el = $(this);
+                    if ($el.data("select2")) $el.select2("destroy");
+                    $el.select2({
+                        width: "100%",
+                        dropdownParent: $modal,
+                        allowClear: true,
+                        placeholder: $el.attr("placeholder") || "Seleciona..."
+                    });
+                });
+            }
+
+            // =========================
+            // Abrir modal por GET
+            // =========================
+            function abrirModalPorGET(url) {
+                $.get(url)
+                    .done(function (resp) {
+                        $("#modal-generico-body").html(resp.html_form);
+                        $("#modal-generico").modal("show");
+
+                        // ✅ impedir validação HTML5 a bloquear submit
+                        $("#modal-generico-body").find("form").attr("novalidate", "novalidate");
+
+                        initSelect2NoModal($("#modal-generico-body"));
+                    })
+                    .fail(function (xhr) {
+                        console.error(xhr.responseText || xhr);
+                        alert("Erro ao abrir modal.");
+                    });
+            }
+
+            // =========================
+            // Submeter form do modal por AJAX
+            // =========================
+            function submeterFormAjax($form) {
+                if (!$form || !$form.length) return;
+
+                var url = $form.attr("action");
+
+                // bloquear clique repetido (inclui o teu botão "Apagar" type=button)
+                var $btn = $form.find("button[type='submit'], .js-confirm-apagar-dist").first();
+                $btn.prop("disabled", true);
+
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    data: $form.serialize(),
+                    dataType: "json"
+                })
+                    .done(function (resp) {
+                        if (resp && resp.ok) {
+                            $("#modal-generico").modal("hide");
+                            carregarTabela();
+                        } else if (resp && resp.html_form) {
+                            $("#modal-generico-body").html(resp.html_form);
+                            $("#modal-generico-body").find("form").attr("novalidate", "novalidate");
+                            initSelect2NoModal($("#modal-generico-body"));
+                        } else if (resp && resp.erro) {
+                            showInlineMsg($("#modal-generico-body"), resp.erro, "danger");
+                        } else {
+                            showInlineMsg($("#modal-generico-body"), "Resposta inesperada do servidor.", "danger");
+                            console.log(resp);
+                        }
+                    })
+                    .fail(function (xhr) {
+                        var msg = "Ocorreu um erro ao gravar.";
+                        if (xhr.responseText) {
+                            msg += "<br><small>" + $("<div/>").text(xhr.responseText).html() + "</small>";
+                        }
+                        showInlineMsg($("#modal-generico-body"), msg, "danger");
+                        console.error(xhr.responseText || xhr);
+                    })
+                    .always(function () {
+                        $btn.prop("disabled", false);
+                    });
+            }
+
+            // =========================
+            // Carregar tabela
+            // =========================
+            function carregarTabela() {
+                $.get("{% url 'parque_informatico_distribuicao_tabela' %}")
+                    .done(function (resp) {
+                        $("#tabela-distribuicao-wrapper").html(resp.html);
+                        inicializarFiltros();
+                        atualizarBotaoVarios();
+                    })
+                    .fail(function (xhr) {
+                        console.error(xhr.responseText || xhr);
+                        alert("Erro a carregar tabela.");
+                    });
+            }
+
+            function atualizarBotaoVarios() {
+                var selecionados = $("#tabela-distribuicao-wrapper .chk-selecao:checked").length;
+                $("#btn-atribuir-varios").prop("disabled", selecionados === 0);
+            }
+
+            function setRowSelected($tr, checked) {
+                var $chk = $tr.find(".chk-selecao");
+                if (!$chk.length) return;
+                if ($chk.prop("disabled")) return;
+
+                $chk.prop("checked", checked);
+                if (checked) $tr.addClass("row-selecionado");
+                else $tr.removeClass("row-selecionado");
+
+                atualizarBotaoVarios();
+            }
+
+            // =========================
+            // Filtros (o teu)
+            // =========================
+            function inicializarFiltros() {
+                var $wrapper = $("#tabela-distribuicao-wrapper");
+                var $selects = $wrapper.find(".filtro-select2");
+
+                function limparTexto(txt) {
+                    return (txt || "").replace(/\s+/g, " ").trim();
+                }
+
+                function extrairDadosLinha(tds) {
+                    return [
+                        limparTexto(tds[0].textContent),
+                        limparTexto(tds[1].textContent),
+                        limparTexto(tds[2].textContent),
+                        limparTexto(tds[3].textContent),
+                        limparTexto(tds[4].textContent),
+                        limparTexto(tds[5].textContent),
+                        limparTexto(tds[6].textContent),
+                        limparTexto(tds[7].textContent),
+                        limparTexto(tds[8].textContent),
+                        limparTexto(tds[10].textContent) // Guia
+                    ];
+                }
+
+                function aplicarFiltros() {
+                    var filtros = [];
+                    $selects.each(function (i) {
+                        filtros[i] = $(this).val() || [];
+                    });
+
+                    $wrapper.find("table.tabela_material tbody tr").each(function () {
+                        var $row = $(this);
+                        var tds = $row.find("td").toArray();
+                        if (!tds.length) return;
+
+                        var dados = extrairDadosLinha(tds);
+                        var passa = filtros.every(function (f, i) {
+                            return f.length === 0 || f.indexOf(dados[i]) !== -1;
+                        });
+
+                        $row.toggle(passa);
+                    });
+
+                    atualizarBotaoVarios();
+                }
+
+                function guardarSelecoes() {
+                    var selecoes = [];
+                    $selects.each(function (i) {
+                        selecoes[i] = $(this).val() || [];
+                    });
+                    return selecoes;
+                }
+
+                function reporSelecoes(selecoes) {
+                    $selects.each(function (i) {
+                        $(this).val(selecoes[i] || []).trigger("change.select2");
+                    });
+                }
+
+                function popularOpcoes() {
+                    var selecoesAntes = guardarSelecoes();
+
+                    $selects.each(function () {
+                        if ($(this).data("select2")) $(this).select2("destroy");
+                    });
+
+                    var sets = Array.from({length: 10}, function () {
+                        return new Set();
+                    });
+
+                    $wrapper.find("table.tabela_material tbody tr").each(function () {
+                        var tds = $(this).find("td").toArray();
+                        if (tds.length < 11) return;
+
+                        var dados = extrairDadosLinha(tds);
+                        for (var i = 0; i < 10; i++) {
+                            if (dados[i]) sets[i].add(dados[i]);
+                        }
+                    });
+
+                    $selects.each(function (i) {
+                        var $sel = $(this);
+                        $sel.empty();
+                        Array.from(sets[i]).sort().forEach(function (v) {
+                            $sel.append(new Option(v, v, false, false));
+                        });
+                    });
+
+                    $selects.select2({
+                        placeholder: "Filtro...",
+                        width: "100%",
+                        allowClear: true,
+                        closeOnSelect: false
+                    });
+
+                    reporSelecoes(selecoesAntes);
+                    aplicarFiltros();
+                }
+
+                $selects.off("change.filtros").on("change.filtros", aplicarFiltros);
+                popularOpcoes();
+            }
+
+            // =========================
+            // Eventos tabela
+            // =========================
+            $(document).on("change", "#tabela-distribuicao-wrapper .chk-selecao", function () {
+                var $tr = $(this).closest("tr");
+                if ($(this).prop("disabled")) return;
+                setRowSelected($tr, $(this).is(":checked"));
+            });
+
+            $(document).on("click", "#tabela-distribuicao-wrapper table.tabela_material tbody tr", function (e) {
+                if ($(e.target).closest("a, button, input, select, label").length) return;
+
+                var $tr = $(this);
+                var $chk = $tr.find(".chk-selecao");
+                if (!$chk.length || $chk.prop("disabled")) return;
+
+                setRowSelected($tr, !$chk.is(":checked"));
+            });
+
+            // =========================
+            // Botões modais
+            // =========================
+            $(document).on("click", ".js-atribuir, .js-editar-dist, .js-apagar-dist, .js-guia-entrega", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            $("#btn-atribuir-varios").on("click", function () {
+                var ids = $("#tabela-distribuicao-wrapper .chk-selecao:checked").map(function () {
+                    return $(this).data("id");
+                }).get();
+                if (!ids.length) return;
+                abrirModalPorGET("{% url 'parque_informatico_atribuir_varios_modal' %}?ids=" + ids.join(","));
+            });
+
+            // =========================
+            // ✅ SUBMIT modal (se algum modal tiver submit)
+            // =========================
+            $(document).off("submit.modalAjax").on("submit.modalAjax", "#modal-generico form", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                submeterFormAjax($(this));
+                return false;
+            });
+
+            // =========================
+            // ✅ O TEU CASO: botão "Apagar" é type="button"
+            // =========================
+            $(document).off("click.confirmApagarDist").on("click.confirmApagarDist", "#modal-generico .js-confirm-apagar-dist", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var $form = $(this).closest("form");
+                submeterFormAjax($form);
+                return false;
+            });
+
+            // init
+            window.carregarTabela = carregarTabela;
+            carregarTabela();
+
+        })();
+    </script>
+
+    <script>
+        function showInlineMsg($ctx, msg, type) {
+            type = type || "warning"; // warning | danger | info | success
+            var $box = $ctx.find(".js-inline-msg");
+            if (!$box.length) return;
+
+            $box
+                .stop(true, true)
+                .removeClass("alert-warning alert-danger alert-info alert-success")
+                .addClass("alert-" + type)
+                .text(msg)
+                .fadeIn(150);
+
+            setTimeout(function () {
+                $box.fadeOut(300);
+            }, 3000);
+        }
+    </script>
+
+{% endblock content %}

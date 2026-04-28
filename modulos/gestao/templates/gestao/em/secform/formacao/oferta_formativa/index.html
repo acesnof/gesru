@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <style>
+        .xx {
+            background-color: greenyellow;
+        }
+
+        .yy {
+            background-color: red;
+        }
+    </style>
+    <div id="wrapper">
+        {% include 'gestao/em/secform/formacao/oferta_formativa/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE FORMAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formacao/">Formação</a></li>
+                        <li class="breadcrumb-item active"><strong>Oferta Formativa</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>OFERTA FORMATIVA
+                            <small class="m-l-sm">Lista da oferta formativa da formação</small>
+                            <div class="messages float-right text-navy">
+                                {% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+
+                    </div>
+                    <div class="ibox-content" style="">
+                        {% if request.user|has_group:'EM SecForm Sargento de Formação' %}
+                            <div class="row">
+                                <div class="col-sm-12" style="padding-right: 40px;">
+                                    <button class="btn btn-danger btn-circle btn-lg float-right" type="button"
+                                            title="Adicionar"
+                                            onclick="location.href = '/gestao/em/secform/formacao/oferta_formativa/adicionar/';">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        {% endif %}
+                        <div class="col-lg-12">
+                            <div class="tabs-container">
+                                <ul class="nav nav-tabs" role="tablist">
+                                    {% if oferta_formativa_ativa == 1 %}
+                                        <li><a class="nav-link active" data-toggle="tab" href="#tab-1"
+                                               onclick="location.href = '/gestao/em/secform/formacao/oferta_formativa/';">
+                                            Ativas</a></li>
+                                        <li><a class="nav-link" data-toggle="tab" href="#"
+                                               onclick="location.href = '/gestao/em/secform/formacao/oferta_formativa_global/';">Global</a>
+                                        </li>
+                                    {% elif oferta_formativa_global == 1 %}
+                                        <li><a class="nav-link" data-toggle="tab" href="#tab-1"
+                                               onclick="location.href = '/gestao/em/secform/formacao/oferta_formativa/';">
+                                            Ativas</a></li>
+                                        <li><a class="nav-link active" data-toggle="tab" href="#"
+                                               onclick="location.href = '/gestao/em/secform/formacao/oferta_formativa_global/';">Global</a>
+                                        </li>
+                                    {% endif %}
+                                </ul>
+                                <div class="tab-content">
+                                    <div role="tabpanel" id="tab-1" class="tab-pane active">
+                                        <div class="panel-body">
+                                            <div class="row">
+                                                <div class="col-sm-12">
+                                                <br>
+                                                    <div class="table-responsive">
+                                                        {% if oferta_formativa_ativa == 1 %}
+                                                        <table id="tabela_oferta_formativa" class="table table-hover"
+                                                               style="width:100%">
+                                                            <thead style="background-color: rgba(95,184,154,0.3)">
+                                                            <tr>
+                                                                <th></th>
+                                                                <th></th>
+                                                                <th>Tipo</th>
+                                                                <th>Designação</th>
+                                                                <th>Aproveitamento</th>
+                                                                <th class="d-none">Módulos</th>
+                                                                <th></th>
+                                                            </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                            {% for oferta in ofertas_formativas %}
+                                                                <tr>
+
+                                                                    <td></td>
+
+                                                                    <td style="vertical-align: middle; ">
+                                                                        {% if oferta.ativa == True %}
+                                                                            <i class="fas fa-circle text-navy"></i>{% else %}
+                                                                            <i class="fas fa-circle text-danger"></i>{% endif %}
+                                                                    </td>
+
+                                                                    <td style="vertical-align: middle; ">
+                                                                        {% if oferta.tipo %}{{ oferta.tipo }}{% endif %}
+                                                                    </td>
+
+                                                                    <td style="vertical-align: middle; ">
+                                                                        {% if oferta.designacao %}
+                                                                            {{ oferta.designacao }}{% endif %}
+                                                                    </td>
+
+                                                                    <td style="vertical-align: middle; ">
+                                                                        {% if oferta.com_classificacao %}
+                                                                            {{ oferta.com_classificacao|floatformat:0 }} {{ oferta.tipo_valor }}
+                                                                        {% endif %}
+                                                                    </td>
+
+                                                                    <td style="vertical-align: middle;" class="d-none">
+                                                                        <div id="oferta_{{ oferta.id }}">
+                                                                            {% for modulo in modulos %}
+                                                                                {% if modulo.oferta_formativa_id == oferta.id %}
+                                                                                    {% if modulo.codigo %}[
+                                                                                        {{ modulo.codigo }}]{% endif %}
+                                                                                    {% if modulo.designacao %}
+                                                                                        {{ modulo.designacao }}{% endif %}
+                                                                                    <br>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+                                                                        </div>
+                                                                    </td>
+
+                                                                    <td style="text-align: center; width: 10%; vertical-align: middle">
+                                                                        <a title="Detalhe"
+                                                                           class="btn btn-success btn-circle btn-outline"
+                                                                           href="/gestao/em/secform/formacao/oferta_formativa/{{ oferta.id }}/detalhe/"><i
+                                                                                class="fa fa-search"></i>
+                                                                        </a>
+                                                                        <a title="Módulos"
+                                                                           class="btn btn-info btn-circle btn-outline"
+                                                                           href="/gestao/em/secform/formacao/oferta_formativa/{{ oferta.id }}/modulos/">M
+                                                                        </a>
+                                                                        <a title="Editar"
+                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                           href="/gestao/em/secform/formacao/oferta_formativa/{{ oferta.id }}/editar/"><i
+                                                                                class="fa fa-edit"></i>
+                                                                        </a>
+                                                                        {% if request.user|has_group:'ADMIN Administradores' %}
+
+                                                                            <a title="Apagar"
+                                                                               id="oferta_{{ oferta.id }}_nao_tem"
+                                                                               onclick="return confirm('Tem a certeza que deseja apagar esta oferta formativa?');"
+                                                                               class="btn btn-danger btn-circle btn-outline"
+                                                                               href="/gestao/em/secform/formacao/oferta_formativa/{{ oferta.id }}/apagar/"><i
+                                                                                    class="fa fa-times"></i>
+                                                                            </a>
+
+                                                                            <a title="Apagar"
+                                                                               id="oferta_{{ oferta.id }}_tem"
+                                                                               onclick="return confirm('Tem de apagar os Módulos antes de apagar a oferta formativa!');"
+                                                                               class="btn btn-danger btn-circle btn-outline"
+                                                                               href="/gestao/em/secform/formacao/oferta_formativa/{{ oferta.id }}/modulos/"><i
+                                                                                    class="fa fa-times"></i>
+                                                                            </a>
+
+                                                                            <script>
+                                                                                if (!$.trim($('#oferta_{{ oferta.id }}').html())) {
+                                                                                    $('#oferta_{{ oferta.id }}_nao_tem').addClass('')
+                                                                                    $('#oferta_{{ oferta.id }}_tem').addClass('d-none')
+                                                                                } else {
+                                                                                    $('#oferta_{{ oferta.id }}_nao_tem').addClass('d-none')
+                                                                                    $('#oferta_{{ oferta.id }}_tem').addClass('')
+                                                                                }
+                                                                            </script>
+
+                                                                        {% endif %}
+                                                                    </td>
+
+                                                                </tr>
+                                                            {% endfor %}
+                                                            </tbody>
+                                                        </table>
+                                                        {% elif oferta_formativa_global == 1 %}
+                                                        <table id="tabela_oferta_formativa" class="table table-hover"
+                                                               style="width:100%">
+                                                            <thead style="background-color: rgba(95,184,154,0.3)">
+                                                            <tr>
+                                                                <th></th>
+                                                                <th></th>
+                                                                <th>Tipo</th>
+                                                                <th>Designação</th>
+                                                                <th>Aproveitamento</th>
+                                                                <th class="d-none">Módulos</th>
+                                                                <th></th>
+                                                            </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                            {% for oferta in ofertas_formativas %}
+                                                                <tr>
+
+                                                                    <td></td>
+
+                                                                    <td style="vertical-align: middle; ">
+                                                                        {% if oferta.ativa == True %}
+                                                                            <i class="fas fa-circle text-navy"></i>{% else %}
+                                                                            <i class="fas fa-circle text-danger"></i>{% endif %}
+                                                                    </td>
+
+                                                                    <td style="vertical-align: middle; ">
+                                                                        {% if oferta.tipo %}{{ oferta.tipo }}{% endif %}
+                                                                    </td>
+
+                                                                    <td style="vertical-align: middle; ">
+                                                                        {% if oferta.designacao %}
+                                                                            {{ oferta.designacao }}{% endif %}
+                                                                    </td>
+
+                                                                    <td style="vertical-align: middle; ">
+                                                                        {% if oferta.sem_classificacao %}
+                                                                            Sim/Não
+                                                                        {% elif oferta.com_classificacao %}
+                                                                            {{ oferta.com_classificacao }} %
+                                                                        {% endif %}
+                                                                    </td>
+
+                                                                    <td style="vertical-align: middle;" class="d-none">
+                                                                        <div id="oferta_{{ oferta.id }}">
+                                                                            {% for modulo in modulos %}
+                                                                                {% if modulo.oferta_formativa_id == oferta.id %}
+                                                                                    {% if modulo.codigo %}[
+                                                                                        {{ modulo.codigo }}]{% endif %}
+                                                                                    {% if modulo.designacao %}
+                                                                                        {{ modulo.designacao }}{% endif %}
+                                                                                    <br>
+                                                                                {% endif %}
+                                                                            {% endfor %}
+                                                                        </div>
+                                                                    </td>
+
+                                                                    <td style="text-align: center; width: 10%; vertical-align: middle">
+                                                                        <a title="Detalhe"
+                                                                           class="btn btn-success btn-circle btn-outline"
+                                                                           href="/gestao/em/secform/formacao/oferta_formativa/{{ oferta.id }}/detalhe/"><i
+                                                                                class="fa fa-search"></i>
+                                                                        </a>
+                                                                        <a title="Módulos"
+                                                                           class="btn btn-info btn-circle btn-outline"
+                                                                           href="/gestao/em/secform/formacao/oferta_formativa/{{ oferta.id }}/modulos/">M
+                                                                        </a>
+                                                                        <a title="Editar"
+                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                           href="/gestao/em/secform/formacao/oferta_formativa/{{ oferta.id }}/editar/"><i
+                                                                                class="fa fa-edit"></i>
+                                                                        </a>
+                                                                        {% if request.user|has_group:'ADMIN Administradores' %}
+
+                                                                            <a title="Apagar"
+                                                                               id="oferta_{{ oferta.id }}_nao_tem"
+                                                                               onclick="return confirm('Tem a certeza que deseja apagar esta oferta formativa?');"
+                                                                               class="btn btn-danger btn-circle btn-outline"
+                                                                               href="/gestao/em/secform/formacao/oferta_formativa/{{ oferta.id }}/apagar/"><i
+                                                                                    class="fa fa-times"></i>
+                                                                            </a>
+
+                                                                            <a title="Apagar"
+                                                                               id="oferta_{{ oferta.id }}_tem"
+                                                                               onclick="return confirm('Tem de apagar os Módulos antes de apagar a oferta formativa!');"
+                                                                               class="btn btn-danger btn-circle btn-outline"
+                                                                               href="/gestao/em/secform/formacao/oferta_formativa/{{ oferta.id }}/modulos/"><i
+                                                                                    class="fa fa-times"></i>
+                                                                            </a>
+
+                                                                            <script>
+                                                                                if (!$.trim($('#oferta_{{ oferta.id }}').html())) {
+                                                                                    $('#oferta_{{ oferta.id }}_nao_tem').addClass('')
+                                                                                    $('#oferta_{{ oferta.id }}_tem').addClass('d-none')
+                                                                                } else {
+                                                                                    $('#oferta_{{ oferta.id }}_nao_tem').addClass('d-none')
+                                                                                    $('#oferta_{{ oferta.id }}_tem').addClass('')
+                                                                                }
+                                                                            </script>
+
+                                                                        {% endif %}
+                                                                    </td>
+
+                                                                </tr>
+                                                            {% endfor %}
+                                                            </tbody>
+                                                        </table>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+{% endblock content %}
+
+
+
+
+

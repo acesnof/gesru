@@ -1,0 +1,121 @@
+<div class="inf-stats">
+    <div class="inf-box jsFilterInf" data-filter="2plus" id="box2plus">
+        <div class="inf-square twoplus">{{ count_2plus }}</div>
+        <div>
+            <div class="inf-label">2+ infrações</div>
+        </div>
+    </div>
+
+    <div class="inf-box jsFilterInf" data-filter="1" id="box1">
+        <div class="inf-square one">{{ count_1 }}</div>
+        <div>
+            <div class="inf-label">1 infração</div>
+        </div>
+    </div>
+
+    <div class="inf-clear" id="btnClearFilter" style="display:none;">
+        Mostrar todos
+    </div>
+</div>
+<div class="row">
+    <div class="col-sm-3"><input type="text" class="form-control" placeholder="Pesquisa rápida..." onkeyup="filterTable('myTable1', this)" style="font-size: 12px; margin-bottom: 10px;">
+    </div>
+    <div class="col-sm-3"><span style="font-size: 14px;" class="text-success"><i class="fa fa-info-circle"></i> Clicar na foto para ampliar.</span>
+    </div>
+</div>
+<table id="myTable1" class="tabela-atavio">
+    <thead>
+    <tr>
+        <th style="width:38%;">Identificação</th>
+        <th style="width:14%; text-align: center;">Foto</th>
+        <th style="width:14%; text-align: center;">Foto Lateral</th>
+        <th style="width:24%;">Infrações</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}
+        <tr data-pessoa-id="{{ row.pessoa.id }}"
+            data-active-count="{{ row.active_count }}"
+            class="{% if row.active_count >= 2 %}row-2plus-inf{% elif row.active_count == 1 %}row-1-inf{% endif %}">
+
+            <td>
+                <strong>{{ row.identificacao }}</strong>
+                {% if row.pessoa.user.pessoa_vinculada_colocacao.subunidade %}
+                    <div style="font-size:11px; opacity:.75;">
+                        {{ row.pessoa.user.pessoa_vinculada_colocacao.subunidade }}
+                    </div>
+                {% endif %}
+            </td>
+
+            <td style="text-align: center;">
+                {% if row.foto_url %}
+                    <img src="{{ row.foto_url }}"
+                         class="foto-100 jsFotoPopup"
+                         data-img="{{ row.foto_url }}"
+                         alt="Foto">
+                {% else %}
+                    <div class="foto-placeholder">Sem foto</div>
+                {% endif %}
+            </td>
+
+            <td style="text-align: center;">
+                {% if row.foto_lateral_url %}
+                    <img src="{{ row.foto_lateral_url }}"
+                         class="foto-100 jsFotoPopup"
+                         data-img="{{ row.foto_lateral_url }}"
+                         alt="Foto lateral">
+                {% else %}
+                    <div class="foto-placeholder">Sem foto</div>
+                {% endif %}
+            </td>
+
+            <td class="jsColInfracoes">
+                {% include "gestao/em/secpes/pessoal/controlo/atavio_apresentacao/partials/col_infracoes.html" with pessoa=row.pessoa infracoes=row.infracoes total_infracoes=row.total_infracoes %}
+            </td>
+
+            <td style="padding-left: 15px; padding-right: 15px; width: 1%; white-space: nowrap; text-align: center;">
+                <button type="button"
+                        class="btn btn-sm btn-success jsAddInfracao"
+                        title="Adicionar infração">
+                    <i class="fa fa-plus"></i>
+                </button>
+            </td>
+        </tr>
+    {% empty %}
+        <tr>
+            <td colspan="5" style="text-align:center; padding:20px;">
+                Sem pessoal ativo para listar.
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<script>
+    function filterTable(tableId, inputElement) {
+        // Get the filter value
+        const filter = inputElement.value.toLowerCase();
+
+        // Get the table and all rows in the tbody
+        const table = document.getElementById(tableId);
+        const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+
+        // Loop through all rows and hide those that don't match the query
+        for (let i = 0; i < rows.length; i++) {
+            const cells = rows[i].getElementsByTagName("td");
+            let match = false;
+
+            // Check each cell in the row
+            for (let j = 0; j < cells.length; j++) {
+                if (cells[j].innerText.toLowerCase().includes(filter)) {
+                    match = true;
+                    break;
+                }
+            }
+
+            // Show or hide the row based on the match
+            rows[i].style.display = match ? "" : "none";
+        }
+    }
+</script>

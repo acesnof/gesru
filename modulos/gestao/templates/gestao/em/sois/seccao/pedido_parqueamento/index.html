@@ -1,0 +1,1410 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/em/sois/seccao/pedido_parqueamento/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/">SOIS</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/seccao/">Secção</a></li>
+                        <li class="breadcrumb-item active"><strong>Pedido Parqueamento</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>PEDIDO PARQUEAMENTO
+                            <small class="m-l-sm">Lista de todos os pedidos de parqueamento ativos</small>
+                            <div class="messages float-right text-navy">
+                                {% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <div class="tabs-container">
+                                    <ul class="nav nav-tabs" role="tablist">
+                                        <li><a class="nav-link active" data-toggle="tab" href="#tab-1" onclick="location.href = '/gestao/em/sois/seccao/pedido_parqueamento/';">Global</a></li>
+                                        <li><a class="nav-link" data-toggle="tab" href="#tab-2" onclick="location.href = '/gestao/em/sois/seccao/pedido_parqueamento/vinculados/';">Vinculados</a></li>
+                                        <li><a class="nav-link" data-toggle="tab" href="#tab-3" onclick="location.href = '/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculados/';">Não Vinculados</a></li>
+                                        <li><a class="nav-link" data-toggle="tab" href="#tab-4" onclick="location.href = '/gestao/em/sois/seccao/pedido_parqueamento/seccao_formacao/';">Secção Formação</a></li>
+                                    </ul>
+                                    <div class="tab-content">
+
+                                        <div role="tabpanel" id="tab-1" class="tab-pane active">
+                                            <div class="row">
+                                                <div class="col-lg-12">
+                                                    <div class="panel-body">
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                <button title="Pessoas Não Vinculadas" type="button"
+                                                                        class="btn btn-danger btn-circle btn-lg float-right"
+                                                                        data-toggle="modal"
+                                                                        data-target="#escolha_pessoa_externo">
+                                                                    <i class="fas fa-user-slash"></i>
+                                                                </button>
+                                                                <span class="float-right">&nbsp;&nbsp;</span>
+                                                                <button title="Pessoas Vinculadas" type="button"
+                                                                        class="btn btn-primary btn-circle btn-lg float-right"
+                                                                        data-toggle="modal"
+                                                                        data-target="#escolha_pessoa_interno">
+                                                                    <i class="fas fa-user"></i>
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        <hr>
+                                                        <div class="table-responsive">
+                                                            <table id="lista_sois_pedido_parqueamento"
+                                                                   class="ui celled table table-hover"
+                                                                   style="width:100%; font-size: 12px;">
+                                                                <thead style="background-color: rgba(95,184,154,0.3)">
+                                                                <tr>
+                                                                    <th></th>
+                                                                    <th style="max-width: 10%; vertical-align: middle;">Nr.º Cartão</th>
+                                                                    <th style="max-width: 2%; vertical-align: middle;"></th>
+                                                                    <th style="max-width: 6%; vertical-align: middle;">NIM</th>
+                                                                    <th style="max-width: 18%; vertical-align: middle;">Identificação</th>
+                                                                    <th style="max-width: 9%; vertical-align: middle;">Contacto</th>
+                                                                    <th style="max-width: 9%; vertical-align: middle;">Data</th>
+                                                                    <th style="max-width: 20%; vertical-align: middle;">Motivo</th>
+                                                                    <th style="max-width: 16%; vertical-align: middle;">Veículos Autorizados</th>
+                                                                    <th style="max-width: 10%; vertical-align: middle;"></th>
+                                                                </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                {% for pedido in pedidos %}
+
+                                                                    {% if pedido.user_interno %}
+
+                                                                        {% if pedido.frequencia_curso %}
+
+                                                                            {% if pedido.frequencia_curso_data_fim < hoje %}
+                                                                                <tr style="background-color: rgba(255, 161, 161, 0.7);">
+
+                                                                                    <td>
+
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.numero %}
+                                                                                            {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                                <b>00{{ pedido.numero }}</b>
+                                                                                            {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                                <b>0{{ pedido.numero }}</b>
+                                                                                            {% else %}
+                                                                                                <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                        <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_foto.foto %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="/mediafiles/{{ pedido.user_interno.pessoa_vinculada_foto.foto }}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% else %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="{% static "img/fotos/user.png" %}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        <b>{% if pedido.user_interno.username %}{{ pedido.user_interno.username }}{% endif %}</b>
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;" title="{% if pedido.user_interno.pessoa_vinculada.nome %}{{ pedido.user_interno.pessoa_vinculada.nome }}{% endif %}">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %}{% if pedido.user_interno.pessoa_vinculada.nome %} {{ pedido.user_interno.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel %}{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel }}{% endif %}{% if pedido.user_interno.pessoa_vinculada_contactos.numero_telefone %}/{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telefone }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.frequencia_curso %}
+                                                                                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.colocacao_unidade %}
+                                                                                            <b>Colocação na Unidade</b>
+                                                                                        {% elif pedido.diligencia %}
+                                                                                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.outra_situacao %}
+                                                                                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                        {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; "
+                                                                                        align="center">
+                                                                                        <a title="Editar"
+                                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                            <i class="fa fa-edit"></i>
+                                                                                        </a>
+                                                                                        <a title="Apagar"
+                                                                                           class="btn btn-danger btn-circle btn-outline"
+                                                                                           onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                            <i class="fa fa-times"></i>
+                                                                                        </a>
+                                                                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                        <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                                {% if pedido.user_interno %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                                {% elif pedido.user_externo %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                                {% endif %}>
+                                                                                            <i class="fa fa-print"></i>
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            {% else %}
+                                                                                <tr>
+                                                                                    <td>
+
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.numero %}
+                                                                                            {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                                <b>00{{ pedido.numero }}</b>
+                                                                                            {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                                <b>0{{ pedido.numero }}</b>
+                                                                                            {% else %}
+                                                                                                <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                        <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_foto.foto %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="/mediafiles/{{ pedido.user_interno.pessoa_vinculada_foto.foto }}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% else %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="{% static "img/fotos/user.png" %}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        <b>{% if pedido.user_interno.username %}{{ pedido.user_interno.username }}{% endif %}</b>
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;" title="{% if pedido.user_interno.pessoa_vinculada.nome %}{{ pedido.user_interno.pessoa_vinculada.nome }}{% endif %}">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %}{% if pedido.user_interno.pessoa_vinculada.nome %} {{ pedido.user_interno.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel %}{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel }}{% endif %}{% if pedido.user_interno.pessoa_vinculada_contactos.numero_telefone %}/{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telefone }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.frequencia_curso %}
+                                                                                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.colocacao_unidade %}
+                                                                                            <b>Colocação na Unidade</b>
+                                                                                        {% elif pedido.diligencia %}
+                                                                                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.outra_situacao %}
+                                                                                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                        {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; "
+                                                                                        align="center">
+                                                                                        <a title="Editar"
+                                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                            <i class="fa fa-edit"></i>
+                                                                                        </a>
+                                                                                        <a title="Apagar"
+                                                                                           class="btn btn-danger btn-circle btn-outline"
+                                                                                           onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                            <i class="fa fa-times"></i>
+                                                                                        </a>
+                                                                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                        <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                                {% if pedido.user_interno %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                                {% elif pedido.user_externo %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                                {% endif %}>
+                                                                                            <i class="fa fa-print"></i>
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            {% endif %}
+
+                                                                        {% elif pedido.colocacao_unidade %}
+                                                                            {% if pedido.user_interno.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" or pedido.user_interno.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Adido" or pedido.user_interno.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Adido Permanente" or pedido.user_interno.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Soldado Recruta" %}
+                                                                                <tr>
+                                                                                    <td>
+
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.numero %}
+                                                                                            {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                                <b>00{{ pedido.numero }}</b>
+                                                                                            {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                                <b>0{{ pedido.numero }}</b>
+                                                                                            {% else %}
+                                                                                                <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                        <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_foto.foto %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="/mediafiles/{{ pedido.user_interno.pessoa_vinculada_foto.foto }}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% else %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="{% static "img/fotos/user.png" %}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        <b>{% if pedido.user_interno.username %}{{ pedido.user_interno.username }}{% endif %}</b>
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;" title="{% if pedido.user_interno.pessoa_vinculada.nome %}{{ pedido.user_interno.pessoa_vinculada.nome }}{% endif %}">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %}{% if pedido.user_interno.pessoa_vinculada.nome %} {{ pedido.user_interno.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel %}{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel }}{% endif %}{% if pedido.user_interno.pessoa_vinculada_contactos.numero_telefone %}/{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telefone }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.frequencia_curso %}
+                                                                                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.colocacao_unidade %}
+                                                                                            <b>Colocação na Unidade</b>
+                                                                                        {% elif pedido.diligencia %}
+                                                                                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.outra_situacao %}
+                                                                                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                        {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; "
+                                                                                        align="center">
+                                                                                        <a title="Editar"
+                                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                            <i class="fa fa-edit"></i>
+                                                                                        </a>
+                                                                                        <a title="Apagar"
+                                                                                           class="btn btn-danger btn-circle btn-outline"
+                                                                                           onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                            <i class="fa fa-times"></i>
+                                                                                        </a>
+                                                                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                        <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                                {% if pedido.user_interno %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                                {% elif pedido.user_externo %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                                {% endif %}>
+                                                                                            <i class="fa fa-print"></i>
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            {% else %}
+                                                                                <tr style="background-color: rgba(255, 161, 161, 0.7);">
+                                                                                    <td>
+
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.numero %}
+                                                                                            {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                                <b>00{{ pedido.numero }}</b>
+                                                                                            {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                                <b>0{{ pedido.numero }}</b>
+                                                                                            {% else %}
+                                                                                                <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                        <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_foto.foto %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="/mediafiles/{{ pedido.user_interno.pessoa_vinculada_foto.foto }}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% else %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="{% static "img/fotos/user.png" %}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        <b>{% if pedido.user_interno.username %}{{ pedido.user_interno.username }}{% endif %}</b>
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;" title="{% if pedido.user_interno.pessoa_vinculada.nome %}{{ pedido.user_interno.pessoa_vinculada.nome }}{% endif %}">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %}{% if pedido.user_interno.pessoa_vinculada.nome %} {{ pedido.user_interno.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel %}{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel }}{% endif %}{% if pedido.user_interno.pessoa_vinculada_contactos.numero_telefone %}/{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telefone }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.frequencia_curso %}
+                                                                                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.colocacao_unidade %}
+                                                                                            <b>Colocação na Unidade</b> ({{ pedido.user_interno.pessoa_vinculada_identificacao.situacao_atual.situacao_atual }})
+                                                                                        {% elif pedido.diligencia %}
+                                                                                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.outra_situacao %}
+                                                                                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                        {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; "
+                                                                                        align="center">
+                                                                                        <a title="Editar"
+                                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                            <i class="fa fa-edit"></i>
+                                                                                        </a>
+                                                                                        <a title="Apagar"
+                                                                                           class="btn btn-danger btn-circle btn-outline"
+                                                                                           onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                            <i class="fa fa-times"></i>
+                                                                                        </a>
+                                                                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                        <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                                {% if pedido.user_interno %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                                {% elif pedido.user_externo %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                                {% endif %}>
+                                                                                            <i class="fa fa-print"></i>
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            {% endif %}
+
+                                                                        {% elif pedido.diligencia %}
+                                                                            {% if pedido.diligencia_data_fim < hoje %}
+                                                                                <tr style="background-color: rgba(255, 161, 161, 0.7);">
+                                                                                    <td>
+
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.numero %}
+                                                                                            {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                                <b>00{{ pedido.numero }}</b>
+                                                                                            {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                                <b>0{{ pedido.numero }}</b>
+                                                                                            {% else %}
+                                                                                                <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                        <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_foto.foto %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="/mediafiles/{{ pedido.user_interno.pessoa_vinculada_foto.foto }}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% else %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="{% static "img/fotos/user.png" %}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        <b>{% if pedido.user_interno.username %}{{ pedido.user_interno.username }}{% endif %}</b>
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;" title="{% if pedido.user_interno.pessoa_vinculada.nome %}{{ pedido.user_interno.pessoa_vinculada.nome }}{% endif %}">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %}{% if pedido.user_interno.pessoa_vinculada.nome %} {{ pedido.user_interno.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel %}{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel }}{% endif %}{% if pedido.user_interno.pessoa_vinculada_contactos.numero_telefone %}/{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telefone }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.frequencia_curso %}
+                                                                                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.colocacao_unidade %}
+                                                                                            <b>Colocação na Unidade</b>
+                                                                                        {% elif pedido.diligencia %}
+                                                                                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.outra_situacao %}
+                                                                                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                        {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; "
+                                                                                        align="center">
+                                                                                        <a title="Editar"
+                                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                            <i class="fa fa-edit"></i>
+                                                                                        </a>
+                                                                                        <a title="Apagar"
+                                                                                           class="btn btn-danger btn-circle btn-outline"
+                                                                                           onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                            <i class="fa fa-times"></i>
+                                                                                        </a>
+                                                                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                        <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                                {% if pedido.user_interno %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                                {% elif pedido.user_externo %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                                {% endif %}>
+                                                                                            <i class="fa fa-print"></i>
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            {% else %}
+                                                                                <tr>
+                                                                                    <td>
+
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.numero %}
+                                                                                            {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                                <b>00{{ pedido.numero }}</b>
+                                                                                            {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                                <b>0{{ pedido.numero }}</b>
+                                                                                            {% else %}
+                                                                                                <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                        <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_foto.foto %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="/mediafiles/{{ pedido.user_interno.pessoa_vinculada_foto.foto }}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% else %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="{% static "img/fotos/user.png" %}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        <b>{% if pedido.user_interno.username %}{{ pedido.user_interno.username }}{% endif %}</b>
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;" title="{% if pedido.user_interno.pessoa_vinculada.nome %}{{ pedido.user_interno.pessoa_vinculada.nome }}{% endif %}">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %}{% if pedido.user_interno.pessoa_vinculada.nome %} {{ pedido.user_interno.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel %}{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel }}{% endif %}{% if pedido.user_interno.pessoa_vinculada_contactos.numero_telefone %}/{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telefone }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.frequencia_curso %}
+                                                                                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.colocacao_unidade %}
+                                                                                            <b>Colocação na Unidade</b>
+                                                                                        {% elif pedido.diligencia %}
+                                                                                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.outra_situacao %}
+                                                                                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                        {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; "
+                                                                                        align="center">
+                                                                                        <a title="Editar"
+                                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                            <i class="fa fa-edit"></i>
+                                                                                        </a>
+                                                                                        <a title="Apagar"
+                                                                                           class="btn btn-danger btn-circle btn-outline"
+                                                                                           onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                            <i class="fa fa-times"></i>
+                                                                                        </a>
+                                                                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                        <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                                {% if pedido.user_interno %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                                {% elif pedido.user_externo %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                                {% endif %}>
+                                                                                            <i class="fa fa-print"></i>
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            {% endif %}
+
+                                                                        {% else %}
+                                                                            <tr>
+                                                                                <td>
+
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;">
+                                                                                    {% if pedido.numero %}
+                                                                                        {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                            <b>00{{ pedido.numero }}</b>
+                                                                                        {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                            <b>0{{ pedido.numero }}</b>
+                                                                                        {% else %}
+                                                                                            <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                    <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle; ">
+                                                                                    {% if pedido.user_interno.pessoa_vinculada_foto.foto %}
+                                                                                        <img style="border-radius: 5px"
+                                                                                             src="/mediafiles/{{ pedido.user_interno.pessoa_vinculada_foto.foto }}"
+                                                                                             class="" width="40px"
+                                                                                             height="40px"
+                                                                                             alt="Foto">
+                                                                                    {% else %}
+                                                                                        <img style="border-radius: 5px"
+                                                                                             src="{% static "img/fotos/user.png" %}"
+                                                                                             class="" width="40px"
+                                                                                             height="40px"
+                                                                                             alt="Foto">
+                                                                                    {% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle; ">
+                                                                                    <b>{% if pedido.user_interno.username %}{{ pedido.user_interno.username }}{% endif %}</b>
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;" title="{% if pedido.user_interno.pessoa_vinculada.nome %}{{ pedido.user_interno.pessoa_vinculada.nome }}{% endif %}">
+                                                                                    {% if pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pedido.user_interno.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}{% if pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico %}{{ pedido.user_interno.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %}{% if pedido.user_interno.pessoa_vinculada.nome %} {{ pedido.user_interno.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;">
+                                                                                    {% if pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel %}{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telemovel }}{% endif %}{% if pedido.user_interno.pessoa_vinculada_contactos.numero_telefone %}/{{ pedido.user_interno.pessoa_vinculada_contactos.numero_telefone }}{% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;">
+                                                                                    {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;">
+                                                                                    {% if pedido.frequencia_curso %}
+                                                                                        <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                    {% elif pedido.colocacao_unidade %}
+                                                                                        <b>Colocação na Unidade</b>
+                                                                                    {% elif pedido.diligencia %}
+                                                                                        <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                    {% elif pedido.outra_situacao %}
+                                                                                        <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                    {% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;">
+                                                                                    {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                    {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle; "
+                                                                                    align="center">
+                                                                                    <a title="Editar"
+                                                                                       class="btn btn-primary btn-circle btn-outline"
+                                                                                       {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                        <i class="fa fa-edit"></i>
+                                                                                    </a>
+                                                                                    <a title="Apagar"
+                                                                                       class="btn btn-danger btn-circle btn-outline"
+                                                                                       onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                       {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                        <i class="fa fa-times"></i>
+                                                                                    </a>
+                                                                                    &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                    <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                            {% if pedido.user_interno %}
+                                                                                       onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                            {% elif pedido.user_externo %}
+                                                                                       onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                            {% endif %}>
+                                                                                        <i class="fa fa-print"></i>
+                                                                                    </a>
+                                                                                </td>
+                                                                            </tr>
+
+                                                                        {% endif %}
+
+                                                                    {% elif pedido.user_externo %}
+
+                                                                        {% if pedido.frequencia_curso %}
+                                                                            {% if pedido.frequencia_curso_data_fim < hoje %}
+                                                                                <tr style="background-color: rgba(255, 161, 161, 0.7);">
+                                                                                    <td>
+
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.numero %}
+                                                                                            {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                                <b>00{{ pedido.numero }}</b>
+                                                                                            {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                                <b>0{{ pedido.numero }}</b>
+                                                                                            {% else %}
+                                                                                                <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                        <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        {% if pedido.user_externo.foto %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="/mediafiles/{{ pedido.user_externo.foto }}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% else %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="{% static "img/fotos/user.png" %}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        <b>{% if pedido.user_externo.nim %}{{ pedido.user_externo.nim }}{% endif %}</b>
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;" title="{% if pedido.user_externo.nome %}{{ pedido.user_externo.nome|upper }}{% endif %}">
+                                                                                        {% if pedido.user_externo.pronome_tratamento.abreviatura %}<b>{{ pedido.user_externo.pronome_tratamento.abreviatura }}</b>{% endif %}{% if pedido.user_externo.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_externo.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_externo.nome %} {{ pedido.user_externo.nome|upper }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.user_externo.numero_telemovel %}{{ pedido.user_externo.numero_telemovel }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.frequencia_curso %}
+                                                                                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.colocacao_unidade %}
+                                                                                            <b>Colocação na Unidade</b>
+                                                                                        {% elif pedido.diligencia %}
+                                                                                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.outra_situacao %}
+                                                                                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                        {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; "
+                                                                                        align="center">
+                                                                                        <a title="Editar"
+                                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                            <i class="fa fa-edit"></i>
+                                                                                        </a>
+                                                                                        <a title="Apagar"
+                                                                                           class="btn btn-danger btn-circle btn-outline"
+                                                                                           onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                            <i class="fa fa-times"></i>
+                                                                                        </a>
+                                                                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                        <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                                {% if pedido.user_interno %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                                {% elif pedido.user_externo %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                                {% endif %}>
+                                                                                            <i class="fa fa-print"></i>
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            {% else %}
+                                                                                <tr>
+                                                                                    <td>
+
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.numero %}
+                                                                                            {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                                <b>00{{ pedido.numero }}</b>
+                                                                                            {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                                <b>0{{ pedido.numero }}</b>
+                                                                                            {% else %}
+                                                                                                <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                        <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        {% if pedido.user_externo.foto %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="/mediafiles/{{ pedido.user_externo.foto }}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% else %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="{% static "img/fotos/user.png" %}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        <b>{% if pedido.user_externo.nim %}{{ pedido.user_externo.nim }}{% endif %}</b>
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;" title="{% if pedido.user_externo.nome %}{{ pedido.user_externo.nome|upper }}{% endif %}">
+                                                                                        {% if pedido.user_externo.pronome_tratamento.abreviatura %}<b>{{ pedido.user_externo.pronome_tratamento.abreviatura }}</b>{% endif %}{% if pedido.user_externo.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_externo.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_externo.nome %} {{ pedido.user_externo.nome|upper }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.user_externo.numero_telemovel %}{{ pedido.user_externo.numero_telemovel }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.frequencia_curso %}
+                                                                                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.colocacao_unidade %}
+                                                                                            <b>Colocação na Unidade</b>
+                                                                                        {% elif pedido.diligencia %}
+                                                                                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.outra_situacao %}
+                                                                                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                        {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; "
+                                                                                        align="center">
+                                                                                        <a title="Editar"
+                                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                            <i class="fa fa-edit"></i>
+                                                                                        </a>
+                                                                                        <a title="Apagar"
+                                                                                           class="btn btn-danger btn-circle btn-outline"
+                                                                                           onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                            <i class="fa fa-times"></i>
+                                                                                        </a>
+                                                                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                        <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                                {% if pedido.user_interno %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                                {% elif pedido.user_externo %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                                {% endif %}>
+                                                                                            <i class="fa fa-print"></i>
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            {% endif %}
+
+
+                                                                        {% elif pedido.diligencia %}
+                                                                            {% if pedido.diligencia_data_fim < hoje %}
+
+                                                                                <tr style="background-color: rgba(255, 161, 161, 0.7);">
+                                                                                    <td>
+
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.numero %}
+                                                                                            {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                                <b>00{{ pedido.numero }}</b>
+                                                                                            {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                                <b>0{{ pedido.numero }}</b>
+                                                                                            {% else %}
+                                                                                                <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                        <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        {% if pedido.user_externo.foto %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="/mediafiles/{{ pedido.user_externo.foto }}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% else %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="{% static "img/fotos/user.png" %}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        <b>{% if pedido.user_externo.nim %}{{ pedido.user_externo.nim }}{% endif %}</b>
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;" title="{% if pedido.user_externo.nome %}{{ pedido.user_externo.nome|upper }}{% endif %}">
+                                                                                        {% if pedido.user_externo.pronome_tratamento.abreviatura %}<b>{{ pedido.user_externo.pronome_tratamento.abreviatura }}</b>{% endif %}{% if pedido.user_externo.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_externo.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_externo.nome %} {{ pedido.user_externo.nome|upper }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.user_externo.numero_telemovel %}{{ pedido.user_externo.numero_telemovel }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.frequencia_curso %}
+                                                                                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.colocacao_unidade %}
+                                                                                            <b>Colocação na Unidade</b>
+                                                                                        {% elif pedido.diligencia %}
+                                                                                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.outra_situacao %}
+                                                                                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                        {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; "
+                                                                                        align="center">
+                                                                                        <a title="Editar"
+                                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                            <i class="fa fa-edit"></i>
+                                                                                        </a>
+                                                                                        <a title="Apagar"
+                                                                                           class="btn btn-danger btn-circle btn-outline"
+                                                                                           onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                            <i class="fa fa-times"></i>
+                                                                                        </a>
+                                                                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                        <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                                {% if pedido.user_interno %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                                {% elif pedido.user_externo %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                                {% endif %}>
+                                                                                            <i class="fa fa-print"></i>
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            {% else %}
+
+                                                                                <tr>
+                                                                                    <td>
+
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.numero %}
+                                                                                            {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                                <b>00{{ pedido.numero }}</b>
+                                                                                            {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                                <b>0{{ pedido.numero }}</b>
+                                                                                            {% else %}
+                                                                                                <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                        <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        {% if pedido.user_externo.foto %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="/mediafiles/{{ pedido.user_externo.foto }}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% else %}
+                                                                                            <img style="border-radius: 5px"
+                                                                                                 src="{% static "img/fotos/user.png" %}"
+                                                                                                 class="" width="40px"
+                                                                                                 height="40px"
+                                                                                                 alt="Foto">
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; ">
+                                                                                        <b>{% if pedido.user_externo.nim %}{{ pedido.user_externo.nim }}{% endif %}</b>
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;" title="{% if pedido.user_externo.nome %}{{ pedido.user_externo.nome|upper }}{% endif %}">
+                                                                                        {% if pedido.user_externo.pronome_tratamento.abreviatura %}<b>{{ pedido.user_externo.pronome_tratamento.abreviatura }}</b>{% endif %}{% if pedido.user_externo.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_externo.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_externo.nome %} {{ pedido.user_externo.nome|upper }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.user_externo.numero_telemovel %}{{ pedido.user_externo.numero_telemovel }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.frequencia_curso %}
+                                                                                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.colocacao_unidade %}
+                                                                                            <b>Colocação na Unidade</b>
+                                                                                        {% elif pedido.diligencia %}
+                                                                                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                        {% elif pedido.outra_situacao %}
+                                                                                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                        {% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle;">
+                                                                                        {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                        {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                    </td>
+
+                                                                                    <td style="vertical-align: middle; "
+                                                                                        align="center">
+                                                                                        <a title="Editar"
+                                                                                           class="btn btn-primary btn-circle btn-outline"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                            <i class="fa fa-edit"></i>
+                                                                                        </a>
+                                                                                        <a title="Apagar"
+                                                                                           class="btn btn-danger btn-circle btn-outline"
+                                                                                           onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                           {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                            <i class="fa fa-times"></i>
+                                                                                        </a>
+                                                                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                        <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                                {% if pedido.user_interno %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                                {% elif pedido.user_externo %}
+                                                                                           onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                                {% endif %}>
+                                                                                            <i class="fa fa-print"></i>
+                                                                                        </a>
+                                                                                    </td>
+                                                                                </tr>
+                                                                            {% endif %}
+
+
+                                                                        {% else %}
+                                                                            <tr>
+                                                                                <td>
+
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;">
+                                                                                    {% if pedido.numero %}
+                                                                                        {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                                                                            <b>00{{ pedido.numero }}</b>
+                                                                                        {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                                                                            <b>0{{ pedido.numero }}</b>
+                                                                                        {% else %}
+                                                                                            <b>{{ pedido.numero }}</b>{% endif %}{% endif %}&nbsp;&nbsp;{% if pedido.bloqueado %}<i class="fas fa-ban text-danger" title="De: {{ pedido.bloqueado_data_inicio|date:'d/m/Y' }} a {{ pedido.bloqueado_data_fim|date:'d/m/Y' }} - {{ pedido.bloqueado_observacoes }}"></i>{% else %}{% if pedido.infracao_1_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_1_data|date:'d/m/Y' }} - {{ pedido.infracao_1_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_2_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_2_data|date:'d/m/Y' }} - {{ pedido.infracao_2_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_3_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_3_data|date:'d/m/Y' }} - {{ pedido.infracao_3_observacoes }}"></i>{% else %}{% endif %}&nbsp;{% if pedido.infracao_42_data %}
+                                                                                    <i class="fas fa-square text-danger" title="{{ pedido.infracao_4_data|date:'d/m/Y' }} - {{ pedido.infracao_4_observacoes }}"></i>{% else %}{% endif %}&nbsp{% if pedido.infracao_5_data %}<i class="fas fa-square text-danger" title="{{ pedido.infracao_5_data|date:'d/m/Y' }} - {{ pedido.infracao_5_observacoes }}"></i>{% else %}{% endif %}{% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle; ">
+                                                                                    {% if pedido.user_externo.foto %}
+                                                                                        <img style="border-radius: 5px"
+                                                                                             src="/mediafiles/{{ pedido.user_externo.foto }}"
+                                                                                             class="" width="40px"
+                                                                                             height="40px"
+                                                                                             alt="Foto">
+                                                                                    {% else %}
+                                                                                        <img style="border-radius: 5px"
+                                                                                             src="{% static "img/fotos/user.png" %}"
+                                                                                             class="" width="40px"
+                                                                                             height="40px"
+                                                                                             alt="Foto">
+                                                                                    {% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle; ">
+                                                                                    <b>{% if pedido.user_externo.nim %}{{ pedido.user_externo.nim }}{% endif %}</b>
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;" title="{% if pedido.user_externo.nome %}{{ pedido.user_externo.nome|upper }}{% endif %}">
+                                                                                    {% if pedido.user_externo.pronome_tratamento.abreviatura %}<b>{{ pedido.user_externo.pronome_tratamento.abreviatura }}</b>{% endif %}{% if pedido.user_externo.posto_categoria_civil.abreviatura %}<b>{{ pedido.user_externo.posto_categoria_civil.abreviatura }}</b>{% endif %} {% if pedido.user_externo.nome %} {{ pedido.user_externo.nome|upper }}{% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;">
+                                                                                    {% if pedido.user_externo.numero_telemovel %}{{ pedido.user_externo.numero_telemovel }}{% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;">
+                                                                                    {% if pedido.data %}{{ pedido.data|date:'d/m/Y' }}{% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;">
+                                                                                    {% if pedido.frequencia_curso %}
+                                                                                        <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %}<span class="d-none">:</span> {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                    {% elif pedido.colocacao_unidade %}
+                                                                                        <b>Colocação na Unidade</b>
+                                                                                    {% elif pedido.diligencia %}
+                                                                                        <b>Diligência</b>{% if pedido.diligencia_data_inicio %}<span class="d-none">:</span> {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}
+                                                                                    {% elif pedido.outra_situacao %}
+                                                                                        <b>Outra situação</b>{% if pedido.outra_situacao_descricao %}<span class="d-none">:</span> {{ pedido.outra_situacao_descricao }}{% endif %}
+                                                                                    {% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle;">
+                                                                                    {% if pedido.viatura_1_marca %}<b>{{ pedido.viatura_1_marca }}</b>{% endif %} {% if pedido.viatura_1_matricula %} {{ pedido.viatura_1_matricula }}{% endif %}{% if pedido.viatura_2_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_2_marca }}</b>{% endif %} {% if pedido.viatura_2_matricula %} {{ pedido.viatura_2_matricula }}{% endif %}{% if pedido.viatura_3_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_3_marca }}</b>{% endif %} {% if pedido.viatura_3_matricula %} {{ pedido.viatura_3_matricula }}{% endif %}{% if pedido.viatura_4_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_4_marca }}</b>{% endif %} {% if pedido.viatura_4_matricula %} {{ pedido.viatura_4_matricula }}{% endif %}{% if pedido.viatura_5_marca %}<span class="d-none"> / </span><br><b>{{ pedido.viatura_5_marca }}</b>{% endif %} {% if pedido.viatura_5_matricula %}
+                                                                                    {{ pedido.viatura_5_matricula }}{% endif %}
+                                                                                </td>
+
+                                                                                <td style="vertical-align: middle; "
+                                                                                    align="center">
+                                                                                    <a title="Editar"
+                                                                                       class="btn btn-primary btn-circle btn-outline"
+                                                                                       {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/editar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/editar/"{% endif %}>
+                                                                                        <i class="fa fa-edit"></i>
+                                                                                    </a>
+                                                                                    <a title="Apagar"
+                                                                                       class="btn btn-danger btn-circle btn-outline"
+                                                                                       onclick="return confirm('Tem a certeza que deseja apagar este pedido?');"
+                                                                                       {% if pedido.user_interno %}href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pedido.id }}/apagar/"{% elif pedido.user_externo %}href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pedido.id }}/apagar/"{% endif %}>
+                                                                                        <i class="fa fa-times"></i>
+                                                                                    </a>
+                                                                                    &nbsp;&nbsp;&nbsp;&nbsp;
+                                                                                    <a title="Imprimir" class="btn btn-success btn-circle" href="#"
+                                                                                            {% if pedido.user_interno %}
+                                                                                       onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/vinculado/{{ pedido.user_interno.id }}/imprimir/','_blank');"
+                                                                                            {% elif pedido.user_externo %}
+                                                                                       onclick="window.open('/gestao/em/sois/seccao/pedido_parqueamento/{{ pedido.id }}/nao_vinculado/{{ pedido.user_externo.id }}/imprimir/','_blank');"
+                                                                                            {% endif %}>
+                                                                                        <i class="fa fa-print"></i>
+                                                                                    </a>
+                                                                                </td>
+                                                                            </tr>
+                                                                        {% endif %}
+                                                                    {% endif %}
+                                                                {% endfor %}
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <div class="modal inmodal" id="escolha_pessoa_interno" tabindex="-1"
+         role="dialog"
+         aria-hidden="true"
+         style="display: none;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content animated fadeInDown">
+                <div class="modal-header">
+                    <button type="button" class="close"
+                            data-dismiss="modal"><span
+                            aria-hidden="true">×</span><span
+                            class="sr-only">Close</span>
+                    </button>
+                    <h4 class="modal-title"><i
+                            class="far fa-user"></i>
+                        Pessoas Vinculadas</h4>
+                    <small class="font-bold">Lista de Pessoas Vinculadas.
+                    </small>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table id="escolha_pessoas_parqueamento_interno" class="table table-hover" style="width: 99.5%">
+                            <thead style="background-color: rgba(95,184,154,0.3)">
+                            <tr>
+                                <th></th>
+                                <th></th>
+                                <th>NIM</th>
+                                <th>Identificação</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for pessoa_vinculada in pessoas_vinculadas %}
+                                <tr>
+                                    <td>
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
+                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
+                                        {% endif %}
+                                    </td>
+
+                                    <td style="vertical-align: middle;">
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                                            <img style="border-radius: 5px"
+                                                 src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
+                                                 class="" width="40px" height="40px"
+                                                 alt="Foto">
+                                        {% else %}
+                                            <img style="border-radius: 5px"
+                                                 src="{% static "img/fotos/user.png" %}"
+                                                 class="" width="40px" height="40px"
+                                                 alt="Foto">
+                                        {% endif %}
+                                    </td>
+
+                                    <td style="vertical-align: middle; ">
+                                        <b>{{ pessoa_vinculada.user.username }}</b>
+                                    </td>
+
+                                    <td style="vertical-align: middle; ">
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                            <b>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
+                                            RV {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                            RC {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                                            {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                                {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                                            {% endif %}{% endif %}{% if pessoa_vinculada.nome %}
+                                        {{ pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                    </td>
+                                    <td style="vertical-align: middle; " align="center">
+                                        <a title="Adicionar" class="btn btn-danger btn-circle btn-outline"
+                                           href="/gestao/em/sois/seccao/pedido_parqueamento/vinculado/{{ pessoa_vinculada.user.id }}/adicionar/"><span
+                                                class="fa fa-plus"></span></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white"
+                            data-dismiss="modal">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal inmodal" id="escolha_pessoa_externo" tabindex="-1"
+         role="dialog"
+         aria-hidden="true"
+         style="display: none;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content animated fadeInDown">
+                <div class="modal-header">
+                    <button type="button" class="close"
+                            data-dismiss="modal"><span
+                            aria-hidden="true">×</span><span
+                            class="sr-only">Close</span>
+                    </button>
+                    <h4 class="modal-title"><i
+                            class="far fa-user-slash"></i>
+                        Pessoas Não Vinculadas</h4>
+                    <small class="font-bold">Lista de Pessoas Não Vinculadas.
+                    </small>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-sm-12">
+                            <button class="btn btn-danger btn-circle btn-lg float-right" type="button"
+                                    title="Adicionar Pessoa Não Vinculada"
+                                    onclick="window.open('/administracao/pessoas_nao_vinculadas/adicionar/','_blank');">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="table-responsive">
+                        <table id="escolha_pessoas_parqueamento_externo" class="table table-hover" style="width: 99.5%">
+                            <thead style="background-color: rgba(95,184,154,0.3)">
+                            <tr>
+                                <th></th>
+                                <th style="width: 2%;"></th>
+                                <th style="width: 8%;">NIM</th>
+                                <th>Identificação</th>
+                                <th style="width: 10%;"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for pessoa_nao_vinculada in pessoas_nao_vinculadas %}
+                                <tr>
+                                    <td>
+
+                                    </td>
+
+                                    <td style="vertical-align: middle; ">
+                                        {% if pessoa_nao_vinculada.foto %}
+                                            <img style="border-radius: 5px"
+                                                 src="/mediafiles/{{ pessoa_nao_vinculada.foto }}"
+                                                 class="" width="40px"
+                                                 height="40px"
+                                                 alt="Foto">
+                                        {% else %}
+                                            <img style="border-radius: 5px"
+                                                 src="{% static "img/fotos/user.png" %}"
+                                                 class="" width="40px"
+                                                 height="40px"
+                                                 alt="Foto">
+                                        {% endif %}
+                                    </td>
+
+                                    <td style="vertical-align: middle; ">
+                                        {% if pessoa_nao_vinculada.nim %}
+                                            <b>{{ pessoa_nao_vinculada.nim }}</b>{% endif %}
+                                    </td>
+
+                                    <td style="vertical-align: middle; ">
+                                        {% if pessoa_nao_vinculada.posto_categoria_civil %}
+                                            <b>{{ pessoa_nao_vinculada.posto_categoria_civil.abreviatura }}</b>{% endif %}
+                                        {% if pessoa_nao_vinculada.pronome_tratamento %}
+                                            <b>{{ pessoa_nao_vinculada.pronome_tratamento.abreviatura }}</b>{% endif %}
+                                        {% if pessoa_nao_vinculada.nome %}{{ pessoa_nao_vinculada.nome }}{% endif %}
+                                    </td>
+                                    <td style="vertical-align: middle; " align="center">
+                                        <button class="btn btn-primary btn-circle btn-outline"
+                                                type="button"
+                                                title="Editar"
+                                                onclick="window.open('/administracao/pessoas_nao_vinculadas/{{ pessoa_nao_vinculada.id }}/editar/','_blank');">
+                                            <i class="fa fa-edit"></i>
+                                        </button>
+                                        <a title="Adicionar" class="btn btn-danger btn-circle btn-outline"
+                                           href="/gestao/em/sois/seccao/pedido_parqueamento/nao_vinculado/{{ pessoa_nao_vinculada.id }}/adicionar/"><span
+                                                class="fa fa-plus"></span></a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white"
+                            data-dismiss="modal">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}

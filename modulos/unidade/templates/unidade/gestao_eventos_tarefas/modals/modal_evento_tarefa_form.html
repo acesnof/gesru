@@ -1,0 +1,332 @@
+<div class="modal-header">
+    <h4 class="modal-title">
+        {% if evento %}Editar{% else %}Adicionar{% endif %} Evento/Tarefa
+    </h4>
+    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+</div>
+
+<div class="modal-body">
+
+    <style>
+        .get-bloco-diferenciado {
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            padding: 12px 12px 2px 12px;
+            margin-bottom: 15px;
+        }
+
+        .get-bloco-sois {
+            background: rgba(248, 172, 89, 0.08);
+            border-left: 4px solid #f8ac59;
+        }
+
+        .get-bloco-multimedia {
+            background: rgba(28, 132, 198, 0.08);
+            border-left: 4px solid #1c84c6;
+        }
+
+        .get-bloco-titulo {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: .2px;
+        }
+    </style>
+
+    <form id="formEventoTarefa">
+        {% csrf_token %}
+        <input type="hidden" name="evento_id" value="{% if evento %}{{ evento.id }}{% endif %}">
+
+        <div class="row">
+            <div class="col-sm-2">
+                <div class="form-group">
+                    <label>Número</label>
+                    <input type="number"
+                           name="numero"
+                           class="form-control"
+                           min="1"
+                           value="{% if evento %}{{ evento.numero }}{% else %}{{ proximo_numero }}{% endif %}"
+                           required>
+                </div>
+            </div>
+
+            <div class="col-sm-3">
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <select name="tipo" class="form-control" required>
+                        <option value="">---</option>
+                        <option value="Interno" {% if evento.tipo == "Interno" %}selected{% endif %}>Interno</option>
+                        <option value="Externo" {% if evento.tipo == "Externo" %}selected{% endif %}>Externo</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-sm-7">
+                <div class="form-group">
+                    <label>Secção/Grupo</label>
+                    <select name="grupo" id="id_grupo" class="form-control" required>
+                        <option value=""></option>
+                        {% for grupo in grupos %}
+                            <option value="{{ grupo.id }}" {% if evento.grupo_id == grupo.id %}selected{% endif %}>
+                                {{ grupo.nome }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <label>Designação</label>
+                    <input type="text"
+                           name="designacao"
+                           class="form-control"
+                           value="{% if evento %}{{ evento.designacao }}{% endif %}"
+                           required>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-5">
+                <div class="form-group">
+                    <label>Local</label>
+                    <input type="text"
+                           name="local"
+                           class="form-control"
+                           value="{% if evento %}{{ evento.local }}{% endif %}"
+                           required>
+                </div>
+            </div>
+
+            <div class="col-sm-3">
+                <div class="form-group">
+                    <label>Data/Hora Início</label>
+                    <input type="datetime-local"
+                           name="data_hora_inicio"
+                           class="form-control"
+                           value="{% if evento and evento.data_hora_inicio %}{{ evento.data_hora_inicio|date:'Y-m-d\\TH:i' }}{% else %}{{ agora|date:'Y-m-d\\TH:i' }}{% endif %}"
+                           required>
+                </div>
+            </div>
+
+            <div class="col-sm-4">
+                <div class="form-group">
+                    <label>Previsão de Fim</label>
+                    <input type="datetime-local"
+                           name="previsao_fim"
+                           class="form-control"
+                           value="{% if evento and evento.previsao_fim %}{{ evento.previsao_fim|date:'Y-m-d\\TH:i' }}{% endif %}">
+                </div>
+            </div>
+        </div>
+
+        <hr>
+
+        <div class="row">
+            <div class="col-sm-12">
+                <h4 class="text-danger">Efetivos</h4>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-3">
+                <div class="form-group">
+                    <label>Efetivo Oficiais</label>
+                    <input type="number"
+                           name="efetivo_oficiais"
+                           class="form-control"
+                           min="0"
+                           value="{% if evento %}{{ evento.efetivo_oficiais }}{% else %}0{% endif %}">
+                </div>
+            </div>
+
+            <div class="col-sm-3">
+                <div class="form-group">
+                    <label>Efetivo Sargentos</label>
+                    <input type="number"
+                           name="efetivo_sargentos"
+                           class="form-control"
+                           min="0"
+                           value="{% if evento %}{{ evento.efetivo_sargentos }}{% else %}0{% endif %}">
+                </div>
+            </div>
+
+            <div class="col-sm-3">
+                <div class="form-group">
+                    <label>Efetivo Praças</label>
+                    <input type="number"
+                           name="efetivo_pracas"
+                           class="form-control"
+                           min="0"
+                           value="{% if evento %}{{ evento.efetivo_pracas }}{% else %}0{% endif %}">
+                </div>
+            </div>
+
+            <div class="col-sm-3">
+                <div class="form-group">
+                    <label>Efetivo Civis</label>
+                    <input type="number"
+                           name="efetivo_civis"
+                           class="form-control"
+                           min="0"
+                           value="{% if evento %}{{ evento.efetivo_civis }}{% else %}0{% endif %}">
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-12">
+                <div class="form-group">
+                    <label>Meios Empregues</label>
+                    <textarea name="meios_empregues" class="form-control" rows="3">{% if evento %}{{ evento.meios_empregues }}{% endif %}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <hr>
+
+        <div class="row">
+            <div class="col-sm-4">
+                <div class="form-group">
+                    <label>Estado</label>
+                    <select name="estado" class="form-control" required>
+                        <option value="Concluído" {% if evento.estado == "Concluído" %}selected{% endif %}>Concluído</option>
+                        <option value="Em curso" {% if evento.estado == "Em curso" %}selected{% endif %}>Em curso</option>
+                        <option value="Não concluído" {% if not evento or evento.estado == "Não concluído" %}selected{% endif %}>Não concluído</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-sm-4">
+                <div class="form-group">
+                    <label>Data/Hora Fim</label>
+                    <input type="datetime-local"
+                           name="data_hora_fim"
+                           class="form-control"
+                           value="{% if evento and evento.data_hora_fim %}{{ evento.data_hora_fim|date:'Y-m-d\\TH:i' }}{% endif %}">
+                </div>
+            </div>
+
+            <div class="col-sm-4">
+                <div class="form-group">
+                    <label>Observações</label>
+                    <input type="text"
+                           name="observacoes"
+                           class="form-control"
+                           value="{% if evento %}{{ evento.observacoes }}{% endif %}">
+                </div>
+            </div>
+        </div>
+
+        {% if pode_ver_bloco_sois %}
+            <div class="get-bloco-diferenciado get-bloco-sois">
+                <div class="get-bloco-titulo text-warning">Área SOIS</div>
+
+                <div class="row">
+                    <div class="col-sm-6">
+                        <div class="form-group">
+                            <label>Entidade Apoiada</label>
+                            <input type="text"
+                                   name="entidade_apoiada"
+                                   class="form-control"
+                                   value="{% if evento %}{{ evento.entidade_apoiada }}{% endif %}">
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <div class="form-group">
+                            <label>Referência do Processo</label>
+                            <input type="text"
+                                   name="referencia_processo"
+                                   class="form-control"
+                                   value="{% if evento %}{{ evento.referencia_processo }}{% endif %}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <input type="hidden" name="entidade_apoiada" value="{% if evento %}{{ evento.entidade_apoiada|default:'' }}{% endif %}">
+            <input type="hidden" name="referencia_processo" value="{% if evento %}{{ evento.referencia_processo|default:'' }}{% endif %}">
+        {% endif %}
+
+        {% if pode_ver_bloco_multimedia %}
+            <div class="get-bloco-diferenciado get-bloco-multimedia">
+                <div class="get-bloco-titulo text-navy">Área Multimédia</div>
+
+                <div class="row">
+                    <div class="col-sm-12">
+                        <div class="form-group">
+                            <label>Link para fotos</label>
+                            <input type="text"
+                                   name="link_fotos"
+                                   class="form-control"
+                                   value="{% if evento %}{{ evento.link_fotos }}{% endif %}">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-2">
+                        <div class="form-group">
+                            <label>Publicação Interna</label>
+                            <select name="publicacao_interna" class="form-control">
+                                <option value="Não" {% if not evento or evento.publicacao_interna == "Não" %}selected{% endif %}>Não</option>
+                                <option value="Sim" {% if evento.publicacao_interna == "Sim" %}selected{% endif %}>Sim</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-9">
+                        <div class="form-group">
+                            <label>Link Publicação Interna</label>
+                            <input type="text"
+                                   name="link_publicacao_interna"
+                                   class="form-control"
+                                   value="{% if evento %}{{ evento.link_publicacao_interna }}{% endif %}">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-sm-2">
+                        <div class="form-group">
+                            <label>Publicação Externa</label>
+                            <select name="publicacao_externa" class="form-control">
+                                <option value="Não" {% if not evento or evento.publicacao_externa == "Não" %}selected{% endif %}>Não</option>
+                                <option value="Sim" {% if evento.publicacao_externa == "Sim" %}selected{% endif %}>Sim</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-9">
+                        <div class="form-group">
+                            <label>Link Publicação Externa</label>
+                            <input type="text"
+                                   name="link_publicacao_externa"
+                                   class="form-control"
+                                   value="{% if evento %}{{ evento.link_publicacao_externa }}{% endif %}">
+                        </div>
+                    </div>
+                </div>
+
+
+
+
+            </div>
+        {% else %}
+            <input type="hidden" name="link_fotos" value="{% if evento %}{{ evento.link_fotos|default:'' }}{% endif %}">
+            <input type="hidden" name="publicacao_interna" value="{% if evento %}{{ evento.publicacao_interna|default:'Não' }}{% else %}Não{% endif %}">
+            <input type="hidden" name="link_publicacao_interna" value="{% if evento %}{{ evento.link_publicacao_interna|default:'' }}{% endif %}">
+            <input type="hidden" name="publicacao_externa" value="{% if evento %}{{ evento.publicacao_externa|default:'Não' }}{% else %}Não{% endif %}">
+            <input type="hidden" name="link_publicacao_externa" value="{% if evento %}{{ evento.link_publicacao_externa|default:'' }}{% endif %}">
+        {% endif %}
+    </form>
+</div>
+
+<div class="modal-footer">
+    <button type="button" class="btn btn-white" data-dismiss="modal">Cancelar</button>
+    <button type="button" class="btn btn-primary" onclick="guardarEventoTarefa()">Gravar</button>
+</div>

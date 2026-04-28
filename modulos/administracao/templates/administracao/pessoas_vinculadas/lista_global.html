@@ -1,0 +1,359 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'administracao/pessoas_vinculadas/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>ADMINISTRAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/administracao/">Administração</a>
+                        <li class="breadcrumb-item active"><strong>Pessoas Vinculadas Global</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>PESSOAS VINCULADAS
+                                    <small class="m-l-sm">Lista de pessoas vinculadas á unidade</small>
+                                </h4>
+                            </div>
+                            <div class="ibox-content">
+
+                                {% if messages %}
+                                    <div class="alert alert-success alert-dismissable">
+                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
+                                        </button>
+                                        {% for message in messages %}
+                                            <i class="fas fa-check"></i> {{ message }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+                                <div class="row">
+                                    <div class="col-sm-6">
+                                        <button class="btn btn-danger" type="button"
+                                                onclick="location.href = '/administracao/pessoas_vinculadas/adicionar/';">
+                                            <i class="fa fa-user-plus"></i> Adicionar utilizador
+                                        </button>
+                                        <br>
+                                        <span class="text-danger small">(Caso seja necessário apagar uma conta, por favor entre em contacto com o administrador da aplicação)</span>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        {% if request.user|has_group:'ADMIN Administradores' %}
+                                            {% if ca == 1 %}
+                                                <button class="btn btn-danger float-right"
+                                                        type="button"
+                                                        onclick="location.href = '/administracao/pessoas_vinculadas/lista/ca/';">
+                                                    <i class="fas fa-user"></i> Contas Administrativas
+                                                </button>
+                                                <span class="float-right">&nbsp;&nbsp;</span>
+                                            {% else %}
+                                                <button class="btn btn-danger btn-outline float-right"
+                                                        type="button"
+                                                        onclick="location.href = '/administracao/pessoas_vinculadas/lista/ca/';">
+                                                    <i class="fas fa-user"></i> Contas Administrativas
+                                                </button>
+                                                <span class="float-right">&nbsp;&nbsp;</span>
+                                            {% endif %}
+                                        {% endif %}
+                                        <button class="btn btn-primary float-right" type="button"
+                                                onclick="location.href = '/administracao/pessoas_vinculadas/lista/global/';">
+                                            <i class="fas fa-user"></i> Lista Global
+                                        </button>
+                                        <span class="float-right">&nbsp;&nbsp;</span>
+                                        <button class="btn btn-primary btn-outline float-right" type="button"
+                                                onclick="location.href = '/administracao/pessoas_vinculadas/lista/';">
+                                            <i class="fas fa-user"></i> Lista Atual
+                                        </button>
+                                    </div>
+                                </div>
+                                <hr>
+                                <form method="get">
+                                    <div class="row">
+                                        <div class="col-sm-6">
+                                            <h2>Total de utilizadores em BD: <b>{{ total_pessoas_vinculadas }}</b></h2>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="row">
+                                                <div class="col-sm-4">
+                                                    <h4 class="text-navy">Pesquisar:</h4>
+                                                    <input class="form-control input-xs" name="get_nim" placeholder="NIM...">
+                                                </div>
+                                                <div class="col-sm-4">
+                                                    <h4 class="text-navy">&nbsp;</h4>
+                                                    <input class="form-control input-xs" name="get_nome" placeholder="Nome...">
+                                                </div>
+                                                <div class="col-sm-4">
+                                                    <h4 class="text-navy">&nbsp;</h4>
+                                                    <table style="width: 100%;">
+                                                        <tr>
+                                                            <td style="width: 85%">
+                                                                <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> Pesquisar</button>
+                                                            </td>
+                                                            <td style="width: 15%">
+                                                                <a title="Limpar" class="btn btn-primary btn-outline btn-block" href="/administracao/pessoas_vinculadas/lista/global/">X</a>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                                <div class="row">
+                                    <div class="col-sm-6">
+
+                                    </div>
+                                    <div class="col-sm-2">
+                                        {% if pesquisa_nim %}Pesquisou por NIM: <b class="text-danger"><u>{{ pesquisa_nim }}</u></b>{% endif %}
+                                    </div>
+                                    <div class="col-sm-2">
+                                        {% if pesquisa_nome %}Pesquisou por Nome: <b class="text-danger"><u>{{ pesquisa_nome }}</u></b>{% endif %}
+                                    </div>
+                                    <div class="col-sm-2">
+                                    </div>
+                                </div>
+                                {% if pessoas.has_other_pages %}
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <ul class="pagination">
+
+                                                {% if pessoas.has_previous %}
+                                                    <li><a href="?page={{ pessoas.previous_page_number }}">&laquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&laquo;</span></li>
+                                                {% endif %}
+
+                                                {% for i in pessoas.paginator.page_range %}
+                                                    {% if pessoas.number == i %}
+                                                        <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                                    {% else %}
+                                                        <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                                    {% endif %}
+                                                {% endfor %}
+
+                                                {% if pessoas.has_next %}
+                                                    <li><a href="?page={{ pessoas.next_page_number }}">&raquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&raquo;</span></li>
+                                                {% endif %}
+
+                                            </ul>
+                                            <hr>
+                                            {% if pesquisa_nim or pesquisa_nome %}
+                                                <span class="">Total filtrado: <b>{{ nr_pessoas_vinculadas }}</b></span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <hr>
+                                    {% if pesquisa_nim or pesquisa_nome %}
+                                        <span class="">Total filtrado: <b>{{ nr_pessoas_vinculadas }}</b></span>
+                                    {% endif %}
+                                {% endif %}
+                                <div class="table-responsive">
+
+                                    <table id="tabela_pessoas_vinculadas_unidade_global_admin2" class="table table-hover" style="width: 100%; font-size: 11px;">
+                                        <thead style="background-color: rgba(95,184,154,0.3)">
+                                        <tr>
+                                            <th style="vertical-align: middle;"></th>
+                                            <th style="vertical-align: middle; width: 5%;">Código<br>Antiguidade</th>
+                                            <th style="vertical-align: middle; width: 5%;">NIM</th>
+                                            <th style="vertical-align: middle; width: 5%;">Posto</th>
+                                            <th style="vertical-align: middle; width: 5%;">Arma<br>Serviço</th>
+                                            <th style="vertical-align: middle;">Nome</th>
+                                            <th style="vertical-align: middle;">Apelido</th>
+                                            <th style="vertical-align: middle; width: 5%;">Situação Atual</th>
+                                            <th style="vertical-align: middle; width: 15%;">Categoria</th>
+                                            <th style="vertical-align: middle; width: 5%;">Colocação</th>
+                                            <th style="vertical-align: middle; width: 5%;">Nº Ordem</th>
+                                            <th style="vertical-align: middle; width: 12%;"></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for pessoa_vinculada in pessoas %}
+                                            <tr>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
+                                                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
+                                                    {% else %}
+                                                        999,000
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
+                                                        <span style="color: rgba(255,0,0,1)"> {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}</span>
+                                                    {% else %}
+                                                        <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="label label-danger">FALTA</span></a>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/dados_biograficos/geral/"><b>{{ pessoa_vinculada.user.username }}</b></a>
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                                                    {% else %}
+                                                        <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="label label-danger">FALTA</span></a>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico %}
+                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% else %} <a href="/gestao/em/secpes/pessoal/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/carreira/qualificacao/editar/"><span class="label label-danger">FALTA</span></a>{% endif %}{% endif %}
+                                                    {% else %}
+                                                        <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="label label-danger">FALTA</span></a>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if pessoa_vinculada.nome %}
+                                                        {{ pessoa_vinculada.nome }}
+                                                    {% else %}
+                                                        <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/geral/editar/"><span class="label label-danger">FALTA</span></a>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if pessoa_vinculada.apelido_em_uso %}
+                                                        {{ pessoa_vinculada.apelido_em_uso }}
+                                                    {% else %}
+                                                        <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/geral/editar/"><span class="label label-danger">FALTA</span></a>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual %}
+                                                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual }}
+                                                    {% else %}
+                                                        <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="label label-danger">FALTA</span></a>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_geral %}
+                                                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_geral }}
+                                                    {% else %}
+                                                        <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="label label-danger">FALTA</span></a>
+                                                    {% endif %}
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Militar" %}
+                                                        /
+                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar %}
+                                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar }}
+                                                        {% else %}
+
+                                                            <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="label label-danger">FALTA</span></a>
+                                                        {% endif %}
+                                                        /
+                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.subcategoria_militar %}
+                                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.subcategoria_militar }}
+                                                        {% else %}
+                                                            <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="label label-danger">FALTA</span></a>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                                        {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}
+                                                    {% else %}
+                                                        <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/colocacao/geral/editar/"><span class="label label-danger">FALTA</span></a>
+                                                        {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_subunidade %}
+                                                            <br>
+                                                            <b class="text-danger">Adiconar em:</b> <span class="text-danger">{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_subunidade|date:'d/m/Y' }}</span>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Praça" and pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
+                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.numero_ordem %}
+                                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.numero_ordem }}
+                                                        {% else %}
+                                                            <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.user.id }}/dados_biograficos/identificacao/editar/"><span class="label label-danger">FALTA</span></a>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                </td>
+
+                                                <td align="right" style="vertical-align: middle;">
+                                                    <a title="Identificação" class="btn btn-info btn-circle btn-outline"
+                                                       href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/dados_biograficos/geral/"><span
+                                                            class="fa fa-user"></span></a>
+                                                    <a title="Editar"
+                                                       class="btn btn-primary btn-circle btn-outline"
+                                                       href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/editar/"><span
+                                                            class="fa fa-edit"></span></a>
+                                                    {% if request.user|has_group:'ADMIN Administradores' %}
+                                                        <a title="Apagar"
+                                                           class="btn btn-danger btn-circle btn-outline"
+                                                           href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/apagar/"><span
+                                                                class="fa fa-times"></span></a>
+                                                    {% endif %}
+                                                    <a title="Alterar Password"
+                                                       class="btn btn-danger btn-circle"
+                                                       href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/alterar_password/"><span
+                                                            class="fa fa-lock-open"></span>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% if pessoas.has_other_pages %}
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <hr>
+                                            <ul class="pagination">
+
+                                                {% if pessoas.has_previous %}
+                                                    <li><a href="?page={{ pessoas.previous_page_number }}">&laquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&laquo;</span></li>
+                                                {% endif %}
+
+                                                {% for i in pessoas.paginator.page_range %}
+                                                    {% if pessoas.number == i %}
+                                                        <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                                    {% else %}
+                                                        <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                                    {% endif %}
+                                                {% endfor %}
+
+                                                {% if pessoas.has_next %}
+                                                    <li><a href="?page={{ pessoas.next_page_number }}">&raquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&raquo;</span></li>
+                                                {% endif %}
+
+                                            </ul>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+{% endblock content %}

@@ -1,0 +1,2457 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Guia de Marcha {{ guia_marcha.numero }}/{{ guia_marcha.ano }}</title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 21cm 29.7cm;
+            margin: 5mm 5mm 5mm 5mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 50px;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 297mm;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 50px auto;
+            padding: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 297mm;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            @page {
+                size: 21cm 29.7cm;
+                margin: 15mm 15mm 15mm 15mm;
+
+            }
+
+            html {
+                zoom: 90%;
+            }
+
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+
+            * {
+                color: #000 !important;
+                -webkit-text-fill-color: #000 !important;
+            }
+
+        }
+
+    </style>
+
+    <style>
+        .pg_frente {
+            padding-top: 5px;
+        }
+
+        .pg_frente table {
+            width: 100%;
+            font-size: 18px;
+            border-collapse: collapse;
+            color: black;
+        }
+
+        .pg_frente .pad_top_10 {
+            padding-top: 10px;
+        }
+
+        .pg_frente .pad_bot_10 {
+            padding-top: 10px;
+        }
+
+        .pg_frente .pad_top_15 {
+            padding-top: 15px;
+        }
+
+        .pg_frente .pad_bot_15 {
+            padding-top: 15px;
+        }
+
+        .pg_frente .bl_1 {
+            border-left: 1px solid black;
+        }
+
+        .pg_frente .bb_1 {
+            border-bottom: 1px solid black;
+        }
+
+        .pg_frente .br_1 {
+            border-right: 1px solid black;
+        }
+
+        .pg_frente .bt_1 {
+            border-top: 1px solid black;
+        }
+
+        .pg_frente .bl_2 {
+            border-left: 2px solid black;
+        }
+
+        .pg_frente .bb_2 {
+            border-bottom: 2px solid black;
+        }
+
+        .pg_frente .br_2 {
+            border-right: 2px solid black;
+        }
+
+        .pg_frente .bt_2 {
+            border-top: 2px solid black;
+        }
+
+        .pg_frente .cabecalho_col_1 {
+            width: 25%;
+            padding-top: 15px;
+            padding-bottom: 15px;
+            text-align: center;
+        }
+
+        .pg_frente .cabecalho_col_2 {
+            width: 40%;
+            text-align: center;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .pg_frente .cabecalho_col_3 {
+            width: 25%;
+            padding-left: 10px;
+            padding-top: 5px;
+            padding-bottom: 5px;
+        }
+
+        .pg_frente .font_9 {
+            font-size: 9px;
+        }
+
+        .pg_frente .font_10 {
+            font-size: 10px;
+        }
+
+        .pg_frente .font_11 {
+            font-size: 11px;
+        }
+
+        .pg_frente .font_12 {
+            font-size: 12px;
+        }
+
+        .pg_frente .font_13 {
+            font-size: 13px;
+        }
+
+        .pg_frente .font_14 {
+            font-size: 14px;
+        }
+
+        .pg_frente .font_15 {
+            font-size: 15px;
+        }
+
+        .pg_frente .font_24 {
+            font-size: 24px;
+        }
+
+        .pg_frente .font_bold {
+            font-weight: bold;
+        }
+
+        .pg_frente .ajuste_top {
+            padding-top: 15px;
+        }
+
+        .pg_frente .ajuste_bot {
+            padding-bottom: 15px;
+        }
+
+        .verticali {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            white-space: nowrap;
+            font-size: 12px;
+        }
+
+    </style>
+
+    <style>
+        /* Mantém a marca de água cinzenta mesmo em impressão */
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            font-size: 120px;
+            font-weight: bold;
+            color: rgba(0, 0, 0, 0.12) !important; /* usa !important para anular o preto */
+            -webkit-text-fill-color: rgba(0, 0, 0, 0.12) !important;
+            text-transform: uppercase;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .landscape {
+            position: relative;
+        }
+    </style>
+
+
+</head>
+
+<body>
+
+
+<form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+    {% csrf_token %}
+    <div class="d-none">
+        {{ form.tipo }}
+        {{ form.data_hora_inicio }}
+        {{ form.data_hora_fim }}
+        {{ form.data }}
+        {{ form.individual_pedido }}
+        {{ form.para_pedido }}
+        {{ form.destino_interno_3 }}
+        {{ form.publicacao_marcha }}
+        {{ form.data_publicacao_marcha }}
+        {{ form.publicacao_regresso }}
+        {{ form.data_publicacao_regresso }}
+        {{ form.destino_interno_1 }}
+        {{ form.nr_gesdoc }}
+        {{ form.colocacao_transfererencia }}
+        {{ form.ignorar_alertas }}
+    </div>
+
+    <div class="landscape_tit" id="nao_imprimir">
+        <span class="tit_h2 text-danger">Imprimir a Guia de Marcha</span>
+        <br>
+        <br>
+        <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Atualizar</button>
+        <button class="btn btn-danger btn-xs" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
+        <span id="autalizar_gm"><img src="{% static 'img/icones/alerta.png' %}" width="30px"> <b>Atualizar dados!</b></span>
+        <span class="messages" style="padding-left: 30px;">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                        </span>
+        <button class="btn btn-success btn-xs float-right" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+    </div>
+
+
+    {# ORIGINAL #}
+
+
+    <div class="landscape">
+        <div class="pg_frente">
+
+            <table>
+
+                <tr>
+                    <td class="cabecalho_col_1 font_13 font_bold bl_2 bt_2 bb_2" rowspan="3">
+                        <img src="{% static "img/icones/sr_c.png" %}" height="50px">
+                        <br>
+                        MINISTÉRIO DA DEFESA NACIONAL
+                        <br>
+                        EXÉRCITO PORTUGUÊS
+                    </td>
+
+                    <td class="cabecalho_col_2 bl_1 br_1 bt_2 bb_2" rowspan="3">
+
+                        <div st>
+                            <b class="font_24">GUIA DE MARCHA</b>
+                        </div>
+
+                        <div style="font-weight: bold; padding-top: 10px;">
+                            <table style="padding-top: 20px;">
+                                <tr>
+                                    <td style="width: 30%;"></td>
+                                    <td>N.º</td>
+                                    <td style="border-bottom: 1px solid black;">{{ form.numero }}</td>
+                                    <td> /</td>
+                                    <td style="border-bottom: 1px solid black;">{{ form.ano }}</td>
+                                    <td style="width: 30%;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div style="padding-top: 10px; font-weight: bold;">
+                            <table style="padding-top: 20px; font-size: 14px;">
+                                <tr>
+                                    <td style="width: 15%;"></td>
+                                    <td>Autorização n.º:</td>
+                                    <td style="border-bottom: 1px solid black;">{{ form.numero_aut }}</td>
+                                    <td style="width: 15%;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                    </td>
+
+                    <td class="cabecalho_col_3 ajuste_top bt_2 br_2">
+                        <table>
+                            <tr>
+                                <td><b>CMD</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{{ form.unidade_superior }}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+
+                </tr>
+
+                <tr>
+                    <td class="cabecalho_col_3 br_2">
+                        <table>
+                            <tr>
+                                <td><b>U/E/O</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{{ form.unidade }}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="cabecalho_col_3 ajuste_bot br_2 bb_2">
+                        <table>
+                            <tr>
+                                <td><b>SubU/E/O</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{{ form.subunidade }}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td colspan="3" style="height: 5px;">
+
+                    </td>
+                </tr>
+
+            </table>
+
+            <table style="border: 2px solid black;">
+                <tr>
+                    <td>
+
+                        <table>
+                            <tr>
+                                <td style="height: 15px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">Em virtude de (a)</td>
+                                <td style="border-bottom: 1px solid black;">{{ form.em_virtude_de_l1 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+                        <table>
+                            <tr>
+                                <td style="width: 5px;"></td>
+                                <td style="border-bottom: 1px solid black;">{{ form.em_virtude_de_l2 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">Marcha deste (b)</td>
+                                <td style="border-bottom: 1px solid black;">{{ form.marcha_deste }}</td>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">em (c)</td>
+                                <td style="border-bottom: 1px solid black;">{{ form.em }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">para (b)</td>
+                                <td style="border-bottom: 1px solid black;">{{ form.para }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">A fim de (d)</td>
+                                <td style="border-bottom: 1px solid black;">{{ form.a_fim_de_l1 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="width: 5px;"></td>
+                                <td style="border-bottom: 1px solid black;">{{ form.a_fim_de_l2 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">o/a (e)</td>
+                                <td style="border-bottom: 1px solid black;">{{ form.individual }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">pela seguinte via (f)</td>
+                                <td style="border-bottom: 1px solid black;">{{ form.pela_seguinte_via }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">DATA-HORA DO INÍCIO DA MARCHA:</td>
+                                <td style="border-bottom: 1px solid black;">{% if guia_marcha.data_hora_inicio %}{% if guia_marcha.inicio_mes_dezembro %}{{ guia_marcha.data_hora_inicio|date:'dHi'|upper }}DEC{{ guia_marcha.data_hora_inicio|date:'y'|upper }}{% else %}{{ guia_marcha.data_hora_inicio|date:'dHiMy'|upper }}{% endif %}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; padding-top: 10px;">DATA-HORA PREVISÍVEL DE FIM DA MARCHA:</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.data_hora_fim %}{% if guia_marcha.fim_mes_dezembro %}{{ guia_marcha.data_hora_fim|date:'dHi'|upper }}DEC{{ guia_marcha.data_hora_fim|date:'y'|upper }}{% else %}{{ guia_marcha.data_hora_fim|date:'dHiMy'|upper }}{% endif %}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; padding-top: 10px;">SITUAÇÃO ADMINISTRATIVA:</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.situacao_administrativa }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">- Estado de pagamento</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.estado_pagamento }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">- Guia de Transferência de Vencimentos (g)</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.guia_transferencia_vencimentos }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">ENTIDADE QUE SUPORTA OS CUSTOS (h):</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.entidade_suporta_custos }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">ATIVIDADE DO PA (i):</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.atividade_pa_l1 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">OUTRAS INDICAÇÕES:</td>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px;">{{ form.atividade_pa_l2 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px;">{{ form.atividade_pa_l3 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px;">{{ form.atividade_pa_l4 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px;">{{ form.atividade_pa_l5 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px;">{{ form.atividade_pa_l6 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px;">{{ form.atividade_pa_l7 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px;">{{ form.atividade_pa_l8 }}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="width: 50%;"></td>
+                                <td style="text-align: center; font-size: 18px;">Quartel no Porto, {% if guia_marcha.data %}{{ guia_marcha.data|date:'d' }} de {{ guia_marcha.data|date:'F'|lower }} de {{ guia_marcha.data|date:'Y' }}{% else %}<span class="text-lowercase">{% now 'd' %} de {% now 'F' %} de {% now 'Y' %}</span>{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="width: 5%;"></td>
+
+                                <td style="width: 30%;">
+
+                                    <table style="text-align: center; font-size: 12px; border: 2px solid black;">
+                                        <tr>
+                                            <td>
+                                                <b>Horário das refeições</b>
+                                                <br>
+                                                U/E/O
+                                                <br>
+                                                1ª Refeição das 07h30 às 08h00
+                                                <br>
+                                                2ª Refeição das 12h35 às 13h30
+                                                <br>
+                                                3ª Refeição das 19h00 às 20h00
+                                                <br>
+                                                ___________________________________
+
+                                            </td>
+                                            <td>
+                                                <img src="{% static "img/secrcmd/gm-qr-code.png" %}" class="" width="100px">
+                                            </td>
+                                        </tr>
+
+                                    </table>
+                                </td>
+
+                                <td style="width: 15%;"></td>
+
+                                <td style="text-align: center;">
+
+                                    {{ form.delegacao }}
+                                    <br>
+                                    {{ form.funcao_quem_assina }}
+                                    <br>
+                                    <br>
+                                    _______________________________________________________
+                                    <br>
+                                    <br>
+                                    _________________________________
+                                    <br>
+                                    <span style="font-size: 14px;">{{ form.nome_quem_assina }}</span>
+                                    <br>
+                                    <span style="font-size: 14px;">{{ form.posto_quem_assina }}</span>
+                                </td>
+
+                                <td style="width: 5px;">
+                                    <span class="verticali">(Selo em Branco)</span>
+                                </td>
+                            </tr>
+                        </table>
+                        <br>
+                    </td>
+                </tr>
+
+                <tr style="border-top: 2px solid black;">
+                    <td colspan="3">
+                        <table>
+                            <tr>
+                                <td style="width: 39%; padding-left: 30px; font-size: 11px; vertical-align: top;">
+                                    a)&nbsp;&nbsp;&nbsp;&nbsp;Despacho da Entidade que determina a marcha;<br>
+                                    b)&nbsp;&nbsp;&nbsp;&nbsp;Designação da U/E/O de onde sai e para onde se desloca;<br>
+                                    c)&nbsp;&nbsp;&nbsp;&nbsp;Localidade de onde sai e para onde se desloca;<br>
+                                    d)&nbsp;&nbsp;&nbsp;&nbsp;Descrição da tarefa que vai desenvolver;<br>
+                                    e)&nbsp;&nbsp;&nbsp;&nbsp;NIM_Posto_Nome;<br>
+                                    f)&nbsp;&nbsp;&nbsp;&nbsp;Modalidade de transporte;
+                                </td>
+
+                                <td style="width: 59%; padding-left: 10px; font-size: 11px; vertical-align: top;">
+                                    g)&nbsp;&nbsp;&nbsp;&nbsp;Em anexo ou a enviar por nota;<br>
+                                    h)&nbsp;&nbsp;&nbsp;&nbsp;Código, designação e número do despacho da entidade à qual vão ser imputados os custos;<br>
+                                    i)&nbsp;&nbsp;&nbsp;&nbsp;Código, designação da atividade do Plano de Atividades na qual se insere a deslocação;<br>
+                                    j)&nbsp;&nbsp;&nbsp;&nbsp;Assinatura do(a) Comandante, Diretor(a) ou Chefe da U/E/O e selo branco.<br><br>
+                                    <span class="float-right" style="font-weight: bold;">[ ORIGINAL ] Modelo D1 PAD 045-01 Documentação Militar</span>
+                                </td>
+
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+
+
+        </div>
+    </div>
+
+    <div class="pagebreak"></div>
+
+    <div class="landscape">
+        <div class="pg_frente">
+
+            <table>
+
+                <tr>
+                    <td class="cabecalho_col_1 font_13 font_bold bl_2 bt_2 bb_2" rowspan="3">
+                        <img src="{% static "img/icones/sr_c.png" %}" height="50px">
+                        <br>
+                        MINISTÉRIO DA DEFESA NACIONAL
+                        <br>
+                        EXÉRCITO PORTUGUÊS
+                    </td>
+
+                    <td class="cabecalho_col_2 bl_1 br_1 bt_2 bb_2" rowspan="3">
+
+                        <div st>
+                            <b class="font_24">GUIA DE MARCHA</b>
+                        </div>
+
+                        <div style="font-weight: bold; padding-top: 10px;">
+                            <table style="padding-top: 20px;">
+                                <tr>
+                                    <td style="width: 30%;"></td>
+                                    <td>N.º</td>
+                                    <td style="border-bottom: 1px solid black;">{{ form.numero }}</td>
+                                    <td> /</td>
+                                    <td style="border-bottom: 1px solid black;">{{ form.ano }}</td>
+                                    <td style="width: 30%;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div style="padding-top: 10px; font-weight: bold;">
+                            <table style="padding-top: 20px; font-size: 14px;">
+                                <tr>
+                                    <td style="width: 15%;"></td>
+                                    <td><br></td>
+                                    <td><br></td>
+                                    <td style="width: 15%;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                    </td>
+
+                    <td class="cabecalho_col_3 ajuste_top bt_2 br_2">
+                        <table>
+                            <tr>
+                                <td><b>CMD</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{{ form.unidade_superior }}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+
+                </tr>
+
+                <tr>
+                    <td class="cabecalho_col_3 br_2">
+                        <table>
+                            <tr>
+                                <td><b>U/E/O</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{{ form.unidade }}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="cabecalho_col_3 ajuste_bot br_2 bb_2">
+                        <table>
+                            <tr>
+                                <td><b>SubU/E/O</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{{ form.subunidade }}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td colspan="3" style="height: 5px;">
+
+                    </td>
+                </tr>
+
+            </table>
+
+            <table style="border: 2px solid black;">
+
+                <tr>
+                    <td colspan="5" style="text-align: center; font-size: 18px; border-bottom: 1px solid black; padding-top: 15px;">Pessoal adicional:</td>
+                </tr>
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td style="width: 20%; text-align: center; font-size: 18px; border-bottom: 1px solid black;">NIM</td>
+                    <td style="width: 20%; text-align: center; font-size: 18px; border: 1px solid black;">Posto</td>
+                    <td style="width: 56%; text-align: center; font-size: 18px; border-bottom: 1px solid black;">Nome</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_1 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_2 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_3 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_4 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_5 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_6 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_7 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_8 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_9 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_10 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_11 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_12 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_13 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_14 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_15 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_16 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_17 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_18 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_19 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_20 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_21 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_22 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px;">{{ form.coletiva_23 }}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-top: 2px solid black;"></td>
+                    <td colspan="3" style="padding-top: 10px; padding-bottom: 10px; border-top: 2px solid black; text-align: center; font-size: 18px;">Averbamentos:</td>
+                    <td style="width: 5px; border-top: 2px solid black;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px;">{{ form.anexos_1 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px;">{{ form.anexos_2 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px;">{{ form.anexos_3 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px;">{{ form.anexos_4 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px;">{{ form.anexos_5 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px;">{{ form.anexos_6 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px;">{{ form.anexos_7 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px;">{{ form.anexos_8 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px;">{{ form.anexos_9 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px;">{{ form.anexos_10 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; padding-bottom: 10px;">{{ form.anexos_11 }}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+
+            </table>
+
+        </div>
+    </div>
+
+</form>
+
+
+{# DUPLICADO #}
+
+
+<div class="landscape">
+    <div class="pg_frente">
+
+        <table>
+
+            <tr>
+                <td class="cabecalho_col_1 font_13 font_bold bl_2 bt_2 bb_2" rowspan="3">
+                    <img src="{% static "img/icones/sr_c.png" %}" height="50px">
+                    <br>
+                    MINISTÉRIO DA DEFESA NACIONAL
+                    <br>
+                    EXÉRCITO PORTUGUÊS
+                </td>
+
+                <td class="cabecalho_col_2 bl_1 br_1 bt_2 bb_2" rowspan="3">
+
+                    <div>
+                        <b class="font_24">GUIA DE MARCHA</b>
+                    </div>
+
+                    <div style="font-weight: bold; padding-top: 10px;">
+                        <table style="padding-top: 20px;">
+                            <tr>
+                                <td style="width: 30%;"></td>
+                                <td>N.º</td>
+                                <td style="border-bottom: 1px solid black;">{{ guia_marcha.numero }}</td>
+                                <td> /</td>
+                                <td style="border-bottom: 1px solid black; width: 80px;">{{ guia_marcha.ano }}</td>
+                                <td style="width: 30%;"></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div style="padding-top: 10px;">
+                        <table style="padding-top: 20px; font-size: 14px;">
+                            <tr>
+                                <td style="width: 15%;"></td>
+                                <td><b>Autorização n.º:</b> {% if guia_marcha.numero_aut %}{{ guia_marcha.numero_aut }}{% else %}_____________________{% endif %}</td>
+                                <td></td>
+                                <td style="width: 15%;"></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                </td>
+
+                <td class="cabecalho_col_3 ajuste_top bt_2 br_2">
+                    <table>
+                        <tr>
+                            <td><b>CMD</b></td>
+                            <td style="border-bottom: 1px solid black; width: 50%;">{{ guia_marcha.unidade_superior }}</td>
+                            <td style="width: 10%;"></td>
+                        </tr>
+                    </table>
+                </td>
+
+            </tr>
+
+            <tr>
+                <td class="cabecalho_col_3 br_2">
+                    <table>
+                        <tr>
+                            <td><b>U/E/O</b></td>
+                            <td style="border-bottom: 1px solid black; width: 50%;">{{ guia_marcha.unidade }}</td>
+                            <td style="width: 10%;"></td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+
+            <tr>
+                <td class="cabecalho_col_3 ajuste_bot br_2 bb_2">
+                    <table>
+                        <tr>
+                            <td><b>SubU/E/O</b></td>
+                            <td style="border-bottom: 1px solid black; width: 50%;">{% if guia_marcha.subunidade %}{{ guia_marcha.subunidade }}{% endif %}</td>
+                            <td style="width: 10%;"></td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+
+            <tr>
+                <td colspan="3" style="height: 5px;">
+
+                </td>
+            </tr>
+
+        </table>
+
+        <table style="border: 2px solid black;">
+            <tr>
+                <td>
+
+                    <table>
+                        <tr>
+                            <td style="height: 15px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">Em virtude de (a)</td>
+                            <td style="border-bottom: 1px solid black;">{% if guia_marcha.em_virtude_de_l1 %}{{ guia_marcha.em_virtude_de_l1 }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="width: 5px;"></td>
+                            <td style="border-bottom: 1px solid black;">{% if guia_marcha.em_virtude_de_l2 %}{{ guia_marcha.em_virtude_de_l2 }}{% else %}<span style="color: transparent;">&nbsp;</span>{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">Marcha deste (b)</td>
+                            <td style="border-bottom: 1px solid black; width: 50%;">{% if guia_marcha.marcha_deste %}{{ guia_marcha.marcha_deste }}{% endif %}</td>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">em (c)</td>
+                            <td style="border-bottom: 1px solid black;">{% if guia_marcha.em %}{{ guia_marcha.em }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">para (b)</td>
+                            <td style="border-bottom: 1px solid black;">{% if guia_marcha.para %}{{ guia_marcha.para }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">A fim de (d)</td>
+                            <td style="border-bottom: 1px solid black;">{% if guia_marcha.a_fim_de_l1 %}{{ guia_marcha.a_fim_de_l1 }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="width: 5px;"></td>
+                            <td style="border-bottom: 1px solid black;">{% if guia_marcha.a_fim_de_l2 %}{{ guia_marcha.a_fim_de_l2 }}{% else %}<span style="color: transparent;">&nbsp;</span>{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">o/a (e)</td>
+                            <td style="border-bottom: 1px solid black;">{% if guia_marcha.individual %}{{ guia_marcha.individual }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">pela seguinte via (f)</td>
+                            <td style="border-bottom: 1px solid black;">{% if guia_marcha.pela_seguinte_via %}{{ guia_marcha.pela_seguinte_via }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <br>
+                    <br>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">DATA-HORA DO INÍCIO DA MARCHA:</td>
+                            <td style="border-bottom: 1px solid black;">{% if guia_marcha.data_hora_inicio %}{% if guia_marcha.inicio_mes_dezembro %}{{ guia_marcha.data_hora_inicio|date:'dHi'|upper }}DEC{{ guia_marcha.data_hora_inicio|date:'y'|upper }}{% else %}{{ guia_marcha.data_hora_inicio|date:'dHiMy'|upper }}{% endif %}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; padding-top: 10px; height: 35px;">DATA-HORA PREVISÍVEL DE FIM DA MARCHA:</td>
+                            <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.data_hora_fim %}{% if guia_marcha.fim_mes_dezembro %}{{ guia_marcha.data_hora_fim|date:'dHi'|upper }}DEC{{ guia_marcha.data_hora_fim|date:'y'|upper }}{% else %}{{ guia_marcha.data_hora_fim|date:'dHiMy'|upper }}{% endif %}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; padding-top: 10px; height: 35px;">SITUAÇÃO ADMINISTRATIVA:</td>
+                            <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.situacao_administrativa %}{{ guia_marcha.situacao_administrativa }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <br>
+                    <br>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">- Estado de pagamento</td>
+                            <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.estado_pagamento %}{{ guia_marcha.estado_pagamento }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <br>
+                    <br>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">- Guia de Transferência de Vencimentos (g)</td>
+                            <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.guia_transferencia_vencimentos %}{{ guia_marcha.guia_transferencia_vencimentos }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <br>
+                    <br>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">ENTIDADE QUE SUPORTA OS CUSTOS (h):</td>
+                            <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.entidade_suporta_custos %}{{ guia_marcha.entidade_suporta_custos }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">ATIVIDADE DO PA (i):</td>
+                            <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.atividade_pa_l1 %}{{ guia_marcha.atividade_pa_l1 }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <br>
+                    <br>
+
+                    <table>
+                        <tr>
+                            <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">OUTRAS INDICAÇÕES:</td>
+                            <td style="border-bottom: 0px solid black; padding-top: 10px;">{% if guia_marcha.atividade_pa_l2 %}{{ guia_marcha.atividade_pa_l2 }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l3 %}{{ guia_marcha.atividade_pa_l3 }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l4 %}{{ guia_marcha.atividade_pa_l4 }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l5 %}{{ guia_marcha.atividade_pa_l5 }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l6 %}{{ guia_marcha.atividade_pa_l6 }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l7 %}{{ guia_marcha.atividade_pa_l7 }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l8 %}{{ guia_marcha.atividade_pa_l8 }}{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <tr>
+                            <td style="width: 50%;"></td>
+                            <td style="text-align: center; font-size: 18px;">Quartel no Porto, {% if guia_marcha.data %}{{ guia_marcha.data|date:'d' }} de {{ guia_marcha.data|date:'F'|lower }} de {{ guia_marcha.data|date:'Y' }}{% else %}<span class="text-lowercase">{% now 'd' %} de {% now 'F' %} de {% now 'Y' %}</span>{% endif %}</td>
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+
+                    <br>
+
+                    <table>
+                        <tr>
+                            <td style="width: 5%;"></td>
+
+                            <td style="width: 30%;">
+
+                                <table style="text-align: center; font-size: 12px; border: 2px solid black;">
+                                    <tr>
+                                        <td>
+                                            <b>Horário das refeições</b>
+                                            <br>
+                                            U/E/O
+                                            <br>
+                                            1ª Refeição das 07h30 às 08h00
+                                            <br>
+                                            2ª Refeição das 12h35 às 13h30
+                                            <br>
+                                            3ª Refeição das 19h00 às 20h00
+                                            <br>
+                                            ___________________________________
+
+                                        </td>
+                                        <td>
+                                            <img src="{% static "img/secrcmd/gm-qr-code.png" %}" class="" width="100px">
+                                        </td>
+                                    </tr>
+
+                                </table>
+                            </td>
+
+                            <td style="width: 15%;"></td>
+
+                            <td style="text-align: center;">
+
+                                {{ guia_marcha.delegacao }}
+                                <br>
+                                {{ guia_marcha.funcao_quem_assina }}
+                                <br>
+                                <br>
+                                _______________________________________________________
+                                <br>
+                                <br>
+                                _________________________________
+                                <br>
+                                <span style="font-size: 14px;">{{ guia_marcha.nome_quem_assina }}</span>
+                                <br>
+                                <span style="font-size: 14px;">{{ guia_marcha.posto_quem_assina }}</span>
+                            </td>
+
+                            <td style="width: 5px;">
+                                <span class="verticali">(Selo em Branco)</span>
+                            </td>
+                        </tr>
+                    </table>
+                    <br>
+                </td>
+            </tr>
+
+            <tr style="border-top: 2px solid black;">
+                <td colspan="3">
+                    <table>
+                        <tr>
+                            <td style="width: 39%; padding-left: 30px; font-size: 11px; vertical-align: top;">
+                                a)&nbsp;&nbsp;&nbsp;&nbsp;Despacho da Entidade que determina a marcha;<br>
+                                b)&nbsp;&nbsp;&nbsp;&nbsp;Designação da U/E/O de onde sai e para onde se desloca;<br>
+                                c)&nbsp;&nbsp;&nbsp;&nbsp;Localidade de onde sai e para onde se desloca;<br>
+                                d)&nbsp;&nbsp;&nbsp;&nbsp;Descrição da tarefa que vai desenvolver;<br>
+                                e)&nbsp;&nbsp;&nbsp;&nbsp;NIM_Posto_Nome;<br>
+                                f)&nbsp;&nbsp;&nbsp;&nbsp;Modalidade de transporte;
+                            </td>
+
+                            <td style="width: 59%; padding-left: 10px; font-size: 11px; vertical-align: top;">
+                                g)&nbsp;&nbsp;&nbsp;&nbsp;Em anexo ou a enviar por nota;<br>
+                                h)&nbsp;&nbsp;&nbsp;&nbsp;Código, designação e número do despacho da entidade à qual vão ser imputados os custos;<br>
+                                i)&nbsp;&nbsp;&nbsp;&nbsp;Código, designação da atividade do Plano de Atividades na qual se insere a deslocação;<br>
+                                j)&nbsp;&nbsp;&nbsp;&nbsp;Assinatura do(a) Comandante, Diretor(a) ou Chefe da U/E/O e selo branco.<br><br>
+                                <span class="float-right" style="font-weight: bold;">[ DUPLICADO ] Modelo D1 PAD 045-01 Documentação Militar</span>
+                            </td>
+
+                            <td style="width: 5px;"></td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<div class="pagebreak"></div>
+
+<div class="landscape">
+    <div class="pg_frente">
+
+        <table>
+
+            <tr>
+                <td class="cabecalho_col_1 font_13 font_bold bl_2 bt_2 bb_2" rowspan="3">
+                    <img src="{% static "img/icones/sr_c.png" %}" height="50px">
+                    <br>
+                    MINISTÉRIO DA DEFESA NACIONAL
+                    <br>
+                    EXÉRCITO PORTUGUÊS
+                </td>
+
+                <td class="cabecalho_col_2 bl_1 br_1 bt_2 bb_2" rowspan="3">
+
+                    <div st>
+                        <b class="font_24">GUIA DE MARCHA</b>
+                    </div>
+
+                    <div style="font-weight: bold; padding-top: 10px;">
+                        <table style="padding-top: 20px;">
+                            <tr>
+                                <td style="width: 30%;"></td>
+                                <td>N.º</td>
+                                <td style="border-bottom: 1px solid black;">{{ guia_marcha.numero }}</td>
+                                <td> /</td>
+                                <td style="border-bottom: 1px solid black; width: 80px;">{{ guia_marcha.ano }}</td>
+                                <td style="width: 30%;"></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div style="padding-top: 10px;">
+                        <table style="padding-top: 20px; font-size: 14px;">
+                            <tr>
+                                <td style="width: 15%;"></td>
+                                <td><br></td>
+                                <td></td>
+                                <td style="width: 15%;"></td>
+                            </tr>
+                        </table>
+                    </div>
+
+                </td>
+
+                <td class="cabecalho_col_3 ajuste_top bt_2 br_2">
+                    <table>
+                        <tr>
+                            <td><b>CMD</b></td>
+                            <td style="border-bottom: 1px solid black; width: 50%;">{{ guia_marcha.unidade_superior }}</td>
+                            <td style="width: 10%;"></td>
+                        </tr>
+                    </table>
+                </td>
+
+            </tr>
+
+            <tr>
+                <td class="cabecalho_col_3 br_2">
+                    <table>
+                        <tr>
+                            <td><b>U/E/O</b></td>
+                            <td style="border-bottom: 1px solid black; width: 50%;">{{ guia_marcha.unidade }}</td>
+                            <td style="width: 10%;"></td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+
+            <tr>
+                <td class="cabecalho_col_3 ajuste_bot br_2 bb_2">
+                    <table>
+                        <tr>
+                            <td><b>SubU/E/O</b></td>
+                            <td style="border-bottom: 1px solid black; width: 50%;">{% if guia_marcha.subunidade %}{{ guia_marcha.subunidade }}{% endif %}</td>
+                            <td style="width: 10%;"></td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+
+            <tr>
+                <td colspan="3" style="height: 5px;">
+
+                </td>
+            </tr>
+
+        </table>
+
+        <table style="border: 2px solid black;">
+
+            <tr>
+                <td colspan="5" style="text-align: center; font-size: 18px; border-bottom: 1px solid black; padding-top: 15px;">Pessoal adicional:</td>
+            </tr>
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td style="width: 20%; text-align: center; font-size: 18px; border-bottom: 1px solid black;">NIM</td>
+                <td style="width: 20%; text-align: center; font-size: 18px; border: 1px solid black;">Posto</td>
+                <td style="width: 56%; text-align: center; font-size: 18px; border-bottom: 1px solid black;">Nome</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_1 %}{{ guia_marcha.coletiva_1 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_2 %}{{ guia_marcha.coletiva_2 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_3 %}{{ guia_marcha.coletiva_3 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_4 %}{{ guia_marcha.coletiva_4 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_5 %}{{ guia_marcha.coletiva_5 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_6 %}{{ guia_marcha.coletiva_6 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_7 %}{{ guia_marcha.coletiva_7 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_8 %}{{ guia_marcha.coletiva_8 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_9 %}{{ guia_marcha.coletiva_9 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_10 %}{{ guia_marcha.coletiva_10 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_11 %}{{ guia_marcha.coletiva_11 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_12 %}{{ guia_marcha.coletiva_12 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_13 %}{{ guia_marcha.coletiva_13 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_14 %}{{ guia_marcha.coletiva_14 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_15 %}{{ guia_marcha.coletiva_15 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_16 %}{{ guia_marcha.coletiva_16 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_17 %}{{ guia_marcha.coletiva_17 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_18 %}{{ guia_marcha.coletiva_18 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_19 %}{{ guia_marcha.coletiva_19 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_20 %}{{ guia_marcha.coletiva_20 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_21 %}{{ guia_marcha.coletiva_21 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_22 %}{{ guia_marcha.coletiva_22 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_23 %}{{ guia_marcha.coletiva_23 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px; border-bottom: 1px solid black;"></td>
+            </tr>
+
+            <tr>
+                <td style="width: 5px; border-top: 2px solid black;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-bottom: 10px; border-top: 2px solid black; text-align: center; font-size: 18px;">Averbamentos:</td>
+                <td style="width: 5px; border-top: 2px solid black;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_1 %}{{ guia_marcha.anexos_1 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_2 %}{{ guia_marcha.anexos_2 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_3 %}{{ guia_marcha.anexos_3 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_4 %}{{ guia_marcha.anexos_4 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_5 %}{{ guia_marcha.anexos_5 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_6 %}{{ guia_marcha.anexos_6 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_7 %}{{ guia_marcha.anexos_7 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_8 %}{{ guia_marcha.anexos_8 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_9 %}{{ guia_marcha.anexos_9 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_10 %}{{ guia_marcha.anexos_10 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+            <tr>
+                <td style="width: 5px;"></td>
+                <td colspan="3" style="padding: 10px; height: 40px;">{% if guia_marcha.anexos_11 %}{{ guia_marcha.anexos_11 }}{% else %}&nbsp;{% endif %}</td>
+                <td style="width: 5px;"></td>
+            </tr>
+
+        </table>
+    </div>
+</div>
+
+
+{# TRIPLICADO #}
+
+{% if guia_marcha.colocacao_transfererencia %}
+
+    <div class="landscape">
+        <div class="pg_frente">
+            <div class="watermark">PUBLICAR EM O.S.</div>
+
+            <table>
+
+                <tr>
+                    <td class="cabecalho_col_1 font_13 font_bold bl_2 bt_2 bb_2" rowspan="3">
+                        <img src="{% static "img/icones/sr_c.png" %}" height="50px">
+                        <br>
+                        MINISTÉRIO DA DEFESA NACIONAL
+                        <br>
+                        EXÉRCITO PORTUGUÊS
+                    </td>
+
+                    <td class="cabecalho_col_2 bl_1 br_1 bt_2 bb_2" rowspan="3">
+
+                        <div>
+                            <b class="font_24">GUIA DE MARCHA</b>
+                        </div>
+
+                        <div style="font-weight: bold; padding-top: 10px;">
+                            <table style="padding-top: 20px;">
+                                <tr>
+                                    <td style="width: 30%;"></td>
+                                    <td>N.º</td>
+                                    <td style="border-bottom: 1px solid black;">{{ guia_marcha.numero }}</td>
+                                    <td> /</td>
+                                    <td style="border-bottom: 1px solid black; width: 80px;">{{ guia_marcha.ano }}</td>
+                                    <td style="width: 30%;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div style="padding-top: 10px;">
+                            <table style="padding-top: 20px; font-size: 14px;">
+                                <tr>
+                                    <td style="width: 15%;"></td>
+                                    <td><b>Autorização n.º:</b> {% if guia_marcha.numero_aut %}{{ guia_marcha.numero_aut }}{% else %}_____________________{% endif %}</td>
+                                    <td></td>
+                                    <td style="width: 15%;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                    </td>
+
+                    <td class="cabecalho_col_3 ajuste_top bt_2 br_2">
+                        <table>
+                            <tr>
+                                <td><b>CMD</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{{ guia_marcha.unidade_superior }}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+
+                </tr>
+
+                <tr>
+                    <td class="cabecalho_col_3 br_2">
+                        <table>
+                            <tr>
+                                <td><b>U/E/O</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{{ guia_marcha.unidade }}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="cabecalho_col_3 ajuste_bot br_2 bb_2">
+                        <table>
+                            <tr>
+                                <td><b>SubU/E/O</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{% if guia_marcha.subunidade %}{{ guia_marcha.subunidade }}{% endif %}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td colspan="3" style="height: 5px;">
+
+                    </td>
+                </tr>
+
+            </table>
+
+            <table style="border: 2px solid black;">
+                <tr>
+                    <td>
+
+                        <table>
+                            <tr>
+                                <td style="height: 15px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">Em virtude de (a)</td>
+                                <td style="border-bottom: 1px solid black;">{% if guia_marcha.em_virtude_de_l1 %}{{ guia_marcha.em_virtude_de_l1 }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="width: 5px;"></td>
+                                <td style="border-bottom: 1px solid black;">{% if guia_marcha.em_virtude_de_l2 %}{{ guia_marcha.em_virtude_de_l2 }}{% else %}<span style="color: transparent;">&nbsp;</span>{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">Marcha deste (b)</td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{% if guia_marcha.marcha_deste %}{{ guia_marcha.marcha_deste }}{% endif %}</td>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px;">em (c)</td>
+                                <td style="border-bottom: 1px solid black;">{% if guia_marcha.em %}{{ guia_marcha.em }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">para (b)</td>
+                                <td style="border-bottom: 1px solid black;">{% if guia_marcha.para %}{{ guia_marcha.para }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">A fim de (d)</td>
+                                <td style="border-bottom: 1px solid black;">{% if guia_marcha.a_fim_de_l1 %}{{ guia_marcha.a_fim_de_l1 }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="width: 5px;"></td>
+                                <td style="border-bottom: 1px solid black;">{% if guia_marcha.a_fim_de_l2 %}{{ guia_marcha.a_fim_de_l2 }}{% else %}<span style="color: transparent;">&nbsp;</span>{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">o/a (e)</td>
+                                <td style="border-bottom: 1px solid black;">{% if guia_marcha.individual %}{{ guia_marcha.individual }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">pela seguinte via (f)</td>
+                                <td style="border-bottom: 1px solid black;">{% if guia_marcha.pela_seguinte_via %}{{ guia_marcha.pela_seguinte_via }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">DATA-HORA DO INÍCIO DA MARCHA:</td>
+                                <td style="border-bottom: 1px solid black;">{% if guia_marcha.data_hora_inicio %}{% if guia_marcha.inicio_mes_dezembro %}{{ guia_marcha.data_hora_inicio|date:'dHi'|upper }}DEC{{ guia_marcha.data_hora_inicio|date:'y'|upper }}{% else %}{{ guia_marcha.data_hora_inicio|date:'dHiMy'|upper }}{% endif %}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; padding-top: 10px; height: 35px;">DATA-HORA PREVISÍVEL DE FIM DA MARCHA:</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.data_hora_fim %}{% if guia_marcha.fim_mes_dezembro %}{{ guia_marcha.data_hora_fim|date:'dHi'|upper }}DEC{{ guia_marcha.data_hora_fim|date:'y'|upper }}{% else %}{{ guia_marcha.data_hora_fim|date:'dHiMy'|upper }}{% endif %}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; padding-top: 10px; height: 35px;">SITUAÇÃO ADMINISTRATIVA:</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.situacao_administrativa %}{{ guia_marcha.situacao_administrativa }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">- Estado de pagamento</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.estado_pagamento %}{{ guia_marcha.estado_pagamento }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">- Guia de Transferência de Vencimentos (g)</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.guia_transferencia_vencimentos %}{{ guia_marcha.guia_transferencia_vencimentos }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">ENTIDADE QUE SUPORTA OS CUSTOS (h):</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.entidade_suporta_custos %}{{ guia_marcha.entidade_suporta_custos }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">ATIVIDADE DO PA (i):</td>
+                                <td style="border-bottom: 1px solid black; padding-top: 10px;">{% if guia_marcha.atividade_pa_l1 %}{{ guia_marcha.atividade_pa_l1 }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="padding-left: 5px; width: 1%; white-space: nowrap; padding-right: 10px; height: 35px;">OUTRAS INDICAÇÕES:</td>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px;">{% if guia_marcha.atividade_pa_l2 %}{{ guia_marcha.atividade_pa_l2 }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l3 %}{{ guia_marcha.atividade_pa_l3 }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l4 %}{{ guia_marcha.atividade_pa_l4 }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l5 %}{{ guia_marcha.atividade_pa_l5 }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l6 %}{{ guia_marcha.atividade_pa_l6 }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l7 %}{{ guia_marcha.atividade_pa_l7 }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="border-bottom: 0px solid black; padding-top: 10px; padding-left: 5px; padding-right: 10px; height: 35px;">{% if guia_marcha.atividade_pa_l8 %}{{ guia_marcha.atividade_pa_l8 }}{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <table>
+                            <tr>
+                                <td style="width: 50%;"></td>
+                                <td style="text-align: center; font-size: 18px;">Quartel no Porto, {% if guia_marcha.data %}{{ guia_marcha.data|date:'d' }} de {{ guia_marcha.data|date:'F'|lower }} de {{ guia_marcha.data|date:'Y' }}{% else %}<span class="text-lowercase">{% now 'd' %} de {% now 'F' %} de {% now 'Y' %}</span>{% endif %}</td>
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+
+                        <br>
+
+                        <table>
+                            <tr>
+                                <td style="width: 5%;"></td>
+
+                                <td style="width: 30%;">
+
+                                    <table style="text-align: center; font-size: 12px; border: 2px solid black;">
+                                        <tr>
+                                            <td>
+                                                <b>Horário das refeições</b>
+                                                <br>
+                                                U/E/O
+                                                <br>
+                                                1ª Refeição das 07h30 às 08h00
+                                                <br>
+                                                2ª Refeição das 12h35 às 13h30
+                                                <br>
+                                                3ª Refeição das 19h00 às 20h00
+                                                <br>
+                                                ___________________________________
+
+                                            </td>
+                                            <td>
+                                                <img src="{% static "img/secrcmd/gm-qr-code.png" %}" class="" width="100px">
+                                            </td>
+                                        </tr>
+
+                                    </table>
+                                </td>
+
+                                <td style="width: 15%;"></td>
+
+                                <td style="text-align: center;">
+
+                                    {{ guia_marcha.delegacao }}
+                                    <br>
+                                    {{ guia_marcha.funcao_quem_assina }}
+                                    <br>
+                                    <br>
+                                    _______________________________________________________
+                                    <br>
+                                    <br>
+                                    _________________________________
+                                    <br>
+                                    <span style="font-size: 14px;">{{ guia_marcha.nome_quem_assina }}</span>
+                                    <br>
+                                    <span style="font-size: 14px;">{{ guia_marcha.posto_quem_assina }}</span>
+                                </td>
+
+                                <td style="width: 5px;">
+                                    <span class="verticali">(Selo em Branco)</span>
+                                </td>
+                            </tr>
+                        </table>
+                        <br>
+                    </td>
+                </tr>
+
+                <tr style="border-top: 2px solid black;">
+                    <td colspan="3">
+                        <table>
+                            <tr>
+                                <td style="width: 39%; padding-left: 30px; font-size: 11px; vertical-align: top;">
+                                    a)&nbsp;&nbsp;&nbsp;&nbsp;Despacho da Entidade que determina a marcha;<br>
+                                    b)&nbsp;&nbsp;&nbsp;&nbsp;Designação da U/E/O de onde sai e para onde se desloca;<br>
+                                    c)&nbsp;&nbsp;&nbsp;&nbsp;Localidade de onde sai e para onde se desloca;<br>
+                                    d)&nbsp;&nbsp;&nbsp;&nbsp;Descrição da tarefa que vai desenvolver;<br>
+                                    e)&nbsp;&nbsp;&nbsp;&nbsp;NIM_Posto_Nome;<br>
+                                    f)&nbsp;&nbsp;&nbsp;&nbsp;Modalidade de transporte;
+                                </td>
+
+                                <td style="width: 59%; padding-left: 10px; font-size: 11px; vertical-align: top;">
+                                    g)&nbsp;&nbsp;&nbsp;&nbsp;Em anexo ou a enviar por nota;<br>
+                                    h)&nbsp;&nbsp;&nbsp;&nbsp;Código, designação e número do despacho da entidade à qual vão ser imputados os custos;<br>
+                                    i)&nbsp;&nbsp;&nbsp;&nbsp;Código, designação da atividade do Plano de Atividades na qual se insere a deslocação;<br>
+                                    j)&nbsp;&nbsp;&nbsp;&nbsp;Assinatura do(a) Comandante, Diretor(a) ou Chefe da U/E/O e selo branco.<br><br>
+                                    <span class="float-right" style="font-weight: bold;">[ TRIPLICADO ] Modelo D1 PAD 045-01 Documentação Militar</span>
+                                </td>
+
+                                <td style="width: 5px;"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="pagebreak"></div>
+
+    <div class="landscape">
+        <div class="pg_frente">
+            <div class="watermark">PUBLICAR EM O.S.</div>
+
+            <table>
+
+                <tr>
+                    <td class="cabecalho_col_1 font_13 font_bold bl_2 bt_2 bb_2" rowspan="3">
+                        <img src="{% static "img/icones/sr_c.png" %}" height="50px">
+                        <br>
+                        MINISTÉRIO DA DEFESA NACIONAL
+                        <br>
+                        EXÉRCITO PORTUGUÊS
+                    </td>
+
+                    <td class="cabecalho_col_2 bl_1 br_1 bt_2 bb_2" rowspan="3">
+
+                        <div st>
+                            <b class="font_24">GUIA DE MARCHA</b>
+                        </div>
+
+                        <div style="font-weight: bold; padding-top: 10px;">
+                            <table style="padding-top: 20px;">
+                                <tr>
+                                    <td style="width: 30%;"></td>
+                                    <td>N.º</td>
+                                    <td style="border-bottom: 1px solid black;">{{ guia_marcha.numero }}</td>
+                                    <td> /</td>
+                                    <td style="border-bottom: 1px solid black; width: 80px;">{{ guia_marcha.ano }}</td>
+                                    <td style="width: 30%;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        <div style="padding-top: 10px;">
+                            <table style="padding-top: 20px; font-size: 14px;">
+                                <tr>
+                                    <td style="width: 15%;"></td>
+                                    <td><br></td>
+                                    <td></td>
+                                    <td style="width: 15%;"></td>
+                                </tr>
+                            </table>
+                        </div>
+
+                    </td>
+
+                    <td class="cabecalho_col_3 ajuste_top bt_2 br_2">
+                        <table>
+                            <tr>
+                                <td><b>CMD</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{{ guia_marcha.unidade_superior }}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+
+                </tr>
+
+                <tr>
+                    <td class="cabecalho_col_3 br_2">
+                        <table>
+                            <tr>
+                                <td><b>U/E/O</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{{ guia_marcha.unidade }}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="cabecalho_col_3 ajuste_bot br_2 bb_2">
+                        <table>
+                            <tr>
+                                <td><b>SubU/E/O</b></td>
+                                <td style="border-bottom: 1px solid black; width: 50%;">{% if guia_marcha.subunidade %}{{ guia_marcha.subunidade }}{% endif %}</td>
+                                <td style="width: 10%;"></td>
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td colspan="3" style="height: 5px;">
+
+                    </td>
+                </tr>
+
+            </table>
+
+            <table style="border: 2px solid black;">
+
+                <tr>
+                    <td colspan="5" style="text-align: center; font-size: 18px; border-bottom: 1px solid black; padding-top: 15px;">Pessoal adicional:</td>
+                </tr>
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td style="width: 20%; text-align: center; font-size: 18px; border-bottom: 1px solid black;">NIM</td>
+                    <td style="width: 20%; text-align: center; font-size: 18px; border: 1px solid black;">Posto</td>
+                    <td style="width: 56%; text-align: center; font-size: 18px; border-bottom: 1px solid black;">Nome</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_1 %}{{ guia_marcha.coletiva_1 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_2 %}{{ guia_marcha.coletiva_2 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_3 %}{{ guia_marcha.coletiva_3 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_4 %}{{ guia_marcha.coletiva_4 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_5 %}{{ guia_marcha.coletiva_5 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_6 %}{{ guia_marcha.coletiva_6 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_7 %}{{ guia_marcha.coletiva_7 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_8 %}{{ guia_marcha.coletiva_8 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_9 %}{{ guia_marcha.coletiva_9 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_10 %}{{ guia_marcha.coletiva_10 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_11 %}{{ guia_marcha.coletiva_11 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_12 %}{{ guia_marcha.coletiva_12 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_13 %}{{ guia_marcha.coletiva_13 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_14 %}{{ guia_marcha.coletiva_14 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_15 %}{{ guia_marcha.coletiva_15 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_16 %}{{ guia_marcha.coletiva_16 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_17 %}{{ guia_marcha.coletiva_17 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_18 %}{{ guia_marcha.coletiva_18 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_19 %}{{ guia_marcha.coletiva_19 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_20 %}{{ guia_marcha.coletiva_20 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_21 %}{{ guia_marcha.coletiva_21 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_22 %}{{ guia_marcha.coletiva_22 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                    <td colspan="3" style="border-bottom: 1px solid black; padding-top: 10px; height: 40px;">{% if guia_marcha.coletiva_23 %}{{ guia_marcha.coletiva_23 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px; border-bottom: 1px solid black;"></td>
+                </tr>
+
+                <tr>
+                    <td style="width: 5px; border-top: 2px solid black;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-bottom: 10px; border-top: 2px solid black; text-align: center; font-size: 18px;">Averbamentos:</td>
+                    <td style="width: 5px; border-top: 2px solid black;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_1 %}{{ guia_marcha.anexos_1 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_2 %}{{ guia_marcha.anexos_2 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_3 %}{{ guia_marcha.anexos_3 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_4 %}{{ guia_marcha.anexos_4 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_5 %}{{ guia_marcha.anexos_5 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_6 %}{{ guia_marcha.anexos_6 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_7 %}{{ guia_marcha.anexos_7 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_8 %}{{ guia_marcha.anexos_8 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_9 %}{{ guia_marcha.anexos_9 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding-top: 10px; height: 40px; padding-left: 10px; padding-right: 10px;">{% if guia_marcha.anexos_10 %}{{ guia_marcha.anexos_10 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+                <tr>
+                    <td style="width: 5px;"></td>
+                    <td colspan="3" style="padding: 10px; height: 40px;">{% if guia_marcha.anexos_11 %}{{ guia_marcha.anexos_11 }}{% else %}&nbsp;{% endif %}</td>
+                    <td style="width: 5px;"></td>
+                </tr>
+
+            </table>
+        </div>
+    </div>
+
+{% endif %}
+
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        let form = document.querySelector("form"); // Seleciona o formulário
+        let printButton = document.querySelector(".btn-success.float-right"); // Botão de imprimir
+        let formChanged = false; // Estado do formulário
+        let alertaAtualizar = document.getElementById("autalizar_gm"); // Alerta visual
+
+        // Oculta o alerta de atualização inicialmente
+        alertaAtualizar.style.display = "none";
+
+        // Monitora qualquer alteração no formulário
+        form.addEventListener("input", function () {
+            formChanged = true;
+            printButton.disabled = true;
+            alertaAtualizar.style.display = "inline"; // Exibe o alerta
+        });
+
+        // Bloqueia a impressão se houver alterações não salvas
+        printButton.addEventListener("click", function (event) {
+            if (formChanged) {
+                event.preventDefault();
+                alert("Por favor, grave as alterações efetuadas antes de imprimir!");
+            }
+        });
+
+        // Quando o formulário for enviado, ativa o botão de impressão e oculta o alerta
+        form.addEventListener("submit", function () {
+            formChanged = false;
+            setTimeout(function () {
+                printButton.disabled = false;
+                alertaAtualizar.style.display = "none"; // Oculta o alerta
+            }, 500); // Pequeno delay para garantir que o envio foi processado
+        });
+    });
+</script>
+
+{% include 'js.html' %}
+{% include 'js_datetimepickers.html' %}
+
+</body>
+</html>

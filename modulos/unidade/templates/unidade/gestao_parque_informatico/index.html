@@ -1,0 +1,360 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'unidade/gestao_parque_informatico/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item active"><strong>Parque Informático</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>PARQUE INFORMÁTICO
+                            <small class="m-l-sm">Gestão do parque informático da unidade</small>
+                        </h4>
+
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <button type="button"
+                                        class="btn btn-warning btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'parque_informatico_locais_index' %}'">
+                                    <i class="fas fa-home"></i> Gestão Locais
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico_guias_entrega' %}'">
+                                    <i class="fas fa-file-invoice"></i> Guias Entrega
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico_distribuicao' %}'">
+                                    <i class="fa-solid fa-share-from-square"></i> Distribuição
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico' %}'">
+                                    <i class="fas fa-desktop-alt"></i> Parque Informático
+                                </button>
+
+                            </div>
+                        </div>
+                        <hr>
+
+                        <div class="row" style="margin-bottom: 10px;">
+                            <div class="col-sm-6">
+
+                                <button id="btn-adicionar-material" class="btn btn-success btn-xs">
+                                    <i class="fa fa-plus"></i> Adicionar Material
+                                </button>
+                                <button id="btn-mostrar-todos" class="btn btn-danger btn-outline btn-xs">
+                                    <i class="fa fa-eye"></i> Mostrar material todo
+                                </button>
+
+                                <button id="btn-exportar-excel" class="btn btn-primary btn-outline btn-xs">
+                                    <i class="fal fa-file-invoice"></i> Exportar
+                                </button>
+
+                            </div>
+                            <div class="col-sm-6" style="text-align: right">
+
+                              <span class="text-danger" id="badge-filtro">A mostrar: OP</span>
+
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <style>
+                                    table.tabela_material {
+                                        width: 100%;
+                                        border-collapse: collapse;
+                                        font-size: 11px;
+                                    }
+
+                                    table.tabela_material th,
+                                    table.tabela_material td {
+                                        border: 1px solid rgba(0, 0, 0, 0.12);
+                                        padding: 6px 6px;
+                                        vertical-align: middle;
+                                    }
+
+                                    table.tabela_material thead th {
+                                        background: #1ab394;
+                                        color: #fff;
+                                        font-size: 12px;
+                                        text-transform: uppercase;
+                                        letter-spacing: .3px;
+                                        border-color: rgba(0, 0, 0, 0.18);
+                                    }
+
+                                    table.tabela_material tbody tr:hover {
+                                        background: rgba(200, 200, 200, 0.5);
+                                    }
+
+                                    .select2-container .select2-selection--multiple,
+                                    .select2-container .select2-selection--single,
+                                    .select2-container .select2-dropdown,
+                                    .select2-container--default .select2-results > .select2-results__options {
+                                        font-size: 10px !important;
+                                    }
+
+                                    .filtro-select2 {
+                                        font-size: 10px;
+                                    }
+                                </style>
+
+                                <div id="tabela-material-wrapper">
+                                    <!-- tabela vem por AJAX -->
+                                </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-generico" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content">
+                <div class="modal-body" id="modal-generico-body"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            let mostrarTodos = false;
+
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie('csrftoken');
+
+            function setBadge() {
+                const badge = document.getElementById("badge-filtro");
+                badge.textContent = mostrarTodos ? "A mostrar: Lista Global Material" : "A mostrar: Material Operacional";
+            }
+
+            function carregarTabela() {
+                const url = "{% url 'parque_informatico_material_tabela' %}" + (mostrarTodos ? "?mostrar_todos=1" : "");
+                $.get(url, function (resp) {
+                    $("#tabela-material-wrapper").html(resp.html);
+                    setBadge();
+                    inicializarFiltrosTabelaMaterial();
+                });
+            }
+
+            function abrirModalPorGET(url) {
+                $.get(url, function (resp) {
+                    $("#modal-generico-body").html(resp.html_form);
+                    $("#modal-generico").modal("show");
+                });
+            }
+
+            function submeterFormAjax($form) {
+                const url = $form.attr("action");
+                $.ajax({
+                    url: url,
+                    method: "POST",
+                    headers: {"X-CSRFToken": csrftoken},
+                    data: $form.serialize(),
+                    success: function (resp) {
+                        if (resp.ok) {
+                            $("#modal-generico").modal("hide");
+                            carregarTabela();
+                        } else if (resp.html_form) {
+                            $("#modal-generico-body").html(resp.html_form);
+                        }
+                    }
+                });
+            }
+
+            // Botões topo
+            $("#btn-adicionar-material").on("click", function () {
+                abrirModalPorGET("{% url 'parque_informatico_material_criar_modal' %}");
+            });
+
+            $("#btn-mostrar-todos").on("click", function () {
+                mostrarTodos = !mostrarTodos;
+                $("#btn-mostrar-todos").html(mostrarTodos
+                    ? '<i class="fa fa-filter"></i> Mostrar apenas OP'
+                    : '<i class="fa fa-eye"></i> Mostrar todo material'
+                );
+                carregarTabela();
+            });
+
+            // Exportar Excel (AGORA DENTRO DO IIFE ✅)
+            $("#btn-exportar-excel").on("click", function (e) {
+                e.preventDefault();
+
+                const $rowsVisiveis = $("#tabela-material-wrapper table.tabela_material tbody tr:visible");
+                const ids = $rowsVisiveis.map(function () {
+                    return $(this).data("id");
+                }).get().filter(Boolean);
+
+                if (!ids.length) {
+                    alert("Não há linhas visíveis para exportar.");
+                    return;
+                }
+
+                const form = document.createElement("form");
+                form.method = "POST";
+                form.action = "{% url 'parque_informatico_material_exportar_excel' %}";
+                form.style.display = "none";
+
+                const inputCsrf = document.createElement("input");
+                inputCsrf.type = "hidden";
+                inputCsrf.name = "csrfmiddlewaretoken";
+                inputCsrf.value = csrftoken;  // ✅ usa o csrftoken já existente
+                form.appendChild(inputCsrf);
+
+                const inputIds = document.createElement("input");
+                inputIds.type = "hidden";
+                inputIds.name = "ids";
+                inputIds.value = ids.join(",");
+                form.appendChild(inputIds);
+
+                document.body.appendChild(form);
+                form.submit();
+                document.body.removeChild(form);
+            });
+
+            // Delegação: submit dentro do modal
+            $(document).on("submit", "#modal-generico form", function (e) {
+                e.preventDefault();
+                submeterFormAjax($(this));
+            });
+
+            // Delegação: ações na tabela
+            $(document).on("click", ".js-editar-material", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            $(document).on("click", ".js-apagar-material", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            function limparTexto(txt) {
+                return txt ? txt.replace(/\s+/g, ' ').trim() : '';
+            }
+
+            function inicializarFiltrosTabelaMaterial() {
+                $('.filtro-select2').select2({
+                    placeholder: "Filtro...",
+                    width: '100%',
+                    allowClear: true
+                });
+
+                function aplicarFiltros() {
+                    const filtros = Array.from(document.querySelectorAll('.filtro-select2')).map(sel => $(sel).val() || []);
+
+                    document.querySelectorAll("table.tabela_material tbody tr").forEach(row => {
+                        const tds = Array.from(row.querySelectorAll("td"));
+                        if (!tds.length) return;
+
+                        const dadosFiltraveis = [
+                            limparTexto(tds[0].textContent), // Tipo
+                            limparTexto(tds[1].textContent), // Estado
+                            limparTexto(tds[2].textContent), // Situação
+                            limparTexto(tds[3].textContent), // Marca/Modelo
+                            limparTexto(tds[4].textContent), // SN
+                            limparTexto(tds[5].textContent), // Carga
+                            limparTexto(tds[6].textContent), // Data Aumento
+                        ];
+
+                        const passa = filtros.every((filtro, i) =>
+                            filtro.length === 0 || filtro.includes(dadosFiltraveis[i])
+                        );
+
+                        row.style.display = passa ? '' : 'none';
+                    });
+                }
+
+                function carregarFiltros() {
+                    const linhas = document.querySelectorAll("table.tabela_material tbody tr");
+                    const filtros = document.querySelectorAll(".filtro-select2");
+
+                    const data = {0: new Set(), 1: new Set(), 2: new Set(), 3: new Set(), 4: new Set(), 5: new Set(), 6: new Set()};
+
+                    linhas.forEach(tr => {
+                        const tds = tr.querySelectorAll("td");
+                        if (tds.length < 7) return;
+
+                        data[0].add(limparTexto(tds[0].textContent));
+                        data[1].add(limparTexto(tds[1].textContent));
+                        data[2].add(limparTexto(tds[2].textContent));
+                        data[3].add(limparTexto(tds[3].textContent));
+                        data[4].add(limparTexto(tds[4].textContent));
+                        data[5].add(limparTexto(tds[5].textContent));
+                        data[6].add(limparTexto(tds[6].textContent));
+                    });
+
+                    for (let col = 0; col <= 6; col++) {
+                        const select = filtros[col];
+                        select.innerHTML = "";
+                        Array.from(data[col]).filter(v => v).sort().forEach(valor => {
+                            const opt = document.createElement("option");
+                            opt.value = valor;
+                            opt.textContent = valor;
+                            select.appendChild(opt);
+                        });
+                    }
+
+                    aplicarFiltros();
+                }
+
+                $('.filtro-select2').on('change', function () {
+                    aplicarFiltros();
+                });
+
+                carregarFiltros();
+            }
+
+            // init
+            carregarTabela();
+            setBadge();
+        })();
+    </script>
+
+{% endblock content %}

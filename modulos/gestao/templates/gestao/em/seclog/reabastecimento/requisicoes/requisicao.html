@@ -1,0 +1,367 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        .tabela {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 12px;
+        }
+
+        .tabela thead tr {
+            background-color: #1ab394;
+            color: white;
+            text-align: left;
+            text-transform: uppercase;
+        }
+
+        .tabela thead th {
+            padding: 10px 10px;
+        }
+
+        .tabela tbody tr {
+            border-bottom: 1px solid #dddddd;
+        }
+
+        .tabela tbody td {
+            padding: 1px 10px;
+        }
+
+        .tabela tbody tr:hover {
+            background-color: #e0e0e0;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/seclog/reabastecimento/requisicoes/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>REABASTECIMENTO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/">Secção Logística</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/requisicoes/">Requisições</a></li>
+                        <li class="breadcrumb-item active">Fornecimento</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>FORNECIMENTO
+                            <small class="m-l-sm"> </small>
+                            <span class="messages float-right" style="padding-left: 30px;">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                        </span>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        <div class="row">
+                            <div class="col-sm-1">
+                                <img src="{% static "img/icones/requisicao.png" %}" height="110px">
+                            </div>
+                            <div class="col-sm-11" style="background-color: #e2e2e2; border-radius: 10px;">
+                                <h2>N.º Interno: {{ requisicao.numero_interno }}</h2>
+                                <h3>Entidade Requisitante: {{ requisicao.entidade_requisitante.nome }} <small>[{{ requisicao.criado_por.pessoa_vinculada.posto_nome_apelido_em_uso }}]</small></h3>
+                                <h3>Data: {{ requisicao.data|date:'d/m/Y' }}</h3>
+                            </div>
+                        </div>
+
+                        {% if adicionar_saida == 1 %}
+                            <br>
+                            <div class="row" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                <div class="col-sm-12">
+                                    <div class="row" style="padding-bottom: 15px;">
+                                        <div class="col-sm-1">
+                                            <table style="width: 100%; height: 100%">
+                                                <tr>
+                                                    <td style="vertical-align: middle; text-align: center; background-color: #85efda; padding: 5px;">
+                                                        <img src="{% static "img/icones/pedir.png" %}" height="35px"><br>Item Requisitado
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                        <div class="col-sm-11">
+                                            <div class="ibox ">
+                                                <div class="ibox-content table-responsive">
+                                                    <table class="table table-hover no-margins">
+                                                        <thead>
+                                                        <tr>
+                                                            <th>Tipo</th>
+                                                            <th>Designação</th>
+                                                            <th>Quantidade</th>
+                                                            <th>Observações</th>
+                                                        </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                        <tr>
+                                                            <td>{{ elemento_requisicao.material.tipo }}</td>
+                                                            <td>{{ elemento_requisicao.material.designacao }}</td>
+                                                            <td>{{ elemento_requisicao.quantidade }}</td>
+                                                            <td>{% if elemento_requisicao.observacoes %}{{ elemento_requisicao.observacoes }}{% endif %}</td>
+                                                        </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row" style=" vertical-align: middle;">
+                                        <div class="col-sm-1">
+                                            <table style="width: 100%; height: 100%">
+                                                <tr>
+                                                    <td style="vertical-align: middle; text-align: center; background-color: #f5a9b0; padding: 13px;">
+                                                        <img src="{% static "img/icones/entrega.png" %}" height="35px"><br>Item a Fornecer
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                        <div class="col-sm-11">
+                                            <div class="ibox">
+                                                <div class="ibox-content table-responsive">
+                                                    <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                                        {% csrf_token %}
+                                                        <div class="d-none">
+                                                            {{ form.requisicao|as_crispy_field }}
+                                                            {{ form.elemento_requisicao|as_crispy_field }}
+                                                        </div>
+
+
+                                                        <div class="row">
+                                                            <div class="col-sm-8">
+                                                                {{ form.material|as_crispy_field }}
+
+                                                            </div>
+                                                            <div class="col-sm-2">
+                                                                {{ form.quantidade_saida|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                        {% if vpo_aviso and elemento_requisicao.material.vpo %}
+                                                            <div class="row">
+                                                                <div class="col-sm-12" style="background-color: #f2f2c8;">
+                                                                    <table>
+                                                                        <tr>
+                                                                            <td>
+                                                                                <img title="Stock abaixo do nível mínimo (VPO)!" src="{% static "img/icones/alerta.png" %}" height="50px">
+                                                                            </td>
+                                                                            <td style="vertical-align: bottom;">
+                                                                                <h2 class="text-danger">Existências abaixo do nível do VPO! Requer aprovação superior para fornecimento!</h2>
+                                                                            </td>
+                                                                        </tr>
+                                                                    </table>
+                                                                </div>
+                                                            </div>
+                                                        {% endif %}
+                                                        <div class="row d-none">
+                                                            <div class="col-sm-2">
+                                                                {{ form.ajuste|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+
+                                                        <br>
+                                                        <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                                        <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/{{ requisicao.id }}/material_requisicao/';">
+                                                            <i class="fa-sharp fa-solid fa-backward-step"></i> Voltar
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        {% elif editar_saida == 1 %}
+                            <br>
+                            <div class="row" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                <div class="col-sm-12">
+                                    <div class="row" style="padding-bottom: 15px;">
+                                        <div class="col-sm-1">
+                                            <table style="width: 100%; height: 100%">
+                                                <tr>
+                                                    <td style="vertical-align: middle; text-align: center; background-color: #85efda; padding: 5px;">
+                                                        <img src="{% static "img/icones/pedir.png" %}" height="35px"><br>Item Requisitado
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                        <div class="col-sm-11">
+                                            <div class="ibox ">
+                                                <div class="ibox-content table-responsive">
+                                                    <table class="table table-hover no-margins">
+                                                        <thead>
+                                                        <tr>
+                                                            <th>Tipo</th>
+                                                            <th>Designação</th>
+                                                            <th>Quantidade</th>
+                                                            <th>Observações</th>
+                                                        </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                        <tr>
+                                                            <td>{{ elemento_requisicao.material.tipo }}</td>
+                                                            <td>{{ elemento_requisicao.material.designacao }}</td>
+                                                            <td>{{ elemento_requisicao.quantidade }}</td>
+                                                            <td>{% if elemento_requisicao.observacoes %}{{ elemento_requisicao.observacoes }}{% endif %}</td>
+                                                        </tr>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row" style=" vertical-align: middle;">
+                                        <div class="col-sm-1">
+                                            <table style="width: 100%; height: 100%">
+                                                <tr>
+                                                    <td style="vertical-align: middle; text-align: center; background-color: #f5a9b0; padding: 13px;">
+                                                        <img src="{% static "img/icones/entrega.png" %}" height="35px"><br>Item a Fornecer
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                        <div class="col-sm-11">
+                                            <div class="ibox ">
+                                                <div class="ibox-content table-responsive">
+                                                    <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                                        {% csrf_token %}
+                                                        <div class="d-none">
+                                                            {{ form.requisicao|as_crispy_field }}
+                                                            {{ form.elemento_requisicao|as_crispy_field }}
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-8">
+                                                                {{ form.material|as_crispy_field }} <!-- Agora com a quantidade em estoque -->
+                                                            </div>
+                                                            <div class="col-sm-2">
+                                                                {{ form.quantidade_saida|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="row d-none">
+                                                            <div class="col-sm-2">
+                                                                {{ form.ajuste|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+
+                                                        <br>
+                                                        <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                                        <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/{{ requisicao.id }}/material_requisicao/';">
+                                                            <i class="fa-sharp fa-solid fa-backward-step"></i> Voltar
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <br>
+                            <br>
+                            <div class="row">
+                                <div class="col-sm-12">
+                                    <button class="btn btn-info btn-xs float-right" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/';">
+                                        <i class="fa-light fa-file-invoice"></i> Requisições
+                                    </button>
+                                </div>
+                            </div>
+                        {% endif %}
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <table class="tabela">
+                                    <tr style=" color: white; text-transform: uppercase; font-size: 16px;">
+                                        <th style="padding: 5px; background-color: #19c0a0; width: 30%;">Material Requisitado</th>
+                                        <th style="padding: 5px; background-color: #19c0a0; width: 40%;">Material Fornecido</th>
+                                        <th style="padding: 5px; background-color: #19c0a0; width: 10%; text-align: center;">Total Fornecido</th>
+                                        <th style="padding: 5px; background-color: #19c0a0; width: 10%; text-align: center;">Total em Falta</th>
+                                        <th style="padding: 5px; background-color: #19c0a0;"></th>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="5" style="height: 5px;"></td>
+                                    </tr>
+                                    {% for elemento in elementos_requisicao %}
+                                        <tr>
+                                            <td>
+                                                <li>{{ elemento.material }}{% if elemento.observacoes %} ({{ elemento.observacoes }}){% endif %} / Qtd.: <b class="text-success" style="font-size: 14px;">{{ elemento.quantidade }}</b></li>
+                                            </td>
+
+                                            <td style="padding-top: 5px; padding-bottom: 5px;">
+                                                <table style="width: 100%;">
+                                                    <tr style="background-color: #dadada;">
+                                                        <th style="border: 1px solid #6e6e6e; width: 70%; padding-left: 10px;">MATERIAL</th>
+                                                        <th style="border: 1px solid #6e6e6e; width: 10%; text-align: center; font-weight: bold;">QTD..</th>
+                                                        <th style="border: 1px solid #6e6e6e;"></th>
+                                                    </tr>
+                                                    {% for saida in saidas_por_elemento|get_item:elemento.id %}
+                                                        <tr style="background-color: #f3f3f3;">
+                                                            <td style="border: 1px solid #6e6e6e;">{{ saida.material }}</td>
+                                                            <td style="border: 1px solid #6e6e6e; text-align: center; font-weight: bold;">{{ saida.quantidade_saida }}</td>
+                                                            <td style="border: 1px solid #6e6e6e; width: 1%; white-space: nowrap;">
+                                                                {% comment %}<a href="/gestao/em/seclog/reabastecimento/requisicoes/{{ elemento.requisicao.id }}/material_requisicao/{{ elemento.id }}/item/{{ saida.id }}/editar/"><i class="fa-solid fa-square-pen text-navy fa-2x"></i></a>{% endcomment %}
+                                                                <a title="Apagar" href="/gestao/em/seclog/reabastecimento/requisicoes/{{ elemento.requisicao.id }}/material_requisicao/{{ elemento.id }}/item/{{ saida.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar este item a fornecer?');"><i class="fa-solid fa-square-xmark text-danger fa-2x"></i></a>
+                                                            </td>
+                                                        </tr>
+                                                    {% empty %}
+                                                        <tr style="background-color: #f3f3f3;">
+                                                            <td style="border: 1px solid #6e6e6e; padding-top: 10px; padding-bottom: 10px;"><b class="text-danger">Sem material fornecido</b></td>
+                                                            <td style="border: 1px solid #6e6e6e; padding-top: 10px; padding-bottom: 10px;"></td>
+                                                            <td style="border: 1px solid #6e6e6e; padding-top: 10px; padding-bottom: 10px; width: 8.85%;"></td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                </table>
+                                            </td>
+
+                                            <td style="text-align: center; vertical-align: middle; font-size: 25px;">
+                                                {% with total_fornecido=totais_por_elemento|get_item:elemento.id %}
+                                                    <b class="text-navy">{{ total_fornecido.total_fornecido }}</b>
+                                                {% endwith %}
+                                            </td>
+
+                                            <td style="text-align: center; vertical-align: middle; font-size: 25px;">
+                                                {% with total_fornecido=totais_por_elemento|get_item:elemento.id %}
+                                                    <b class="text-danger">{{ elemento.quantidade|sub:total_fornecido.total_fornecido }}</b>
+                                                {% endwith %}
+                                            </td>
+
+                                            <td style="text-align: center; vertical-align: middle; width: 1%; white-space: nowrap;">
+                                                <a title="Adicionar" href="/gestao/em/seclog/reabastecimento/requisicoes/{{ elemento.requisicao.id }}/material_requisicao/{{ elemento.id }}/adicionar/">
+                                                    <i class="fa-solid fa-square-plus text-danger fa-3x"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+{% endblock content %}
+
+
+
+
+

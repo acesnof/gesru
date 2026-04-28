@@ -1,0 +1,62 @@
+ATIVAR o ambiente virtual:
+cd /home/rtm/gesru
+source venv/bin/activate
+
+Coletar as alterações na pasta STATIC:
+~/gesrhu/manage.py collectstatic
+
+PREPARAR as migrações:
+~/gesru/manage.py makemigrations
+
+MIGRAR alterações:
+~/gesru/manage.py migrate
+
+Comandos exatos para REINICIAR em produção:
+Sempre que fizeres alterações no teu código Django (views, templates, etc.), executa:
+sudo systemctl daemon-reload
+sudo systemctl restart gesru nginx
+Isto faz:
+1.	daemon-reload → recarrega definições do systemd (caso o serviço tenha mudado);
+2.	restart gesru → reinicia o Gunicorn (aplica alterações no código Python);
+3.	restart nginx → reinicia o servidor web (recarrega configs, evita cache antiga).
+
+
+Incrementar mais dados na base de dados depois do Restore á BD:
+1º - Descobrir qual é a tabela e em que id vai.
+2º - Executar no pgAdmin a seguinte query à base de dados:
+Exemplo:
+tabela: qop_qopnotas
+último id: 61
+SELECT setval(pg_get_serial_sequence('"qop_qopnotas"','id'), coalesce(max("id"), 61), max("id") IS NOT null) FROM "qop_qopnotas";
+
+Já pode adicionar mais dados nesta tabela através da aplicação.
+
+Backup/Restore da BD gesrhu com PG_DUMP/PSQL:
+
+Backup LINUX
+PGPASSWORD="esi2019rt##" pg_dump -U admin -h localhost gesrhu > /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/gesrhu-db-backup-`date "+\%d\%m\%y\%H\%M\%S"`.sql
+Restore LINUX
+PGPASSWORD="esi2019rt##" psql -U admin -h localhost -d gesru_db -f /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/gesrhu-db-backup-031125080001.sql
+
+Backup/Restore em Ambiente Windows
+
+Backup: PowerShell - ficheiro de backup vai para a raiz do disco C:
+$env:PGPASSWORD = "esi2019rt##"
+& "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -U admin -d gesru_db -f "C:\gesrhu-db-backup-$(Get-Date -Format 'ddMMyyHHmmss').sql"
+Restauro: PowerShell - ficheiro de backup está na raiz do disco C com o nome gesrhu-db-backup-311025080001.sql
+$env:PGPASSWORD = "esi2019rt##"
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U admin -d gesru_db -f "C:\gesru-db-backup--05-02-26-13-52-26.sql"
+
+CRONTAB (tarefas automáticas - backup BD e apagar ficheiros):
+
+# Backup as 08h00 da Base de Dados gesrhu
+0 8 * * * PGPASSWORD="esi2019rt##" pg_dump -U admin -h localhost gesrhu > /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/gesrhu-db-backup-`date "+\%d\%m\%y\%H\%M\%S"`.sql
+
+# Backup as 13h00 da Base de Dados gesrhu
+0 13 * * * PGPASSWORD="esi2019rt##" pg_dump -U admin -h localhost gesrhu > /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/gesrhu-db-backup-`date "+\%d\%m\%y\%H\%M\%S"`.sql
+
+# Backup as 18h00 da Base de Dados gesrhu
+0 18 * * * PGPASSWORD="esi2019rt##" pg_dump -U admin -h localhost gesrhu > /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/gesrhu-db-backup-`date "+\%d\%m\%y\%H\%M\%S"`.sql
+
+# Apagar os ficheiros mais velhos que 4 dias
+* * * * * find /home/rtm/Share/BK_PG_DUMP_GESRHU_DB/ -type f -mtime +3 -delete

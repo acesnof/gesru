@@ -1,0 +1,375 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Registo de Medalhas e Condecorações - {% now 'd/m/Y' %}</title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 29.7cm 21cm;
+            margin: 5mm 5mm 5mm 5mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape {
+            -webkit-print-color-adjust: exact;
+            margin: 10px auto;
+            padding: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 400mm;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-top: 2mm;
+            padding-bottom: 2mm;
+            padding-left: 10mm;
+            padding-right: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 400mm;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_v {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+    <style>
+        .tb_pesq_med {
+            width: 100%;
+        }
+
+        .tb_pesq_med td {
+            font-size: 10px;
+            padding: 1px 1px;
+            border-style: solid;
+            border-width: 1px;
+            overflow: hidden;
+            word-break: normal;
+            border-color: rgba(100, 100, 100, 1);
+        }
+
+        .titulo input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 400px;
+            text-align: center;
+            color: rgba(0, 0, 0, 0.6);
+        }
+
+    </style>
+
+
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <span class="tit_h2 text-danger">Registo de Medalhas e Condecorações</span>
+    <br>
+    <br>
+    <form method="get">
+        <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06); border-top-left-radius: 10px; border-top-right-radius: 10px;">
+            <div class="col-sm-1"><h4 class="text-navy">Medalha</h4></div>
+            <div class="col-sm-11" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
+                {% for choice in pessoas_vinculadas_medalhas_filter.form.medalha %}
+                    <label valign="middle" class="form-check-inline">
+                        {{ choice.tag }}&nbsp; {{ choice.choice_label }}
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06);">
+            <div class="col-sm-1"><h4 class="text-navy">Imposição</h4></div>
+            <div class="col-sm-11" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
+                {% if Imp == 1 %}
+                    <input type="checkbox" checked class="imposicao" value="1" name="get_imposicao" id="get_imposicao"><label style="vertical-align: middle;" for="get_imposicao">&nbsp;&nbsp;Sim&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                {% else %}
+                    <input type="checkbox" class="imposicao" value="1" name="get_imposicao" id="get_imposicao"><label style="vertical-align: middle;" for="get_imposicao">&nbsp;&nbsp;Sim&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                {% endif %}
+
+                {% if NImp == 1 %}
+                    <input type="checkbox" checked class="imposicao" value="1" name="get_nimposicao" id="get_nimposicao"><label style="vertical-align: middle;" for="get_nimposicao">&nbsp;&nbsp;Não&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                {% else %}
+                    <input type="checkbox" class="imposicao" value="1" name="get_nimposicao" id="get_nimposicao"><label style="vertical-align: middle;" for="get_nimposicao">&nbsp;&nbsp;Não&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06);">
+            <div class="col-sm-1"><h4 class="text-navy">Cerimónia</h4></div>
+            <div class="col-sm-11" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
+                {% if Cer == 1 %}
+                    <input type="checkbox" checked class="cerimonia" value="1" name="get_cerimonia" id="get_cerimonia"><label style="vertical-align: middle;" for="get_cerimonia">&nbsp;&nbsp;Sim&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                {% else %}
+                    <input type="checkbox" class="cerimonia" value="1" name="get_cerimonia" id="get_cerimonia"><label style="vertical-align: middle;" for="get_cerimonia">&nbsp;&nbsp;Sim&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                {% endif %}
+
+                {% if NCer == 1 %}
+                    <input type="checkbox" checked class="cerimonia" value="1" name="get_ncerimonia" id="get_ncerimonia"><label style="vertical-align: middle;" for="get_ncerimonia">&nbsp;&nbsp;Não&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                {% else %}
+                    <input type="checkbox" class="cerimonia" value="1" name="get_ncerimonia" id="get_ncerimonia"><label style="vertical-align: middle;" for="get_ncerimonia">&nbsp;&nbsp;Não&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06);">
+            <div class="col-sm-1"><h4 class="text-navy">Dia Unidade</h4></div>
+            <div class="col-sm-11" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
+                {% for choice in pessoas_vinculadas_medalhas_filter.form.impor_dia_unidade %}
+                    <label valign="middle" class="form-check-inline">
+                        {{ choice.tag }}&nbsp; {{ choice.choice_label }}
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06);">
+            <div class="col-sm-1"><h4 class="text-navy">Notificação</h4></div>
+            <div class="col-sm-11" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
+                {% for choice in pessoas_vinculadas_medalhas_filter.form.notificacao %}
+                    <label valign="middle" class="form-check-inline">
+                        {{ choice.tag }}&nbsp; {{ choice.choice_label }}
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="row" style="vertical-align: bottom; padding-bottom: 7px; background-color: rgba(0, 0, 0, 0.06); border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;">
+            <div class="col-sm-12" style="padding-top: 10px">
+                <button class="btn btn-primary btn-xs" type="submit"><i
+                        class="fa fa-search"></i> Filtrar
+                </button>
+                <button id="limpar_campos"
+                        class="btn btn-outline btn-primary btn-xs"
+                        onclick="location.href = '/gestao/em/secpes/pessoal/controlo/medalhas/pesquisa/geral/';"
+                        type="button"><i
+                        class="fa fa-times"></i>
+                </button>
+            </div>
+        </div>
+
+    </form>
+    <br>
+    <button class="btn btn-danger btn-xs float-right" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
+    <span class="float-right">&nbsp;</span>
+    <button class="btn btn-success btn-xs float-right" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+</div>
+
+<div class="landscape">
+    <table style="width: 100%">
+        <tr>
+            <td style="width: 20%;">
+
+            </td>
+            <td style="width: 60%; text-align: center;">
+                <h2>REGIMENTO DE TRANSMISSÕES</h2>
+                <h3>
+                    SECÇÃO DE PESSOAL
+                </h3>
+                <h4><b class="titulo">REGISTO DE MEDALHAS E CONDECORAÇÕES</b></h4>
+                <b>
+                    {% if NCer == 1 and NImp == 1 %}
+                        Condecorações não impostas/recebidas até
+                    {% elif NCer == 1 and NImp == 0 %}
+                        Condecorações não recebidas até
+                    {% elif NCer == 0 and NImp == 1 %}
+                        Condecorações não impostas até
+                    {% elif Cer == 1 and Imp == 1 %}
+                        Condecorações impostas/recebidas -
+                    {% elif Cer == 1 and Imp == 0 %}
+                        Condecorações recebidas até
+                    {% elif Cer == 0 and Imp == 1 %}
+                        Condecorações impostas até
+                    {% endif %}
+                    {% now 'd/m/Y' %}
+                </b>
+            </td>
+            <td style="width: 20%; text-align: center;">
+                Visto<br><br>
+                ____________<br>_______
+            </td>
+        </tr>
+        <tr>
+            <td style="width: 20%;">
+            </td>
+            <td style="width: 60%; text-align: center;">
+                {% if Not == 1 %}
+                    <i class="fa fa-square-check text-navy"></i> Notificação
+                {% endif %}
+                {% if DiaUn == 1 %}
+                    <i class="fa fa-square-check text-navy"></i> Impor Dia Unidade
+                {% endif %}
+
+            </td>
+            <td style="width: 20%; text-align: center;">
+            </td>
+        </tr>
+    </table>
+
+    <br>
+    <br>
+    <table class="tb_pesq_med">
+        <thead>
+        <tr>
+            <th style="background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Medalha/Classe</th>
+            <th style="background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Atribuída</th>
+            <th style="background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Despacho/Nota</th>
+            <th style="text-align: center; background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Receção</th>
+            <th style="text-align: center; background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Imposição</th>
+            <th style="text-align: center; background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Notificação</th>
+            <th style="text-align: center; background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Cerimónia</th>
+            <th style="background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Observações</th>
+            <th style="background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px; text-align: center">Dia Unidade</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for condecoracao in pessoas_vinculadas_medalhas_filter.qs %}
+            <tr>
+                <td>
+                    {{ condecoracao.medalha.nome }} {% if condecoracao.classe.nome %}/ {{ condecoracao.classe.nome }}{% endif %}
+                </td>
+                <td>
+                    {{ condecoracao.user.username }} {% if condecoracao.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ condecoracao.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if condecoracao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif condecoracao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif condecoracao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if condecoracao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ condecoracao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if condecoracao.user.pessoa_vinculada.nome %}{{ condecoracao.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td>
+                    {% if condecoracao.despacho_nota %}{{ condecoracao.despacho_nota }}{% endif %}
+                </td>
+                <td style="text-align: center;">
+                    {% if condecoracao.data_rececao %}{{ condecoracao.data_rececao|date:'dMy' }}{% endif %}
+                </td>
+                <td style="text-align: center;">
+                    {% if condecoracao.data_imposicao %}{{ condecoracao.data_imposicao|date:'dMy' }}{% endif %}
+                </td>
+                <td style="text-align: center;">
+                    {% if condecoracao.notificacao == True %}<i class="fa fa-check fa-2x text-navy"></i>{% endif %}
+                </td>
+                <td style="text-align: center;">
+                    {% if condecoracao.data_cerimonia %}{{ condecoracao.data_cerimonia|date:'dMy' }}{% endif %}
+                </td>
+                <td>
+                    {% if condecoracao.observacoes %}{{ condecoracao.observacoes }}{% endif %}
+                </td>
+                <td style="text-align: center;">
+                    {% if condecoracao.impor_dia_unidade == True %}<i class="fa fa-check fa-2x text-navy"></i>{% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="9" style="text-align: center;">
+                    <span class="text-danger">Sem registos para mostrar</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+
+    </table>
+
+
+</div>
+
+{% include 'js.html' %}
+
+<script>
+    $(".imposicao").each(function () {
+        $(this).change(function () {
+            $(".imposicao").prop('checked', false);
+            $(this).prop('checked', true);
+        });
+    });
+    $(".cerimonia").each(function () {
+        $(this).change(function () {
+            $(".cerimonia").prop('checked', false);
+            $(this).prop('checked', true);
+        });
+    });
+    $(".dia_unidade").each(function () {
+        $(this).change(function () {
+            $(".dia_unidade").prop('checked', false);
+            $(this).prop('checked', true);
+        });
+    });
+    $(".notificacao").each(function () {
+        $(this).change(function () {
+            $(".notificacao").prop('checked', false);
+            $(this).prop('checked', true);
+        });
+    });
+</script>
+
+</body>
+</html>
+

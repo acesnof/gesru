@@ -1,0 +1,443 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .pad_top_10 {
+            padding-top: 10px;
+        }
+
+        .pad_top_15 {
+            padding-top: 15px;
+        }
+
+        .req_bg {
+            background-color: #e9f4fc;
+            margin-left: 0px;
+        }
+
+        .req_cab {
+            background-color: #b0d9f4;
+            padding-bottom: 5px;
+            padding-top: 5px;
+            font-weight: bold;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE FORMAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formandos/">Formandos</a></li>
+                        <li class="breadcrumb-item"><a href="#">Formando</a></li>
+                        <li class="breadcrumb-item active"><strong>Perfil</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            {% if formando_nao_vinculado == 1 %}
+                                <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                    <h4>
+                                        {% if formando.foto %}
+                                            <img style="border-radius: 5px"
+                                                 src="/mediafiles/{{ formando.foto }}"
+                                                 class="rounded-circle" width="40px" height="40px"
+                                                 alt="Utilizador">
+                                        {% else %}
+                                            <img style="border-radius: 5px"
+                                                 src="{% static "img/fotos/user.png" %}"
+                                                 class="rounded-circle" width="40px" height="40px"
+                                                 alt="Utilizador">
+                                        {% endif %}
+                                        {{ formando.nome_apelido_em_uso|upper }}
+                                        <small class="m-l-sm">{{ formando.posto_categoria_civil.extenso }}</small>
+                                        <small class="m-l-sm text-danger font-bold">(Não vinculado à unidade)</small>
+                                        <span class="messages float-right text-navy">
+                                    {% if messages %}
+                                        {% for message in messages %}
+                                            {{ message }}
+                                        {% endfor %}
+                                    {% endif %}
+                                </span>
+                                    </h4>
+                                </div>
+                            {% else %}
+                                <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                    <h4>
+                                        {% if formando.user.pessoa_vinculada_foto.foto %}
+                                            <img style="border-radius: 5px"
+                                                 src="/mediafiles/{{ formando.user.pessoa_vinculada_foto.foto }}"
+                                                 class="rounded-circle" width="40px" height="40px"
+                                                 alt="Utilizador">
+                                        {% else %}
+                                            <img style="border-radius: 5px"
+                                                 src="{% static "img/fotos/user.png" %}"
+                                                 class="rounded-circle" width="40px" height="40px"
+                                                 alt="Utilizador">
+                                        {% endif %}
+                                        {{ formando.user.pessoa_vinculada.nome_apelido_em_uso|upper }}
+                                        <small class="m-l-sm">{{ formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso }} {% if perfil_get.tpo == True or perfil_get.cfs == True %}{% if perfil_get.tpo == True %}Aluno{% elif perfil_get.cfs == True %}Aluno{% endif %}{% endif %}</small>
+                                        <span class="messages float-right text-navy">
+                                    {% if messages %}
+                                        {% for message in messages %}
+                                            {{ message }}
+                                        {% endfor %}
+                                    {% endif %}
+                                </span>
+                                    </h4>
+                                </div>
+                            {% endif %}
+                            <div class="ibox-content" style="">
+
+                                {% if form.non_field_errors %}
+                                    <div class="alert alert-danger alert-dismissable">
+                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">
+                                            ×
+                                        </button>
+                                        {% for error in form.non_field_errors %}
+                                            <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+
+                                <div class="row">
+
+                                    <div class="col-sm-12">
+                                        <table style="width: 99%">
+                                            <tr>
+
+                                                <td style="width: 35%; vertical-align: top">
+                                                    <h2 class="text-success">Dados do Formando</h2>
+                                                    <br>
+                                                    <form id="adicionar_perfil" method="post" action=""
+                                                          enctype="multipart/form-data">
+                                                        {% csrf_token %}
+
+                                                        <div class="d-none">
+                                                            {{ form.user }}{{ form.user_nao_vinculado }}{{ form.tipo_cartao }}
+                                                        </div>
+
+                                                        <div class="row">
+                                                            <div class="col-sm-6">
+                                                                <h4 class="text-navy">UEO de proveniência:</h4>
+                                                            </div>
+                                                            <div class="col-sm-3">
+                                                                <h4 class="text-navy">Ramo/Fonte:</h4>
+                                                            </div>
+                                                            <div class="col-sm-3">
+                                                                <h4 class="text-navy">Arma/Serviço:</h4>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="row">
+                                                            <div class="col-sm-6">
+                                                                {{ form.ueo|as_crispy_field }}
+                                                            </div>
+                                                            <div class="col-sm-3">
+                                                                {{ form.ramo_fonte|as_crispy_field }}
+                                                            </div>
+                                                            <div class="col-sm-3">
+                                                                {{ form.arma_servico|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="row">
+                                                            <div class="col-sm-6">
+                                                                <h4 class="text-navy">Proveniência/Aumentos:</h4>
+                                                            </div>
+                                                            <div class="col-sm-6">
+                                                                <h4 class="text-navy">Âmbito específico:</h4>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="row">
+                                                            <div class="col-sm-6">
+                                                                {{ form.proveniencia_aumentos|as_crispy_field }}
+                                                            </div>
+                                                            <div class="col-sm-6">
+                                                                <table style="width: 100%">
+                                                                    <tr>
+                                                                        <td style="width: 50px">{{ form.tpo|as_crispy_field }}</td>
+                                                                        <td style="width: 50px">{{ form.cfs|as_crispy_field }}</td>
+                                                                        <td style="width: 50px">N.º{{ form.nr_cfs|as_crispy_field }}</td>
+                                                                    </tr>
+                                                                </table>
+                                                            </div>
+                                                        </div>
+                                                        <hr>
+
+                                                        <h2 class="text-success">Controlo de Requisições</h2>
+
+
+                                                        <div class="row req_bg">
+                                                            <div class="col-sm-5 req_cab text-navy">
+                                                                Requisição
+                                                            </div>
+                                                            <div class="col-sm-7 req_cab text-danger">
+                                                                Devolução
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="row req_bg">
+                                                            <div class="col-sm-5 pad_top_15">
+                                                                {{ form.cartao_acesso|as_crispy_field }}
+                                                            </div>
+                                                            <div class="col-sm-3 pad_top_15">
+                                                                {{ form.ca_devolvido|as_crispy_field }}
+                                                            </div>
+                                                            <div class="col-sm-4 pad_top_15">
+                                                                {{ form.ca_data_devolvido|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="row req_bg">
+                                                            <div class="col-sm-5">
+                                                                {{ form.cartao_parqueamento|as_crispy_field }}
+                                                            </div>
+                                                            <div class="col-sm-3">
+                                                                {{ form.cp_devolvido|as_crispy_field }}
+                                                            </div>
+                                                            <div class="col-sm-4">
+                                                                {{ form.cp_data_devolvido|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-3 pad_top_10">
+                                                                {{ form.numero_cartao|as_crispy_field }}
+                                                            </div>
+                                                            <div class="col-sm-9">
+
+                                                            </div>
+                                                        </div>
+
+
+                                                        <hr>
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                <h4 class="text-navy">Dados da viatura
+                                                                    auto-própria:</h4>
+                                                            </div>
+                                                            <div class="col-sm-8">
+                                                                {{ form.marca|as_crispy_field }}
+                                                            </div>
+                                                            <div class="col-sm-4">
+                                                                {{ form.matricula|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                        <br>
+                                                        <button class="btn btn-primary btn-sm" type="submit"
+                                                                onclick="this.disabled=true,this.form.submit();"><i
+                                                                class="fa fa fa-save"></i>
+                                                            Gravar
+                                                        </button>
+                                                        {% if formando_nao_vinculado == 1 %}
+                                                            <button class="btn btn-outline btn-white btn-sm"
+                                                                    type="button"
+                                                                    onclick="location.href = '/gestao/em/secform/formandos/formando_nao_vinculado/{{ formando.id }}/perfil/';">
+                                                                <i class="fa fa-undo-alt"></i> Cancelar
+                                                            </button>
+                                                        {% else %}
+                                                            <button class="btn btn-outline btn-white btn-sm"
+                                                                    type="button"
+                                                                    onclick="location.href = '/gestao/em/secform/formandos/formando/{{ formando.user.id }}/perfil/';">
+                                                                <i class="fa fa-undo-alt"></i> Cancelar
+                                                            </button>
+                                                        {% endif %}
+                                                    </form>
+                                                </td>
+
+                                                <td style="width: 5%;"></td>
+
+                                                <td style="width: 60%; vertical-align: top">
+                                                    <h2 class="text-success">Formação</h2>
+                                                    <br>
+
+                                                    <table style="width: 100%">
+                                                        <tr>
+                                                            <td colspan="2">
+                                                                <table style="width: 100%;">
+                                                                    <tr class="text-uppercase"
+                                                                        style="background-color: rgba(25, 192, 160, 1);">
+                                                                        <th style=" color: rgba(255, 255, 255, 1); font-weight: lighter; padding: 5px;">
+                                                                            Código Curso
+                                                                        </th>
+                                                                        <th style=" color: rgba(255, 255, 255, 1); font-weight: lighter; padding: 5px;">
+                                                                            Ano
+                                                                        </th>
+                                                                        <th style=" color: rgba(255, 255, 255, 1); font-weight: lighter; padding: 5px;">
+                                                                            Designação
+                                                                        </th>
+                                                                        <th style=" color: rgba(255, 255, 255, 1); font-weight: lighter; padding: 5px;">
+                                                                            Início
+                                                                        </th>
+                                                                        <th style=" color: rgba(255, 255, 255, 1); font-weight: lighter; padding: 5px;">
+                                                                            Fim
+                                                                        </th>
+                                                                        <th style=" color: rgba(255, 255, 255, 1); font-weight: lighter; padding: 5px;">
+                                                                            Avaliação
+                                                                        </th>
+                                                                        <th></th>
+                                                                    </tr>
+                                                                    {% for formacao in formacoes %}
+                                                                        <tr>
+                                                                            <td style="vertical-align: middle; padding: 5px;">
+                                                                                {% if formacao.formacao_em_curso.codigo_curso %}
+                                                                                    {{ formacao.formacao_em_curso.codigo_curso }}{% endif %}
+                                                                            </td>
+                                                                            <td style="vertical-align: middle; padding: 5px;">
+                                                                                {% if formacao.formacao_em_curso.codigo_curso %}
+                                                                                    {{ formacao.formacao_em_curso.ano }}{% endif %}
+                                                                            </td>
+                                                                            <td style="vertical-align: middle; padding: 5px;">
+                                                                                {% if formacao.formacao_em_curso.pfa.oferta_formativa.designacao %}
+                                                                                    {{ formacao.formacao_em_curso.pfa.oferta_formativa.designacao }}{% endif %}
+                                                                            </td>
+                                                                            <td style="vertical-align: middle; padding: 5px;">
+                                                                                {% if formacao.formacao_em_curso.pfa.data_inicio %}
+                                                                                    {{ formacao.formacao_em_curso.pfa.data_inicio|date:'d/m/Y' }}{% endif %}
+                                                                            </td>
+                                                                            <td style="vertical-align: middle; padding: 5px;">
+                                                                                {% if formacao.formacao_em_curso.pfa.data_fim %}
+                                                                                    {{ formacao.formacao_em_curso.pfa.data_fim|date:'d/m/Y' }}{% endif %}
+                                                                            </td>
+                                                                            <td style="vertical-align: middle; padding: 5px;">
+                                                                                <table style="width: 100%;">
+                                                                                    <tr>
+                                                                                        <td>
+                                                                                            {% if formacao.aproveitamento %}
+                                                                                                {{ formacao.aproveitamento }}
+                                                                                            {% endif %}
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                    <tr>
+                                                                                        <td style="width: 90%">
+                                                                                            {% if formacao.classificacao %}
+                                                                                                {{ formacao.classificacao }}
+                                                                                                {% if formacao.formacao_em_curso.pfa.oferta_formativa.tipo_valor %}
+                                                                                                    {{ formacao.formacao_em_curso.pfa.oferta_formativa.tipo_valor }}
+                                                                                                {% endif %}
+                                                                                            {% endif %}
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                    <tr>
+                                                                                        <td>
+                                                                                            {% if formacao.diploma_certificado %}
+                                                                                                <i class="fas fa-scroll"></i>
+                                                                                                <small>{{ formacao.diploma_certificado }}</small>
+                                                                                            {% endif %}
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                </table>
+                                                                            </td>
+                                                                            <td style="vertical-align: middle; padding: 5px; text-align: right;">
+                                                                                <a title="Editar"
+                                                                                   href="/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formacao.id }}/editar/"
+                                                                                ><i class="fas fa-pen-square text-navy fa-2x"></i>
+                                                                                </a>
+                                                                                <a title="Apagar"
+                                                                                   href="/gestao/em/secform/formandos/formando/{{ formando.user.id }}/formacao/{{ formacao.id }}/apagar/"
+                                                                                   onclick="return confirm('Tem a certeza que deseja apagar esta formação?');">
+                                                                                    <i class="fa fa-times-circle text-danger fa-2x"></i>
+                                                                                </a>
+                                                                            </td>
+                                                                        </tr>
+                                                                    {% empty %}
+                                                                        <tr>
+                                                                            <td colspan="6"
+                                                                                style="text-align: center;">
+                                                                                <span class="text-danger">Sem formação atribuída</span>
+                                                                            </td>
+                                                                        </tr>
+                                                                    {% endfor %}
+                                                                </table>
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_apresentacao').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: true,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y H:i",
+                formatTime: "H:i",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_fecho').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: true,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y H:i",
+                formatTime: "H:i",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+{% endblock content %}
+
+
+
+
+

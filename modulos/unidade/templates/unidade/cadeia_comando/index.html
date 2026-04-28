@@ -1,0 +1,3939 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>Cadeia de Comando</title>
+    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
+    <style>
+        body {
+            background-color: rgba(255, 255, 255, 1);
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10px;
+        }
+
+        .contentor {
+            height: 100%;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+    <style>
+        .tb {
+            -webkit-print-color-adjust: exact;
+            border-collapse: collapse;
+            border-spacing: 0;
+            font-size: 9px;
+        }
+
+        .tb td {
+            font-size: 9px;
+            font-weight: normal;
+            border: 1px solid rgba(255, 0, 0, 0);
+            overflow: hidden;
+            word-break: normal;
+            min-width: 17px;
+            max-width: 17px;
+            height: 17px;
+        }
+
+        .tb .boxf1 {
+            font-weight: bold;
+            border: 2px solid rgba(80, 80, 80, 1);
+            font-size: 9px;
+            text-align: center;
+        }
+
+        .tb .box1 {
+            background-color: rgb(23, 67, 151);
+            color: rgba(255, 255, 255, 1);
+            font-weight: bold;
+            font-size: 10px;
+            border: 2px solid rgba(80, 80, 80, 1);
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .tb .box2 {
+            background-color: rgba(61, 104, 228, 1);
+            color: rgba(255, 255, 255, 1);
+            font-weight: bold;
+            font-size: 10px;
+            border: 2px solid rgba(80, 80, 80, 1);
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .tb .ll {
+            border-left: 4px solid rgba(80, 80, 80, 1);
+        }
+
+        .tb .lr {
+            border-right: 4px solid rgba(80, 80, 80, 1);
+        }
+
+        .tb .lt {
+            border-top: 4px solid rgba(80, 80, 80, 1);
+        }
+
+        .tb .lb {
+            border-bottom: 4px solid rgba(80, 80, 80, 1);
+        }
+
+        .tb .ltd {
+            border-top: 4px dashed rgba(80, 80, 80, 1);
+        }
+
+        .tb .lrd {
+            border-right: 4px dashed rgba(80, 80, 80, 1);
+        }
+
+        .tb .tit_uni {
+            font-size: 40px;
+            text-align: center;
+        }
+
+        .tb .tit_sec {
+            font-size: 25px;
+            text-align: center;
+        }
+
+        .tb .tit_log {
+            text-align: center;
+        }
+
+        @media print {
+            #nao_imprimir {
+                display: none;
+            }
+        }
+    </style>
+
+</head>
+<body>
+
+<div id="nao_imprimir" style="padding: 10px;">
+    <table style="width: 100%">
+        <tr>
+            <td style="width: 50%;"><button class="btn btn-primary btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button></td>
+            <td style="width: 50%; text-align: right"><button class="btn btn-primary btn-xs" onclick="window.open('/unidade/cadeia_comando/imprimir/','_blank');"><i class="fa fa-print"></i> Versão para Impressão A0</button></td>
+        </tr>
+    </table>
+    <hr>
+</div>
+<div class="contentor">
+    <table class="tb">
+        <tbody>
+        <tr>
+            <td colspan="9" class="tit_log"><img src="{% static "img/logos/brasao_exercito.png" %}" width="100px"></td>
+            <td colspan="64" class="tit_uni">
+                <b class="tit_uni">REGIMENTO DE TRANSMISSÕES</b>
+                <br>
+                <b class="tit_sec">CADEIA DE COMANDO</b>
+            </td>
+            <td colspan="9" class="tit_log"><img src="{% static "img/logos/brasao_rtm.png" %}" width="100px"></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for comandante_rtm in comandante_rtm %}
+                    {% if comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if comandante_rtm.pessoa_vinculada.nome %}{{ comandante_rtm.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="4" rowspan="2" class="box1">Comandante</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for segundo_comandante_rtm in segundo_comandante_rtm %}
+                    {% if segundo_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ segundo_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if segundo_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ segundo_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if segundo_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif segundo_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif segundo_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if segundo_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ segundo_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %}
+                    {% if segundo_comandante_rtm.pessoa_vinculada.nome %}{{ segundo_comandante_rtm.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lr"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for adj_comandante_rtm in adj_comandante_rtm %}
+                    {% if adj_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ adj_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if adj_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ adj_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if adj_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif adj_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif adj_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if adj_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ adj_comandante_rtm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if adj_comandante_rtm.pessoa_vinculada.nome %}{{ adj_comandante_rtm.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lr"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="4" rowspan="2" class="box1">2º Comandante</td>
+            <td class="lb"></td>
+            <td class="lb"></td>
+            <td class="lb"></td>
+            <td class="lb"></td>
+            <td class="lb"></td>
+            <td class="lb"></td>
+            <td class="lb lr"></td>
+            <td class="lb"></td>
+            <td class="lb"></td>
+            <td class="lb"></td>
+            <td class="lb"></td>
+            <td class="lb"></td>
+            <td class="lb"></td>
+            <td colspan="4" rowspan="2" class="box1">Adjunto Cmdt</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lr"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lr"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lr"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lr"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt lr"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt lr"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt lr"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt"></td>
+            <td class="lt lr"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd lrd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd"></td>
+            <td class="ltd lrd"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lb"></td>
+            <td colspan="4" rowspan="2" class="box1">Estado Maior</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lb"></td>
+            <td colspan="4" rowspan="2" class="box1">CCS</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lb"></td>
+            <td colspan="4" rowspan="2" class="box1">CompGE</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lb"></td>
+            <td colspan="4" rowspan="2" class="box1">CGE</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lb"></td>
+            <td colspan="4" rowspan="2" class="box1">BTm</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lb"></td>
+            <td colspan="4" rowspan="2" class="box1">Dest CSI Norte</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="lb"></td>
+            <td colspan="4" rowspan="2" class="box1">Banda Militar Porto</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for ch_secpes in ch_secpes %}
+                    {% if ch_secpes.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ ch_secpes.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if ch_secpes.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ ch_secpes.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if ch_secpes.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif ch_secpes.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif ch_secpes.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if ch_secpes.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ ch_secpes.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if ch_secpes.pessoa_vinculada.nome %}{{ ch_secpes.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_ccs in cmdt_ccs %}
+                    {% if cmdt_ccs.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_ccs.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_ccs.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_ccs.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_ccs.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_ccs.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_ccs.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_ccs.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_ccs.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_ccs.pessoa_vinculada.nome %}{{ cmdt_ccs.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_compge in cmdt_compge %}
+                    {% if cmdt_compge.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_compge.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_compge.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_compge.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_compge.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_compge.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_compge.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_compge.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_compge.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_compge.pessoa_vinculada.nome %}{{ cmdt_compge.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for ch_cge in ch_cge %}
+                    {% if ch_cge.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ ch_cge.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if ch_cge.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ ch_cge.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if ch_cge.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif ch_cge.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif ch_cge.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if ch_cge.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ ch_cge.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if ch_cge.pessoa_vinculada.nome %}{{ ch_cge.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_btm in cmdt_btm %}
+                    {% if cmdt_btm.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_btm.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_btm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_btm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_btm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_btm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_btm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_btm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_btm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_btm.pessoa_vinculada.nome %}{{ cmdt_btm.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for dest_csi_norte in dest_csi_norte %}
+                    {% if dest_csi_norte.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ dest_csi_norte.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if dest_csi_norte.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ dest_csi_norte.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if dest_csi_norte.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif dest_csi_norte.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif dest_csi_norte.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if dest_csi_norte.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ dest_csi_norte.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if dest_csi_norte.pessoa_vinculada.nome %}{{ dest_csi_norte.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for ch_banda in ch_banda %}
+                    {% if ch_banda.foto %}
+                        <img src="/mediafiles/{{ ch_banda.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if ch_banda.posto_categoria_civil %}{{ ch_banda.posto_categoria_civil }} Mus{% endif %} {% if ch_banda.nome %}{{ ch_banda.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Secção de Pessoal</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Comando</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Comando</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Chefe</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Comando</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Comando</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Chefe</td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for ch_sois in ch_sois %}
+                    {% if ch_sois.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ ch_sois.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if ch_sois.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ ch_sois.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if ch_sois.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif ch_sois.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif ch_sois.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if ch_sois.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ ch_sois.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if ch_sois.pessoa_vinculada.nome %}{{ ch_sois.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_pel_reab_svc in cmdt_pel_reab_svc %}
+                    {% if cmdt_pel_reab_svc.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_pel_reab_svc.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_pel_reab_svc.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_pel_reab_svc.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_pel_reab_svc.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_pel_reab_svc.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_pel_reab_svc.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_pel_reab_svc.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_pel_reab_svc.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_pel_reab_svc.pessoa_vinculada.nome %}{{ cmdt_pel_reab_svc.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_ccs_btm in cmdt_ccs_btm %}
+                    {% if cmdt_ccs_btm.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_ccs_btm.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_ccs_btm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_ccs_btm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_ccs_btm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_ccs_btm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_ccs_btm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_ccs_btm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_ccs_btm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_ccs_btm.pessoa_vinculada.nome %}{{ cmdt_ccs_btm.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Secção de OpsInfoSeg</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Pelotão de Reab. e Serviços</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">CCS</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for ch_seclog in ch_seclog %}
+                    {% if ch_seclog.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ ch_seclog.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if ch_seclog.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ ch_seclog.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if ch_seclog.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif ch_seclog.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif ch_seclog.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if ch_seclog.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ ch_seclog.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if ch_seclog.pessoa_vinculada.nome %}{{ ch_seclog.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_pel_guar_seg in cmdt_pel_guar_seg %}
+                    {% if cmdt_pel_guar_seg.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_pel_guar_seg.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_pel_guar_seg.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_pel_guar_seg.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_pel_guar_seg.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_pel_guar_seg.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_pel_guar_seg.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_pel_guar_seg.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_pel_guar_seg.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_pel_guar_seg.pessoa_vinculada.nome %}{{ cmdt_pel_guar_seg.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_ctmap in cmdt_ctmap %}
+                    {% if cmdt_ctmap.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_ctmap.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_ctmap.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_ctmap.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_ctmap.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_ctmap.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_ctmap.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_ctmap.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_ctmap.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_ctmap.pessoa_vinculada.nome %}{{ cmdt_ctmap.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Secção de Logística</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Pelotão Guarnição e Segurança</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">CTmApoio</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for ch_secform in ch_secform %}
+                    {% if ch_secform.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ ch_secform.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if ch_secform.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ ch_secform.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if ch_secform.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif ch_secform.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif ch_secform.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if ch_secform.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ ch_secform.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if ch_secform.pessoa_vinculada.nome %}{{ ch_secform.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_scsi in cmdt_scsi %}
+                    {% if cmdt_scsi.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_scsi.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_scsi.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_scsi.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_scsi.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_scsi.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_scsi.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_scsi.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_scsi.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_scsi.pessoa_vinculada.nome %}{{ cmdt_scsi.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_ctm in cmdt_ctm %}
+                    {% if cmdt_ctm.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_ctm.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_ctm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_ctm.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_ctm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_ctm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_ctm.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_ctm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_ctm.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_ctm.pessoa_vinculada.nome %}{{ cmdt_ctm.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Secção de Formação</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Secção CSI</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">CTm</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for ch_secr_cmd in ch_secr_cmd %}
+                    {% if ch_secr_cmd.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ ch_secr_cmd.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if ch_secr_cmd.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ ch_secr_cmd.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if ch_secr_cmd.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif ch_secr_cmd.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif ch_secr_cmd.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if ch_secr_cmd.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ ch_secr_cmd.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if ch_secr_cmd.pessoa_vinculada.nome %}{{ ch_secr_cmd.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_sec_man_trans in cmdt_sec_man_trans %}
+                    {% if cmdt_sec_man_trans.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_sec_man_trans.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_sec_man_trans.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_sec_man_trans.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_sec_man_trans.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_sec_man_trans.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_sec_man_trans.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_sec_man_trans.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_sec_man_trans.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_sec_man_trans.pessoa_vinculada.nome %}{{ cmdt_sec_man_trans.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for cmdt_circ in cmdt_circ %}
+                    {% if cmdt_circ.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ cmdt_circ.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    {% if cmdt_circ.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ cmdt_circ.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if cmdt_circ.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif cmdt_circ.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif cmdt_circ.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if cmdt_circ.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ cmdt_circ.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if cmdt_circ.pessoa_vinculada.nome %}{{ cmdt_circ.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Secretaria de Comando</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Secção Manutenção e Transportes</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">CIRC</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td colspan="3" rowspan="4" class="boxf1">
+                {% for sec_sanitaria in sec_sanitaria %}
+                    {% if sec_sanitaria.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                        <img src="/mediafiles/{{ sec_sanitaria.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}" width="55px" height="60px">
+                    {% else %}
+                        <img src="{% static "img/fotos/user_branco.png" %}" width="55px" height="60px">
+                    {% endif %}
+                    <br>
+                    <br>
+                    {% if sec_sanitaria.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ sec_sanitaria.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if sec_sanitaria.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif sec_sanitaria.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif sec_sanitaria.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if sec_sanitaria.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ sec_sanitaria.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if sec_sanitaria.pessoa_vinculada.nome %}{{ sec_sanitaria.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                {% endfor %}
+            </td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll"></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td class="ll lb"></td>
+            <td colspan="4" rowspan="2" class="box2">Posto Socorros</td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        <tr>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

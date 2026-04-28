@@ -1,0 +1,520 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .select2-container--default .select2-selection--single {
+            height: 35px; /* Ajuste a altura conforme necessário */
+            line-height: 35px; /* Alinha o texto verticalmente */
+            border-radius: 0px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 35px; /* Alinha o texto verticalmente */
+            border-radius: 0px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 35px; /* Ajuste a altura da seta conforme necessário */
+            border-radius: 0px;
+        }
+
+        .select2-container--default .select2-results__options {
+            max-height: 200px; /* Ajuste a altura máxima do dropdown */
+            border-radius: 0px;
+        }
+
+    </style>
+
+    <style>
+        .tabela {
+            width: 99.5%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        .tabela thead tr {
+            background-color: #1ab394;
+            color: white;
+            text-align: left;
+            text-transform: uppercase;
+        }
+
+        .tabela thead th {
+            padding: 10px 10px;
+        }
+
+        .tabela tbody tr {
+            border-bottom: 1px solid #dbdbdb;
+        }
+
+        .tabela tbody td {
+            padding: 1px 10px;
+        }
+
+        .tabela tbody tr:hover {
+            background-color: #e0e0e0;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/seclog/reabastecimento/requisicoes/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>REABASTECIMENTO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/">Secção Logística</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/requisicoes/">Requisições</a></li>
+                        <li class="breadcrumb-item">Administração</li>
+                        <li class="breadcrumb-item active">Material (Depósito)</li>
+                        {% if material_deposito_global == 1 %}
+                            <li class="breadcrumb-item active">Global</li>
+                        {% endif %}
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>{% if adicionar_material_deposito == 1 %}ADICIONAR{% elif editar_material_deposito == 1 %}EDITAR{% else %}MATERIAL DEPÓSITO{% if material_deposito_global == 1 %} GLOBAL{% endif %}{% endif %}
+                            {% if material_deposito_global == 1 %}<small class="m-l-sm">Lista global de material do depósito</small>{% endif %}
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+
+
+                                {% if adicionar_material_deposito == 1 %}
+                                    <div class="row" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                        <div class="col-sm-12">
+                                            <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                                {% csrf_token %}
+                                                <div class="row">
+                                                    <div class="col-sm-3">
+                                                        {{ form.codigo|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-7">
+                                                        {{ form.designacao|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.valor_com_iva|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-6">
+                                                        {{ form.material_requisicao|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-2">
+                                                        {{ form.data_adicao|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.data_fim_uso|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                                <a href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/" class="btn btn-dark btn-outline btn-xs" type="button"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</a>
+                                            </form>
+                                        </div>
+                                    </div>
+                                {% elif editar_material_deposito == 1 %}
+                                    <div class="row">
+                                        <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                            <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                                {% csrf_token %}
+                                                <div class="row">
+                                                    <div class="col-sm-3">
+                                                        {{ form.codigo|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-7">
+                                                        {{ form.designacao|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.valor_com_iva|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-6">
+                                                        {{ form.material_requisicao|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-2">
+                                                        {{ form.data_adicao|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.data_fim_uso|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                                <a href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/" class="btn btn-dark btn-outline btn-xs" type="button"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</a>
+                                            </form>
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <div class="row">
+                                        <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                            <div class="row">
+                                                <div class="col-sm-7">
+                                                    - Aqui é adicionado o material que é atribuído pelo Reabastecimento às requisições.<br>
+                                                    - Deve adicionar o material primeiro aqui e depois pode dar entrada do mesmo via <b><i class="fa-solid fa-cart-flatbed-boxes"></i> Entrada Material</b>.<br>
+                                                    - Caso o material tenha alguma requisição associada, <b>não é possivel apagar a mesma</b>.<br>
+                                                    - O material é desabilitado quando lhe é colocada uma data de fim de uso. Deve ser feito no fim do stock.
+                                                    <br>
+                                                    <br>
+                                                    <a href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/adicionar/" class="btn btn-danger btn-xs" type="button"><i class="fa-solid fa-plus"></i> Adicionar</a>
+                                                    {% if material_deposito_global == 1 %}
+                                                        <a href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/" class="btn btn-danger btn-outline btn-xs" type="button"><i class="fa-solid fa-list"></i> Lista Atual</a>
+                                                    {% else %}
+                                                        <a href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/global/" class="btn btn-danger btn-outline btn-xs" type="button"><i class="fa-solid fa-list"></i> Lista Global</a>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="col-sm-5">
+                                                    <div class="btn-group float-right">
+                                                        <a href="/gestao/em/seclog/reabastecimento/requisicoes/" class="btn btn-info btn-rounded btn-outline btn-xs"><i class="fa-light fa-file-invoice"></i> Requisições</a>
+                                                        <a href="/gestao/em/seclog/reabastecimento/deposito/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Depósito</a>
+                                                        <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Subdepósitos</a>
+                                                        <div class="btn-group">
+                                                            <button data-toggle="dropdown" class="btn btn-success btn-outline btn-xs dropdown-toggle"><i class="fa-solid fa-cart-flatbed-boxes"></i> Entrada Material</button>
+                                                            <ul class="dropdown-menu">
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/"><i class="fa-solid fa-list"></i> Lista de Entradas</a>
+                                                                </li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/adicionar/"><i class="fa-solid fa-cart-plus"></i> Adicionar Entrada</a>
+                                                                </li>
+                                                            </ul>
+                                                        </div>
+                                                        <div class="btn-group">
+                                                            <button data-toggle="dropdown" class="btn btn-danger btn-xs dropdown-toggle"><i class="fa-solid fa-user-gear"></i> Administração</button>
+                                                            <ul class="dropdown-menu">
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/"><i class="fas fa-box"></i> Material (Requisição)</a>
+                                                                </li>
+
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/"><i class="fas fa-warehouse"></i> Material (Depósito)</a>
+                                                                </li>
+
+                                                                {% if request.user|has_group:'UNIDADE - Requisições Administração Utilizadores' %}
+                                                                    <li class="dropdown-divider"></li>
+                                                                    <li>
+                                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/"><i class="fas fa-users"></i> Entidades e Acessos</a>
+                                                                    </li>
+                                                                {% endif %}
+                                                            </ul>
+                                                        </div>
+                                                        <a type="button" title="Ajuda" href="#" onclick="window.open('/mediafiles/files_unidade_requisicoes/sistema_requisicoes_internas_reabastecimento.pdf','_blank');" class="btn btn-success btn-rounded btn-xs"><i class="fa-solid fa-question"></i> Ajuda</a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                <br>
+
+
+                                {% if material_deposito_global == 1 %}
+                                    {% if materiais_paginados.has_other_pages %}
+                                        <div class="row">
+                                            <div class="col-sm-12">
+                                                <ul class="pagination">
+
+                                                    {% if materiais_paginados.has_previous %}
+                                                        <li><a href="?page={{ materiais_paginados.previous_page_number }}">&laquo;</a></li>
+                                                    {% else %}
+                                                        <li class="disabled"><span>&laquo;</span></li>
+                                                    {% endif %}
+
+                                                    {% for i in materiais_paginados.paginator.page_range %}
+                                                        {% if materiais_paginados.number == i %}
+                                                            <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                                        {% else %}
+                                                            <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                                        {% endif %}
+                                                    {% endfor %}
+
+                                                    {% if materiais_paginados.has_next %}
+                                                        <li><a href="?page={{ materiais_paginados.next_page_number }}">&raquo;</a></li>
+                                                    {% else %}
+                                                        <li class="disabled"><span>&raquo;</span></li>
+                                                    {% endif %}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                    <div class="table-responsive">
+                                        <table class="tabela" id="tabela_material_deposito">
+                                            <thead>
+                                            <tr>
+                                                <th></th>
+                                                <th style="width: 5%;">Código</th>
+                                                <th style="width: 25%;">Designação</th>
+                                                <th style="">Material (Requisição/Grupo)</th>
+                                                <th style="width: 10%;">Valor com IVA</th>
+                                                <th style="width: 10%;">Data de início uso</th>
+                                                <th style="width: 10%;">Data de fim uso</th>
+                                                <th></th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            {% for material in materiais_paginados %}
+                                                <tr style="{% if material.data_fim_uso and material.data_fim_uso <= hoje %}background-color: #fad1d6;{% endif %}">
+                                                    <td></td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.codigo %}{{ material.codigo }}{% endif %}</td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.designacao %}{{ material.designacao }}{% endif %}</td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.material_requisicao %}{{ material.material_requisicao }}{% endif %}</td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.valor_com_iva %}{{ material.valor_com_iva }} €{% endif %}</td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.data_adicao %}{{ material.data_adicao|date:'d/m/Y' }}{% endif %}</td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.data_fim_uso %}{{ material.data_fim_uso|date:'d/m/Y' }}{% endif %}</td>
+                                                    <td style="padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap; border-bottom: 1px solid #dbdbdb;">
+                                                        <a title="Editar Material" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/{{ material.id }}/editar/">
+                                                            <i class="fa-solid fa-square-pen text-navy fa-2x"></i>
+                                                        </a>
+
+                                                        {% if material.total_saidas > 0 %}
+                                                            <!-- Botão desabilitado caso tenha saídas associadas -->
+                                                            <a disabled="disabled" title="Apagar Material" href="#" onclick="return confirm('Não pode apagar porque tem requisições associadas a este material!');">
+                                                                <i class="fa-solid fa-square-xmark fa-2x" style="color: grey;"></i>
+                                                            </a>
+                                                        {% elif material.total_entradas > 0 %}
+                                                            <!-- Botão desabilitado caso tenha entradas associadas -->
+                                                            <a disabled="disabled" title="Apagar Material" href="#" onclick="return confirm('Não pode apagar porque tem entradas associadas a este material!');">
+                                                                <i class="fa-solid fa-square-xmark fa-2x" style="color: grey;"></i>
+                                                            </a>
+                                                        {% else %}
+                                                            <!-- Botão para apagar caso não tenha entradas nem saídas associadas -->
+                                                            <a title="Apagar Material" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/{{ material.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar este material: {{ material.tipo }}/{{ material.designacao }}?');">
+                                                                <i class="fa-solid fa-square-xmark text-danger fa-2x"></i>
+                                                            </a>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    {% if materiais_paginados.has_other_pages %}
+                                        <hr>
+                                        <div class="row">
+                                            <div class="col-sm-12">
+
+                                                <ul class="pagination">
+
+                                                    {% if materiais_paginados.has_previous %}
+                                                        <li><a href="?page={{ materiais_paginados.previous_page_number }}">&laquo;</a></li>
+                                                    {% else %}
+                                                        <li class="disabled"><span>&laquo;</span></li>
+                                                    {% endif %}
+
+                                                    {% for i in materiais_paginados.paginator.page_range %}
+                                                        {% if materiais_paginados.number == i %}
+                                                            <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                                        {% else %}
+                                                            <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                                        {% endif %}
+                                                    {% endfor %}
+
+                                                    {% if materiais_paginados.has_next %}
+                                                        <li><a href="?page={{ materiais_paginados.next_page_number }}">&raquo;</a></li>
+                                                    {% else %}
+                                                        <li class="disabled"><span>&raquo;</span></li>
+                                                    {% endif %}
+
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                {% else %}
+                                    <div class="table-responsive">
+                                        <table class="tabela" id="tabela_material_deposito">
+                                            <thead>
+                                            <tr>
+                                                <th></th>
+                                                <th style="width: 5%;">Código</th>
+                                                <th style="width: 25%;">Designação</th>
+                                                <th style="">Material (Requisição/Grupo)</th>
+                                                <th style="width: 10%;">Valor com IVA</th>
+                                                <th style="width: 10%;">Data de início uso</th>
+                                                <th style="width: 10%;">Data de fim uso</th>
+                                                <th></th>
+                                            </tr>
+                                            </thead>
+                                            <tbody>
+                                            {% for material in materiais %}
+                                                <tr style="{% if material.data_fim_uso and material.data_fim_uso <= hoje %}background-color: #fad1d6;{% endif %}">
+                                                    <td></td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.codigo %}{{ material.codigo }}{% endif %}</td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.designacao %}{{ material.designacao }}{% endif %}</td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.material_requisicao %}{{ material.material_requisicao }}{% endif %}</td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.valor_com_iva %}{{ material.valor_com_iva }} €{% endif %}</td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.data_adicao %}{{ material.data_adicao|date:'d/m/Y' }}{% endif %}</td>
+                                                    <td style="border-bottom: 1px solid #dbdbdb;">{% if material.data_fim_uso %}{{ material.data_fim_uso|date:'d/m/Y' }}{% endif %}</td>
+                                                    <td style="padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap; border-bottom: 1px solid #dbdbdb;">
+                                                        <a title="Editar Material" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/{{ material.id }}/editar/">
+                                                            <i class="fa-solid fa-square-pen text-navy fa-2x"></i>
+                                                        </a>
+
+                                                        {% if material.total_saidas > 0 %}
+                                                            <!-- Botão desabilitado caso tenha saídas associadas -->
+                                                            <a disabled="disabled" title="Apagar Material" href="#" onclick="return confirm('Não pode apagar porque tem requisições associadas a este material!');">
+                                                                <i class="fa-solid fa-square-xmark fa-2x" style="color: grey;"></i>
+                                                            </a>
+                                                        {% elif material.total_entradas > 0 %}
+                                                            <!-- Botão desabilitado caso tenha entradas associadas -->
+                                                            <a disabled="disabled" title="Apagar Material" href="#" onclick="return confirm('Não pode apagar porque tem entradas associadas a este material!');">
+                                                                <i class="fa-solid fa-square-xmark fa-2x" style="color: grey;"></i>
+                                                            </a>
+                                                        {% else %}
+                                                            <!-- Botão para apagar caso não tenha entradas nem saídas associadas -->
+                                                            <a title="Apagar Material" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/{{ material.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar este material: {{ material.tipo }}/{{ material.designacao }}?');">
+                                                                <i class="fa-solid fa-square-xmark text-danger fa-2x"></i>
+                                                            </a>
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                            </tbody>
+                                        </table>
+
+                                    </div>
+                                {% endif %}
+
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            $('#tabela_material_deposito').DataTable({
+                pageLength: 1000,
+                responsive: true,
+                dom: 'fit',
+                "order": [[3, 'asc']],
+                "language": {
+                    "decimal": "",
+                    "emptyTable": "Sem registos para mostrar",
+                    "info": "A mostrar _START_ até _END_ de _TOTAL_ registos",
+                    "infoEmpty": "A mostrar de 0 até 0 de 0 registos",
+                    "infoFiltered": "(filtrado de _MAX_ registos no total)",
+                    "infoPostFix": "",
+                    "thousands": ",",
+                    "lengthMenu": "Mostrar _MENU_ registos",
+                    "loadingRecords": "A carregar...",
+                    "processing": "A processar...",
+                    "search": "Procurar:",
+                    "zeroRecords": "Não foram encontrados registos",
+                    "paginate": {
+                        "first": "Primeiro",
+                        "last": "Último",
+                        "next": "Seguinte",
+                        "previous": "Anterior"
+                    },
+                    "aria": {
+                        "sortAscending": ": Ordenar colunas de forma ascendente",
+                        "sortDescending": ": Ordenar colunas de forma descendente"
+                    }
+                },
+                "searching": true,
+                "info": true,
+                columnDefs: [
+                    {
+                        targets: [7],
+                        orderable: false,
+                    },
+                    {
+                        targets: [0],
+                        visible: false,
+                    },
+                    {type: 'de_date', targets: [5, 6]}
+                ]
+            });
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_adicao').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_fim_uso').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            // Inicializa o Select2 para o campo
+            $('#id_material_requisicao').select2();
+
+            var selectedValue = "{{ material.material_requisicao.id }}";  // ID da pessoa
+            var selectedText = "{{ material.material_requisicao }}";  // Texto da pessoa
+
+            // Selecione o valor pré-selecionado no Select2
+            var newOption = new Option(selectedText, selectedValue, true, true);
+            $('#id_material_requisicao').append(newOption).trigger('change');
+        });
+    </script>
+
+{% endblock content %}

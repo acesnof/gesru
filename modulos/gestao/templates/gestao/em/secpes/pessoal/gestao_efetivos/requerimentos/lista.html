@@ -1,0 +1,583 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+
+{% block content %}
+
+    <div id="wrapper">
+        {% include 'gestao/em/secpes/pessoal/gestao_efetivos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE PESSOAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
+                        <li class="breadcrumb-item "><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item "><a href="/gestao/em/secpes/pessoal/gestao_efetivos/">Gestão Efetivos</a></li>
+                        <li class="breadcrumb-item active"><strong>Requerimentos</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>REQUERIMENTOS
+                                    <small class="m-l-sm">Gestão dos requerimentos do pessoal da unidade</small>
+                                </h4>
+                            </div>
+                            <div class="ibox-content">
+                                <div class="row">
+                                    <div class="col-sm-4" style="padding-bottom: 10px;">
+                                        <form method="get" id="form-filtro-datas">
+                                            <table style="width: 100%;">
+                                                <tr>
+                                                    <td>
+                                                        <input type="date" name="data_inicio" id="data-inicio" class="form-control" value="{{ request.GET.data_inicio }}" style="font-size: 12px;">
+
+                                                    </td>
+                                                    <td style="text-align: center;"> ATÉ</td>
+                                                    <td>
+                                                        <input type="date" name="data_fim" id="data-fim" class="form-control" value="{{ request.GET.data_fim }}" style="font-size: 12px;">
+
+                                                    </td>
+                                                    <td>
+                                                        <button type="button" class="btn btn-success btn-outline float-right" onclick="location.href = '/gestao/em/secpes/pessoal/gestao_efetivos/requerimentos/';" style="font-size: 12px; margin-left: 8px;">X</button>
+                                                        <button type="submit" class="btn btn-success float-right" style="font-size: 12px; margin-left: 8px;">Filtrar</button>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </form>
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-sm-4" style="padding-bottom: 5px;">
+                                        <input type="text" id="filtro-global" class="form-control" placeholder="Pesquisa rápida..." style="font-size: 12px; width: 100%;">
+                                    </div>
+                                    <div class="col-sm-3" style="padding-bottom: 5px;">
+                                        <div style="font-weight: bold; font-size: 16px; margin-bottom: 5px;">
+                                            TOTAL: <span id="total-situacoes" class="text-danger">0</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-5" style="padding-bottom: 5px;">
+                                        <button onclick="window.open('{% static "pdf/Modelo_D5.pdf" %}','_blank');" type="button" class="btn btn-success btn-xs float-right">
+                                            <i class="fa fa-file-excel"></i> Modelo D5
+                                        </button>
+                                        <span class="float-right">&nbsp;&nbsp;</span>
+                                        <button title="Adicionar" class="btn btn-danger btn-xs float-right" data-toggle="modal" data-target="#escolha_pessoa_interno">
+                                            <i class="fas fa-plus"></i> Adicionar Requerimento
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <style>
+                                    table#tabela-requerimentos {
+                                        width: 100%;
+                                        border-collapse: collapse;
+                                        table-layout: auto;
+                                        border: 2px solid #3db294;
+                                    }
+
+                                    table#tabela-requerimentos th {
+                                        border: 1px solid #3db294;
+                                        padding: 4px;
+                                        font-size: 12px;
+                                        vertical-align: middle;
+                                        height: 25px;
+                                        text-align: center;
+                                        font-weight: lighter;
+                                        text-transform: uppercase;
+                                    }
+
+                                    table#tabela-requerimentos td {
+                                        border: 1px solid #3db294;
+                                        padding: 4px;
+                                        font-size: 10px;
+                                        vertical-align: middle;
+                                        height: 25px;
+                                        text-align: center;
+                                        color: #113129;
+                                    }
+
+                                    table#tabela-requerimentos th:nth-child(1),
+                                    table#tabela-requerimentos td:nth-child(1) {
+                                        width: 5%;
+                                        white-space: nowrap;
+                                    }
+
+                                    table#tabela-requerimentos th:nth-child(2),
+                                    table#tabela-requerimentos td:nth-child(2) {
+                                        width: 5%;
+                                        white-space: nowrap;
+                                    }
+
+                                    table#tabela-requerimentos th:nth-child(3),
+                                    table#tabela-requerimentos td:nth-child(3) {
+                                        width: 5%;
+                                        white-space: nowrap;
+                                    }
+
+                                    table#tabela-requerimentos th:nth-child(4),
+                                    table#tabela-requerimentos td:nth-child(4) {
+                                        width: 5%;
+                                        white-space: nowrap;
+                                    }
+
+                                    table#tabela-requerimentos td:nth-child(5) {
+                                        text-align: left;
+                                        width: 1%;
+                                        white-space: nowrap;
+                                        padding-right: 10px;
+                                        padding-left: 10px;
+                                    }
+
+                                    table#tabela-requerimentos td:nth-child(8) {
+                                        text-align: left;
+                                        width: 1%;
+                                        white-space: nowrap;
+                                        padding-right: 10px;
+                                        padding-left: 10px;
+                                    }
+
+                                    table#tabela-requerimentos td:nth-child(9) {
+                                        text-align: left;
+                                        width: 1%;
+                                        white-space: nowrap;
+                                        padding-right: 10px;
+                                        padding-left: 10px;
+                                    }
+
+                                    table#tabela-requerimentos th:nth-child(10) {
+                                        text-align: center;
+                                    }
+
+                                    table#tabela-requerimentos td:nth-child(10) {
+                                        text-align: left;
+                                    }
+
+                                    table#tabela-requerimentos td:nth-child(12) {
+                                        text-align: center;
+                                        width: 1%;
+                                        white-space: nowrap;
+                                        padding-right: 10px;
+                                        padding-left: 10px;
+                                    }
+
+                                    table#tabela-requerimentos td:nth-child(13) {
+                                        text-align: center;
+                                        width: 1%;
+                                        white-space: nowrap;
+                                        padding-right: 10px;
+                                        padding-left: 10px;
+                                    }
+
+                                    table#tabela-requerimentos td:nth-child(14) {
+                                        text-align: center;
+                                        width: 1%;
+                                        white-space: nowrap;
+                                        padding-right: 10px;
+                                        padding-left: 10px;
+                                    }
+
+                                    table#tabela-requerimentos tbody tr:hover {
+                                        background-color: #f2f2f2;
+                                    }
+
+                                    .select2-container .select2-selection--single,
+                                    .select2-container--default .select2-selection--multiple,
+                                    .select2-container .select2-dropdown,
+                                    .select2-container--default .select2-results > .select2-results__options {
+                                        font-size: 10px !important;
+                                    }
+
+                                    .filtro-select2 {
+                                        font-size: 10px;
+                                    }
+
+                                    .ident_b {
+                                        background-color: #3db294;
+                                        color: white;
+                                    }
+
+                                    .ident {
+                                        background-color: #3db294;
+                                    }
+
+                                    .select2-container--default .select2-results__option--highlighted[aria-selected] {
+                                        background-color: #3db294 !important;
+                                        color: white !important;
+                                    }
+                                </style>
+
+                                <table id="tabela-requerimentos">
+                                    <thead>
+                                    <tr>
+                                        <th class="ident_b">Número</th>
+                                        <th class="ident_b">NIM</th>
+                                        <th class="ident_b">Posto</th>
+                                        <th class="ident_b">Arma/Serviço</th>
+                                        <th class="ident_b">Nome</th>
+                                        <th class="ident_b">FPS</th>
+                                        <th class="ident_b">SubUn</th>
+                                        <th class="ident_b">Data</th>
+                                        <th class="ident_b">Entrada</th>
+                                        <th class="ident_b">Assunto</th>
+                                        <th class="ident_b">Saída</th>
+                                        <th class="ident_b">Saída</th>
+                                        <th class="ident_b">Obs.</th>
+                                        <th class="ident_b"></th>
+                                    </tr>
+                                    <tr>
+                                        {% for i in colunas_filtro %}
+                                            <th class="ident"><select class="form-control filtro-select2" multiple></select></th>
+                                        {% endfor %}
+                                        <th class="ident" colspan="3"></th>
+                                        <th class="ident">
+                                            <select id="filtro-saida" class="form-control filtro-select2" multiple>
+                                                <option value="Anulado">Anulado</option>
+                                                <option value="Não saiu">Não saiu</option>
+                                                <option value="Saiu">Saiu</option>
+                                            </select>
+                                        </th>
+                                        <th class="ident" colspan="3"></th>
+                                    </tr>
+
+                                    </thead>
+                                    <tbody>
+                                    {% for r in requerimentos %}
+                                        <tr>
+                                            <td>{{ r.numero }}</td>
+                                            <td>{{ r.nim }}</td>
+                                            <td data-ordem="{{ r.posto_ordem|default_if_none:9999|floatformat:'3' }}">{{ r.posto }}</td>
+                                            <td data-ordem="{{ r.arma_ordem|default_if_none:9999|floatformat:'3' }}">{{ r.arma }}</td>
+                                            <td>{{ r.nome }}</td>
+                                            <td data-ordem="{{ r.fps_ordem|default_if_none:9999|floatformat:'3' }}">{{ r.fps }}</td>
+                                            <td data-ordem="{{ r.subun_ordem|default_if_none:9999|floatformat:'3' }}">{{ r.subun }}</td>
+                                            <td>{{ r.data_requerimento }}</td>
+                                            <td>{{ r.data_entrada }}</td>
+                                            <td>
+                                                {{ r.assunto }}
+                                                {% if r.curso == True %}
+                                                    <small>
+                                                    <br>
+                                                    <i class="fa-solid fa-play text-navy"></i> {{ r.data_inicio_curso|date:'d/m/Y' }}
+                                                    <br>
+                                                    <i class="fa-solid fa-stop text-danger"></i> {{ r.data_fim_curso|date:'d/m/Y' }}{% endif %}
+                                                </small>
+                                            </td>
+                                            <td data-saida="{% if r.nao_saiu %}Anulado{% elif r.saida %}Saiu{% else %}Não saiu{% endif %}">
+                                                {% if r.nao_saiu %}
+                                                    <i class="fa-solid fa-ban fa-2x text-warning"></i>
+                                                {% else %}
+                                                    {% if r.saida %}
+                                                        <i class="fa-solid fa-check fa-2x text-navy"></i>
+                                                    {% else %}
+                                                        <i class="fa-solid fa-xmark fa-2x text-danger"></i>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ r.data_saida }}</td>
+                                            <td>
+                                                {% if r.observacoes %}
+                                                    <i title="{{ r.observacoes }}" class="fa-solid fa-circle-info fa-2x text-success"></i>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+
+                                                <a title="Modelo D5 Geral" onclick="window.open('/gestao/em/secpes/pessoal/gestao_efetivos/{{ r.user_id }}/requerimentos/{{ r.id }}/mod16_geral/','_blank');" href="#">
+                                                    <i class="fa-solid fa-square-m fa-2x text-success"></i>
+                                                </a>
+
+                                                <a title="Editar" href="/gestao/em/secpes/pessoal/gestao_efetivos/{{ r.user_id }}/requerimentos/{{ r.id }}/editar/">
+                                                    <i class="fa-solid fa-square-pen fa-2x text-navy"></i>
+                                                </a>
+
+                                                <a title="Apagar" onclick="return confirm('Tem a certeza que deseja apagar este requerimento?');" href="/gestao/em/secpes/pessoal/gestao_efetivos/{{ r.user_id }}/requerimentos/{{ r.id }}/apagar/">
+                                                    <i class="fa-solid fa-square-xmark fa-2x text-danger"></i>
+                                                </a>
+
+                                            </td>
+                                        </tr>
+                                    {% empty %}
+                                        <tr>
+                                            <td colspan="14">Nenhum requerimento encontrado.</td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+
+                                <script>
+                                    document.addEventListener("DOMContentLoaded", function () {
+                                        $('.filtro-select2').select2({
+                                            placeholder: "Filtro...",
+                                            width: '100%',
+                                            allowClear: true
+                                        });
+
+                                        function limparTexto(txt) {
+                                            return txt ? txt.replace(/\s+/g, ' ').trim() : '';
+                                        }
+
+                                        function parseDataBrParaISO(dataStr) {
+                                            const partes = dataStr.split("/");
+                                            if (partes.length === 3) {
+                                                return new Date(`${partes[2]}-${partes[1]}-${partes[0]}`);
+                                            }
+                                            return null;
+                                        }
+
+                                        function filtrarTabela() {
+                                            const global = limparTexto(document.getElementById("filtro-global").value).toLowerCase();
+                                            const dataInicio = document.getElementById("data-inicio").value;
+                                            const dataFim = document.getElementById("data-fim").value;
+                                            const filtroSaida = $('#filtro-saida').val() || [];
+
+                                            let total = 0;
+
+                                            // Filtros (colunas exceto saída)
+                                            const filtros = Array.from(document.querySelectorAll('.filtro-select2')).filter(el => el.id !== "filtro-saida").map(sel => $(sel).val() || []);
+
+                                            document.querySelectorAll("#tabela-requerimentos tbody tr").forEach(row => {
+                                                const tds = Array.from(row.querySelectorAll("td"));
+                                                const valores = tds.map(td => limparTexto(td.textContent));
+
+                                                // Índices corrigidos para os filtros
+                                                const dadosFiltraveis = [
+                                                    valores[0], // Número
+                                                    valores[1], // NIM
+                                                    valores[2], // Posto
+                                                    valores[3], // Arma/Serviço
+                                                    valores[4], // Nome ✅
+                                                    valores[5], // FPS ✅
+                                                    valores[6], // SubUn ✅
+                                                ];
+
+                                                const dataReq = parseDataBrParaISO(valores[7]); // Data Requerimento
+
+                                                const tdSaida = tds[10];
+                                                const saidaTexto = tdSaida ? tdSaida.getAttribute("data-saida") : "";
+
+                                                const passaColunas = filtros.every((filtro, i) =>
+                                                    filtro.length === 0 || filtro.includes(dadosFiltraveis[i])
+                                                );
+
+                                                const passaSaida = filtroSaida.length === 0 || filtroSaida.includes(saidaTexto);
+                                                const passaGlobal = !global || row.textContent.toLowerCase().includes(global);
+
+                                                // Filtro de datas
+                                                let passaDatas = true;
+                                                if (dataInicio) {
+                                                    const inicio = new Date(dataInicio);
+                                                    if (!dataReq || dataReq < inicio) passaDatas = false;
+                                                }
+                                                if (dataFim) {
+                                                    const fim = new Date(dataFim);
+                                                    if (!dataReq || dataReq > fim) passaDatas = false;
+                                                }
+
+                                                const mostrar = passaColunas && passaSaida && passaGlobal && passaDatas;
+                                                row.style.display = mostrar ? '' : 'none';
+                                                if (mostrar) total++;
+                                            });
+
+                                            document.getElementById("total-situacoes").textContent = total;
+                                        }
+
+
+                                        function carregarFiltros() {
+                                            const linhas = document.querySelectorAll("#tabela-requerimentos tbody tr");
+                                            const filtros = document.querySelectorAll(".filtro-select2");
+
+                                            const filtrosData = {
+                                                0: new Set(), // Número
+                                                1: new Set(), // NIM
+                                                2: {},        // Posto
+                                                3: {},        // Arma/Serviço
+                                                4: new Set(), // Nome ✅
+                                                5: {},        // FPS ✅
+                                                6: {},        // SubUn ✅
+                                            };
+
+                                            linhas.forEach(tr => {
+                                                const tds = tr.querySelectorAll("td");
+                                                if (tds.length < 14) return;
+
+                                                filtrosData[0].add(tds[0].textContent.trim());
+                                                filtrosData[1].add(tds[1].textContent.trim());
+
+                                                const posto = tds[2].textContent.trim();
+                                                const postoOrdem = parseFloat(tds[2].dataset.ordem || 9999);
+                                                if (posto) filtrosData[2][posto] = postoOrdem;
+
+                                                const arma = tds[3].textContent.trim();
+                                                const armaOrdem = parseFloat(tds[3].dataset.ordem || 9999);
+                                                if (arma) filtrosData[3][arma] = armaOrdem;
+
+                                                const nome = tds[4].textContent.trim(); // ✅ Nome
+                                                if (nome) filtrosData[4].add(nome);
+
+                                                const fps = tds[5].textContent.trim();
+                                                const fpsOrdem = parseFloat(tds[5].dataset.ordem || 9999);
+                                                if (fps) filtrosData[5][fps] = fpsOrdem;
+
+                                                const subun = tds[6].textContent.trim();
+                                                const subunOrdem = parseFloat(tds[6].dataset.ordem || 9999);
+                                                if (subun) filtrosData[6][subun] = subunOrdem;
+                                            });
+
+                                            for (const [col, valores] of Object.entries(filtrosData)) {
+                                                const select = filtros[col];
+                                                if (!select || select.id === "filtro-saida") continue;
+
+                                                select.innerHTML = "";
+
+                                                if ([2, 3, 5, 6].includes(parseInt(col))) {
+                                                    Object.entries(valores)
+                                                        .sort((a, b) => a[1] - b[1])
+                                                        .forEach(([texto]) => {
+                                                            const opt = document.createElement("option");
+                                                            opt.value = texto;
+                                                            opt.textContent = texto;
+                                                            select.appendChild(opt);
+                                                        });
+                                                } else {
+                                                    Array.from(valores).sort().forEach(texto => {
+                                                        const opt = document.createElement("option");
+                                                        opt.value = texto;
+                                                        opt.textContent = texto;
+                                                        select.appendChild(opt);
+                                                    });
+                                                }
+                                            }
+
+                                            filtrarTabela();
+                                        }
+
+
+                                        document.getElementById("filtro-global").addEventListener("input", filtrarTabela);
+                                        document.getElementById("data-inicio").addEventListener("change", filtrarTabela);
+                                        document.getElementById("data-fim").addEventListener("change", filtrarTabela);
+                                        $('.filtro-select2').on('change', filtrarTabela);
+
+                                        carregarFiltros();
+                                    });
+                                </script>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal inmodal" id="escolha_pessoa_interno" tabindex="-1"
+         role="dialog"
+         aria-hidden="true"
+         style="display: none;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content animated fadeInDown">
+                <div class="modal-header">
+                    <button type="button" class="close"
+                            data-dismiss="modal"><span
+                            aria-hidden="true">×</span><span
+                            class="sr-only">Close</span>
+                    </button>
+                    <h4 class="modal-title"><i
+                            class="far fa-user"></i>
+                        Pessoas Vinculadas</h4>
+                    <small class="font-bold">Lista de Pessoas Vinculadas.
+                    </small>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table id="escolha_pessoas_estatuto" class="table table-hover" style="width: 99.5%">
+                            <thead style="background-color: rgba(95,184,154,0.3)">
+                            <tr>
+                                <th></th>
+                                <th style="width: 2%"></th>
+                                <th style="width: 5%">NIM</th>
+                                <th>Identificação</th>
+                                <th>Subunidade</th>
+                                <th style="width: 3%"></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for pessoa_vinculada in pessoas_vinculadas %}
+                                <tr>
+                                    <td>
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
+                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
+                                        {% endif %}
+                                    </td>
+
+                                    <td style="vertical-align: middle;">
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                                            <img style="border-radius: 5px"
+                                                 src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
+                                                 class="" width="40px" height="40px"
+                                                 alt="Foto">
+                                        {% else %}
+                                            <img style="border-radius: 5px"
+                                                 src="{% static "img/fotos/user.png" %}"
+                                                 class="" width="40px" height="40px"
+                                                 alt="Foto">
+                                        {% endif %}
+                                    </td>
+
+                                    <td style="vertical-align: middle; ">
+                                        <b>{{ pessoa_vinculada.user.username }}</b>
+                                    </td>
+
+                                    <td style="vertical-align: middle; ">
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                            <b>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
+                                            RV {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                            RC {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                                            {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                                {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                                            {% endif %}{% endif %}{% if pessoa_vinculada.nome %}
+                                        {{ pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                    </td>
+
+                                    <td style="vertical-align: middle; ">
+                                        {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                            {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}
+                                        {% endif %}
+                                    </td>
+
+                                    <td style="vertical-align: middle; " align="center">
+                                        <a title="Editar" class="btn btn-primary btn-circle btn-outline"
+                                           onclick="window.open('/gestao/em/secpes/pessoal/gestao_efetivos/{{ pessoa_vinculada.user.id }}/requerimentos/adicionar/','_blank');"
+                                           href="#"><span class="fa fa-plus"></span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white"
+                            data-dismiss="modal">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock content %}

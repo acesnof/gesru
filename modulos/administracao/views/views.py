@@ -1,0 +1,664 @@
+from modulos.administracao.forms import *
+from modulos.administracao.filters import *
+from modulos.administracao.decorators import *
+from django.contrib import messages
+from django.http import HttpResponseRedirect
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.decorators import login_required, user_passes_test
+from datetime import timezone
+from django.shortcuts import render
+from datetime import date
+from auditlog.models import *
+from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
+from modulos.gestao.forms import *
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def administracao(request):
+    return render(request, 'administracao/index.html')
+
+
+# Administração - Pessoas - Lista
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_pessoas_vinculadas_lista(request):
+    pessoas_vinculadas = PessoaVinculada.objects.filter(
+        Q(conta_administrativa=False) &
+        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
+         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
+         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
+         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
+         Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
+        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
+         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
+         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
+         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
+         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True)))
+
+    pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
+
+    context = {
+        'pessoas_vinculadas': pessoas_vinculadas,
+        'pessoas_vinculadas_filter': pessoas_vinculadas_filter
+    }
+    return render(request, 'administracao/pessoas_vinculadas/lista.html', context)
+
+
+# Administração - Pessoas - Lista Global
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_pessoas_vinculadas_lista_global(request):
+    lista_global = 1
+
+    get_nome = request.GET.get('get_nome')
+    get_nim = request.GET.get('get_nim')
+
+    if get_nim != '' and get_nim is not None:
+        if get_nome != '' and get_nome is not None:
+
+            pesquisa_nim = get_nim
+            pesquisa_nome = get_nome
+            pessoas_vinculadas = PessoaVinculada.objects.filter(
+                Q(conta_administrativa=False) &
+                (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
+                Q(user__username__icontains=get_nim) &
+                Q(user__pessoa_vinculada__nome__icontains=get_nome)
+            ).order_by('apelido_em_uso', 'nome')
+
+            nr_pessoas_vinculadas = pessoas_vinculadas.count()
+
+            page = request.GET.get('page', 1)
+
+            paginator = Paginator(pessoas_vinculadas, 200)
+
+            try:
+                pessoas = paginator.page(page)
+            except PageNotAnInteger:
+                pessoas = paginator.page(1)
+            except EmptyPage:
+                pessoas = paginator.page(paginator.num_pages)
+        else:
+
+            pesquisa_nim = get_nim
+            pesquisa_nome = None
+            pessoas_vinculadas = PessoaVinculada.objects.filter(
+                Q(conta_administrativa=False) &
+                (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
+                Q(user__username__icontains=get_nim)
+            ).order_by('apelido_em_uso', 'nome')
+
+            nr_pessoas_vinculadas = pessoas_vinculadas.count()
+
+            page = request.GET.get('page', 1)
+
+            paginator = Paginator(pessoas_vinculadas, 200)
+
+            try:
+                pessoas = paginator.page(page)
+            except PageNotAnInteger:
+                pessoas = paginator.page(1)
+            except EmptyPage:
+                pessoas = paginator.page(paginator.num_pages)
+
+    else:
+        if get_nome != '' and get_nome is not None:
+
+            pesquisa_nim = None
+            pesquisa_nome = get_nome
+            pessoas_vinculadas = PessoaVinculada.objects.filter(
+                Q(conta_administrativa=False) &
+                (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
+                Q(user__pessoa_vinculada__nome__icontains=get_nome)
+            ).order_by('apelido_em_uso', 'nome')
+
+            nr_pessoas_vinculadas = pessoas_vinculadas.count()
+
+            page = request.GET.get('page', 1)
+
+            paginator = Paginator(pessoas_vinculadas, 200)
+
+            try:
+                pessoas = paginator.page(page)
+            except PageNotAnInteger:
+                pessoas = paginator.page(1)
+            except EmptyPage:
+                pessoas = paginator.page(paginator.num_pages)
+        else:
+            pesquisa_nim = None
+            pesquisa_nome = None
+            pessoas_vinculadas = PessoaVinculada.objects.filter(
+                Q(conta_administrativa=False) &
+                (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
+                 Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True))
+            ).order_by('apelido_em_uso', 'nome')
+
+            nr_pessoas_vinculadas = pessoas_vinculadas.count()
+
+            page = request.GET.get('page', 1)
+
+            paginator = Paginator(pessoas_vinculadas, 200)
+
+            try:
+                pessoas = paginator.page(page)
+            except PageNotAnInteger:
+                pessoas = paginator.page(1)
+            except EmptyPage:
+                pessoas = paginator.page(paginator.num_pages)
+
+    total_pessoas_vinculadas = PessoaVinculada.objects.filter(
+        Q(conta_administrativa=False) &
+        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
+         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
+         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
+         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
+         Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True))).count()
+    context = {
+        'lista_global': lista_global,
+        'pessoas': pessoas,
+        'nr_pessoas_vinculadas': nr_pessoas_vinculadas,
+        'total_pessoas_vinculadas': total_pessoas_vinculadas,
+        'pesquisa_nim': pesquisa_nim,
+        'pesquisa_nome': pesquisa_nome,
+    }
+    return render(request, 'administracao/pessoas_vinculadas/lista_global.html', context)
+
+
+# Administração - Pessoas - Lista Global
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_pessoas_vinculadas_lista_be(request):
+    be = 1
+    pessoas_vinculadas = PessoaVinculada.objects.filter(
+        Q(conta_administrativa=False) &
+        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BE"))
+
+    pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
+
+    context = {
+        'be': be,
+        'pessoas_vinculadas': pessoas_vinculadas,
+        'pessoas_vinculadas_filter': pessoas_vinculadas_filter
+    }
+    return render(request, 'administracao/pessoas_vinculadas/lista.html', context)
+
+
+# Administração - Contas Administrativas
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_pessoas_vinculadas_lista_ca(request):
+    ca = 1
+    pessoas_vinculadas = PessoaVinculada.objects.filter(Q(conta_administrativa=True))
+
+    pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
+
+    context = {
+        'ca': ca,
+        'pessoas_vinculadas': pessoas_vinculadas,
+        'pessoas_vinculadas_filter': pessoas_vinculadas_filter
+    }
+    return render(request, 'administracao/pessoas_vinculadas/lista.html', context)
+
+
+# Administração - Pessoas - Adicionar
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_pessoas_vinculadas_adicionar(request):
+    context = {}
+
+    last_id = User.objects.latest('id')
+    last_id_m1 = last_id.id + 1
+
+    if request.method == 'POST':
+        form = UserForm(request.POST)
+        context['titulo'] = 'Adicionar Conta'
+        context['form'] = form
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Pessoa vinculada adicionada com sucesso!')
+
+            return HttpResponseRedirect(reverse("admin_dados_biograficos_geral_editar", kwargs={'pk': last_id_m1}))
+        else:
+            return render(request, 'administracao/pessoas_vinculadas/adicionar.html', context)
+
+    else:
+        form = UserForm()
+        context['form'] = form
+        return render(request, 'administracao/pessoas_vinculadas/adicionar.html', context)
+
+
+# Administração - Pessoas - Editar
+from collections import defaultdict
+
+from django.db.models import Prefetch
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_pessoas_vinculadas_editar(request, pk=None):
+    context = {}
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+    context['pessoa_vinculada_identificacao'] = get_object_or_404(PessoaVinculadaIdentificacao, id=pk)
+    context['pessoa_vinculada_foto'] = get_object_or_404(PessoaVinculadaFoto, id=pk)
+    context['user'] = get_object_or_404(User, id=pk)
+
+    user = get_object_or_404(User, id=pk)
+
+    if request.method == 'POST':
+        form = UserEditForm(request.POST, instance=user)
+        context['form'] = form
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Pessoa vinculada editada com sucesso!')
+            return HttpResponseRedirect(reverse('admin_pessoas_vinculadas_lista'))
+        else:
+            return render(request, 'administracao/pessoas_vinculadas/editar.html', context)
+    else:
+        form = UserEditForm(instance=user)
+        context['form'] = form
+
+        # Busca os grupos organizados por 'ordem' e os grupos de segurança em ordem alfabética
+        organizacoes_grupos = OrganizacaoGruposSeguranca.objects.prefetch_related(
+            Prefetch('grupos_seguranca', queryset=Group.objects.order_by('name'))
+        ).order_by('ordem')
+
+        context['organizacoes_grupos'] = organizacoes_grupos
+
+        return render(request, 'administracao/pessoas_vinculadas/editar.html', context)
+
+
+# Administração - Pessoas - Apagar
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_pessoas_vinculadas_apagar(request, pk=None):
+    user = get_object_or_404(User, id=pk)
+    if request.method == 'POST':
+        user.delete()
+        messages.success(request, 'Pessoa vinculada apagada com sucesso!')
+        return HttpResponseRedirect(reverse('admin_pessoas_vinculadas_lista'))
+    else:
+        context = {}
+        context['user'] = get_object_or_404(User, id=pk)
+        context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+        context['pessoa_vinculada_identificacao'] = get_object_or_404(PessoaVinculadaIdentificacao, id=pk)
+        context['pessoa_vinculada_foto'] = get_object_or_404(PessoaVinculadaFoto, id=pk)
+    return render(request, 'administracao/pessoas_vinculadas/apagar.html', context)
+
+
+# Administração - Pessoas - Alterar Password
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_pessoas_vinculadas_alterar_password(request, pk=None):
+    context = {}
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+    context['pessoa_vinculada_identificacao'] = get_object_or_404(PessoaVinculadaIdentificacao, id=pk)
+    context['pessoa_vinculada_foto'] = get_object_or_404(PessoaVinculadaFoto, id=pk)
+    context['user'] = get_object_or_404(User, id=pk)
+    user = get_object_or_404(User, id=pk)
+    if request.method == 'POST':
+        form = ChangePasswordForm(request.POST, instance=user)
+        context['form'] = form
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Password alterada com sucesso!')
+            return HttpResponseRedirect(reverse("admin_pessoas_vinculadas_lista"))
+        else:
+            return render(request,
+                          'administracao/pessoas_vinculadas/alterar_password.html',
+                          context)
+    else:
+        form = ChangePasswordForm(instance=user)
+        context['form'] = form
+        return render(request, 'administracao/pessoas_vinculadas/alterar_password.html',
+                      context)
+
+
+# Administração - Pessoas Vinculadas - Dados Biográficos - Geral
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_dados_biograficos_geral(request, pk=None):
+    context = {}
+    context['user'] = get_object_or_404(User, id=pk)
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+
+    return render(request,
+                  'administracao/pessoas_vinculadas/dados_biograficos/geral/index.html',
+                  context)
+
+
+# Administração - Pessoas Vinculadas - Dados Biográficos - Geral - Editar
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_dados_biograficos_geral_editar(request, pk=None):
+    user = get_object_or_404(User, id=pk)
+    pessoa_vinculada_geral = get_object_or_404(PessoaVinculada, id=pk)
+    if request.method == 'POST':
+        form = PessoaVinculadaForm(request.POST, instance=pessoa_vinculada_geral)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Dados biográficos gerais editados com sucesso!')
+            return HttpResponseRedirect(
+                reverse("admin_identificacao_editar", kwargs={'pk': pk}))
+        else:
+            context = {
+                'user': user,
+                'pessoa_vinculada': pessoa_vinculada_geral,
+                'form': form,
+            }
+            return render(request,
+                          'administracao/pessoas_vinculadas/dados_biograficos/geral/editar.html',
+                          context)
+    else:
+        form = PessoaVinculadaForm(instance=pessoa_vinculada_geral)
+        context = {
+            'user': user,
+            'pessoa_vinculada': pessoa_vinculada_geral,
+            'form': form,
+        }
+        return render(request,
+                      'administracao/pessoas_vinculadas/dados_biograficos/geral/editar.html',
+                      context)
+
+
+# Administração - Secretaria - Pessoas Vinculadas - Dados Biográficos - Identificação
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_identificacao(request, pk=None):
+    context = {}
+    context['user'] = get_object_or_404(User, id=pk)
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+
+    return render(request,
+                  'administracao/pessoas_vinculadas/dados_biograficos/identificacao/index.html',
+                  context)
+
+
+# Administração - Secretaria - Pessoas Vinculadas - Dados Biográficos - Elementos de Identificação - Editar
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_identificacao_editar(request, pk=None):
+    numero_ordem_mais_alto = PessoaVinculadaIdentificacao.objects.filter(Q(situacao_atual__situacao_atual="Ativo")).aggregate(Max('numero_ordem'))
+    lista_numeros_ordem = PessoaVinculadaIdentificacao.objects.filter(Q(situacao_atual__situacao_atual="Ativo") & Q(numero_ordem__isnull=False)).order_by('numero_ordem')
+
+    lista_antiguidades = PessoaVinculada.objects.filter(
+        Q(user__pessoa_vinculada__conta_administrativa=False)
+        &
+        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
+        &
+        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS"))
+        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
+    )
+    user = get_object_or_404(User, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada_identificacao = get_object_or_404(PessoaVinculadaIdentificacao, id=pk)
+
+    if request.method == 'POST':
+        form = PessoaVinculadaIdentificacaoForm(request.POST, instance=pessoa_vinculada_identificacao)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Elementos de identificação editados com sucesso!')
+            return HttpResponseRedirect(reverse("admin_colocacao_editar", kwargs={'pk': pk}))
+        else:
+            context = {
+                'user': user,
+                'pessoa_vinculada': pessoa_vinculada,
+                'pessoa_vinculada_identificacao': pessoa_vinculada_identificacao,
+                'form': form,
+                'lista_antiguidades': lista_antiguidades,
+            }
+            return render(request,
+                          'administracao/pessoas_vinculadas/dados_biograficos/identificacao/editar.html',
+                          context)
+    else:
+        form = PessoaVinculadaIdentificacaoForm(instance=pessoa_vinculada_identificacao)
+        context = {
+            'user': user,
+            'numero_ordem_mais_alto': numero_ordem_mais_alto,
+            'lista_numeros_ordem': lista_numeros_ordem,
+            'pessoa_vinculada': pessoa_vinculada,
+            'pessoa_vinculada_identificacao': pessoa_vinculada_identificacao,
+            'form': form,
+            'lista_antiguidades': lista_antiguidades,
+        }
+        return render(request,
+                      'administracao/pessoas_vinculadas/dados_biograficos/identificacao/editar.html',
+                      context)
+
+
+# Administração - Pessoas - Colocação
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_colocacao(request, pk=None):
+    context = {}
+    context['cabecalho_geral'] = get_object_or_404(PessoaVinculada, id=pk)
+    context['cabecalho_identificacao'] = get_object_or_404(PessoaVinculadaIdentificacao, id=pk)
+    context['cabecalho_foto'] = PessoaVinculadaFoto.objects.filter(id=pk)
+
+    context['user'] = get_object_or_404(User, id=pk)
+    context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+    context['pessoa_vinculada_colocacao'] = PessoaVinculadaColocacaoGeral.objects.filter(id=pk)
+
+    return render(request,
+                  'administracao/pessoas_vinculadas/colocacao/geral/index.html',
+                  context)
+
+
+# Administração - Pessoas - Colocação - Editar
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_colocacao_editar(request, pk=None):
+    user = get_object_or_404(User, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+    pessoa_vinculada_colocacao = get_object_or_404(PessoaVinculadaColocacaoGeral, id=pk)
+    if request.method == 'POST':
+        form = PessoaVinculadaColocacaoGeralForm(request.POST, instance=pessoa_vinculada_colocacao)
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Colocação editada com sucesso!')
+            return HttpResponseRedirect(reverse("admin_pessoas_vinculadas_lista"))
+        else:
+            context = {
+                'user': user,
+                'pessoa_vinculada': pessoa_vinculada,
+                'form': form,
+            }
+            return render(request,
+                          'administracao/pessoas_vinculadas/colocacao/geral/editar.html',
+                          context)
+    else:
+        form = PessoaVinculadaColocacaoGeralForm(instance=pessoa_vinculada_colocacao)
+        context = {
+            'user': user,
+            'pessoa_vinculada': pessoa_vinculada,
+            'form': form,
+        }
+        return render(request,
+                      'administracao/pessoas_vinculadas/colocacao/geral/editar.html',
+                      context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin, login_url='/acesso_negado/')
+def auditoria(request):
+    return render(request, 'administracao/auditoria/index.html')
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin, login_url='/acesso_negado/')
+def auditoria_login_utilizadores(request):
+    pessoas_vinculadas = PessoaVinculada.objects.filter(
+        Q(user__pessoa_vinculada__conta_administrativa=False)
+        &
+        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
+        &
+        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
+        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
+    )
+
+    hoje_menos_10_anos = timezone.now() - timedelta(days=3650)
+
+    auditoria = LogEntry.objects.all()
+
+    context = {
+        'pessoas_vinculadas': pessoas_vinculadas,
+        'auditoria': auditoria,
+        'hoje_menos_10_anos': hoje_menos_10_anos,
+    }
+    return render(request, 'administracao/auditoria/login_utilizadores.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin, login_url='/acesso_negado/')
+def auditoria_grupos_utilizadores(request):
+    pessoas_vinculadas = PessoaVinculada.objects.filter(
+        Q(user__pessoa_vinculada__conta_administrativa=False)
+        &
+        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
+        &
+        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
+        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
+    )
+
+    grupos = Group.objects.all()
+
+    context = {
+        'pessoas_vinculadas': pessoas_vinculadas,
+        'grupos': grupos,
+    }
+    return render(request, 'administracao/grupos_utilizadores/grupos_utilizadores.html', context)
+
+
+# INTEGRIDADE DAS TABELAS BASE DE DADOS
+
+@login_required(login_url="/login/")
+@user_passes_test(admin, login_url='/acesso_negado/')
+def base_dados_integridade(request):
+    users = User.objects.all()
+    user_last = User.objects.all().last()
+
+    context = {
+        'users': users,
+        'user_last': user_last,
+    }
+    return render(request, 'administracao/base_dados/integridade/integridade.html', context)
+
+
+# Pessoas Não Vinculadas
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_pessoas_nao_vinculadas, login_url='/acesso_negado/')
+def pessoas_nao_vinculadas_lista(request):
+    lista = PessoaNaoVinculada.objects.all()
+
+    context = {
+        "lista": lista,
+    }
+
+    return render(request,
+                  'administracao/pessoas_nao_vinculadas/lista.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_pessoas_nao_vinculadas, login_url='/acesso_negado/')
+def pessoas_nao_vinculadas_adicionar(request):
+    form = PessoaNaoVinculadaForm(request.POST or None, request.FILES or None)
+    if form.is_valid():
+        instance = form.save(commit=False)
+        instance.save()
+        messages.success(request, 'Pessoa Não Vinculada adicionada com sucesso!')
+        return HttpResponseRedirect(reverse("pessoas_nao_vinculadas_lista"))
+
+    context = {
+        "form": form,
+    }
+
+    return render(request, 'administracao/pessoas_nao_vinculadas/adicionar.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_pessoas_nao_vinculadas, login_url='/acesso_negado/')
+def pessoas_nao_vinculadas_editar(request, pk=None):
+    pessoa_nao_vinculada = get_object_or_404(PessoaNaoVinculada, id=pk)
+    form = PessoaNaoVinculadaForm(request.POST or None, request.FILES or None, instance=pessoa_nao_vinculada)
+    if form.is_valid():
+        instance = form.save(commit=False)
+        instance.save()
+        messages.success(request, 'Pessoa Não Vinculada editada com sucesso!')
+        return HttpResponseRedirect(reverse("pessoas_nao_vinculadas_lista"))
+
+    context = {
+        "form": form,
+    }
+
+    return render(request, 'administracao/pessoas_nao_vinculadas/editar.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_pessoas_nao_vinculadas, login_url='/acesso_negado/')
+def pessoas_nao_vinculadas_apagar(request, pk=None):
+    pessoa_nao_vinculada = get_object_or_404(PessoaNaoVinculada, id=pk).delete()
+    context = {
+        'pessoa_nao_vinculada': pessoa_nao_vinculada,
+    }
+    return HttpResponseRedirect(reverse("pessoas_nao_vinculadas_lista"))
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin, login_url='/acesso_negado/')
+def teste(request):
+    lista = PessoaNaoVinculada.objects.all()
+
+    context = {
+        "lista": lista,
+    }
+
+    return render(request,
+                  'administracao/teste/tabela_tfoot_thead_1coluna_fixa.html', context)

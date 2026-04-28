@@ -1,0 +1,1151 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GesRU</title>
+    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
+    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/iCheck/custom.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2.min.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2-bootstrap4.min.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/style.css" %}">
+
+    <style>
+        .aloj-tree {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .aloj-tree ul {
+            list-style: none;
+            padding-left: 25px;
+            margin-bottom: 0;
+        }
+
+        .tree-node {
+            padding: 4px 0;
+            display: flex;
+            align-items: center;
+        }
+
+        .tree-toggle {
+            width: 18px;
+            text-align: center;
+            cursor: pointer;
+            margin-right: 5px;
+        }
+
+        .tree-icon {
+            margin-right: 6px;
+        }
+
+        .tree-label {
+            flex: 1;
+        }
+
+        .tree-actions button {
+            margin-left: 4px;
+        }
+
+        .tree-children {
+            display: none;
+        }
+
+        .icon-rotate {
+            transition: transform .2s ease-in-out;
+        }
+
+        .icon-rotate.rotated {
+            transform: rotate(90deg);
+        }
+
+        .tree-node:hover {
+            background: rgba(240, 240, 240, 0.6);
+        }
+    </style>
+
+    <style>
+        /* Ajustar visual select2 para combinar com inputs bootstrap */
+        .select2-container .select2-selection--single {
+            height: 33px !important;
+            border: 1px solid #e5e6e7 !important;
+            border-radius: 0px !important;
+            padding: 6px 12px !important;
+        }
+
+        .select2-container .select2-selection__rendered {
+            line-height: 24px !important;
+            padding-left: 0 !important;
+        }
+
+        .select2-container .select2-selection__arrow {
+            height: 33px !important;
+            top: 0px !important;
+            right: 8px !important;
+        }
+
+        #filtroTabela {
+            margin-bottom: 12px;
+            width: 300px;
+        }
+    </style>
+
+</head>
+
+<body class="md-skin fixed-nav fixed-nav-basic fixed-sidebar">
+
+<!-- 🔸 user para export -->
+<input type="hidden" id="sessionUserAbrev" value="{{ request.user.pessoa_vinculada.nim_posto_forma_arma_nome_abreviado }}">
+
+<div class="modal fade" id="modalAlojamento">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header"><h4>Atribuição</h4></div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+</div>
+
+<div id="wrapper">
+    {% include 'unidade/gestao_alojamento/barra_lateral.html' %}
+    <div id="page-wrapper" class="gray-bg dashbard-1">
+        <div class="row border-bottom">
+            {% include 'cabecalho_principal.html' %}
+        </div>
+        <div class="row wrapper border-bottom white-bg page-heading">
+            <div class="col-lg-10">
+                <h2>UNIDADE</h2>
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                    <li class="breadcrumb-item"><a href="/unidade/gestao_alojamento/">Gestão Alojamento</a></li>
+                    <li class="breadcrumb-item active"><strong>Atribuição</strong></li>
+                </ol>
+            </div>
+            <div class="col-lg-2"></div>
+        </div>
+
+        <div class="wrapper wrapper-content animated fadeInRight">
+
+            <div class="ibox collapsed">
+                <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                    <a class="collapse-link">
+                        <h4>RELATÓRIO ATUAL DO ALOJAMENTO
+                            <small class="m-l-sm">Realatório atual do estado de ocupação do alojamento.</small>
+                        </h4>
+                    </a>
+                    <div class="ibox-tools">
+                        <a class="collapse-link">
+                            <i class="fa fa-chevron-up"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="ibox-content" style="display: none;">
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <h4 style="font-weight:bold;">TOTAL: <span id="total-linhas">{{ tabela_recursos|length }}</span></h4>
+                        </div>
+                        <div class="col-sm-6 text-right">
+                            <button style="margin-bottom: 10px;" onclick="exportTabelaWord()" class="btn btn-success btn-sm">
+                                <i class="fa fa-file-word"></i> Exportar Word
+                            </button>
+                            <button style="margin-bottom: 10px;" onclick="exportTabelaExcel()" class="btn btn-primary btn-sm">
+                                <i class="fa fa-file-excel"></i> Exportar Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <style>
+                        .filtro-select2 {
+                            font-size: 10px !important;
+                            height: 24px !important;
+                            padding: 0 !important;
+                        }
+
+                        .select2-selection__rendered {
+                            font-size: 10px !important;
+                        }
+
+                        .select2-selection--multiple {
+                            min-height: 24px !important;
+                            padding: 2px !important;
+                        }
+
+                        .select2-results__option {
+                            font-size: 10px !important;
+                            padding: 3px 6px !important;
+                        }
+
+                        .select2-container .select2-selection__rendered {
+                            font-size: 10px !important;
+                        }
+
+                        table#tabela-alojamento {
+                            width: 100%;
+                            border-collapse: collapse;
+                            border: 2px solid #3db294;
+                            font-size: 12px;
+                        }
+
+                        table#tabela-alojamento th,
+                        table#tabela-alojamento td {
+                            border: 1px solid #3db294;
+                            padding: 4px;
+                            text-align: left !important;
+                            padding-left: 6px;
+                            vertical-align: middle;
+                        }
+
+                        table#tabela-alojamento th {
+                            background: rgba(61, 178, 148, 0.3);
+                            font-weight: bold;
+                            text-align: left !important;
+                            padding-left: 6px;
+                        }
+
+                        .text-danger {
+                            color: #ed5565 !important;
+                        }
+
+                        .text-navy {
+                            color: #1ab394 !important;
+                        }
+                    </style>
+
+                    <input type="text" id="filtroTabela" class="form-control" placeholder="Pesquisar..." onkeyup="filtrarTabela()">
+
+                    <table id="tabela-alojamento">
+                        <thead>
+                        <tr>
+                            <th>Edifício</th>
+                            <th>Piso</th>
+                            <th>Dependência</th>
+                            <th>Recurso</th>
+                            <th>Estado Atual</th>
+                            <th>Tipo</th>
+                            <th>Início</th>
+                            <th>Fim</th>
+                            <th>Responsável</th>
+                            <th>Identificação</th>
+                            <th>Observações</th>
+                        </tr>
+
+                        <tr class="linha-filtros">
+                            <!-- 0: Edifício -->
+                            <th><select class="form-control filtro-select2" multiple></select></th>
+                            <!-- 1: Piso -->
+                            <th><select class="form-control filtro-select2" multiple></select></th>
+                            <!-- 2: Dependência -->
+                            <th><select class="form-control filtro-select2" multiple></select></th>
+                            <!-- 3: Recurso (Cama / Armário / Outro) -->
+                            <th><select class="form-control filtro-select2" multiple></select></th>
+                            <!-- 4: Estado (fixo) -->
+                            <th>
+                                <select class="form-control filtro-select2" multiple data-fixed="1">
+                                    <option value="Livre">Livre</option>
+                                    <option value="Ocupado">Ocupado</option>
+                                </select>
+                            </th>
+                            <!-- 5: Tipo (fixo) -->
+                            <th>
+                                <select class="form-control filtro-select2" multiple data-fixed="1">
+                                    <option value="P">Permanente</option>
+                                    <option value="">Temporário</option>
+                                </select>
+                            </th>
+                            <!-- 6: Início (sem filtro) -->
+                            <th></th>
+                            <!-- 7: Fim (sem filtro) -->
+                            <th></th>
+                            <!-- 8: Responsável -->
+                            <th>
+                                <select class="form-control filtro-select2" multiple data-fixed="1">
+                                    <option value="Sim">Sim</option>
+                                </select>
+                            </th>
+                            <!-- 9: Identificação (mantém sem select como tinhas) -->
+                            <th></th>
+                            <!-- 10: Observações -->
+                            <th></th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        {% for linha in tabela_recursos %}
+                            <tr>
+                                <td>{{ linha.edificio }}</td>
+                                <td>{{ linha.piso }}</td>
+                                <td>{{ linha.dependencia }}</td>
+                                <td>{{ linha.recurso }}</td>
+
+                                <td class="{% if linha.estado == 'Ocupado' %}text-danger{% else %}text-navy{% endif %}">
+                                    {{ linha.estado }}
+                                </td>
+
+                                <td>{{ linha.tipo }}</td>
+
+                                <td>{{ linha.data_inicio|safe }}</td>
+                                <td>{{ linha.data_fim|safe }}</td>
+
+                                <!-- ✅ NOVA COLUNA RESPONSÁVEL -->
+                                <td>{{ linha.responsavel|default_if_none:""|safe }}</td>
+
+                                <td>{{ linha.identificacao|safe }}</td>
+                                <td>{{ linha.observacoes|safe }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+
+                    </table>
+
+                </div>
+            </div>
+
+            <div class="ibox">
+                <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                    <h4>
+                        ATRIBUIÇÃO
+                        <small class="m-l-sm">Atribuição dos recursos do alojamento na unidade</small>
+                        <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                    </h4>
+                </div>
+
+                <div class="ibox-content">
+
+                    <h4 class="text-navy">LEGENDA</h4>
+                    <span><i class="fa-solid fa-square-p text-danger" title="Permanente"></i> Alojamento permanente</span>
+                    <span style="margin-left: 20px;"><i class="fa-solid fa-square-f text-success" title="Atribuição Futura"></i> Alojamento com atribuição futura</span>
+                    <span style="margin-left: 20px;"><i class="fa-solid fa-star text-warning" title="Responsável pela dependência"></i> Responsável pela dependência</span>
+                    <a style="margin-left: 5px;"
+                       href="{% static 'pdf/instrucoes_gestao_alojamento.pdf' %}"
+                       title="Instruções"
+                       target="_blank"
+                       class="btn btn-success btn-sm float-right">
+                        <i class="fa-solid fa-info"></i>
+                    </a>
+                    <hr>
+
+                    <ul class="aloj-tree">
+
+                        {% for ed in edificios %}
+                            <li>
+                                <div class="tree-node">
+                                    <span class="tree-toggle" onclick="toggleNode('ed{{ ed.id }}')">
+                                        <i id="arrow-ed{{ ed.id }}" class="fa fa-chevron-right icon-rotate"></i>
+                                    </span>
+                                    <i style="font-size: 15px;" class="fa fa-building text-danger tree-icon"></i>
+                                    <span class="tree-label"><strong>{{ ed.nome }}</strong></span>
+                                </div>
+
+                                <ul class="tree-children" id="children-ed{{ ed.id }}">
+                                    {% for piso in ed.gestaoalojamentopiso_set.all %}
+                                        <li>
+                                            <div class="tree-node">
+                                                <span class="tree-toggle" onclick="toggleNode('p{{ piso.id }}')">
+                                                    <i id="arrow-p{{ piso.id }}" class="fa fa-chevron-right icon-rotate"></i>
+                                                </span>
+                                                <i style="font-size: 15px;" class="fa fa-layer-group text-success tree-icon"></i>
+                                                <span class="tree-label"><strong>{{ piso.nome }}</strong></span>
+
+                                                {% if piso.planta %}
+                                                    <a class="btn btn-xs btn-success"
+                                                       style="margin-left:10px;"
+                                                       target="_blank"
+                                                       href="{% url 'alojamento_planta_piso_consulta' piso.id %}"> Planta</a>
+                                                {% endif %}
+                                            </div>
+
+                                            <ul class="tree-children" id="children-p{{ piso.id }}">
+                                                {% for dep in piso.gestaoalojamentodependencia_set.all %}
+                                                    <li>
+                                                        <div class="tree-node">
+                                                            <span class="tree-toggle" onclick="toggleNode('d{{ dep.id }}')">
+                                                                <i id="arrow-d{{ dep.id }}" class="fa fa-chevron-right icon-rotate"></i>
+                                                            </span>
+                                                            <i style="font-size: 15px;" class="fa fa-door-open text-warning tree-icon"></i>
+                                                            <span class="tree-label"><strong>{{ dep.nome }}</strong></span>
+
+                                                            <button class="btn btn-xs btn-success btn-outline"
+                                                                    style="margin-left:10px;"
+                                                                    onclick="exportDependenciaWord({{ dep.id }}, '{{ dep.nome|escapejs }}')">
+                                                                <i class="fa fa-file-word"></i> Exportar
+                                                            </button>
+                                                        </div>
+
+                                                        <ul class="tree-children" id="children-d{{ dep.id }}">
+                                                            {% for rec in dep.gestaoalojamentorecursos_set.all %}
+                                                                <li>
+                                                                    {% with atrib=rec.atrib_ativa future=rec.future_atribs %}
+                                                                        <div class="tree-node">
+
+                                                                            <span class="tree-toggle"></span>
+
+                                                                            {% if rec.nome == "Cama" %}
+                                                                                <i style="font-size: 15px;"
+                                                                                   class="fa fa-bed {% if atrib %}text-danger{% else %}text-navy{% endif %} tree-icon"></i>
+                                                                            {% elif rec.nome == "Armário" %}
+                                                                                <i style="font-size: 15px;"
+                                                                                   class="fa fa-window-frame {% if atrib %}text-danger{% else %}text-navy{% endif %} tree-icon"></i>
+                                                                            {% else %}
+                                                                                <i style="font-size: 15px;"
+                                                                                   class="fa fa-box {% if atrib %}text-danger{% else %}text-navy{% endif %} tree-icon"></i>
+                                                                            {% endif %}
+
+                                                                            <span class="tree-label">
+                                                                                {{ rec.nome }} {{ rec.numero }}
+
+                                                                                {# ▪▪▪ 1) SÓ OCUPAÇÃO FUTURA (SEM ATUAL) ▪▪▪ #}
+                                                                                {% if not atrib and future %}
+                                                                                    {% for f in future %}
+                                                                                        <span style="margin-left: 10px;">
+                                                                                            <i style="font-size: 17px;" class="fa-solid fa-square-f text-success" title="Atribuição Futura"></i>
+
+                                                                                            {% if f.responsavel_dependencia %}
+                                                                                                <i class="fa-solid fa-star text-warning" title="Responsável pela dependência"></i>
+                                                                                            {% endif %}
+
+                                                                                            <strong>{{ f.pessoa_identificacao }}</strong>
+                                                                                            [ {{ f.data_inicio|date:'d/m/Y' }} a {% if f.permanente %}-----{% else %}{{ f.data_fim|date:'d/m/Y' }} ]{% endif %}
+                                                                                            {% if f.observacoes %}
+                                                                                                <i style="font-size: 15px;" class="fas fa-info-circle text-success"></i> {{ f.observacoes }}
+                                                                                            {% endif %}
+
+                                                                                            <a style="font-size: 17px;" href="#" onclick="openAtribuicaoForm({{ rec.id }}, {{ f.id }})">
+                                                                                                <i class="fas fa-square-pen text-navy"></i>
+                                                                                            </a>
+                                                                                            <a style="font-size: 17px;" href="#" onclick="deleteAtribuicao({{ f.id }})">
+                                                                                                <i class="fas fa-times-square text-danger"></i>
+                                                                                            </a>
+                                                                                        </span>
+                                                                                    {% endfor %}
+                                                                                {% endif %}
+
+                                                                                {# ▪▪▪ 2) OCUPAÇÃO ATUAL ▪▪▪ #}
+                                                                                {% if atrib and atrib.data_inicio <= today %}
+                                                                                    <span style="margin-left: 10px;">
+                                                                                        {% if atrib.permanente %}
+                                                                                            <i style="font-size: 17px;" class="fa-solid fa-square-p text-danger" title="Permanente"></i>
+                                                                                        {% else %}
+                                                                                            <i style="font-size: 17px;" class="fa fa-user text-primary"></i>
+                                                                                        {% endif %}
+
+                                                                                        {% if atrib.responsavel_dependencia %}
+                                                                                            <i class="fa-solid fa-star text-warning" title="Responsável pela dependência"></i>
+                                                                                        {% endif %}
+
+                                                                                        <strong>{{ atrib.pessoa_identificacao }}</strong>
+                                                                                        &nbsp;[ {{ atrib.data_inicio|date:"d/m/Y" }} a
+                                                                                        {% if atrib.permanente %}-----{% else %}{{ atrib.data_fim|date:"d/m/Y" }}{% endif %} ]
+
+                                                                                        {% if atrib.observacoes %}
+                                                                                            <i style="font-size: 17px;" class="fas fa-info-circle text-success"></i> {{ atrib.observacoes }}
+                                                                                        {% endif %}
+                                                                                    </span>
+
+                                                                                    {# ▪▪▪ 3) FUTURAS + ATUAL ▪▪▪ #}
+                                                                                    {% if future %}
+                                                                                        {% for f in future %}
+                                                                                            <span style="margin-left: 10px;">
+                                                                                                <i style="font-size: 17px;" class="fa-solid fa-square-f text-success" title="Atribuição Futura"></i>
+
+                                                                                                {% if f.responsavel_dependencia %}
+                                                                                                    <i class="fa-solid fa-star text-warning" title="Responsável pela dependência"></i>
+                                                                                                {% endif %}
+
+                                                                                                <strong>{{ f.pessoa_identificacao }}</strong>
+                                                                                                [ {{ f.data_inicio|date:'d/m/Y' }} a {% if f.permanente %}-----{% else %}{{ f.data_fim|date:'d/m/Y' }} ] {% endif %}
+                                                                                                {% if f.observacoes %}
+                                                                                                    <i style="font-size: 15px;" class="fas fa-info-circle text-success"></i> {{ f.observacoes }}
+                                                                                                {% endif %}
+
+                                                                                                <a style="font-size: 17px;" href="#" onclick="openAtribuicaoForm({{ rec.id }}, {{ f.id }})">
+                                                                                                    <i class="fas fa-square-pen text-navy"></i>
+                                                                                                </a>
+                                                                                                <a style="font-size: 17px;" href="#" onclick="deleteAtribuicao({{ f.id }})">
+                                                                                                    <i class="fas fa-times-square text-danger"></i>
+                                                                                                </a>
+                                                                                            </span>
+                                                                                        {% endfor %}
+                                                                                    {% endif %}
+                                                                                {% endif %}
+                                                                            </span>
+
+                                                                            <div class="tree-actions">
+                                                                                {% if atrib %}
+                                                                                    <button class="btn btn-xs btn-warning"
+                                                                                            onclick="openAtribuicaoForm({{ rec.id }}, {{ atrib.id }})">
+                                                                                        Editar
+                                                                                    </button>
+                                                                                    <button class="btn btn-xs btn-danger"
+                                                                                            onclick="deleteAtribuicao({{ atrib.id }})">
+                                                                                        Apagar
+                                                                                    </button>
+                                                                                    <button class="btn btn-xs btn-primary"
+                                                                                            onclick="openAtribuicaoForm({{ rec.id }})">
+                                                                                        Atribuir
+                                                                                    </button>
+                                                                                {% else %}
+                                                                                    <button class="btn btn-xs btn-primary"
+                                                                                            onclick="openAtribuicaoForm({{ rec.id }})">
+                                                                                        Atribuir
+                                                                                    </button>
+                                                                                {% endif %}
+                                                                            </div>
+
+                                                                        </div>
+                                                                    {% endwith %}
+                                                                </li>
+                                                            {% endfor %}
+                                                        </ul>
+
+                                                    </li>
+                                                {% endfor %}
+                                            </ul>
+
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </li>
+                        {% endfor %}
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </div>
+        {% include 'footer.html' %}
+    </div>
+</div>
+
+<!-- Mainly scripts -->
+<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/popper.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/bootstrap.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
+
+<script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    const csrftoken = getCookie('csrftoken');
+
+    $.ajaxSetup({
+        beforeSend: function (xhr, settings) {
+            const csrfSafeMethod = /^(GET|HEAD|OPTIONS|TRACE)$/.test(settings.type);
+            if (!csrfSafeMethod && !this.crossDomain) {
+                xhr.setRequestHeader("X-CSRFToken", csrftoken);
+            }
+        }
+    });
+</script>
+
+<script>
+    // -------------------------------------------------------
+    //  TOGGLE DA ÁRVORE
+    // -------------------------------------------------------
+    function toggleNode(idBase) {
+        const childrenId = "#children-" + idBase;
+        const arrowId = "#arrow-" + idBase;
+
+        const el = $(childrenId);
+        const arrow = $(arrowId);
+
+        if (!el.length) return;
+
+        if (el.is(":visible")) {
+            el.slideUp(150);
+            arrow.removeClass("rotated");
+            localStorage.removeItem("alojamento_expand_" + idBase);
+        } else {
+            el.slideDown(150);
+            arrow.addClass("rotated");
+            localStorage.setItem("alojamento_expand_" + idBase, "1");
+        }
+    }
+
+    // -------------------------------------------------------
+    //  RESTAURAR ESTADO DA ÁRVORE AO CARREGAR
+    // -------------------------------------------------------
+    $(document).ready(function () {
+        $("[id^='children-']").each(function () {
+            const id = this.id.replace("children-", "");
+            if (localStorage.getItem("alojamento_expand_" + id)) {
+                $("#" + this.id).show();
+                $("#arrow-" + id).addClass("rotated");
+            }
+        });
+    });
+
+    // -------------------------------------------------------
+    //  ABRIR MODAL ATRIBUIÇÃO
+    // -------------------------------------------------------
+    function openAtribuicaoForm(recurso_id, atrib_id = null) {
+        $("#modalAlojamento").modal("show");
+        $("#modalBody").html("Carregando...");
+
+        let url = `/unidade/gestao_alojamento/atribuicao/form/${recurso_id}/`;
+        if (atrib_id) {
+            url += `${atrib_id}/`;
+        }
+
+        $.get(url)
+            .done(function (resp) {
+                if (resp.success) {
+                    $("#modalBody").html(resp.html);
+                    initSelect2Modal();
+                } else {
+                    $("#modalBody").html(`<div class="alert alert-danger">${resp.error}</div>`);
+                }
+            })
+            .fail(function () {
+                $("#modalBody").html(`<div class="alert alert-danger">Erro ao carregar o formulário.</div>`);
+            });
+    }
+
+    function initSelect2Modal() {
+        if ($("#id_pessoa_identificacao").length) {
+            $("#id_pessoa_identificacao").select2({
+                theme: "bootstrap4",
+                width: '100%',
+                placeholder: "Selecione ou escreva...",
+                tags: true
+            });
+        }
+    }
+
+    // -------------------------------------------------------
+    //  SUBMETER ATRIBUIÇÃO
+    // -------------------------------------------------------
+    function submitAtribuicao() {
+        const form = $("#formAtribuicao");
+        $("#formErrors").html("");
+
+        $.post(form.attr("action"), form.serialize(), function (resp) {
+
+            if (resp.success) {
+                location.reload();
+                return;
+            }
+
+            if (resp.errors) {
+                let html = "<div class='alert alert-danger'><ul>";
+
+                Object.keys(resp.errors).forEach(function (field) {
+                    resp.errors[field].forEach(function (msg) {
+                        html += `<li>${msg}</li>`;
+                    });
+                });
+
+                html += "</ul></div>";
+                $("#formErrors").html(html);
+            }
+        });
+    }
+
+    function deleteAtribuicao(id) {
+        if (!confirm("Tem a certeza que pretende apagar esta atribuição?")) return;
+
+        $.ajax({
+            url: `/unidade/gestao_alojamento/atribuicao/delete/${id}/`,
+            type: "POST",
+            headers: {"X-CSRFToken": csrftoken},
+            success: function (resp) {
+                if (resp.success) location.reload();
+            }
+        });
+    }
+</script>
+
+<!-- Custom and plugin javascript -->
+<script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/select2/select2.full.min.js" %}"></script>
+<script src="{% static "assets/xlsx.full.min.js" %}"></script>
+
+<script>
+    $(document).ready(function () {
+
+        // Ativar Select2 nas caixas de filtro
+        $('.filtro-select2').select2({
+            width: '100%',
+            placeholder: 'Filtro...',
+            allowClear: true,
+            minimumResultsForSearch: 10
+        });
+
+        // ✅ Mapa de filtros → índice da coluna na tabela (thead)
+        // 0: Edifício, 1: Piso, 2: Dependência, 3: Recurso, 4: Estado, 5: Tipo, 8: Responsável
+        const colMap = [0, 1, 2, 3, 4, 5, 8];
+
+        function carregarFiltros() {
+            $(".linha-filtros select").each(function (fIndex) {
+
+                const col = colMap[fIndex];
+                if (col === undefined) return;
+
+                // Se tiver data-fixed="1", não mexer (Estado/Tipo/Responsável)
+                if ($(this).attr("data-fixed") === "1") {
+                    return;
+                }
+
+                let valores = new Set();
+
+                $("#tabela-alojamento tbody tr").each(function () {
+                    let txt = $(this).find("td").eq(col).text().trim();
+
+                    // Recurso → Cama/Armário/Outro
+                    if (col === 3 && txt) {
+                        if (txt.startsWith("Cama")) txt = "Cama";
+                        else if (txt.startsWith("Armário")) txt = "Armário";
+                        else txt = "Outro";
+                    }
+
+                    if (txt) valores.add(txt);
+                });
+
+                $(this).empty();
+                Array.from(valores).sort().forEach(v => {
+                    $(this).append(`<option value="${v}">${v}</option>`);
+                });
+            });
+        }
+
+        carregarFiltros();
+
+        function filtrarTabela() {
+
+            let filtros = $(".linha-filtros select");
+            let total = 0;
+
+            $("#tabela-alojamento tbody tr").each(function () {
+
+                let linha = $(this);
+                let mostrar = true;
+
+                filtros.each(function (fIndex) {
+
+                    const col = colMap[fIndex];
+                    if (col === undefined) return;
+
+                    let valores = $(this).val();
+                    if (!valores || valores.length === 0) return;
+
+                    let valorCelula = linha.find("td").eq(col).text().trim();
+                    let corresponde = false;
+
+                    valores.forEach(function (v) {
+
+                        if (col === 3) {
+                            let tipoRecurso;
+                            if (valorCelula.startsWith("Cama")) tipoRecurso = "Cama";
+                            else if (valorCelula.startsWith("Armário")) tipoRecurso = "Armário";
+                            else tipoRecurso = "Outro";
+
+                            if (tipoRecurso === v) corresponde = true;
+
+                        } else {
+                            if (valorCelula === v) corresponde = true;
+                        }
+                    });
+
+                    if (!corresponde) mostrar = false;
+                });
+
+                linha.toggle(mostrar);
+                if (mostrar) total++;
+            });
+
+            $("#total-linhas").text(total);
+        }
+
+        $(".filtro-select2").on("change", filtrarTabela);
+    });
+</script>
+
+<script>
+    function exportTabelaWord() {
+
+        let tabelaOriginal = document.querySelector("#tabela-alojamento");
+        let clone = tabelaOriginal.cloneNode(true);
+
+        // Remove linha dos filtros
+        clone.querySelectorAll(".linha-filtros").forEach(e => e.remove());
+
+        // Nova tbody só com linhas visíveis
+        let novoTbody = document.createElement("tbody");
+
+        tabelaOriginal.querySelectorAll("tbody tr").forEach(tr => {
+            if (tr.style.display !== "none") {
+                novoTbody.appendChild(tr.cloneNode(true));
+            }
+        });
+
+        clone.querySelector("tbody").replaceWith(novoTbody);
+
+        let total = document.getElementById("total-linhas").innerText;
+
+        let css = `
+        <style>
+            @page Section1 {
+                size: 29.7cm 21cm;
+                mso-page-orientation: landscape;
+                margin: 20mm;
+            }
+            div.Section1 { page: Section1; }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 12px;
+                border: 2px solid #3db294;
+            }
+            th, td {
+                border: 1px solid #3db294;
+                padding: 4px;
+                text-align: left;
+                vertical-align: middle;
+                padding-left: 6px;
+            }
+            th {
+                background: #c0e7dc;
+                font-weight: bold;
+            }
+            h3 { font-family: Arial, sans-serif; margin-bottom: 10px; }
+        </style>
+    `;
+
+        let html =
+            "<html xmlns:o='urn:schemas-microsoft-com:office:office' " +
+            "xmlns:w='urn:schemas-microsoft-com:office:word' " +
+            "xmlns='http://www.w3.org/TR/REC-html40'>" +
+            "<head><meta charset='utf-8'>" +
+            css +
+            "</head><body>" +
+            `<div class="Section1">` +
+            `<h3>TOTAL: ${total}</h3>` +
+            clone.outerHTML +
+            "</div>" +
+            "</body></html>";
+
+        const hoje = new Date();
+        const dd = String(hoje.getDate()).padStart(2, '0');
+        const mm = String(hoje.getMonth() + 1).padStart(2, '0');
+        const yyyy = hoje.getFullYear();
+        const nomeFicheiro = `Relatório_Alojamento_${dd}_${mm}_${yyyy}.doc`;
+
+        const blob = new Blob(['\ufeff', html], {type: "application/msword"});
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = nomeFicheiro;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        URL.revokeObjectURL(url);
+    }
+</script>
+
+<script>
+    function filtrarTabela() {
+        const input = document.getElementById("filtroTabela");
+        const filtro = input.value.toLowerCase();
+
+        const tabela = document.getElementById("tabela-alojamento");
+        const linhas = tabela.getElementsByTagName("tr");
+
+        for (let i = 1; i < linhas.length; i++) {
+
+            if (linhas[i].classList.contains("row-expand")) continue;
+
+            const tds = linhas[i].getElementsByTagName("td");
+            let mostra = false;
+
+            for (let j = 0; j < tds.length; j++) {
+                if (tds[j].innerText.toLowerCase().indexOf(filtro) > -1) {
+                    mostra = true;
+                    break;
+                }
+            }
+
+            linhas[i].style.display = mostra ? "" : "none";
+        }
+    }
+</script>
+
+<script>
+    function exportTabelaExcel() {
+
+        const tabela = document.querySelector("#tabela-alojamento");
+        const linhas = tabela.querySelectorAll("tbody tr");
+
+        let dados = [];
+
+        const headers = [
+            "Edifício", "Piso", "Dependência", "Recurso",
+            "Estado Atual", "Tipo", "Início", "Fim",
+            "Responsável", "Identificação", "Observações"
+        ];
+        dados.push(headers);
+
+        linhas.forEach(tr => {
+
+            if (tr.style.display === "none") return;
+
+            const tds = tr.querySelectorAll("td");
+
+            let edificio = tds[0].innerText.trim();
+            let piso = tds[1].innerText.trim();
+            let dependencia = tds[2].innerText.trim();
+            let recurso = tds[3].innerText.trim();
+            let estado = tds[4].innerText.trim();
+            let tipo = tds[5].innerText.trim();
+
+            let inicios = tds[6].innerHTML.split("<br>");
+            let fins = tds[7].innerHTML.split("<br>");
+            let responsavel = tds[8].innerHTML.split("<br>");
+            let identificacoes = tds[9].innerHTML.split("<br>");
+            let observacoes = tds[10].innerHTML.split("<br>");
+
+            const max = Math.max(inicios.length, fins.length, responsavel.length, identificacoes.length, observacoes.length);
+
+            for (let i = 0; i < max; i++) {
+                dados.push([
+                    edificio,
+                    piso,
+                    dependencia,
+                    recurso,
+                    estado,
+                    tipo,
+                    (inicios[i] ? inicios[i].trim() : ""),
+                    (fins[i] ? fins[i].trim() : ""),
+                    (responsavel[i] ? responsavel[i].trim() : ""),
+                    (identificacoes[i] ? identificacoes[i].trim() : ""),
+                    (observacoes[i] ? observacoes[i].trim() : "")
+                ]);
+            }
+        });
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(dados);
+        XLSX.utils.book_append_sheet(wb, ws, "Alojamento");
+
+        const hoje = new Date();
+        const dd = String(hoje.getDate()).padStart(2, "0");
+        const mm = String(hoje.getMonth() + 1).padStart(2, "0");
+        const yyyy = hoje.getFullYear();
+
+        const nome = `Relatorio_Alojamento_${dd}_${mm}_${yyyy}.xlsx`;
+        XLSX.writeFile(wb, nome);
+    }
+</script>
+
+<script>
+    function exportDependenciaWord(depId, depNome) {
+
+        // -------------------------------
+        // Encontrar: edifício e piso pelo DOM (subindo na árvore)
+        // -------------------------------
+        const depUl = document.getElementById("children-d" + depId);
+        if (!depUl) {
+            alert("Dependência não encontrada.");
+            return;
+        }
+
+        // O <li> da dependência é o parent do UL children-dX
+        const depLi = depUl.closest("li");
+        const pisoLi = depLi ? depLi.closest("ul").closest("li") : null;
+        const edifLi = pisoLi ? pisoLi.closest("ul").closest("li") : null;
+
+        // Nome do piso e do edifício (procurar o .tree-label strong mais próximo acima)
+        let pisoNome = "";
+        let edifNome = "";
+
+        if (pisoLi) {
+            const pisoLabel = pisoLi.querySelector(":scope > .tree-node .tree-label strong");
+            pisoNome = pisoLabel ? pisoLabel.innerText.trim() : "";
+        }
+
+        if (edifLi) {
+            const edifLabel = edifLi.querySelector(":scope > .tree-node .tree-label strong");
+            edifNome = edifLabel ? edifLabel.innerText.trim() : "";
+        }
+
+        // -------------------------------
+        // Responsáveis pela dependência
+        // -------------------------------
+        let responsaveis = [];
+
+        // Todos os recursos da dependência
+        const liList = document.querySelectorAll("#children-d" + depId + " > li");
+
+        liList.forEach(li => {
+
+            const label = li.querySelector(".tree-label");
+            if (!label) return;
+
+            // apanha spans que contêm ocupações e verifica se têm estrela
+            const spans = label.querySelectorAll("span");
+            spans.forEach(sp => {
+                const hasStar = sp.querySelector(".fa-star");
+                if (!hasStar) return;
+
+                const st = sp.querySelector("strong");
+                if (!st) return;
+
+                const nome = st.innerText.trim();
+                if (nome && !responsaveis.includes(nome)) {
+                    responsaveis.push(nome);
+                }
+            });
+        });
+
+        // -------------------------------
+        // Tabela ocupação (Recurso / Utilizador ATUAL)
+        // -------------------------------
+        let recursos = [];
+
+        liList.forEach(li => {
+
+            const label = li.querySelector(".tree-label");
+            if (!label) return;
+
+            const recursoNome = label.childNodes[0].textContent.trim();
+
+            let utilizador = "—";
+
+            // apanha TODOS os <strong> e escolhe o "atual" (ignora [F])
+            const strongs = label.querySelectorAll("strong");
+            strongs.forEach(st => {
+                const nome = st.innerText.trim();
+                if (!st.parentElement.innerText.includes("[F]")) {
+                    utilizador = nome;
+                }
+            });
+
+            recursos.push([recursoNome, utilizador]);
+        });
+
+        // -------------------------------
+        // HTML Word
+        // -------------------------------
+        const hoje = new Date();
+        const dd = String(hoje.getDate()).padStart(2, '0');
+        const mm = String(hoje.getMonth() + 1).padStart(2, '0');
+        const yyyy = hoje.getFullYear();
+        const dataStr = `${dd}/${mm}/${yyyy}`;
+
+        const userAbrev = (document.getElementById("sessionUserAbrev")?.value || "").trim();
+
+        let responsaveisHtml = "";
+        if (responsaveis.length > 0) {
+            responsaveisHtml = `
+                <div style="margin-top:10px; font-size:14px;">
+                    <strong>Responsável pela dependência:</strong><br>
+                    ${responsaveis.map(r => `${r}`).join("<br>")}
+                </div>
+                <br>
+            `;
+        } else {
+            responsaveisHtml = `
+                <div style="margin-top:10px; font-size:14px;">
+                    <strong>Responsável pela dependência:</strong><br>
+                    —
+                </div>
+                <br>
+            `;
+        }
+
+        let tabelaHTML = `
+            <table style="width:100%; border-collapse:collapse; font-family:Arial; font-size:14px; margin-top:15px;">
+                <tr>
+                    <th style="border:1px solid black; padding:6px; text-align:left;">Recurso</th>
+                    <th style="border:1px solid black; padding:6px; text-align:left;">Utilizador</th>
+                </tr>
+        `;
+
+        recursos.forEach(r => {
+            tabelaHTML += `
+                <tr>
+                    <td style="border:1px solid black; padding:6px;">${r[0]}</td>
+                    <td style="border:1px solid black; padding:6px;">${r[1] || "—"}</td>
+                </tr>
+            `;
+        });
+
+        tabelaHTML += `</table>`;
+
+        const headerHtml = `
+            <div style="text-align:center; font-family:Arial;">
+                <div style="font-size:20px; font-weight:bold;">${(edifNome || "").toUpperCase()}</div>
+                <div style="font-size:14px; margin-top:6px;">${pisoNome} / ${depNome}</div>
+            </div>
+            <br>
+            <br>
+        `;
+
+        const footerHtml = `
+            <div style="margin-top:25px; font-family:Arial; font-size:12px; border-top:1px solid #ccc; padding-top:8px;">
+                Impresso em ${dataStr} por ${userAbrev}
+            </div>
+        `;
+
+        const html = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                  xmlns:w='urn:schemas-microsoft-com:office:word'
+                  xmlns='http://www.w3.org/TR/REC-html40'>
+            <head>
+                <meta charset="utf-8">
+            </head>
+            <body style="font-family:Arial;">
+                ${headerHtml}
+                ${responsaveisHtml}
+                ${tabelaHTML}
+                ${footerHtml}
+            </body>
+            </html>
+        `;
+
+        const blob = new Blob(['\ufeff', html], {type: "application/msword"});
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${(edifNome || "Edificio").toUpperCase()}_${depNome}.doc`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        URL.revokeObjectURL(url);
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1045 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load relatorio_extras %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        table.tabela_atividades {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        table.tabela_atividades th,
+        table.tabela_atividades td {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 6px 6px;
+            vertical-align: middle;
+        }
+
+        table.tabela_atividades thead th {
+            background: #1ab394;
+            color: #fff;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            border-color: rgba(0, 0, 0, 0.18);
+            vertical-align: middle;
+        }
+
+        table.tabela_atividades tbody tr:hover {
+            background: rgba(200, 200, 200, 0.5);
+        }
+
+        table.tabela_atividades tbody tr.linha-selecionada-relatorio {
+            background: rgba(248, 172, 89, 0.15) !important;
+        }
+
+        table.tabela_atualizacoes_interna {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+            margin-top: 8px;
+        }
+
+        table.tabela_atualizacoes_interna th,
+        table.tabela_atualizacoes_interna td {
+            border: 1px solid rgba(0, 0, 0, 0.10);
+            padding: 2px 2px;
+            vertical-align: top;
+        }
+
+        table.tabela_atualizacoes_interna thead th {
+            background: rgba(26, 179, 148, 0.10);
+            color: #444;
+            text-transform: uppercase;
+            font-size: 10px;
+        }
+
+        .texto-muted-italic {
+            color: #777;
+            font-style: italic;
+        }
+
+        .justo {
+            white-space: nowrap;
+            width: 1%;
+            padding-left: 15px;
+            padding-right: 15px;
+        }
+
+        .btn-relatorio-disabled {
+            pointer-events: none;
+            opacity: 1 !important;
+        }
+
+        .prioridade-badges {
+            white-space: nowrap;
+            display: inline-flex;
+            gap: 3px;
+            align-items: center;
+        }
+
+        .prioridade-badges .label {
+            min-width: 20px;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .prioridade-1-ativo {
+            background-color: #ed5565 !important;
+            color: #fff !important;
+        }
+
+        .prioridade-2-ativo {
+            background-color: #f8ac59 !important;
+            color: #fff !important;
+        }
+
+        .prioridade-3-ativo {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+        }
+
+        .prioridade-inativo {
+            background-color: #dcdcdc !important;
+            color: #666 !important;
+        }
+
+        .filtro-select2 {
+            font-size: 10px;
+        }
+
+        .filtros-linha th {
+            padding: 5px !important;
+            vertical-align: middle !important;
+            text-transform: none !important;
+        }
+
+        .filtros-linha .select2-container,
+        .filtros-linha .select2-container * {
+            text-transform: none !important;
+            font-weight: 400 !important;
+        }
+
+        .filtros-linha .select2-container {
+            width: 100% !important;
+        }
+
+        .filtros-linha .select2-container .select2-selection--single,
+        .filtros-linha .select2-container .select2-dropdown,
+        .filtros-linha .select2-container--default .select2-results > .select2-results__options {
+            font-size: 10px !important;
+            text-transform: none !important;
+            font-weight: 400 !important;
+        }
+
+        .filtros-linha .select2-container--default .select2-selection--single {
+            height: 30px !important;
+            min-height: 30px !important;
+            border: 1px solid #cccccc !important;
+            border-radius: 3px !important;
+            background: #fff !important;
+            box-shadow: none !important;
+            text-transform: none !important;
+            font-weight: 400 !important;
+        }
+
+        .filtros-linha .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 28px !important;
+            padding-left: 8px !important;
+            padding-right: 24px !important;
+            color: #555 !important;
+            font-size: 10px !important;
+            text-transform: none !important;
+            font-weight: 400 !important;
+        }
+
+        .filtros-linha .select2-container--default .select2-selection--single .select2-selection__placeholder {
+            color: #999 !important;
+            font-size: 10px !important;
+            text-transform: none !important;
+            font-weight: 400 !important;
+        }
+
+        .filtros-linha .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 28px !important;
+            right: 4px !important;
+        }
+
+        .filtros-linha .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: #bfbfbf !important;
+            box-shadow: none !important;
+        }
+
+        .filtros-linha .select2-dropdown {
+            border: 1px solid #bfbfbf !important;
+            border-radius: 3px !important;
+            box-shadow: none !important;
+            text-transform: none !important;
+            font-weight: 400 !important;
+        }
+
+        .filtros-linha .select2-results__option {
+            font-size: 10px !important;
+            padding: 6px 8px !important;
+            text-transform: none !important;
+            font-weight: 400 !important;
+        }
+
+        .filtros-linha .select2-results__option--highlighted[aria-selected] {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+            text-transform: none !important;
+            font-weight: 400 !important;
+        }
+
+        .filtros-linha .select2-container--default .select2-search--dropdown .select2-search__field {
+            font-size: 10px !important;
+            border: 1px solid #dcdcdc !important;
+            border-radius: 3px !important;
+            box-shadow: none !important;
+            text-transform: none !important;
+            font-weight: 400 !important;
+        }
+
+        .select2-dropdown .select2-results__option {
+            font-size: 9px !important;
+            text-transform: none !important;
+        }
+
+        .select2-dropdown .select2-search__field {
+            font-size: 9px !important;
+            text-transform: none !important;
+        }
+
+        .form-control {
+            height: 33px !important;
+            min-height: 33px !important;
+            border-radius: 0 !important;
+            border: 1px solid #e5e6e7 !important;
+            box-shadow: none !important;
+            font-size: 12px !important;
+            color: #676a6c !important;
+            padding: 6px 10px !important;
+            background-color: #fff !important;
+        }
+
+        .form-control:focus {
+            border-color: #1ab394 !important;
+            box-shadow: none !important;
+            outline: none !important;
+        }
+
+        textarea.form-control {
+            height: auto !important;
+            min-height: unset !important;
+            resize: vertical;
+            line-height: 1.4 !important;
+            padding-top: 7px !important;
+            padding-bottom: 7px !important;
+        }
+
+        label {
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: #444;
+        }
+
+        #modalAtividade .modal-content,
+        #modalAtualizacao .modal-content,
+        #modalApagarAtividade .modal-content,
+        #modalApagarAtualizacao .modal-content {
+            border-radius: 0 !important;
+        }
+
+        #modalAtividade .form-group,
+        #modalAtualizacao .form-group {
+            margin-bottom: 12px;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'unidade/atividades_pendentes/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>INFORMAÇÃO DA UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item active"><strong>Atividades Pendentes</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                                <h5>
+                                    ATIVIDADES PENDENTES
+                                    <small>Lista das atividades pendentes da unidade.</small>
+                                </h5>
+                            </div>
+
+                            <div class="ibox-content">
+
+                                <div class="row mb-3">
+
+                                    <div class="col-md-6">
+                                        {% if admin_atividades %}
+                                            <button class="btn btn-primary" onclick="abrirModalAtividade()">
+                                                <i class="fa-solid fa-plus"></i> Adicionar Atividade
+                                            </button>
+                                        {% endif %}
+
+                                        <select id="filtroAnoAtividades"
+                                                class="form-control"
+                                                style="width: 110px; display: inline-block; margin-left: 8px; margin-right: 8px;">
+                                            {% for ano in anos_filtro %}
+                                                <option value="{{ ano }}" {% if ano == ano_selecionado %}selected{% endif %}>
+                                                    {{ ano }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+
+                                        {% if mostrar == 'todas' %}
+                                            <a href="?mostrar=abertas&ano={{ ano_selecionado }}" class="btn btn-default">
+                                                Ver Não Concluídas
+                                            </a>
+                                        {% else %}
+                                            <a href="?mostrar=todas&ano={{ ano_selecionado }}" class="btn btn-default">
+                                                Lista Completa
+                                            </a>
+                                        {% endif %}
+
+                                        <a href="{% url 'unidade_atividades_pendentes' %}" class="btn btn-default" title="Repor filtros">
+                                            X
+                                        </a>
+                                    </div>
+
+                                    <div class="col-md-6 text-right">
+
+                                        <button id="btnGerarRelatorio"
+                                                type="button"
+                                                class="btn btn-default btn-relatorio-disabled"
+                                                disabled
+                                                onclick="submeterRelatorioAtividades()">
+                                            <i class="fa-solid fa-file-word"></i> Gerar Relatório
+                                        </button>
+
+                                        <a title="Mostra todas as Atividade não concluidas, independentemente do ano." href="?mostrar=global_abertas" class="btn btn-success btn-outline">
+                                            Não Concluídas Global
+                                        </a>
+
+                                        {% if request.user|has_group:"UNIDADE - Atividades Pendentes - Administração" %}
+                                            <a href="/unidade/reuniao_comando/administracao/" class="btn btn-danger btn-outline">
+                                                <i class="fa-solid fa-user-gear"></i> Administração Grupos/Pessoas
+                                            </a>
+                                        {% endif %}
+                                        <small><br>* Os Grupos são os mesmos em uso nas Reuniões do Comando.</small>
+                                    </div>
+
+                                </div>
+
+                                <div class="row" style="margin-bottom: 10px;">
+                                    <div class="col-sm-3">
+                                        <input type="text"
+                                               id="filtro-global"
+                                               class="form-control"
+                                               placeholder="Pesquisa rápida...">
+                                    </div>
+                                    <div class="col-sm-5"></div>
+                                    <div class="col-sm-4 text-right small">
+                                        <div class="prioridade-badges">
+                                            <b>Prioridades:</b>
+                                            <span class="label prioridade-1-ativo">1</span> Imediato
+                                            <span class="label prioridade-2-ativo">2</span> Urgente
+                                            <span class="label prioridade-3-ativo">3</span> Rotina
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <form id="formRelatorioAtividades"
+                                      method="post"
+                                      action="{% url 'unidade_atividades_pendentes_relatorio_word' %}"
+                                      target="_blank"
+                                      style="display:none;">
+                                    {% csrf_token %}
+                                    <div id="inputsAtividadesSelecionadas"></div>
+                                </form>
+
+                                <div class="table-responsive">
+                                    <table class="tabela_atividades" id="tabelaAtividadesPendentes">
+                                        <thead>
+                                        <tr>
+                                            <th style="text-align: center;">N.º</th>
+                                            <th style="white-space: nowrap; width: 1%; text-align: center;">Origem</th>
+                                            <th style="white-space: nowrap; width: 1%; text-align: center;">Data</th>
+                                            <th style="white-space: nowrap; width: 1%; text-align: center;">Limite</th>
+                                            <th>Designação</th>
+                                            <th style="white-space: nowrap; text-align: center;">Prioridade</th>
+                                            <th style="white-space: nowrap;">Atribuição</th>
+                                            <th style="white-space: nowrap;">Responsável</th>
+                                            <th style="min-width: 20%;">Atualizações</th>
+                                            <th style="white-space: nowrap; text-align: center; background-color: #1c84c6;">Concluído</th>
+                                            <th style="white-space: nowrap; text-align: center; background-color: #1c84c6;">Data</th>
+                                            <th style="background-color: #1c84c6;">Obs.</th>
+                                            {% if admin_atividades %}
+                                                <th style="white-space: nowrap; text-align: center; background-color: #1c84c6;"></th>
+                                            {% endif %}
+                                        </tr>
+
+                                        <tr class="filtros-linha">
+                                            <th></th>
+                                            <th><select class="form-control filtro-select2"></select></th>
+                                            <th></th>
+                                            <th></th>
+                                            <th></th>
+                                            <th><select class="form-control filtro-select2"></select></th>
+                                            <th><select class="form-control filtro-select2"></select></th>
+                                            <th><select class="form-control filtro-select2"></select></th>
+                                            <th></th>
+                                            <th style="background-color: #1c84c6;"><select class="form-control filtro-select2"></select></th>
+                                            <th style="background-color: #1c84c6;"></th>
+                                            <th style="background-color: #1c84c6;"></th>
+                                            {% if admin_atividades %}
+                                                <th style="background-color: #1c84c6;"></th>
+                                            {% endif %}
+                                        </tr>
+                                        </thead>
+
+                                        <tbody>
+                                        {% for atividade in atividades %}
+                                            <tr class="linha-selecionavel-atividade"
+                                                data-atividade-id="{{ atividade.id }}">
+                                                <td style="text-align: center; font-weight: bold; vertical-align: middle; white-space: nowrap; width: 1%;">
+                                                    {{ numeros_formatados|get_item:atividade.id }}
+                                                </td>
+
+                                                <td class="justo" style="text-align: center; vertical-align: middle;">
+                                                    {{ atividade.origem }}
+                                                </td>
+
+                                                <td style="text-align: center; white-space: nowrap; vertical-align: middle;">
+                                                    {% if atividade.data %}{{ atividade.data|date:"d/m/Y" }}{% endif %}
+                                                </td>
+
+                                                <td style="text-align: center; white-space: nowrap; vertical-align: middle;">
+                                                    {% if atividade.data_limite %}{{ atividade.data_limite|date:"d/m/Y" }}{% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    <b>{{ atividade.designacao }}</b>
+                                                    {% if atividade.intensao_do_cmdt %}
+                                                        <br>
+                                                        <div class="texto-muted-italic" style="border: 1px solid rgba(237, 85, 101, 0.2); border-radius: 3px; background-color: rgba(237, 85, 101, 0.05); padding: 3px;">
+                                                            <b class="text-danger">Intenção do Comandante:</b> {{ atividade.intensao_do_cmdt }}
+                                                        </div>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="text-align: center; vertical-align: middle;"
+                                                    data-prioridade="{% if atividade.prioridade %}{{ atividade.prioridade }}{% else %}3{% endif %}">
+                                                    <div class="prioridade-badges">
+                                                        <span class="label {% if atividade.prioridade == 1 %}prioridade-1-ativo{% else %}prioridade-inativo{% endif %}">1</span>
+                                                        <span class="label {% if atividade.prioridade == 2 %}prioridade-2-ativo{% else %}prioridade-inativo{% endif %}">2</span>
+                                                        <span class="label {% if atividade.prioridade == 3 or not atividade.prioridade %}prioridade-3-ativo{% else %}prioridade-inativo{% endif %}">3</span>
+                                                    </div>
+                                                </td>
+
+                                                <td style="vertical-align: middle; text-align: center;">
+                                                    {% for g in atividade.grupo_atribuicao.all %}
+                                                        {{ g.abreviatura }}{% if not forloop.last %}; {% endif %}
+                                                    {% endfor %}
+                                                </td>
+
+                                                <td style="white-space: nowrap; width: 1%; vertical-align: middle;">
+                                                    {% if atividade.pessoa_atribuicao %}
+                                                        {{ atividade.pessoa_atribuicao.posto_forma_arma_primeiro_e_ultimo_nome }}
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;">
+                                                    {% if permissoes_atualizacoes|get_item:atividade.id %}
+                                                        <button class="btn btn-xs btn-success"
+                                                                onclick="abrirModalAtualizacao({{ atividade.id }}); event.stopPropagation();">
+                                                            + Adicionar
+                                                        </button>
+                                                    {% endif %}
+
+                                                    <table class="tabela_atualizacoes_interna">
+                                                        <thead>
+                                                        <tr>
+                                                            <th style="white-space: nowrap; width: 1%; text-align: center; vertical-align: middle;">Data</th>
+                                                            <th style="vertical-align: middle;">Atualização</th>
+                                                            <th style="white-space: nowrap; vertical-align: middle;">Efetuado por</th>
+                                                            {% if permissoes_atualizacoes|get_item:atividade.id %}
+                                                                <th></th>
+                                                            {% endif %}
+                                                        </tr>
+                                                        </thead>
+
+                                                        <tbody>
+                                                        {% for a in atividade.atualizacoes.all %}
+                                                            <tr>
+                                                                <td style="text-align: center; vertical-align: middle; white-space: nowrap;">
+                                                                    {% if a.data %}{{ a.data|date:"d/m/Y" }}{% endif %}
+                                                                </td>
+
+                                                                <td style="vertical-align: middle;">
+                                                                    {{ a.atualizacao }}
+                                                                </td>
+
+                                                                <td style="white-space: nowrap; vertical-align: middle;">
+                                                                    {% if a.efetuado_por_user and a.efetuado_por_user.pessoa_vinculada %}
+                                                                        {{ a.efetuado_por_user.pessoa_vinculada.posto_forma_arma_nome_abreviado }}
+                                                                    {% elif a.efetuado_por_user %}
+                                                                        {{ a.efetuado_por_user.username }}
+                                                                    {% else %}
+                                                                        ---
+                                                                    {% endif %}
+                                                                </td>
+
+                                                                {% if permissoes_atualizacoes|get_item:atividade.id %}
+                                                                    <td style="text-align: center; vertical-align: middle; white-space: nowrap; width: 1%; padding-right: 3px; padding-left: 3px; ">
+                                                                        <a href="#"
+                                                                           style="font-size: 18px;"
+                                                                           title="Editar atualização"
+                                                                           onclick="abrirModalAtualizacao({{ atividade.id }}, {{ a.id }}); event.stopPropagation(); return false;">
+                                                                            <i class="fa-solid fa-square-pen text-navy"></i>
+                                                                        </a>
+
+                                                                        <a href="#"
+                                                                           style="font-size: 18px;"
+                                                                           title="Apagar atualização"
+                                                                           onclick="abrirModalApagarAtualizacao({{ atividade.id }}, {{ a.id }}); event.stopPropagation(); return false;">
+                                                                            <i class="fa-solid fa-square-xmark text-danger"></i>
+                                                                        </a>
+                                                                    </td>
+                                                                {% endif %}
+                                                            </tr>
+                                                            {% empty %}
+                                                            <tr>
+                                                                <td colspan="{% if permissoes_atualizacoes|get_item:atividade.id %}4{% else %}3{% endif %}">
+                                                                    <span class="texto-muted-italic">Sem atualizações.</span>
+                                                                </td>
+                                                            </tr>
+                                                        {% endfor %}
+                                                        </tbody>
+                                                    </table>
+                                                </td>
+
+                                                <td style="text-align: center; vertical-align: middle;">
+                                                    {% if atividade.concluido %}
+                                                        <span class="label label-primary">Sim</span>
+                                                    {% else %}
+                                                        <span class="label label-danger">Não</span>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="text-align: center; white-space: nowrap; vertical-align: middle;">
+                                                    {% if atividade.data_fechado %}{{ atividade.data_fechado|date:"d/m/Y" }}{% endif %}
+                                                </td>
+
+                                                <td style="text-align: center; white-space: nowrap; vertical-align: middle;">
+                                                    {% if atividade.observacoes %}
+                                                        <i title="{{ atividade.observacoes }}" class="fa fa-circle-info text-success" style="font-size: 20px;"></i>
+                                                    {% endif %}
+                                                </td>
+
+                                                {% if admin_atividades %}
+                                                    <td style="text-align: center; white-space: nowrap; vertical-align: middle;">
+                                                        <a href="#" style="font-size: 22px;"
+                                                           onclick="abrirModalAtividade({{ atividade.id }}); event.stopPropagation(); return false;">
+                                                            <i class="fa-solid fa-square-pen text-navy"></i>
+                                                        </a>
+
+                                                        <a href="#" style="font-size: 22px;"
+                                                           onclick="abrirModalApagarAtividade({{ atividade.id }}); event.stopPropagation(); return false;">
+                                                            <i class="fa-solid fa-square-xmark text-danger"></i>
+                                                        </a>
+                                                    </td>
+                                                {% endif %}
+                                            </tr>
+                                            {% empty %}
+                                            <tr>
+                                                <td colspan="{% if admin_atividades %}13{% else %}12{% endif %}" style="text-align: center;">
+                                                    <span class="texto-muted-italic">Sem atividades para apresentar.</span>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalAtividade" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-xl" role="document">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalApagarAtividade" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalAtualizacao" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-xl" role="document">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalApagarAtualizacao" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <script src="{% static 'templates/inspinia/js/plugins/select2/select2.full.min.js' %}"></script>
+
+    <script>
+        const atividadesSelecionadasRelatorio = new Set();
+
+        function atualizarBotaoRelatorio() {
+            const btn = $("#btnGerarRelatorio");
+
+            if (!btn.length) {
+                return;
+            }
+
+            if (atividadesSelecionadasRelatorio.size > 0) {
+                btn.prop("disabled", false)
+                    .removeClass("btn-default btn-relatorio-disabled")
+                    .addClass("btn-warning");
+            } else {
+                btn.prop("disabled", true)
+                    .removeClass("btn-warning")
+                    .addClass("btn-default btn-relatorio-disabled");
+            }
+        }
+
+        function atualizarInputsRelatorio() {
+            const container = $("#inputsAtividadesSelecionadas");
+            container.empty();
+
+            Array.from(atividadesSelecionadasRelatorio).forEach(function (id) {
+                container.append('<input type="hidden" name="atividades_ids" value="' + id + '">');
+            });
+
+            atualizarBotaoRelatorio();
+        }
+
+        function submeterRelatorioAtividades() {
+            if (atividadesSelecionadasRelatorio.size === 0) {
+                return;
+            }
+
+            atualizarInputsRelatorio();
+            $("#formRelatorioAtividades").trigger("submit");
+        }
+
+        function initSelecaoLinhasRelatorio() {
+            $(".linha-selecionavel-atividade").off("click").on("click", function (e) {
+                const $target = $(e.target);
+
+                if (
+                    $target.closest("a, button, input, select, textarea, label, .select2-container").length ||
+                    $target.closest(".tabela_atualizacoes_interna").length
+                ) {
+                    return;
+                }
+
+                const id = $(this).data("atividade-id");
+
+                if (!id) {
+                    return;
+                }
+
+                if (atividadesSelecionadasRelatorio.has(id)) {
+                    atividadesSelecionadasRelatorio.delete(id);
+                    $(this).removeClass("linha-selecionada-relatorio");
+                } else {
+                    atividadesSelecionadasRelatorio.add(id);
+                    $(this).addClass("linha-selecionada-relatorio");
+                }
+
+                atualizarInputsRelatorio();
+            });
+        }
+
+        function initSelect2AtividadeModal() {
+            if ($("#id_pessoa_atribuicao").length) {
+                $("#id_pessoa_atribuicao").select2({
+                    theme: "bootstrap4",
+                    width: "100%",
+                    placeholder: "Selecione...",
+                    allowClear: true,
+                    dropdownParent: $("#modalAtividade")
+                });
+            }
+
+            if ($("#id_grupo_atribuicao").length) {
+                $("#id_grupo_atribuicao").select2({
+                    theme: "bootstrap4",
+                    width: "100%",
+                    placeholder: "Selecionar grupo(s)...",
+                    dropdownParent: $("#modalAtividade")
+                });
+            }
+        }
+
+        function abrirModalAtividade(atividadeId) {
+            let url = "{% url 'unidade_atividade_pendente_modal' %}";
+
+            if (atividadeId) {
+                url = "/unidade/atividades_pendentes/modal/" + atividadeId + "/";
+            }
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                success: function (data) {
+                    $("#modalAtividade .modal-content").html(data);
+                    $("#modalAtividade").modal("show");
+                    initSelect2AtividadeModal();
+                },
+                error: function (xhr) {
+                    console.error("Erro ao abrir modal da atividade:", xhr.responseText);
+                    alert("Não foi possível abrir o formulário da atividade.");
+                }
+            });
+        }
+
+        function abrirModalApagarAtividade(atividadeId) {
+            const url = "/unidade/atividades_pendentes/apagar/modal/" + atividadeId + "/";
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                success: function (data) {
+                    $("#modalApagarAtividade .modal-content").html(data);
+                    $("#modalApagarAtividade").modal("show");
+                },
+                error: function (xhr) {
+                    console.error("Erro ao abrir modal de apagar atividade:", xhr.responseText);
+                    alert("Não foi possível abrir o modal de apagar atividade.");
+                }
+            });
+        }
+
+        function abrirModalAtualizacao(atividadeId, atualizacaoId) {
+            let url = "/unidade/atividades_pendentes/" + atividadeId + "/atualizacao/modal/";
+
+            if (atualizacaoId) {
+                url = "/unidade/atividades_pendentes/" + atividadeId + "/atualizacao/modal/" + atualizacaoId + "/";
+            }
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                success: function (data) {
+                    $("#modalAtualizacao .modal-content").html(data);
+                    $("#modalAtualizacao").modal("show");
+                },
+                error: function (xhr) {
+                    console.error("Erro ao abrir modal da atualização:", xhr.responseText);
+                    alert("Não foi possível abrir o formulário da atualização.");
+                }
+            });
+        }
+
+        function abrirModalApagarAtualizacao(atividadeId, atualizacaoId) {
+            const url = "/unidade/atividades_pendentes/" + atividadeId + "/atualizacao/apagar/modal/" + atualizacaoId + "/";
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                success: function (data) {
+                    $("#modalApagarAtualizacao .modal-content").html(data);
+                    $("#modalApagarAtualizacao").modal("show");
+                },
+                error: function (xhr) {
+                    console.error("Erro ao abrir modal de apagar atualização:", xhr.responseText);
+                    alert("Não foi possível abrir o modal de apagar atualização.");
+                }
+            });
+        }
+
+        function guardarAtividade() {
+            $.ajax({
+                url: "{% url 'unidade_atividade_pendente_guardar' %}",
+                type: "POST",
+                data: $("#formAtividadePendente").serialize(),
+                traditional: true,
+                success: function (response) {
+                    if (response.success) {
+                        $("#modalAtividade").modal("hide");
+                        location.reload();
+                    } else {
+                        alert(response.erro || "Ocorreu um erro ao gravar.");
+                    }
+                },
+                error: function (xhr) {
+                    console.error("Erro ao gravar atividade:", xhr.responseText);
+                    let erro = "Ocorreu um erro ao gravar.";
+                    if (xhr.responseJSON && xhr.responseJSON.erro) {
+                        erro = xhr.responseJSON.erro;
+                    }
+                    alert(erro);
+                }
+            });
+        }
+
+        function apagarAtividade(atividadeId) {
+            $.ajax({
+                url: "/unidade/atividades_pendentes/apagar/" + atividadeId + "/",
+                type: "POST",
+                data: {
+                    csrfmiddlewaretoken: "{{ csrf_token }}"
+                },
+                success: function (response) {
+                    if (response.success) {
+                        $("#modalApagarAtividade").modal("hide");
+                        location.reload();
+                    } else {
+                        alert(response.erro || "Ocorreu um erro ao apagar.");
+                    }
+                },
+                error: function (xhr) {
+                    console.error("Erro ao apagar atividade:", xhr.responseText);
+                    let erro = "Ocorreu um erro ao apagar.";
+                    if (xhr.responseJSON && xhr.responseJSON.erro) {
+                        erro = xhr.responseJSON.erro;
+                    }
+                    alert(erro);
+                }
+            });
+        }
+
+        function guardarAtualizacao(atividadeId) {
+            $.ajax({
+                url: "/unidade/atividades_pendentes/" + atividadeId + "/atualizacao/guardar/",
+                type: "POST",
+                data: $("#formAtualizacaoAtividade").serialize(),
+                success: function (response) {
+                    if (response.success) {
+                        $("#modalAtualizacao").modal("hide");
+                        location.reload();
+                    } else {
+                        alert(response.erro || "Ocorreu um erro ao gravar a atualização.");
+                    }
+                },
+                error: function (xhr) {
+                    console.error("Erro ao gravar atualização:", xhr.responseText);
+                    let erro = "Ocorreu um erro ao gravar a atualização.";
+                    if (xhr.responseJSON && xhr.responseJSON.erro) {
+                        erro = xhr.responseJSON.erro;
+                    }
+                    alert(erro);
+                }
+            });
+        }
+
+        function apagarAtualizacao(atividadeId, atualizacaoId) {
+            $.ajax({
+                url: "/unidade/atividades_pendentes/" + atividadeId + "/atualizacao/apagar/" + atualizacaoId + "/",
+                type: "POST",
+                data: {
+                    csrfmiddlewaretoken: "{{ csrf_token }}"
+                },
+                success: function (response) {
+                    if (response.success) {
+                        $("#modalApagarAtualizacao").modal("hide");
+                        location.reload();
+                    } else {
+                        alert(response.erro || "Ocorreu um erro ao apagar a atualização.");
+                    }
+                },
+                error: function (xhr) {
+                    console.error("Erro ao apagar atualização:", xhr.responseText);
+                    let erro = "Ocorreu um erro ao apagar a atualização.";
+                    if (xhr.responseJSON && xhr.responseJSON.erro) {
+                        erro = xhr.responseJSON.erro;
+                    }
+                    alert(erro);
+                }
+            });
+        }
+
+        function mudarAnoAtividadesPendentes() {
+            const ano = $("#filtroAnoAtividades").val();
+            const params = new URLSearchParams(window.location.search);
+
+            params.set("ano", ano);
+
+            if (params.get("mostrar") === "global_abertas") {
+                params.set("mostrar", "abertas");
+            } else if (!params.get("mostrar")) {
+                params.set("mostrar", "abertas");
+            }
+
+            window.location.href = window.location.pathname + "?" + params.toString();
+        }
+
+        function limparTexto(txt) {
+            return txt ? txt.replace(/\s+/g, ' ').trim() : '';
+        }
+
+        function normalizarTexto(str) {
+            return (str || "")
+                .toString()
+                .toLowerCase()
+                .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function getMainRows() {
+            return document.querySelectorAll("#tabelaAtividadesPendentes > tbody > tr");
+        }
+
+        function inicializarFiltrosTabelaAtividades() {
+            const $filtros = $('.filtros-linha .filtro-select2');
+
+            $filtros.each(function () {
+                const $select = $(this);
+
+                if ($select.hasClass("select2-hidden-accessible")) {
+                    $select.select2("destroy");
+                }
+
+                $select.empty().append('<option value=""></option>');
+            });
+
+            $filtros.select2({
+                placeholder: "Filtro",
+                width: '100%',
+                allowClear: true
+            });
+
+            function aplicarFiltros() {
+                const filtros = Array.from(document.querySelectorAll('#tabelaAtividadesPendentes thead .filtros-linha .filtro-select2'))
+                    .map(sel => $(sel).val() || '');
+
+                const termoPesquisa = normalizarTexto($("#filtro-global").val());
+
+                getMainRows().forEach(row => {
+                    const tds = row.querySelectorAll(":scope > td");
+                    if (!tds.length) return;
+
+                    const prioridadeValor = (tds[5].getAttribute("data-prioridade") || "3").trim();
+
+                    const dadosFiltraveis = [
+                        limparTexto(tds[1].textContent),
+                        prioridadeValor,
+                        limparTexto(tds[6].textContent),
+                        limparTexto(tds[7].textContent),
+                        limparTexto(tds[9].textContent),
+                    ];
+
+                    const passaFiltrosColuna = filtros.every((filtro, i) =>
+                        !filtro || dadosFiltraveis[i] === filtro
+                    );
+
+                    const textoLinhaCompleta = normalizarTexto(row.textContent);
+                    const passaPesquisaRapida = !termoPesquisa || textoLinhaCompleta.indexOf(termoPesquisa) !== -1;
+
+                    row.style.display = (passaFiltrosColuna && passaPesquisaRapida) ? '' : 'none';
+                });
+            }
+
+            function carregarFiltros() {
+                const linhas = getMainRows();
+                const filtros = document.querySelectorAll("#tabelaAtividadesPendentes thead .filtros-linha .filtro-select2");
+
+                const data = {
+                    0: new Set(),
+                    1: new Set(),
+                    2: new Set(),
+                    3: new Set(),
+                    4: new Set(),
+                };
+
+                linhas.forEach(tr => {
+                    const tds = tr.querySelectorAll(":scope > td");
+                    if (tds.length < 10) return;
+
+                    data[0].add(limparTexto(tds[1].textContent));
+                    data[1].add((tds[5].getAttribute("data-prioridade") || "3").trim());
+                    data[2].add(limparTexto(tds[6].textContent));
+                    data[3].add(limparTexto(tds[7].textContent));
+                    data[4].add(limparTexto(tds[9].textContent));
+                });
+
+                for (let col = 0; col <= 4; col++) {
+                    const select = filtros[col];
+                    if (!select) continue;
+
+                    const valorAtual = $(select).val() || '';
+                    select.innerHTML = '<option value=""></option>';
+
+                    Array.from(data[col]).filter(v => v).sort().forEach(valor => {
+                        const opt = document.createElement("option");
+                        opt.value = valor;
+                        opt.textContent = valor;
+                        select.appendChild(opt);
+                    });
+
+                    $(select).val(valorAtual).trigger('change.select2');
+                }
+
+                aplicarFiltros();
+            }
+
+            $('.filtros-linha .filtro-select2')
+                .off('change.filtrosAtividades')
+                .on('change.filtrosAtividades', function () {
+                    aplicarFiltros();
+                });
+
+            let timerPesquisa = null;
+            $("#filtro-global")
+                .off("input.pesquisaRapidaAtividades")
+                .on("input.pesquisaRapidaAtividades", function () {
+                    clearTimeout(timerPesquisa);
+                    timerPesquisa = setTimeout(aplicarFiltros, 120);
+                });
+
+            carregarFiltros();
+        }
+
+        $(document).ready(function () {
+            $("#filtroAnoAtividades").on("change", function () {
+                mudarAnoAtividadesPendentes();
+            });
+
+            initSelecaoLinhasRelatorio();
+            atualizarInputsRelatorio();
+            inicializarFiltrosTabelaAtividades();
+        });
+    </script>
+
+{% endblock content %}

@@ -1,0 +1,464 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <script>
+        // Função para inicializar o select2
+        $(document).ready(function () {
+            $('#id_pessoa_vinculada').select2();
+        });
+
+        // Função para limpar os campos
+        function limparCampos() {
+            // Limpar o select2
+            $('#id_pessoa_vinculada').val(null).trigger('change'); // Limpa o dropdown
+
+            // Limpar os outros campos
+            document.getElementById("id_data_inicio_funcoes").value = "";
+            document.getElementById("id_os_data_inicio_funcoes").value = "";
+            document.getElementById("id_tipo_funcao_organica").value = "";
+        }
+    </script>
+
+    <style>
+        /* 100% largura */
+        .select2-container {
+            width: 100% !important;
+        }
+
+        /* caixa exterior igual ao input (quadrado e altura certa) */
+        .select2-container--default .select2-selection--single {
+            height: 34px !important; /* ajusta se o teu input for 30/32/35 */
+            border: 1px solid #e5e6e7 !important;
+            border-radius: 0 !important; /* cantos retos */
+            background: #fff !important;
+            padding: 0 !important; /* MUITO importante: sem padding aqui */
+            box-shadow: none !important;
+        }
+
+        /* texto por dentro: aqui sim leva o padding como form-control */
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding: 6px 12px !important; /* igual ao input */
+            line-height: 22px !important; /* 34 - 12 = 22 */
+            color: #676a6c !important;
+        }
+
+        /* seta alinhada verticalmente */
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 34px !important;
+            right: 6px !important;
+        }
+
+        /* foco */
+        .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: #1ab394 !important;
+        }
+
+        /* dropdown quadrado também */
+        .select2-dropdown {
+            border: 1px solid #e5e6e7 !important;
+            border-radius: 0 !important;
+        }
+
+        /* cor seleção no dropdown */
+        .select2-container--default .select2-results__option--highlighted[aria-selected] {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+        }
+
+        .select2-container--default .select2-results__option[aria-selected=true] {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'qop/rtm/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>QUADROS ORGÂNICOS DE PESSOAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/qop/resumo/">Quadros Orgânicos de Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/qop/rtm/">Regimento de Transmissões</a></li>
+                        <li class="breadcrumb-item active"><strong>Editar</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>[07.02.22] REGIMENTO DE TRANSMISSÕES
+                                    <small class="m-l-sm">Editar a pessoa atribuída à função orgânica</small>
+                                    <span class="text-navy float-right">{% if messages %}{% for message in messages %}
+                                        {{ message }}{% endfor %}{% endif %}</span>
+                                </h4>
+                            </div>
+                            <div class="ibox-content">
+
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <div class="panel panel-primary">
+                                            <div class="panel-heading">
+                                                {% if funcao_organica.qop.nome %}
+                                                    <b>{{ funcao_organica.qop.nome|upper }}</b>{% endif %}
+                                                {% if funcao_organica.qop.referencia %}
+                                                    <small class="float-right">
+                                                        [ {{ funcao_organica.qop.referencia }}
+                                                        ]</small>{% endif %}
+                                            </div>
+                                            <div class="panel-body">
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        <span class="text-navy">Subunidade / Orgão:</span><br>
+                                                        <span style="font-size: 11px">{{ funcao_organica.referencia }}</span>
+                                                    </div>
+                                                </div>
+                                                <hr>
+                                                <div class="row">
+                                                    <div class="col-sm-4">
+                                                        <span class="text-navy">Nº Ordem:</span><br>
+                                                        <span style="font-size: 11px">{{ funcao_organica.numero_ordem }}</span>
+                                                    </div>
+                                                    <div class="col-sm-8">
+                                                        <span class="text-navy">Cargo:</span><br>
+                                                        <span style="font-size: 11px">{{ funcao_organica.cargo }}</span>
+                                                    </div>
+                                                </div>
+                                                <hr>
+                                                <div class="row">
+                                                    <div class="col-sm-4">
+                                                        <span class="text-navy">Posto:</span><br>
+                                                        <span style="font-size: 11px">
+
+                                                                {% for posto in funcao_organica.posto.all %}
+                                                                    {{ posto }}
+                                                                    {% empty %}
+                                                                {% endfor %}
+
+                                                            </span>
+                                                    </div>
+                                                    <div class="col-sm-8">
+                                                        <span class="text-navy">Quadro Especial / Área Funcional Especialidade / Categoria / Carreira:</span><br>
+                                                        <span style="font-size: 11px">{{ funcao_organica.qe_af_esp_cat_car }}</span>
+                                                    </div>
+                                                </div>
+
+                                                {% if funcao_organica.notas.all %}
+                                                    <hr>
+                                                    <div class="row">
+                                                        <div class="col-sm-12">
+                                                            <span class="text-navy">Notas:</span><br>
+                                                            <span style="font-size: 11px">
+
+                                                                {% for nota in funcao_organica.notas.all %}
+                                                                    {{ nota }}<br>
+                                                                    {% empty %}
+                                                                    Sem notas.
+                                                                {% endfor %}
+
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                {% endif %}
+                                                {% if funcao_organica.acumulacao.all %}
+                                                    <hr>
+                                                    <div class="row">
+                                                        <div class="col-sm-12">
+                                                            <span class="text-navy">Acumulação:</span><br>
+                                                            <span style="font-size: 11px">
+
+                                                                {% for acumulacao in funcao_organica.acumulacao.all %}
+                                                                    {{ acumulacao }}<br>
+                                                                    {% empty %}
+                                                                    Sem acumulação.
+                                                                {% endfor %}
+
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-sm-6">
+
+                                        <button class="btn btn-primary btn-outline btn-xs" type="button" onclick="limparCampos()">Limpar Campos</button>
+                                        <hr>
+
+                                        <form method="post" action="" enctype="multipart/form-data">
+                                            {% csrf_token %}
+                                            <div class="d-none">
+                                                {{ form.qop }}
+                                                {{ form.referencia }}
+                                                {{ form.numero_ordem }}
+                                                {{ form.cargo }}
+                                                {{ form.posto }}
+                                                {{ form.qe_af_esp_cat_car }}
+                                                {{ form.oficiais }}
+                                                {{ form.sargentos }}
+                                                {{ form.pracas }}
+                                                {{ form.civis }}
+                                                {{ form.notas }}
+                                                {{ form.acumulacao }}
+                                                {{ form.descricao_completa }}
+                                                {{ form.descricao_abreviada }}
+                                                {{ form.competencia }}
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-sm-12">
+                                                    {% if funcao_organica.acumulacao %}
+                                                        {% for acumulacao in funcao_organica.acumulacao.all %}
+                                                            {% if acumulacao.numero_ordem < funcao_organica.numero_ordem %}
+                                                                <span class="text-danger"><i class="fa fa-exclamation-triangle"></i> Atenção! Esta função é uma acumulação orgânica!</span>
+                                                            {% endif %}
+                                                        {% endfor %}
+                                                    {% endif %}
+                                                    {{ form.pessoa_vinculada|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-sm-4">
+                                                    {{ form.data_inicio_funcoes|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-4">
+                                                    {{ form.os_data_inicio_funcoes|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-4">
+                                                    {{ form.tipo_funcao_organica|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <br>
+                                            <div class="ibox-content">
+                                                <button class="btn btn-primary btn-sm" type="submit"><i
+                                                        class="fa fa fa-save"></i> Atualizar
+                                                </button>
+                                                <button class="btn btn-outline btn-white btn-sm" type="button"
+                                                        onclick="location.href = '/qop/rtm/';">
+                                                    <i class="fa fa-undo-alt"></i> Voltar
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                    {% if funcao_organica.pessoa_vinculada and funcao_organica.data_inicio_funcoes and funcao_organica.tipo_funcao_organica %}
+                                        <div class="col-sm-6">
+                                            <span class="text-navy"><strong>Início:</strong></span><br>
+
+                                            {% if funcao_organica.tipo_funcao_organica == "Primária" %}
+
+                                                <div id="divInicio">
+                                                    <strong>
+                                                        {{ funcao_organica.pessoa_vinculada.user.username }}
+                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                            {{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" or funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                                            {{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura }}{% endif %}
+                                                        {% if funcao_organica.pessoa_vinculada.nome %}
+                                                            {{ funcao_organica.pessoa_vinculada.nome }}{% endif %}
+                                                    </strong>
+                                                    <br>
+
+                                                    Desde
+
+                                                    {{ funcao_organica.data_inicio_funcoes|date:'dMy' }}
+
+                                                    passou a desempenhar o cargo de
+
+                                                    {{ funcao_organica.cargo }}
+
+                                                    {% if funcao_organica.referencia %}
+                                                        da
+                                                        {{ funcao_organica.referencia|title }}
+                                                    {% endif %}
+
+                                                    do
+
+                                                    {{ funcao_organica.qop.nome|title }}
+
+                                                    ({{ funcao_organica.referencia.referencia }} {{ funcao_organica.numero_ordem }}).
+
+                                                    <br>
+                                                </div>
+                                                <button class="btn btn-primary btn-outline btn-xs"
+                                                        onclick="copyClipboardInicio()"><i class="fa fa-copy"></i>
+                                                    Copiar
+                                                </button>
+                                            {% else %}
+
+                                                <div id="divInicio">
+                                                    <strong>
+                                                        {{ funcao_organica.pessoa_vinculada.user.username }}
+                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                            {{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" or funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                                            {{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura }}{% endif %}
+                                                        {% if funcao_organica.pessoa_vinculada.nome %}
+                                                            {{ funcao_organica.pessoa_vinculada.nome }}{% endif %}
+                                                    </strong>
+                                                    <br>
+
+                                                    Desde
+
+                                                    {{ funcao_organica.data_inicio_funcoes|date:'dMy' }}
+
+                                                    passou a desempenhar o cargo de
+
+                                                    {{ funcao_organica.cargo }}
+
+                                                    {% if funcao_organica.referencia %}
+                                                        da
+                                                        {{ funcao_organica.referencia|title }}
+                                                    {% endif %}
+
+                                                    do
+
+                                                    {{ funcao_organica.qop.nome|title }}
+
+                                                    ({{ funcao_organica.referencia.referencia }} {{ funcao_organica.numero_ordem }})
+
+                                                    em acumulação de funções.
+
+                                                    <br>
+                                                </div>
+                                                <button class="btn btn-primary btn-outline btn-xs"
+                                                        onclick="copyClipboardInicio()"><i class="fa fa-copy"></i>
+                                                    Copiar
+                                                </button>
+                                            {% endif %}
+
+
+
+                                            <hr>
+                                            <span class="text-navy"><strong>Fim:</strong></span><br>
+
+
+                                            <div id="divApresentacao">
+                                                <strong>
+                                                    {{ funcao_organica.pessoa_vinculada.user.username }}
+                                                    {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                        {{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                                                    {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" or funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                                        {{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura }}{% endif %}
+                                                    {% if funcao_organica.pessoa_vinculada.nome %}
+                                                        {{ funcao_organica.pessoa_vinculada.nome }}{% endif %}
+                                                </strong>
+                                                <br>
+
+                                                Em
+
+                                                XXXXXXX
+
+                                                cessou o cargo de
+
+                                                {{ funcao_organica.cargo }}
+
+                                                {% if funcao_organica.referencia %}
+                                                    da
+                                                    {{ funcao_organica.referencia|title }}
+                                                {% endif %}
+
+                                                do
+
+                                                {{ funcao_organica.qop.nome|title }}
+
+                                                ({{ funcao_organica.referencia.referencia }} {{ funcao_organica.numero_ordem }}).
+
+
+                                                <br>
+                                            </div>
+                                            <button class="btn btn-primary btn-outline btn-xs"
+                                                    onclick="copyClipboardApresentacao()"><i class="fa fa-copy"></i>
+                                                Copiar
+                                            </button>
+
+
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function copyClipboardInicio() {
+            var elm = document.getElementById("divInicio");
+            // for Internet Explorer
+
+            if (document.body.createTextRange) {
+                var range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                // other browsers
+
+                var selection = window.getSelection();
+                var range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+    </script>
+    <script>
+        function copyClipboardApresentacao() {
+            var elm = document.getElementById("divApresentacao");
+            // for Internet Explorer
+
+            if (document.body.createTextRange) {
+                var range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                // other browsers
+
+                var selection = window.getSelection();
+                var range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("Copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            // Inicializa o Select2 para o campo
+            $('#id_pessoa_vinculada').select2();
+
+            var selectedValue = "{{ funcao_organica.pessoa_vinculada.id }}";  // ID da pessoa
+            var selectedText = "{{ funcao_organica.pessoa_vinculada }}";  // Texto da pessoa
+
+            // Selecione o valor pré-selecionado no Select2
+            var newOption = new Option(selectedText, selectedValue, true, true);
+            $('#id_pessoa_vinculada').append(newOption).trigger('change');
+        });
+    </script>
+
+{% endblock content %}

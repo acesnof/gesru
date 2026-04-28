@@ -1,0 +1,362 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        .previsao-topo-filtro {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .previsao-topo-filtro-campo {
+            width: 255px;
+        }
+
+        .previsao-topo-filtro-campo label {
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        #id_data_hora {
+            height: 31px;
+            border: 1px solid #e5e6e7;
+            border-radius: 1px;
+            box-shadow: none;
+        }
+
+        #id_data_hora:focus {
+            border-color: #1ab394;
+            box-shadow: none;
+        }
+
+        .btn-previsao-atualizar,
+        .btn-previsao-modo {
+            height: 31px;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .box-filtros-extra {
+            border: 1px solid rgba(0, 0, 0, .18);
+            background: #fff;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .toggle-filtros-extra {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #1f1f1f;
+        }
+
+        .toggle-filtros-extra .fa {
+            transition: transform .2s ease;
+        }
+
+        .toggle-filtros-extra[aria-expanded="true"] .fa {
+            transform: rotate(180deg);
+        }
+
+        .filtro-extra-genero {
+            width: 220px;
+        }
+
+        #id_genero {
+            width: 100%;
+            height: 31px;
+            border: 1px solid #e5e6e7;
+            border-radius: 1px;
+            background-color: #fff;
+            box-shadow: none;
+            padding: 4px 10px;
+            font-size: 12px;
+            color: #676a6c;
+            appearance: auto;
+            -webkit-appearance: menulist;
+            -moz-appearance: menulist;
+        }
+
+        #id_genero:focus {
+            border-color: #1ab394;
+            outline: none;
+            box-shadow: none;
+        }
+
+        #id_cursos {
+            width: 100%;
+        }
+
+        .select2-container--default .select2-selection--multiple {
+            min-height: 31px !important;
+            border: 1px solid #e5e6e7 !important;
+            border-radius: 1px !important;
+            background-color: #fff !important;
+            box-shadow: none !important;
+            padding: 1px 6px !important;
+        }
+
+        .select2-container--default.select2-container--focus .select2-selection--multiple {
+            border-color: #1ab394 !important;
+            box-shadow: none !important;
+        }
+
+        .select2-container .select2-search--inline .select2-search__field {
+            margin-top: 4px !important;
+            font-size: 12px !important;
+        }
+
+        .select2-container .select2-selection--multiple .select2-selection__choice {
+            font-size: 11px !important;
+            margin-top: 3px !important;
+        }
+
+        .select2-container .select2-selection--single {
+            height: 31px !important;
+            border: 1px solid #e5e6e7 !important;
+            border-radius: 1px !important;
+            box-shadow: none !important;
+        }
+
+        .select2-container--default.select2-container--focus .select2-selection--single,
+        .select2-container--default.select2-container--open .select2-selection--single {
+            border-color: #1ab394 !important;
+            box-shadow: none !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 29px !important;
+            font-size: 12px !important;
+            color: #676a6c !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 29px !important;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/secpes/pessoal/gestao_efetivos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE PESSOAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/gestao_efetivos/">Gestão de Efetivos</a></li>
+                        <li class="breadcrumb-item"><a href="#">Previsão do Efetivo</a></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>
+                                    PREVISÃO EFETIVO
+                                    <small class="m-l-sm">Previsão nominal do efetivo</small>
+                                </h4>
+                            </div>
+
+                            <div class="ibox-content">
+
+                                <div class="box-filtros-extra">
+                                    <div
+                                            class="toggle-filtros-extra"
+                                            data-toggle="collapse"
+                                            data-target="#collapseFiltrosExtra"
+                                            aria-expanded="false"
+                                    >
+                                        <span class="text-danger">Filtros Extra</span>
+                                        <i class="fa fa-chevron-down"></i>
+                                    </div>
+
+                                    <div id="collapseFiltrosExtra" class="collapse" style="margin-top: 12px;">
+                                        <div class="row">
+                                            <div class="col-sm-2">
+                                                <div class="filtro-extra-genero">
+                                                    <label>Género:</label>
+                                                    <select name="genero" id="id_genero" class="form-control">
+                                                        <option value="">---------</option>
+                                                        {% for genero in lista_generos %}
+                                                            <option value="{{ genero.id }}">
+                                                                {{ genero.extenso }}
+                                                            </option>
+                                                        {% endfor %}
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-sm-10">
+                                                <label>Cursos:</label>
+                                                <select name="cursos" id="id_cursos" class="form-control filtro-cursos" multiple>
+                                                    {% for curso in lista_cursos %}
+                                                        <option value="{{ curso.id }}">
+                                                            {{ curso.nome }}
+                                                        </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="previsao-topo-filtro">
+                                    <div class="previsao-topo-filtro-campo">
+                                        <label for="id_data_hora">Data / Hora</label>
+                                        <input
+                                                type="text"
+                                                id="id_data_hora"
+                                                name="data_hora"
+                                                class="form-control"
+                                                value="{{ data_hora_ref|date:'d/m/Y H:i' }}"
+                                                autocomplete="off"
+                                        >
+                                    </div>
+
+                                    <div>
+                                        <button type="button" class="btn btn-primary btn-previsao-atualizar" onclick="carregarPrevisaoEfetivo()">
+                                            <i class="fa fa-search"></i>&nbsp;Atualizar
+                                        </button>
+                                    </div>
+
+                                    <div>
+                                        <button type="button" id="btn-toggle-modo" class="btn btn-default btn-previsao-modo" onclick="alternarModoPrevisao()">
+                                            {% if modo_previsao == 'nao_presentes' %}
+                                                <i class="fa fa-exchange"></i>&nbsp;Não Presentes
+                                            {% else %}
+                                                <i class="fa fa-exchange"></i>&nbsp;Presentes
+                                            {% endif %}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="previsao-efetivo-lista">
+                                    <div class="text-center" style="padding: 30px 0;">
+                                        <i class="fa fa-spinner fa-spin"></i> A carregar...
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        let modoPrevisao = '{{ modo_previsao|default:"presentes" }}';
+
+        function atualizarTextoBotaoModo() {
+            const btn = $('#btn-toggle-modo');
+
+            if (modoPrevisao === 'nao_presentes') {
+                btn.html('<i class="fa fa-exchange"></i>&nbsp;Não Presentes');
+            } else {
+                btn.html('<i class="fa fa-exchange"></i>&nbsp;Presentes');
+            }
+        }
+
+        function alternarModoPrevisao() {
+            modoPrevisao = (modoPrevisao === 'presentes') ? 'nao_presentes' : 'presentes';
+            atualizarTextoBotaoModo();
+            carregarPrevisaoEfetivo();
+        }
+
+        function getCursosSelecionados() {
+            return $('#id_cursos').val() || [];
+        }
+
+        function getGeneroSelecionado() {
+            return $('#id_genero').val() || '';
+        }
+
+        function carregarPrevisaoEfetivo() {
+            const dataHora = $('#id_data_hora').val();
+            const cursosSelecionados = getCursosSelecionados();
+            const generoSelecionado = getGeneroSelecionado();
+
+            $('#previsao-efetivo-lista').html(
+                '<div class="text-center" style="padding: 30px 0;"><i class="fa fa-spinner fa-spin"></i> A carregar...</div>'
+            );
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_gestao_efetivos_previsao_efetivo_lista' %}",
+                type: "GET",
+                traditional: true,
+                data: {
+                    data_hora: dataHora,
+                    modo: modoPrevisao,
+                    cursos: cursosSelecionados,
+                    genero: generoSelecionado
+                },
+                success: function (response) {
+                    $('#previsao-efetivo-lista').html(response);
+                },
+                error: function () {
+                    $('#previsao-efetivo-lista').html(
+                        '<div class="alert alert-danger">Ocorreu um erro ao carregar a previsão do efetivo.</div>'
+                    );
+                }
+            });
+        }
+
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_hora').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: true,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y H:i",
+                formatTime: "H:i",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+            $('.filtro-cursos').select2({
+                width: '100%',
+                placeholder: "Selecionar cursos..."
+            });
+
+            atualizarTextoBotaoModo();
+            carregarPrevisaoEfetivo();
+        });
+    </script>
+{% endblock content %}

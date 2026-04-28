@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/em/seclog/financeira/vap/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>FINANCEIRA</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/">Secção Logística</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/financeira/">Financeira</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/financeira/vap/">Pedidos VP</a></li>
+                        <li class="breadcrumb-item active">Distâncias</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>DESTINOS//DISTÂNCIAS
+                            <small class="m-l-sm">Distâncias entre a Unidade e o destino das Guias de Marcha</small>
+                            <span class="messages float-right" style="padding-left: 30px;">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                        </span>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+                                {% if distancia_adicionar == 1 %}
+
+                                    <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                        {% csrf_token %}
+                                        <div class="row">
+                                            <div class="col-sm-2">
+                                                {{ form.destino|as_crispy_field }}
+                                            </div>
+                                            <div class="col-sm-2">
+                                                {{ form.distancia|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <hr>
+                                        <button class="btn btn-primary btn-xs" type="submit"><i
+                                                class="fa fa fa-save"></i> Gravar
+                                        </button>
+                                        <button class="btn btn-outline btn-white btn-xs" type="button"
+                                                onclick="location.href = '/gestao/em/seclog/financeira/vap/distancias/';">
+                                            <i class="fa fa-times"></i> Cancelar
+                                        </button>
+                                        <hr>
+                                    </form>
+
+                                {% elif distancia_editar == 1 %}
+
+                                    <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                        {% csrf_token %}
+                                        <div class="row">
+                                            <div class="col-sm-2">
+                                                {{ form.destino|as_crispy_field }}
+                                            </div>
+                                            <div class="col-sm-2">
+                                                {{ form.distancia|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <hr>
+                                        <button class="btn btn-primary btn-xs" type="submit"><i
+                                                class="fa fa fa-save"></i> Atualizar
+                                        </button>
+                                        <button class="btn btn-outline btn-white btn-xs" type="button"
+                                                onclick="location.href = '/gestao/em/seclog/financeira/vap/distancias/';">
+                                            <i class="fa fa-times"></i> Cancelar
+                                        </button>
+                                        <hr>
+                                    </form>
+
+
+
+                                {% else %}
+                                    <button title="Adicionar"
+                                            class="btn btn-danger btn-sm"
+                                            onclick="location.href = '/gestao/em/seclog/financeira/vap/distancias/adicionar/';"
+                                            href="#"><i class="far fa-plus"></i> Adicionar
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <div class="table-responsive">
+                                    <table id="lista_destinos_guias_marcha" class="ui celled table table-hover"
+                                           style="width:100%;">
+                                        <thead style="background-color: rgba(95,184,154,0.3)">
+                                        <tr>
+                                            <th></th>
+                                            <th>Destino</th>
+                                            <th style="width: 20%;">Distância</th>
+                                            <th style="width: 10%;"></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for distancia in distancias %}
+                                            <tr>
+                                                <td></td>
+
+                                                <td style="vertical-align: middle; ">
+                                                    {% if distancia.destino %}{{ distancia.destino }}{% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle; ">
+                                                    {% if distancia.distancia %}{{ distancia.distancia }} Km{% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle;" align="center">
+
+                                                    <a title="Editar"
+                                                       class="btn btn-primary btn-outline btn-circle"
+                                                       href="/gestao/em/seclog/financeira/vap/distancias/{{ distancia.id }}/editar/"><span
+                                                            class="fas fa-edit"></span>
+                                                    </a>
+
+                                                    <a title="Apagar"
+                                                       class="btn btn-danger btn-circle btn-outline"
+                                                       onclick="return confirm('Deseja apagar: {{ distancia }}?');"
+                                                       href="/gestao/em/seclog/financeira/vap/{{ distancia.id }}/apagar/"><span
+                                                            class="fas fa-times"></span>
+                                                    </a>
+
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+{% endblock content %}
+
+
+
+
+

@@ -1,0 +1,459 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        .select2-container--default .select2-selection--single {
+            height: 35px; /* Ajuste a altura conforme necessário */
+            line-height: 35px; /* Alinha o texto verticalmente */
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 35px; /* Alinha o texto verticalmente */
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 35px; /* Ajuste a altura da seta conforme necessário */
+        }
+
+        .select2-container--default .select2-results__options {
+            max-height: 200px; /* Ajuste a altura máxima do dropdown */
+        }
+
+    </style>
+
+    <style>
+        .xdsoft_highlighted_utilizada {
+            background-color: #ff8000 !important;
+            color: white !important;
+        }
+
+    </style>
+
+    <style>
+        .tb_livro_escala table {
+            width: 100%;
+            font-size: 11px;
+            border: 2px solid rgba(28, 132, 198, 1);
+            color: rgba(11, 51, 79, 1);
+            border-collapse: collapse;
+        }
+
+        .tb_livro_escala table td,
+        .tb_livro_escala table th {
+            border: 1px solid rgba(28, 132, 198, 0.25);
+            padding-left: 3px;
+        }
+
+        .tb_livro_escala table th.centrado,
+        .tb_livro_escala table td.centrado {
+            text-align: center;
+        }
+
+        .tb_livro_escala th.cabecalho_escalas {
+            text-align: left;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            font-weight: lighter;
+            font-size: 12px;
+            text-transform: uppercase;
+            background-color: rgba(28, 132, 198, 1);
+            color: white;
+        }
+
+        .tb_livro_escala tr:hover:not(thead tr) {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(11, 51, 79, 1);
+        }
+
+        .tb_livro_escala .ajuste_centro {
+            text-align: center;
+        }
+
+        .tb_livro_escala th.cabecalho {
+            text-align: left;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            font-weight: lighter;
+            font-size: 12px;
+            text-transform: uppercase;
+            background-color: rgba(28, 132, 198, 1);
+            color: white;
+        }
+
+        .tb_livro_escala th.cabecalho_centro {
+            text-align: center;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            font-weight: lighter;
+            font-size: 12px;
+            text-transform: uppercase;
+            background-color: rgba(28, 132, 198, 1);
+            color: white;
+        }
+
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/escalas_servico/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/escalas_servico/">Escalas de Serviço</a></li>
+                        <li class="breadcrumb-item active"><strong>Registos de Escala</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>REGISTOS DE ESCALA
+                            <small class="m-l-sm">Gestão dos livros de escala de serviço da unidade</small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-4">
+                                <select id="livro_escala_dropdown" class="form-control">
+                                    <option value="">Selecione uma Escala de Serviço...</option>
+                                    {% for livro in livros_escala %}
+                                        {% with tipo_servico=livro.escala_servico.tipo_servico.nome %}
+                                            {% for tipo, cor in cores_tipos_servico.items %}
+                                                {% if tipo == tipo_servico %}
+                                                    <option value="/gestao/comando/secr_cmd/gestao/escalas_servico/{{ livro.id }}/livros_escala/adicionar/"
+                                                            data-color="{{ cor }}"
+                                                            style="background-color: {{ cor }}; color: black;">
+                                                        {{ tipo_servico }} - {{ livro.escala_servico.nome }}
+                                                    </option>
+                                                {% endif %}
+                                            {% endfor %}
+                                        {% endwith %}
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-sm-8">
+                                <a title="Voltar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/" class="btn btn-primary btn-outline float-right" type="button"><i class="fa-solid fa-left"></i></a>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row">
+                            <div class="col-sm-12">
+                                {% if adicionar_livro_escala == 1 or editar_livro_escala == 1 %}
+
+                                    {% if form.non_field_errors %}
+                                        <div class="alert alert-danger alert-dismissable">
+                                            <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
+                                            </button>
+                                            {% for error in form.non_field_errors %}
+                                                <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+
+                                    <form method="post" action="" enctype="multipart/form-data">
+                                        {% csrf_token %}
+
+                                        <div class="panel panel-success">
+                                            <div class="panel-heading">
+                                                <h2>{{ livro_escala.escala_servico.nome|upper }}</h2>
+                                            </div>
+                                            <div class="panel-body">
+                                                <div class="row">
+                                                    <div class="col-sm-2">{{ form.data_livro_escala|as_crispy_field }}</div>
+                                                    <div class="col-sm-2">{{ form.escala|as_crispy_field }}</div>
+                                                    <div class="d-none">{{ form.livro_escala|as_crispy_field }}</div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-5">{{ form.efetivo|as_crispy_field }}</div>
+                                                    <div class="col-sm-2">{{ form.pt_pd|as_crispy_field }}</div>
+                                                    <div class="col-sm-5">{{ form.efetivo_pt_pd|as_crispy_field }}</div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-5">{{ form.reserva|as_crispy_field }}</div>
+                                                    <div class="col-sm-2">{{ form.ordem_servico|as_crispy_field }}</div>
+                                                    <div class="col-sm-2">{{ form.observacoes|as_crispy_field }}</div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-sm-12">
+                                                        <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true,this.form.submit();"><i class="fa fa fa-save"></i> Gravar</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-sm-12">
+                                {% if adicionar_livro_escala == 1 or editar_livro_escala == 1 %}
+                                    <div class="row">
+                                        <div class="col-sm-3">
+                                            <input type="text" class="form-control" placeholder="Procurar..." onkeyup="filterTable('myTable1', this)">
+                                        </div>
+                                        <div class="col-sm-9">
+                                            <a title="Modo Impressão" href="#" onclick="window.open('/gestao/comando/secr_cmd/gestao/escalas_servico/{{ livro_escala.id }}/livros_escala/imprimir/','_blank');" class="btn btn-primary float-right" type="button"><i class="fa-solid fa-print"></i> Modo Impressão</a>
+                                        </div>
+                                    </div>
+                                    <br>
+                                {% endif %}
+
+                                {% if entradas.has_other_pages %}
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <ul class="pagination">
+
+                                                {% if entradas.has_previous %}
+                                                    <li><a href="?page={{ entradas.previous_page_number }}">&laquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&laquo;</span></li>
+                                                {% endif %}
+
+                                                {% for i in entradas.paginator.page_range %}
+                                                    {% if entradas.number == i %}
+                                                        <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                                    {% else %}
+                                                        <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                                    {% endif %}
+                                                {% endfor %}
+
+                                                {% if entradas.has_next %}
+                                                    <li><a href="?page={{ entradas.next_page_number }}">&raquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&raquo;</span></li>
+                                                {% endif %}
+
+                                            </ul>
+                                        </div>
+                                    </div>
+                                {% endif %}
+
+                                <div class="tb_livro_escala">
+
+                                    <table id="myTable1">
+                                        <thead>
+                                        <tr>
+                                            <th class="cabecalho_centro">DATA</th>
+                                            <th class="cabecalho">A/B</th>
+                                            <th class="cabecalho">EFETIVO</th>
+                                            <th class="cabecalho">PT/PD</th>
+                                            <th class="cabecalho">TROCA/DESTROCA</th>
+                                            <th class="cabecalho">RESERVA</th>
+                                            <th class="cabecalho">O.S.</th>
+                                            <th class="cabecalho">OBS.</th>
+                                            <th class="cabecalho"></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for entrada in entradas %}
+                                            <tr {% if entrada.is_feriado_ou_fim_de_semana %}style="background-color: rgba(255, 0, 0, 0.05);" {% endif %}>
+                                                <td style="width: 1%; white-space: nowrap; padding-right: 10px; padding-left: 10px;">{% if entrada.data_livro_escala %}{{ entrada.data_livro_escala|date:'d/m/Y' }}{% endif %}</td>
+                                                <td style="width: 1%; white-space: nowrap; padding-right: 10px; padding-left: 10px;">{% if entrada.escala %}{{ entrada.escala }}{% endif %}</td>
+                                                <td>{% if entrada.efetivo %}{{ entrada.efetivo.nim_posto_nome }}{% endif %}</td>
+                                                <td style="width: 1%; white-space: nowrap; padding-right: 10px; padding-left: 10px;">{% if entrada.pt_pd %}{{ entrada.pt_pd }}{% endif %}</td>
+                                                <td>{% if entrada.efetivo_pt_pd %}{{ entrada.efetivo_pt_pd.nim_posto_nome }}{% endif %}</td>
+                                                <td>{% if entrada.reserva %}{{ entrada.reserva.nim_posto_nome }}{% endif %}</td>
+                                                <td>{% if entrada.ordem_servico %}{{ entrada.ordem_servico }}{% endif %}</td>
+                                                <td>{% if entrada.observacoes %}{{ entrada.observacoes }}{% endif %}</td>
+                                                <td style="width: 1%; white-space: nowrap; padding-right: 10px; padding-left: 10px;">
+                                                    <a title="Editar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/{{ livro_escala.id }}/livros_escala/{{ entrada.id }}/editar/">
+                                                        <i class="fa-solid fa-square-pen fa-2x text-navy"></i>
+                                                    </a>
+                                                    <a title="Apagar" href="/gestao/comando/secr_cmd/gestao/escalas_servico/{{ livro_escala.id }}/livros_escala/{{ entrada.id }}/apagar/" onclick="return confirm('Tem certeza que deseja apagar a entrada do dia {{ entrada.data_livro_escala|date:'d/m/Y' }}?');">
+                                                        <i class="fa-solid fa-square-xmark fa-2x text-danger"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="9" class="ajuste_centro">Sem dados para mostrar.</td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+
+                                </div>
+
+                                {% if entradas.has_other_pages %}
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <hr>
+                                            <ul class="pagination">
+
+                                                {% if entradas.has_previous %}
+                                                    <li><a href="?page={{ entradas.previous_page_number }}">&laquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&laquo;</span></li>
+                                                {% endif %}
+
+                                                {% for i in entradas.paginator.page_range %}
+                                                    {% if entradas.number == i %}
+                                                        <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                                    {% else %}
+                                                        <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                                    {% endif %}
+                                                {% endfor %}
+
+                                                {% if entradas.has_next %}
+                                                    <li><a href="?page={{ entradas.next_page_number }}">&raquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&raquo;</span></li>
+                                                {% endif %}
+
+                                            </ul>
+                                        </div>
+                                    </div>
+                                {% endif %}
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        function filterTable(tableId, inputElement) {
+            // Get the filter value
+            const filter = inputElement.value.toLowerCase();
+
+            // Get the table and all rows in the tbody
+            const table = document.getElementById(tableId);
+            const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+
+            // Loop through all rows and hide those that don't match the query
+            for (let i = 0; i < rows.length; i++) {
+                const cells = rows[i].getElementsByTagName("td");
+                let match = false;
+
+                // Check each cell in the row
+                for (let j = 0; j < cells.length; j++) {
+                    if (cells[j].innerText.toLowerCase().includes(filter)) {
+                        match = true;
+                        break;
+                    }
+                }
+
+                // Show or hide the row based on the match
+                rows[i].style.display = match ? "" : "none";
+            }
+        }
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_livro_escala').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        document.getElementById("livro_escala_dropdown").addEventListener("change", function () {
+            let url = this.value;
+            if (url) {
+                window.location.href = url;
+            }
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            let dropdown = document.getElementById("livro_escala_dropdown");
+
+            // Apply background color for each option
+            for (let option of dropdown.options) {
+                let color = option.getAttribute("data-color");
+                if (color) {
+                    option.style.backgroundColor = color;
+                }
+            }
+
+            // Change dropdown background on selection
+            dropdown.addEventListener("change", function () {
+                let selectedOption = dropdown.options[dropdown.selectedIndex];
+                let selectedColor = selectedOption.getAttribute("data-color");
+
+                dropdown.style.backgroundColor = selectedColor || "#ffffff";
+                dropdown.style.color = "black";  // Ensure text visibility
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Função utilitária: se o option não existir, cria-o; depois seleciona e dá trigger no change
+            function setSelect2Value(idField, value, label) {
+                if (!value) return;
+                const sel = document.getElementById(idField);
+                if (!sel) return;
+
+                // Se a option ainda não existe no DOM, cria uma 'on the fly'
+                if (!sel.querySelector('option[value="' + value + '"]')) {
+                    const opt = new Option(label || 'Selecionado', value, true, true);
+                    sel.add(opt);
+                }
+
+                sel.value = value;
+                // Se estiver com Select2, dispara o change para atualizar o UI
+                if (window.jQuery && jQuery(sel).data('select2')) {
+                    jQuery(sel).trigger('change');
+                }
+            }
+
+            // Valores vindos do servidor (id e label seguros)
+            setSelect2Value(
+                'id_efetivo',
+                '{{ form.instance.efetivo_id|default_if_none:"" }}',
+                '{{ form.instance.efetivo.nim_posto_nome|default_if_none:"" }}'
+            );
+
+            setSelect2Value(
+                'id_efetivo_pt_pd',
+                '{{ form.instance.efetivo_pt_pd_id|default_if_none:"" }}',
+                '{{ form.instance.efetivo_pt_pd.nim_posto_nome|default_if_none:"" }}'
+            );
+
+            setSelect2Value(
+                'id_reserva',
+                '{{ form.instance.reserva_id|default_if_none:"" }}',
+                '{{ form.instance.reserva.nim_posto_nome|default_if_none:"" }}'
+            );
+        });
+    </script>
+
+{% endblock content %}

@@ -1,0 +1,96 @@
+<div class="modal-header">
+    <h4 class="modal-title">{{ grupo.nome }}</h4>
+    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+</div>
+
+<div class="modal-body">
+
+    <h5>Pessoas do grupo</h5>
+
+    <ul style="padding-left: 18px;">
+        {% for p in pessoas_grupo %}
+            <li style="margin-bottom: 6px;">
+                {{ p.nim_posto_forma_arma_nome_completo }}
+
+                <button class="btn btn-xs btn-danger"
+                        onclick="removerPessoaGrupoGET({{ p.id }})"
+                        style="margin-left: 8px;">
+                    x
+                </button>
+            </li>
+            {% empty %}
+            <li><span style="color:#777; font-style: italic;">Sem pessoas atribuídas.</span></li>
+        {% endfor %}
+    </ul>
+
+    <hr>
+
+    <div class="form-group">
+        <label>Adicionar pessoa</label>
+        <select id="novaPessoa" class="form-control">
+            <option value=""></option>
+            {% for p in pessoas %}
+                <option value="{{ p.id }}">
+                    {{ p.nim_posto_forma_arma_nome_completo }}
+                </option>
+            {% endfor %}
+        </select>
+    </div>
+
+</div>
+
+<div class="modal-footer">
+    <button type="button" class="btn btn-success" onclick="adicionarPessoaGrupoGET()">
+        Adicionar
+    </button>
+</div>
+
+<script>
+    function adicionarPessoaGrupoGET() {
+        $.post(
+            "{% url 'unidade_gestao_eventos_tarefas_adicionar_pessoa_grupo' %}",
+            {
+                "grupo": "{{ grupo.id }}",
+                "pessoa": $("#novaPessoa").val(),
+                "csrfmiddlewaretoken": "{{ csrf_token }}"
+            },
+            function (response) {
+                if (response.success) {
+                    abrirModalGrupoPessoas({{ grupo.id }});
+                } else {
+                    alert(response.erro || "Ocorreu um erro ao adicionar a pessoa.");
+                }
+            }
+        ).fail(function (xhr) {
+            let erro = "Ocorreu um erro ao adicionar a pessoa.";
+            if (xhr.responseJSON && xhr.responseJSON.erro) {
+                erro = xhr.responseJSON.erro;
+            }
+            alert(erro);
+        });
+    }
+
+    function removerPessoaGrupoGET(id) {
+        $.post(
+            "{% url 'unidade_gestao_eventos_tarefas_remover_pessoa_grupo' %}",
+            {
+                "grupo": "{{ grupo.id }}",
+                "pessoa": id,
+                "csrfmiddlewaretoken": "{{ csrf_token }}"
+            },
+            function (response) {
+                if (response.success) {
+                    abrirModalGrupoPessoas({{ grupo.id }});
+                } else {
+                    alert(response.erro || "Ocorreu um erro ao remover a pessoa.");
+                }
+            }
+        ).fail(function (xhr) {
+            let erro = "Ocorreu um erro ao remover a pessoa.";
+            if (xhr.responseJSON && xhr.responseJSON.erro) {
+                erro = xhr.responseJSON.erro;
+            }
+            alert(erro);
+        });
+    }
+</script>

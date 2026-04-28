@@ -1,0 +1,681 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GesRU</title>
+    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
+    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/style.css" %}">
+
+    <style>
+        /* Quando o rato passa por cima */
+        .nav-tabs .nav-link:hover {
+            color: #9f5604;
+            font-weight: bold;
+        }
+
+        /* Quando está ativo */
+        .nav-tabs .nav-link.active {
+            color: #9f5604;
+            font-weight: bold;
+        }
+    </style>
+
+    <style>
+        .acessos-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .linha-flex {
+            display: flex;
+            gap: 10px;
+            flex-wrap: nowrap;
+        }
+
+        .linha-flex.linha-2 > * {
+            flex: 1 1 25%;
+        }
+
+        .linha-flex.linha-3 > * {
+            flex: 1 1 50%;
+        }
+
+        .linha-flex.linha-1 > .admin-dropdown {
+            flex: 1 1 25%;
+        }
+
+        /* Botões base */
+        .linha-flex button,
+        .linha-flex .admin-dropdown {
+            height: 45px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            white-space: nowrap;
+            font-size: 12px;
+            width: 100%;
+            border: none;
+            color: white;
+            border-radius: 5px;
+            transition: background-color 0.3s ease;
+        }
+
+        /* Botões com cores específicas */
+        .btn-internas {
+            background-color: #9BC09C;
+        }
+
+        .btn-internas:hover {
+            background-color: #a9cdb0;
+        }
+
+        .btn-externas {
+            background-color: #4A9782;
+        }
+
+        .btn-externas:hover {
+            background-color: #5ca992;
+        }
+
+        .btn-requisicao {
+            background-color: #DCD0A8;
+        }
+
+        .btn-requisicao:hover {
+            background-color: #e5dabf;
+        }
+
+        .btn-sinopses {
+            background-color: #6FA4AF;
+        }
+
+        .btn-sinopses:hover {
+            background-color: #85b4bd;
+        }
+
+        .btn-escalas {
+            background-color: #E2B59A;
+        }
+
+        .btn-escalas:hover {
+            background-color: #e8c4ae;
+        }
+
+        .btn-registo {
+            background-color: #D6A99D;
+            color: #333;
+        }
+
+        .btn-registo:hover {
+            background-color: #eabeb2;
+        }
+
+        /* Dropdown Administração */
+        .admin-dropdown {
+            position: relative;
+        }
+
+        /* 🔹 Botão Administração */
+        .admin-dropdown .dropdown-btn {
+            background-color: #F08787;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Efeito hover — muda ligeiramente o fundo e aclara o texto */
+        .admin-dropdown .dropdown-btn:hover {
+            background-color: #f49b9b; /* tom mais claro */
+            color: #212529; /* branco amarelado suave, dá contraste */
+        }
+
+
+        .admin-dropdown .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            margin-top: 5px;
+            background-color: #fff;
+            border-radius: 5px;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+            display: none;
+            flex-direction: column;
+            min-width: 100%;
+            z-index: 999;
+        }
+
+        .admin-dropdown .dropdown-menu.show {
+            display: flex;
+            animation: growDown 300ms ease-in-out forwards;
+            transform-origin: top center;
+        }
+
+        .dropdown-itemm {
+            padding: 10px 15px;
+            color: #444;
+            text-decoration: none;
+            background-color: #fff;
+        }
+
+        .dropdown-itemm:hover {
+            background-color: #f4f4f4;
+        }
+
+        .dropdown-dividerr {
+            height: 1px;
+            background-color: grey;
+            margin: 3px 0;
+        }
+
+        @keyframes growDown {
+            0% {
+                transform: scaleY(0)
+            }
+            80% {
+                transform: scaleY(1.1)
+            }
+            100% {
+                transform: scaleY(1)
+            }
+        }
+    </style>
+
+    <style>
+        /* Tabela Guias de Marcha no Dashboard */
+        .tabela-guias-marcha {
+            width: 100%;
+            font-size: 10px;
+            border-collapse: collapse;
+        }
+
+        .tabela-guias-marcha th,
+        .tabela-guias-marcha td {
+            padding: 3px 5px;
+            border-bottom: 1px solid #e2e2e2;
+            vertical-align: middle;
+        }
+
+        .tabela-guias-marcha thead th {
+            border-bottom: 1px solid grey;
+            text-align: left;
+        }
+
+        .tabela-guias-marcha tr:hover {
+            background-color: #f5f5f5; /* Cinza claro ao passar o rato */
+        }
+
+        .tabela-guias-marcha .cabecalho {
+            background-color: #feedda;
+            color: #9f5604;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        .tabela-guias-marcha .col-numero {
+            width: 8%;
+        }
+
+        .tabela-guias-marcha .col-identificacao {
+            width: 30%;
+        }
+
+        .tabela-guias-marcha .col-destino {
+            width: 35%;
+        }
+
+        .tabela-guias-marcha .col-data {
+            width: 12%;
+        }
+
+        .tabela-guias-marcha .col-acao {
+            width: 5%;
+            text-align: center;
+        }
+
+        /* Linhas clicáveis no Tab de Inopinados */
+        .tabela-inopinados .linha-clicavel {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .tabela-inopinados .linha-clicavel:hover {
+            background-color: #ebf4fa; /* azul muito suave no hover */
+        }
+    </style>
+
+</head>
+
+<body class="md-skin fixed-nav fixed-nav-basic fixed-sidebar">
+
+<div id="wrapper">
+    {% include 'gestao/comando/secr_cmd/barra_lateral.html' %}
+    <div id="page-wrapper" class="gray-bg dashbard-1">
+        <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+        <div class="row wrapper border-bottom white-bg page-heading">
+            <div class="col-lg-10">
+                <h2>COMANDO</h2>
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                    <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                    <li class="breadcrumb-item active"><strong>Dashboard</strong></li>
+                </ol>
+            </div>
+            <div class="col-lg-2">
+            </div>
+        </div>
+        <div class="wrapper wrapper-content animated fadeInRight">
+            <div class="ibox">
+                <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                    <h4>SECRETARIA DE COMANDO
+                        <small class="m-l-sm">Dashboard</small>
+                    </h4>
+                </div>
+                <div class="ibox-content" style="">
+                    <div class="row">
+                        <div class="col-sm-5">
+                            <div class="row">
+                                <div class="col-lg-12">
+                                    <div class="ibox">
+                                        <div class="ibox-title bg-light bg-light">
+                                            <h5 style="padding-left: 7px;" class="text-danger"><a class="collapse-link">Acessos</a></h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link">
+                                                    <i class="fa fa-chevron-up"></i>
+                                                </a>
+                                                <a class="close-link">
+                                                    <i class="fa fa-times"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                        <div class="ibox-content">
+                                            <div class="row">
+                                                <div class="col-lg-12">
+
+                                                    <div class="acessos-container">
+                                                        <!-- Linha 1 -->
+                                                        <div class="linha-flex linha-1">
+                                                            <div class="admin-dropdown">
+                                                                <button class="dropdown-btn" onclick="toggleDropdown()">
+                                                                    Administração
+                                                                </button>
+                                                                <div id="dropdownMenu" class="dropdown-menu">
+                                                                    <a class="dropdown-itemm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/nomes/cmdt/editar/" target="_blank">
+                                                                        Nome do Comandante
+                                                                    </a>
+                                                                    <a class="dropdown-itemm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/nomes/2cmdt/editar/" target="_blank">
+                                                                        Nome do 2º Comandante
+                                                                    </a>
+                                                                    <div class="dropdown-dividerr"></div>
+                                                                    <a class="dropdown-itemm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/destinos/" target="_blank">
+                                                                        Lista dos Destinos (GM)
+                                                                    </a>
+                                                                    <a class="dropdown-itemm" href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/destinos/distancias/" target="_blank">
+                                                                        Distâncias Destinos (VP)
+                                                                    </a>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <!-- Linha 2 -->
+                                                        <div class="linha-flex linha-2">
+                                                            <button class="btn btn-internas btn-xs" type="button"
+                                                                    onclick="window.open('/gestao/comando/secr_cmd/gestao/guias_marcha/internas/','_blank');">
+                                                                GM Internas
+                                                            </button>
+
+                                                            <button class="btn btn-externas btn-xs" type="button"
+                                                                    onclick="window.open('/gestao/comando/secr_cmd/gestao/guias_marcha/externas/','_blank');">
+                                                                GM Externas
+                                                            </button>
+
+                                                            <button class="btn btn-requisicao btn-xs" type="button"
+                                                                    onclick="window.open('/gestao/comando/secr_cmd/gestao/guias_marcha/internas/requisicao_transporte/adicionar/','_blank');">
+                                                                Requisição Transporte
+                                                            </button>
+
+                                                            <button class="btn btn-sinopses btn-xs" type="button"
+                                                                    onclick="window.open('/gestao/comando/secr_cmd/gestao/sinopses/','_blank');">
+                                                                Sinopses
+                                                            </button>
+                                                        </div>
+
+                                                        <!-- Linha 3 -->
+                                                        <div class="linha-flex linha-3">
+                                                            <button class="btn btn-escalas btn-xs" type="button"
+                                                                    onclick="window.open('/gestao/comando/secr_cmd/gestao/escalas_servico/','_blank');">
+                                                                Escalas de Serviço
+                                                            </button>
+
+                                                            <button class="btn btn-registo btn-xs" type="button"
+                                                                    onclick="window.open('/gestao/comando/secr_cmd/gestao/escalas_servico/registo_escala/','_blank');">
+                                                                Registo de Escala
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-7">
+                            <div class="row">
+                                <div class="col-sm-12">
+                                    <div class="ibox">
+                                        <div class="ibox-title bg-light bg-warning">
+                                            <h5 style="padding-left: 7px; color: rgba(255, 255, 255, 1)"><a class="collapse-link"><i class="fas fa-exclamation-triangle"></i> Alertas</a></h5>
+                                            <div class="ibox-tools">
+                                                <a class="collapse-link"><i class="fa fa-chevron-up" style="color: rgba(255, 255, 255, 1)"></i></a>
+                                                <a class="close-link"><i class="fa fa-times" style="color: rgba(255, 255, 255, 1)"></i></a>
+                                            </div>
+                                        </div>
+
+                                        <div class="ibox-content">
+                                            <div class="row">
+                                                <div class="col-sm-12">
+                                                    {% if guias_atrasadas or guias_externas_pendentes %}
+                                                        <div class="tabs-container">
+                                                            <ul class="nav nav-tabs" role="tablist">
+                                                                <li><a class="nav-link active" data-toggle="tab" href="#tab-1">
+                                                                    {% if guias_atrasadas %}
+                                                                        <img src="{% static 'img/gifs/alert-circle.gif' %}" width="15px" height="15px">
+                                                                    {% endif %} GM Internas
+                                                                </a></li>
+
+                                                                <li><a class="nav-link" data-toggle="tab" href="#tab-2">
+                                                                    {% if guias_externas_pendentes %}
+                                                                        <img src="{% static 'img/gifs/alert-circle.gif' %}" width="15px" height="15px">
+                                                                    {% endif %} GM Externas
+                                                                </a></li>
+
+                                                                <li><a class="nav-link" data-toggle="tab" href="#tab-3">
+                                                                    {% if guias_formacao_pendentes %}
+                                                                        <img src="{% static 'img/gifs/alert-circle.gif' %}" width="15px" height="15px">
+                                                                    {% endif %} GM Secção Formação
+                                                                </a></li>
+
+                                                                <li><a class="nav-link" data-toggle="tab" href="#tab-4">
+                                                                    {% if registros_inop %}
+                                                                        <img src="{% static 'img/gifs/alert-circle.gif' %}" width="15px" height="15px">
+                                                                    {% endif %} Registo Escala
+                                                                </a></li>
+                                                            </ul>
+                                                            <div class="tab-content">
+                                                                <div role="tabpanel" id="tab-1" class="tab-pane active">
+                                                                    <div class="panel-body">
+
+                                                                        {% if guias_atrasadas %}
+                                                                            <table class="tabela-guias-marcha">
+                                                                                <thead>
+                                                                                <tr>
+                                                                                    <th colspan="5" class="cabecalho">
+                                                                                        GUIAS DE MARCHA SEM PUBLICAÇÃO EM O.S. DEPOIS DO REGRESSO | TOTAL: {{ total_guias_atrasadas }}
+                                                                                    </th>
+                                                                                </tr>
+                                                                                <tr>
+                                                                                    <th class="col-numero">NÚMERO</th>
+                                                                                    <th class="col-identificacao">NIM - POSTO - NOME</th>
+                                                                                    <th class="col-destino">DESTINO</th>
+                                                                                    <th class="col-data">DATA REGRESSO</th>
+                                                                                    <th class="col-acao"></th>
+                                                                                </tr>
+                                                                                </thead>
+                                                                                <tbody>
+                                                                                {% for guia in guias_atrasadas %}
+                                                                                    <tr>
+                                                                                        <td>{{ guia.numero }}/{{ guia.ano }}</td>
+                                                                                        <td>
+                                                                                            {% if guia.individual_pedido %}
+                                                                                                {{ guia.individual_pedido.nim_posto_forma_arma_nome_completo }}
+                                                                                            {% else %}
+                                                                                                <span class="text-muted">—</span>
+                                                                                            {% endif %}
+                                                                                        </td>
+                                                                                        <td>{{ guia.para|default:"—" }}</td>
+                                                                                        <td>{{ guia.data_hora_fim|date:"d/m/Y H:i" }}</td>
+                                                                                        <td class="col-acao">
+                                                                                            <a title="Editar" target="_blank"
+                                                                                               href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/{{ guia.id }}/editar/">
+                                                                                                <span class="fas fa-square-pen fa-2x text-navy"></span>
+                                                                                            </a>
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                {% endfor %}
+                                                                                </tbody>
+                                                                            </table>
+                                                                        {% else %}
+                                                                            <p style="text-align: center;"><i class="fa-solid fa-check fa-2x text-navy"></i> Sem alertas!</p>
+                                                                        {% endif %}
+                                                                    </div>
+                                                                </div>
+                                                                <div role="tabpanel" id="tab-2" class="tab-pane">
+                                                                    <div class="panel-body">
+                                                                        {% if guias_externas_pendentes %}
+                                                                            <table class="tabela-guias-marcha">
+                                                                                <thead>
+                                                                                <tr>
+                                                                                    <th colspan="5" class="cabecalho">
+                                                                                        GUIAS DE MARCHA EXTERNAS NÃO CONCLUÍDAS | TOTAL: {{ total_guias_externas_pendentes }}
+                                                                                    </th>
+                                                                                </tr>
+                                                                                <tr>
+                                                                                    <th class="col-numero">NÚMERO</th>
+                                                                                    <th class="col-identificacao">IDENTIFICAÇÃO</th>
+                                                                                    <th class="col-destino">ORIGEM</th>
+                                                                                    <th class="col-data">DATA APRESENTAÇÃO</th>
+                                                                                    <th class="col-acao"></th>
+                                                                                </tr>
+                                                                                </thead>
+                                                                                <tbody>
+                                                                                {% for guia in guias_externas_pendentes %}
+                                                                                    <tr>
+                                                                                        <td>{{ guia.numero }}</td>
+                                                                                        <td>{{ guia.identificacao|default:"—" }}</td>
+                                                                                        <td>{{ guia.origem|default:"—" }}</td>
+                                                                                        <td>
+                                                                                            {% if guia.data_hora_apresentacao %}
+                                                                                                {{ guia.data_hora_apresentacao|date:"d/m/Y H:i" }}
+                                                                                            {% else %}
+                                                                                                <span class="text-muted">—</span>
+                                                                                            {% endif %}
+                                                                                        </td>
+                                                                                        <td class="col-acao">
+                                                                                            <a title="Editar" target="_blank"
+                                                                                               href="/gestao/comando/secr_cmd/gestao/guias_marcha/externas/{{ guia.id }}/editar/">
+                                                                                                <span class="fas fa-square-pen fa-2x text-navy"></span>
+                                                                                            </a>
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                {% endfor %}
+                                                                                </tbody>
+                                                                            </table>
+                                                                        {% else %}
+                                                                            <p style="text-align: center;"><i class="fa-solid fa-check fa-2x text-navy"></i> Sem alertas!</p>
+                                                                        {% endif %}
+                                                                    </div>
+                                                                </div>
+                                                                <div role="tabpanel" id="tab-3" class="tab-pane">
+                                                                    <div class="panel-body">
+                                                                        {% if guias_formacao_pendentes %}
+                                                                            <table class="tabela-guias-marcha" style="width: 100%;">
+                                                                                <thead>
+                                                                                <tr>
+                                                                                    <th colspan="6" class="cabecalho">
+                                                                                        GUIAS DE MARCHA — SECÇÃO DE FORMAÇÃO POR FECHAR | TOTAL: {{ total_guias_formacao_pendentes }}
+                                                                                    </th>
+                                                                                </tr>
+                                                                                <tr>
+                                                                                    <th style="width:auto;">CURSO</th>
+                                                                                    <th style="width:auto;">IDENTIFICAÇÃO</th>
+                                                                                    <th style="width:10%;">NÚMERO</th>
+                                                                                    <th style="width:15%;">DATA APRESENTAÇÃO</th>
+                                                                                    <th style="width:15%;">DATA FECHO</th>
+                                                                                    <th class="col-acao" style="width:5%;text-align:center;"></th>
+                                                                                </tr>
+                                                                                </thead>
+                                                                                <tbody>
+                                                                                {% for guia in guias_formacao_pendentes %}
+                                                                                    <tr>
+                                                                                        <!-- Curso -->
+                                                                                        <td>
+                                                                                            {% if guia.formacao_em_curso %}
+                                                                                                {{ guia.formacao_em_curso.pfa.oferta_formativa.designacao }}
+                                                                                            {% else %}
+                                                                                                —
+                                                                                            {% endif %}
+                                                                                        </td>
+
+                                                                                        <!-- Identificação -->
+                                                                                        <td>
+                                                                                            {% if guia.user %}
+                                                                                                {{ guia.user.pessoa_vinculada.nim_posto_forma_arma_nome_abreviado }}
+                                                                                            {% else %}
+                                                                                                —
+                                                                                            {% endif %}
+                                                                                        </td>
+
+                                                                                        <!-- Nº Guia Marcha -->
+                                                                                        <td>{{ guia.nr_guia_marcha|default:"—" }}</td>
+
+                                                                                        <!-- Data Apresentação -->
+                                                                                        <td>
+                                                                                            {% if guia.data_apresentacao %}
+                                                                                                {{ guia.data_apresentacao|date:"d/m/Y H:i" }}
+                                                                                            {% else %}
+                                                                                                —
+                                                                                            {% endif %}
+                                                                                        </td>
+
+                                                                                        <!-- Data Fecho -->
+                                                                                        <td>
+                                                                                            {% if guia.data_fecho %}
+                                                                                                {{ guia.data_fecho|date:"d/m/Y H:i" }}
+                                                                                            {% else %}
+                                                                                                —
+                                                                                            {% endif %}
+                                                                                        </td>
+
+                                                                                        <!-- Botão Editar -->
+                                                                                        <td class="text-center">
+                                                                                            <a target="_blank"
+                                                                                               href="{% url 'comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao' %}">
+                                                                                                <i class="fas fa-square-pen fa-2x text-navy"></i>
+                                                                                            </a>
+                                                                                        </td>
+                                                                                    </tr>
+                                                                                {% endfor %}
+                                                                                </tbody>
+                                                                            </table>
+                                                                        {% else %}
+                                                                            <p style="text-align: center;">
+                                                                                <i class="fa-solid fa-check fa-2x text-navy"></i> Sem alertas!
+                                                                            </p>
+                                                                        {% endif %}
+                                                                    </div>
+                                                                </div>
+                                                                <div role="tabpanel" id="tab-4" class="tab-pane">
+                                                                    <div class="panel-body">
+                                                                        {% if registros_inop %}
+                                                                            <table class="tabela-guias-marcha tabela-inopinados">
+                                                                                <thead>
+                                                                                <tr>
+                                                                                    <th colspan="3" class="cabecalho">
+                                                                                        <i class="fa-solid fa-person-military-pointing"></i>
+                                                                                        REGISTO DE ESCALA - EFETIVOS INOPINADOS NÃO LANÇADOS EM O.S. | TOTAL: {{ total_registros_inop }}
+                                                                                    </th>
+                                                                                </tr>
+                                                                                <tr>
+                                                                                    <th class="col-numero" style="width: 10%;">DIA</th>
+                                                                                    <th class="col-identificacao" style="width: 25%;">ESCALA SERVIÇO</th>
+                                                                                    <th class="col-destino" style="width: 65%;">ALTERAÇÃO AO DETALHE DE SERVIÇO</th>
+                                                                                </tr>
+                                                                                </thead>
+                                                                                <tbody>
+                                                                                {% for r in registros_inop %}
+                                                                                    <tr class="linha-clicavel"
+                                                                                        onclick="window.open('{% url 'comando_secrcmd_gestao_escalas_servico_registo_escala_controlo_efetivo_inopinado' %}', '_blank');"
+                                                                                        title="Ver lista completa de inopinados">
+                                                                                        <td class="text-center">{{ r.dia|date:"d/m/Y" }}</td>
+                                                                                        <td>{{ r.escala_servico }}</td>
+                                                                                        <td>{{ r.texto_detalhe }}</td>
+                                                                                    </tr>
+                                                                                {% endfor %}
+                                                                                </tbody>
+                                                                            </table>
+                                                                        {% else %}
+                                                                            <p style="text-align: center;">
+                                                                                <i class="fa-solid fa-check fa-2x text-navy"></i> Sem alertas!
+                                                                            </p>
+                                                                        {% endif %}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% include 'footer.html' %}
+    </div>
+</div>
+
+<script>
+    function toggleDropdown() {
+        const menu = document.getElementById("dropdownMenu");
+        menu.classList.toggle("show");
+    }
+
+    window.addEventListener("click", function (e) {
+        const button = document.querySelector(".dropdown-btn");
+        const menu = document.getElementById("dropdownMenu");
+        if (!button.contains(e.target) && !menu.contains(e.target)) {
+            menu.classList.remove("show");
+        }
+    });
+</script>
+
+<!-- Mainly scripts -->
+<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/popper.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/bootstrap.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
+
+<!-- Custom and plugin javascript -->
+<script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
+
+</body>
+</html>

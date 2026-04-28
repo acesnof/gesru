@@ -1,0 +1,73 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<input type="text" id="filtroListaPessoas" class="form-control"
+       placeholder="Pesquisar..." onkeyup="filtrarListaPessoas()"
+       style="margin-bottom: 12px; width: 300px;">
+<table class="table table-bordered table-hover">
+    <thead>
+    <tr>
+        <th></th>
+        <th>Identificação</th>
+        <th>Subunidade</th>
+        <th></th>
+    </tr>
+    </thead>
+
+    <tbody>
+    {% for pf in pessoas %}
+        <tr>
+            <td style="width: 1%; white-space: nowrap;">
+                {% if pf.user.pessoa_vinculada_foto and pf.user.pessoa_vinculada_foto.foto %}
+                    <img src="/mediafiles/{{ pf.user.pessoa_vinculada_foto.foto }}" width="40" height="40" style="border-radius:5px;">
+                {% else %}
+                    <img src="{% static 'img/fotos/user.png' %}" width="40" height="40" style="border-radius:5px;">
+                {% endif %}
+            </td>
+
+            <td>{{ pf.user.pessoa_vinculada.nim_posto_forma_arma_nome_completo }}</td>
+
+            <td>
+                {% if pf.user.pessoa_vinculada_colocacao.subunidade %}
+                    {{ pf.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+
+            <td style="width: 1%; white-space: nowrap; text-align: center;">
+                <button class="btn btn-sm btn-primary"
+                        onclick="openAtribuirForm({{ pf.user.id }});">
+                    Atribuir
+                </button>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<script>
+    function filtrarListaPessoas() {
+        const input = document.getElementById("filtroListaPessoas");
+        const filtro = input.value.toLowerCase();
+
+        const tabela = input.nextElementSibling; // a tabela vem logo a seguir ao input
+        const linhas = tabela.getElementsByTagName("tr");
+
+        for (let i = 1; i < linhas.length; i++) {
+            const tds = linhas[i].getElementsByTagName("td");
+            let mostra = false;
+
+            for (let j = 0; j < tds.length; j++) {
+                if (tds[j].innerText.toLowerCase().indexOf(filtro) > -1) {
+                    mostra = true;
+                    break;
+                }
+            }
+
+            linhas[i].style.display = mostra ? "" : "none";
+        }
+    }
+</script>

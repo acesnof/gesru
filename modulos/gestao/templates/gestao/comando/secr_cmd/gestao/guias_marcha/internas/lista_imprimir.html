@@ -1,0 +1,567 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Relação de Guias de Marcha entregues à
+        {% if secpes == "secpes" %} Secção de Pessoal em
+        {% elif matric == "matric" %} Matrícula em
+        {% elif finan == "finan" %} Financeira em
+        {% endif %}
+        (de {{ data_convertida_inicio|date:'d/m/Y' }} a {{ data_convertida_fim|date:'d/m/Y' }})
+    </title>
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
+
+    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
+
+    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
+
+    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/iCheck/custom.css" %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/chosen/bootstrap-chosen.css" %}">
+
+    <link rel="stylesheet"
+          href="{% static "templates/inspinia/css/plugins/bootstrap-tagsinput/bootstrap-tagsinput.css" %}">
+
+    <link rel="stylesheet"
+          href="{% static "templates/inspinia/css/plugins/colorpicker/bootstrap-colorpicker.min.css" %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/cropper/cropper.min.css" %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/switchery/switchery.css" %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/jasny/jasny-bootstrap.min.css" %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/nouslider/jquery.nouislider.css" %}">
+
+    <link rel="stylesheet"
+          href="{% static "templates/inspinia/css/plugins/ionRangeSlider/ion.rangeSlider.css" %}">
+    <link rel="stylesheet"
+          href="{% static "templates/inspinia/css/plugins/ionRangeSlider/ion.rangeSlider.skinFlat.css" %}">
+
+    <link rel="stylesheet"
+          href="{% static "templates/inspinia/css/plugins/awesome-bootstrap-checkbox/awesome-bootstrap-checkbox.css" %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/clockpicker/clockpicker.css" %}">
+
+    <link rel="stylesheet"
+          href="{% static "templates/inspinia/css/plugins/daterangepicker/daterangepicker-bs3.css" %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/select2/select2.min.css" %}">
+
+    <link rel="stylesheet"
+          href="{% static "templates/inspinia/css/plugins/touchspin/jquery.bootstrap-touchspin.min.css" %}">
+
+    <link rel="stylesheet"
+          href="{% static "templates/inspinia/css/plugins/dualListbox/bootstrap-duallistbox.min.css" %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
+
+    <link rel="stylesheet" href="{% static "css/style.css" %}">
+
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/plugins/dataTables/datatables.min.css" %}">
+
+    <link rel="stylesheet" href="{% static "assets/bootstrap-datetimepicker/css/bootstrap-datetimepicker.css" %}">
+
+    <link rel="stylesheet" href="{% static "assets/bootstrap-datepicker/dist/css/bootstrap-datepicker.css" %}">
+
+    <link rel="stylesheet" href="{% static "css/gestao_dias_ferias.css" %}">
+
+    <link rel="stylesheet" href="{% static "css/checkbox.css" %}">
+
+    <style>
+
+        @page {
+            size: 29.7cm 21cm;
+            margin: 10mm 10mm 10mm 10mm;
+        }
+
+        @page {
+            @bottom-right {
+                content: counter(page) " de " counter(pages);
+            }
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 320mm;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 320mm;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+
+            div {
+                break-inside: avoid;
+            }
+        }
+
+    </style>
+
+    <style type="text/css">
+
+        .tb_lista_gm {
+            -webkit-print-color-adjust: exact;
+            border-collapse: collapse;
+            border-spacing: 0;
+            background-color: white;
+            margin: 0 auto;
+            color: rgba(68, 68, 68, 1);
+            width: 100%;
+
+        }
+
+        .ali_cen {
+            text-align: center;
+        }
+
+        .visto {
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .tb_lista_gm .fon14 {
+            font-size: 14px;
+        }
+
+        .tb_lista_gm .fon16 {
+            font-size: 16px;
+        }
+
+        .tb_lista_gm .fon18 {
+            font-size: 18px;
+        }
+
+        .tb_lista_gm td {
+            border-bottom: 1px solid rgba(68, 68, 68, 1);
+            padding-top: 5px;
+            padding-bottom: 5px;
+        }
+
+        .tb_lista_gm td {
+            -webkit-print-color-adjust: exact;
+            font-size: 11px;
+        }
+
+        .tb_lista_gm .b2 {
+            border: 2px solid rgba(200, 200, 200, 1);
+        }
+
+        .tb_lista_gm .b1 {
+            border: 1px solid rgba(200, 200, 200, 1);
+        }
+
+        .tb_lista_gm .bld {
+            font-weight: bold;
+        }
+
+        .tb_lista_gm .pdl5 {
+            padding-left: 5px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+
+<div class="landscape_tit" id="nao_imprimir">
+    <div class="row">
+        <div class="col-sm-12">
+            <span class="tit_h2 text-danger">Relação de Guias de Marcha {% if data_inicio %}entre <b>{{ data_inicio }}</b> e <b>{{ data_fim }}</b> <small>(data de regresso)</small>{% endif %}</span>
+        </div>
+    </div>
+
+    <form method="get" id="">
+        <div class="row" style="padding-top: 10px;">
+
+            <div class="col-sm-2">
+                <input type="text" name="data_inicio" autocomplete="off" id="id_data_inicio_filtro" placeholder="Data início..."
+                       class="form-control input-xs"/>
+            </div>
+
+            <div class="col-sm-2">
+                <input type="text" name="data_fim" autocomplete="off" id="id_data_fim_filtro" placeholder="Data fim..."
+                       class="form-control input-xs"/>
+            </div>
+
+            <div class="col-sm-6" style="font-size: 14px">
+
+                {% if secpes == "secpes" %}
+                    <input class="destino" type="radio" checked="checked" value="secpes" name="get_secpes"
+                           id="get_secpes">
+                    <label style="vertical-align: middle;" for="get_secpes">&nbsp;Secção
+                        Pessoal&nbsp;&nbsp;&nbsp;</label>
+                {% else %}
+                    <input class="destino" type="radio" value="secpes" name="get_secpes" id="get_secpes">
+                    <label style="vertical-align: middle;" for="get_secpes">&nbsp;Secção
+                        Pessoal&nbsp;&nbsp;&nbsp;</label>
+                {% endif %}
+                {% if matric == "matric" %}
+                    <input class="destino" type="radio" checked="checked" value="matric" name="get_matric"
+                           id="get_matric">
+                    <label style="vertical-align: middle;"
+                           for="get_matric">&nbsp;Matrícula&nbsp;&nbsp;&nbsp;</label>
+                {% else %}
+                    <input class="destino" type="radio" value="matric" name="get_matric" id="get_matric">
+                    <label style="vertical-align: middle;"
+                           for="get_matric">&nbsp;Matrícula&nbsp;&nbsp;&nbsp;</label>
+                {% endif %}
+                {% if finan == "finan" %}
+                    <input class="destino" type="radio" checked="checked" value="finan" name="get_finan"
+                           id="get_finan">
+                    <label style="vertical-align: middle;"
+                           for="get_finan">&nbsp;Financeira&nbsp;&nbsp;&nbsp;</label>
+                {% else %}
+                    <input class="destino" type="radio" value="finan" name="get_finan" id="get_finan">
+                    <label style="vertical-align: middle;"
+                           for="get_finan">&nbsp;Financeira&nbsp;&nbsp;&nbsp;</label>
+                {% endif %}
+            </div>
+        </div>
+        <div class="row" style="padding-top: 15px;">
+            <div class="col-sm-12">
+                <button type="submit" class="btn btn-success btn-xs">
+                    <i class="fal fa-search"></i> Filtrar
+                </button>
+                <hr>
+                <button class="btn btn-default btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+                <button class="btn btn-default btn-outline btn-xs" type="button" onclick="window.close();"><i
+                        class="fas fa-times"></i></button>
+            </div>
+        </div>
+    </form>
+</div>
+</div>
+
+</div>
+
+
+<div class="landscape">
+
+    <div style="padding-left: 3mm;">
+
+
+        <div class="row">
+            <div class="col-sm-2"></div>
+            <div class="col-sm-8">
+                <div class="ali_cen">
+
+                    <img src="{% static "img/logos/brasao_rtm_sd.png" %}" width="50px" style="padding-bottom: 5px;">
+                    <h6>REGIMENTO DE TRANSMISSÕES</h6>
+                    <h5>SECRETARIA DE COMANDO</h5>
+                    <h2>RELAÇÃO DE GUIAS DE MARCHA ENTREGUES À
+                        {% if secpes == "secpes" %} SECÇÃO DE PESSOAL
+                        {% elif matric == "matric" %} MATRÍCULA/SECPES
+                        {% elif finan == "finan" %} FINANCEIRA/SECLOG
+                        {% endif %}
+                    </h2>
+                    <b>Data de regresso:</b> entre {{ data_inicio }} e {{ data_fim }}
+                    <br>
+                    <br>
+
+                </div>
+            </div>
+            <div class="col-sm-2 visto">Visto<br>_________<br>_____</div>
+        </div>
+        <br>
+
+        <table class="tb_lista_gm" id="">
+            <thead>
+            <tr>
+                <th class="b2 ali_cen bld fon18">GM n.º</th>
+                <th class="b2 ali_cen bld fon18">NIM - Posto - Nome</th>
+                <th class="b2 ali_cen bld fon18">Data/Marcha</th>
+                <th class="b2 ali_cen bld fon18">n.º da OS</th>
+            </tr>
+            </thead>
+            {% for guia in guias_marcha %}
+                <tbody>
+                <tr>
+                    <td class="b1 ali_cen fon16">
+                        {% if guia.numero %}{{ guia.numero }}{% endif %}{% if guia.ano %}/{{ guia.ano }}{% endif %}
+                    </td>
+                    <td class="b1 pdl5 fon16">
+                        {% if guia.individual %}
+                            {{ guia.individual }}
+                        {% endif %}
+                    </td>
+                    <td class="b1 ali_cen fon16">
+                        {% if guia.data_hora_inicio %}
+                            {% if guia.inicio_mes_dezembro %}{{ guia.data_hora_inicio|date:'dHi' }}DEC
+                                {{ guia.data_hora_inicio|date:'y' }}{% else %}
+                                {{ guia.data_hora_inicio|date:'dHiMy'|upper }}{% endif %}
+                        {% endif %}
+                    </td>
+                    <td class="b1 ali_cen fon16">
+                        {% if guia.publicacao_regresso %}
+                            {{ guia.publicacao_regresso }}
+                        {% endif %}
+                    </td>
+                </tr>
+                </tbody>
+            {% endfor %}
+        </table>
+
+
+        <div class="row">
+            <div class="col-sm-1"></div>
+            <div class="col-sm-4">
+                <div class="ali_cen">
+                    <br>
+                    <br>
+                    <h3>ENTREGUE</h3>
+                    <h5>SECRETARIA DE COMANDO</h5>
+                    <br>
+                    <span style="font-size: 14px;">Quartel em Porto, <span>________</span> de <span>____________</span> de <span>________</span></span><br>
+                    <br>
+                    <span style="font-size: 10px">____________________________________________</span>
+                    <br>
+                    <span style="font-size: 10px">________________________</span>
+                    <br>
+                    <br>
+                </div>
+            </div>
+            <div class="col-sm-2"></div>
+            <div class="col-sm-4">
+                <div class="ali_cen">
+                    <br>
+                    <br>
+                    <h3>RECEBIDO</h3>
+                    <h5>
+                        {% if secpes == "secpes" %} SECÇÃO DE PESSOAL
+                        {% elif matric == "matric" %} MATRÍCULA/SECPES
+                        {% elif finan == "finan" %} FINANCEIRA/SECLOG
+                        {% endif %}
+                    </h5>
+                    <br>
+                    <span style="font-size: 14px;">Quartel em Porto, <span>________</span> de <span>____________</span> de <span>________</span></span><br>
+                    <br>
+                    <span style="font-size: 10px">____________________________________________</span>
+                    <br>
+                    <span style="font-size: 10px">________________________</span>
+                    <br>
+                    <br>
+                </div>
+            </div>
+            <div class="col-sm-1"></div>
+        </div>
+
+
+    </div>
+</div>
+
+
+<script src="{% static "assets/datatables/jQuery-3.3.1/jquery-3.3.1.min.js" %}"></script>
+
+{#  Ordenação das datas formato d/m/Y ou d/m/Y H:i  #}
+<script src="{% static "assets/datatables/date-de.js" %}"></script>
+
+<script src="{% static "assets/datatables/JSZip-2.5.0/jszip.min.js" %}"></script>
+<script src="{% static "assets/datatables/pdfmake-0.1.36/pdfmake.min.js" %}"></script>
+<script src="{% static "assets/datatables/pdfmake-0.1.36/vfs_fonts.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/popper.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/bootstrap.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/chosen/chosen.jquery.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/jsKnob/jquery.knob.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/jasny/jasny-bootstrap.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/nouslider/jquery.nouislider.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/switchery/switchery.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/ionRangeSlider/ion.rangeSlider.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/iCheck/icheck.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/colorpicker/bootstrap-colorpicker.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/clockpicker/clockpicker.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/cropper/cropper.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/fullcalendar/moment.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/daterangepicker/daterangepicker.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/select2/select2.full.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/touchspin/jquery.bootstrap-touchspin.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/bootstrap-tagsinput/bootstrap-tagsinput.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/dualListbox/jquery.bootstrap-duallistbox.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/chartJs/Chart.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/demo/chartjs-demo.js" %}"></script>
+
+<script src="{% static "assets/bootstrap-datetimepicker/js/bootstrap-datetimepicker.js" %}"></script>
+<script src="{% static "assets/bootstrap-datetimepicker/js/locales/bootstrap-datetimepicker.pt.js" %}"></script>
+
+<script src="{% static "assets/bootstrap-datepicker/dist/js/bootstrap-datepicker.js" %}"></script>
+<script src="{% static "assets/bootstrap-datepicker/dist/locales/bootstrap-datepicker.pt.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/sparkline/jquery.sparkline.min.js" %}"></script>
+
+<script>
+    $(".destino").each(function () {
+        $(this).change(function () {
+            $(".destino").prop('checked', false);
+            $(this).prop('checked', true);
+        });
+    });
+</script>
+<script>
+    $(document).ready(function () {
+        jQuery.datetimepicker.setLocale('pt');
+        jQuery('#id_data_filtro_inicio').datetimepicker({
+            onGenerate: function (ct) {
+                jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                    .addClass('xdsoft_highlighted_fim_de_semana');
+            },
+            timepicker: false, scrollMonth: false, scrollInput: false,
+            lang: 'pt',
+            step: 30,
+            defaultSelect: false,
+            format: "d/m/Y",
+            formatDate: "d/m/Y",
+            dayOfWeekStart: 1,
+            highlightedDates: [
+                {% for feriado in feriados_anuais %}
+                    "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                {% endfor %}
+            ]
+        });
+
+    });
+</script>
+
+<script type="text/javascript">
+    $("#id_data_inicio_filtro").datepicker({
+        format: "dd/mm/yyyy",
+        autoclose: true,
+        todayBtn: false,
+        language: "pt",
+        weekStart: 1,
+        calendarWeeks: false,
+        orientation: "bottom",
+        startView: "days",
+        minViewMode: "days"
+    });
+</script>
+
+<script type="text/javascript">
+    $("#id_data_fim_filtro").datepicker({
+        format: "dd/mm/yyyy",
+        autoclose: true,
+        todayBtn: false,
+        language: "pt",
+        weekStart: 1,
+        calendarWeeks: false,
+        orientation: "bottom",
+        startView: "days",
+        minViewMode: "days"
+    });
+</script>
+
+<script>
+    $(function () {
+        $("#id_data_filtro").change(
+            function () {
+                $("#GetDataFaltas").submit();
+            }
+        )
+    });
+</script>
+
+
+</body>
+</html>

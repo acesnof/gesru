@@ -1,0 +1,184 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'unidade/reuniao_comando/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>INFORMAÇÃO DA UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/reuniao_comando/">Reuniões do Comando</a></li>
+                        <li class="breadcrumb-item active"><strong>Administração</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                                <h5>ADMINISTRAÇÃO
+                                    <small>Adminitração dos Grupos/Pessoas com privilégios nas uma Reuniões do Comando.</small>
+                                    {% if messages %}
+                                        {% for message in messages %}
+                                            <h4 class="text-navy fade_erro float-right"><i class="fas fa-check"></i> {{ message }}
+                                            </h4>
+                                        {% endfor %}
+                                    {% endif %}
+                                </h5>
+                            </div>
+                            <div class="ibox-content">
+
+
+                                <button class="btn btn-primary mb-3"
+                                        onclick="novoGrupo()">
+
+                                    + Grupo
+
+                                </button>
+
+                                <table class="table table-bordered">
+
+                                    <thead>
+
+                                    <tr>
+
+                                        <th>Ordem</th>
+                                        <th>Nome</th>
+                                        <th>Abreviatura</th>
+                                        <th>Pessoas</th>
+                                        <th>Ações</th>
+
+                                    </tr>
+
+                                    </thead>
+
+                                    <tbody>
+
+                                    {% for g in grupos %}
+
+                                        <tr>
+
+                                            <td>{{ g.ordem }}</td>
+
+                                            <td>{{ g.nome }}</td>
+
+                                            <td>{{ g.abreviatura }}</td>
+
+                                            <td>
+
+                                                <button class="btn btn-info btn-xs"
+                                                        onclick="gerirPessoas({{ g.id }})">
+
+                                                    Gerir Pessoas
+
+                                                </button>
+
+                                            </td>
+
+                                            <td>
+
+                                                <button class="btn btn-primary btn-xs"
+                                                        onclick="editarGrupo({{ g.id }})">
+
+                                                    Editar
+
+                                                </button>
+
+                                                <button class="btn btn-danger btn-xs"
+                                                        onclick="apagarGrupo({{ g.id }})">
+
+                                                    Apagar
+
+                                                </button>
+
+                                            </td>
+
+                                        </tr>
+
+                                    {% endfor %}
+
+                                    </tbody>
+
+                                </table>
+
+                                <div id="modalContainer"></div>
+
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        function novoGrupo() {
+
+            $.get("/unidade/reuniao_comando/administracao/modal_grupo/", function (data) {
+
+                $("#modalContainer").html(data.html)
+
+                $("#modalGrupo").modal("show")
+
+            })
+
+        }
+
+        function editarGrupo(id) {
+
+            $.get("/unidade/reuniao_comando/administracao/modal_grupo/" + id + "/", function (data) {
+
+                $("#modalContainer").html(data.html)
+
+                $("#modalGrupo").modal("show")
+
+            })
+
+        }
+
+        function gerirPessoas(id) {
+
+            $.get("/unidade/reuniao_comando/administracao/modal_grupo_pessoas/" + id + "/", function (data) {
+
+                $("#modalContainer").html(data.html)
+
+                $("#modalGrupoPessoas").modal("show")
+
+            })
+
+        }
+
+        function apagarGrupo(id) {
+
+            if (confirm("Apagar grupo?")) {
+
+                $.post(
+                    "/unidade/reuniao_comando/administracao/apagar_grupo/" + id + "/",
+                    {"csrfmiddlewaretoken": "{{ csrf_token }}"},
+                    function () {
+
+                        location.reload()
+
+                    }
+                )
+
+            }
+
+        }
+    </script>
+
+{% endblock content %}

@@ -1,0 +1,389 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load relatorio_extras %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        table.tabela_get_grupos {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        table.tabela_get_grupos th,
+        table.tabela_get_grupos td {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 6px 6px;
+            vertical-align: middle;
+        }
+
+        table.tabela_get_grupos thead th {
+            background: #1ab394;
+            color: #fff;
+            font-size: 12px;
+            text-transform: uppercase;
+            border-color: rgba(0, 0, 0, 0.18);
+            vertical-align: middle;
+        }
+
+        table.tabela_get_grupos tbody tr:hover {
+            background: rgba(200, 200, 200, 0.25);
+        }
+
+        .form-control {
+            height: 33px !important;
+            min-height: 33px !important;
+            border-radius: 0 !important;
+            border: 1px solid #e5e6e7 !important;
+            box-shadow: none !important;
+            font-size: 12px !important;
+        }
+
+        .form-control:focus {
+            border-color: #1ab394 !important;
+            box-shadow: none !important;
+        }
+
+        #modalGrupo .modal-content,
+        #modalGrupoPessoas .modal-content {
+            border-radius: 0 !important;
+        }
+
+        /* =========================================
+   SELECT2 GERAL - MODAIS E CAMPOS NORMAIS
+   ========================================= */
+
+        .select2-container {
+            width: 100% !important;
+        }
+
+        .select2-container--default .select2-selection--single,
+        .select2-container--bootstrap4 .select2-selection--single {
+            height: 33px !important;
+            min-height: 33px !important;
+            border: 1px solid #e5e6e7 !important;
+            border-radius: 0 !important;
+            background: #fff !important;
+            box-shadow: none !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered,
+        .select2-container--bootstrap4 .select2-selection--single .select2-selection__rendered {
+            line-height: 31px !important;
+            padding-left: 10px !important;
+            padding-right: 28px !important;
+            color: #676a6c !important;
+            font-size: 12px !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__placeholder,
+        .select2-container--bootstrap4 .select2-selection--single .select2-selection__placeholder {
+            color: #999 !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow,
+        .select2-container--bootstrap4 .select2-selection--single .select2-selection__arrow {
+            height: 31px !important;
+            right: 6px !important;
+        }
+
+        .select2-container--default .select2-selection--multiple,
+        .select2-container--bootstrap4 .select2-selection--multiple {
+            min-height: 33px !important;
+            border: 1px solid #e5e6e7 !important;
+            border-radius: 0 !important;
+            background: #fff !important;
+            box-shadow: none !important;
+            padding: 2px 6px !important;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered,
+        .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__rendered {
+            display: block !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice,
+        .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice {
+            margin-top: 3px !important;
+            margin-right: 4px !important;
+            margin-bottom: 3px !important;
+            padding: 3px 8px !important;
+            border: 1px solid #d7d7d7 !important;
+            border-radius: 0 !important;
+            background: #f5f5f5 !important;
+            color: #676a6c !important;
+            font-size: 12px !important;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice__remove,
+        .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice__remove {
+            color: #666 !important;
+            margin-right: 6px !important;
+            border-right: none !important;
+        }
+
+        .select2-dropdown,
+        .select2-container--bootstrap4 .select2-dropdown {
+            border: 1px solid #e5e6e7 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+        }
+
+        .select2-results__option {
+            font-size: 12px !important;
+            padding: 6px 10px !important;
+        }
+
+        .select2-results__option--highlighted[aria-selected] {
+            background-color: #1ab394 !important;
+            color: #fff !important;
+        }
+
+        .select2-search--dropdown .select2-search__field,
+        .select2-search--inline .select2-search__field {
+            border: none !important;
+            box-shadow: none !important;
+            font-size: 12px !important;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'unidade/gestao_eventos_tarefas/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>INFORMAÇÃO DA UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/gestao_eventos_tarefas/">Gestão Eventos e Tarefas</a></li>
+                        <li class="breadcrumb-item active"><strong>Administração</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                                <h5>
+                                    ADMINISTRAÇÃO
+                                    <small>Administração das Secções/Grupos de gestão dos eventos e tarefas da unidade.</small>
+                                </h5>
+                            </div>
+                            <div class="ibox-content">
+
+                                <div class="row" style="margin-bottom: 12px;">
+                                    <div class="col-sm-6">
+                                        <button class="btn btn-primary" onclick="abrirModalGrupo()">
+                                            <i class="fa-solid fa-plus"></i> Adicionar Secção/Grupo
+                                        </button>
+                                    </div>
+
+                                    <div class="col-sm-6 text-right">
+                                        <input type="text"
+                                               id="filtro-global-grupos"
+                                               class="form-control"
+                                               placeholder="Pesquisa rápida..."
+                                               style="max-width: 250px; display: inline-block;">
+                                    </div>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="tabela_get_grupos" id="tabelaGruposGET">
+                                        <thead>
+                                        <tr>
+                                            <th>Grupo</th>
+                                            <th style="white-space: nowrap; width: 1%; text-align: center;">N.º Pessoas</th>
+                                            <th>Pessoas</th>
+                                            <th style="white-space: nowrap; width: 1%; text-align: center;"></th>
+                                        </tr>
+                                        </thead>
+
+                                        <tbody>
+                                        {% for grupo in grupos %}
+                                            <tr>
+                                                <td>
+                                                    <b>{{ grupo.nome }}</b>
+                                                </td>
+
+                                                <td style="text-align: center;">
+                                                    {{ totais_pessoas|get_item:grupo.id }}
+                                                </td>
+
+                                                <!-- NOVA COLUNA PESSOAS -->
+                                                <td>
+                                                    <!-- Botão -->
+                                                    <button class="btn btn-xs btn-primary"
+                                                            onclick="abrirModalGrupoPessoas({{ grupo.id }}); return false;"
+                                                            style="margin-bottom: 5px;">
+                                                        <i class="fa-solid fa-users"></i> Gerir Pessoas
+                                                    </button>
+
+                                                    <!-- Lista -->
+                                                    <div style="max-height: 120px; overflow-y: auto; font-size: 11px;">
+                                                        {% with pessoas=pessoas_por_grupo|get_item:grupo.id %}
+                                                            {% if pessoas %}
+                                                                <ul style="padding-left: 15px; margin: 0;">
+                                                                    {% for p in pessoas %}
+                                                                        <li>
+                                                                            {{ p.user.pessoa_vinculada.nim_posto_forma_arma_primeiro_e_ultimo_nome }}
+                                                                        </li>
+                                                                    {% endfor %}
+                                                                </ul>
+                                                            {% else %}
+                                                                <span style="color:#777; font-style: italic;">Sem pessoas</span>
+                                                            {% endif %}
+                                                        {% endwith %}
+                                                    </div>
+                                                </td>
+
+                                                <!-- AÇÕES -->
+                                                <td style="white-space: nowrap; text-align: center;">
+                                                    <a href="#"
+                                                       title="Editar grupo"
+                                                       onclick="abrirModalGrupo({{ grupo.id }}); return false;"
+                                                       style="font-size: 20px;">
+                                                        <i class="fa-solid fa-square-pen text-navy"></i>
+                                                    </a>
+
+                                                    <a href="#"
+                                                       title="Apagar grupo"
+                                                       onclick="apagarGrupo({{ grupo.id }}); return false;"
+                                                       style="font-size: 20px;">
+                                                        <i class="fa-solid fa-square-xmark text-danger"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            {% empty %}
+                                            <tr>
+                                                <td colspan="4" style="text-align: center;">
+                                                    <span style="color:#777; font-style: italic;">Sem secções/grupos para apresentar.</span>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalGrupo" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalGrupoPessoas" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg" role="document">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <script src="{% static 'templates/inspinia/js/plugins/select2/select2.full.min.js' %}"></script>
+
+    <script>
+        function abrirModalGrupo(grupoId) {
+            let url = "{% url 'unidade_gestao_eventos_tarefas_modal_grupo' %}";
+
+            if (grupoId) {
+                url = "/unidade/gestao_eventos_tarefas/administracao/modal_grupo/" + grupoId + "/";
+            }
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                success: function (data) {
+                    $("#modalGrupo .modal-content").html(data.html);
+                    $("#modalGrupo").modal("show");
+                },
+                error: function (xhr) {
+                    console.error(xhr.responseText);
+                    alert("Não foi possível abrir o grupo.");
+                }
+            });
+        }
+
+        function abrirModalGrupoPessoas(grupoId) {
+            $.ajax({
+                url: "/unidade/gestao_eventos_tarefas/administracao/modal_grupo_pessoas/" + grupoId + "/",
+                type: "GET",
+                success: function (data) {
+                    $("#modalGrupoPessoas .modal-content").html(data.html);
+                    $("#modalGrupoPessoas").modal("show");
+
+                    if ($("#novaPessoa").length) {
+                        $("#novaPessoa").select2({
+                            width: "100%",
+                            placeholder: "Seleciona...",
+                            allowClear: true,
+                            dropdownParent: $("#modalGrupoPessoas")
+                        });
+                    }
+                },
+                error: function (xhr) {
+                    console.error(xhr.responseText);
+                    alert("Não foi possível abrir a gestão de pessoas do grupo.");
+                }
+            });
+        }
+
+        function apagarGrupo(grupoId) {
+            if (!confirm("Tem a certeza que deseja apagar este grupo?")) {
+                return;
+            }
+
+            $.ajax({
+                url: "/unidade/gestao_eventos_tarefas/administracao/apagar_grupo/" + grupoId + "/",
+                type: "POST",
+                data: {
+                    csrfmiddlewaretoken: "{{ csrf_token }}"
+                },
+                success: function (response) {
+                    if (response.success) {
+                        location.reload();
+                    } else {
+                        alert(response.erro || "Ocorreu um erro ao apagar o grupo.");
+                    }
+                },
+                error: function (xhr) {
+                    console.error(xhr.responseText);
+                    alert("Não foi possível apagar o grupo.");
+                }
+            });
+        }
+
+        function initPesquisaRapidaGrupos() {
+            $("#filtro-global-grupos").on("input", function () {
+                const termo = ($(this).val() || "").toLowerCase().trim();
+
+                $("#tabelaGruposGET tbody tr").each(function () {
+                    const texto = ($(this).text() || "").toLowerCase();
+                    $(this).toggle(texto.indexOf(termo) !== -1);
+                });
+            });
+        }
+
+        $(document).ready(function () {
+            initPesquisaRapidaGrupos();
+        });
+    </script>
+{% endblock content %}

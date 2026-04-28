@@ -1,0 +1,1893 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Relatório Semanal - {% if data_seg_dezembro %}{{ data_seg|date:'d'|upper }}DEC{{ data_seg|date:'y'|upper }}{% else %}{{ data_seg|date:'dMy'|upper }}{% endif %} a {% if data_sex_dezembro %}{{ data_sex|date:'d'|upper }}DEC{{ data_sex|date:'y'|upper }}{% else %}{{ data_sex|date:'dMy'|upper }}{% endif %}</title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 21cm 29.7cm;
+            margin: 5mm 5mm 5mm 8mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 255mm;
+            height: 340mm;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-top: 5mm;
+            padding-bottom: 5mm;
+            padding-left: 5mm;
+            padding-right: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 255mm;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+    <style>
+        .tbx {
+            -webkit-print-color-adjust: exact;
+            width: 100%;
+            border-collapse: collapse;
+            border-spacing: 0;
+            background-color: rgba(255, 255, 255, 1);
+        }
+
+        .tbx td {
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            padding: 5px;
+        }
+
+        .tbx .tit {
+            font-family: Arial, sans-serif;
+            font-size: 16px;
+        }
+
+        .tbx .tit_inf {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            border: 1px solid rgba(0, 0, 0, 1);
+            background-color: rgba(0, 0, 0, 0.08);
+            font-weight: bold;
+        }
+
+        .tbx .hei2 {
+            height: 5px;
+        }
+
+        .tbx .hei4 {
+            height: 10px;
+        }
+
+        .tbx .hei6 {
+            height: 30px;
+        }
+
+        .tbx .hei8 {
+            height: 35px;
+        }
+
+        .tbx .hei10 {
+            height: 50px;
+        }
+
+        .tbx .heilin {
+            height: 35px;
+        }
+
+        .tbx .fakebor {
+            width: 20mm;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .tbx .verticali {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            white-space: nowrap;
+        }
+
+        .tbx .verticali2 {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(0deg);
+            white-space: nowrap;
+        }
+
+        .tbx .bortop {
+            height: 25px;
+        }
+
+        .tbx .borrig {
+            width: 25px;
+        }
+
+        .tbx .fon24 {
+            font-size: 24px;
+        }
+
+        .tbx .fon22 {
+            font-size: 22px;
+        }
+
+        .tbx .fon20 {
+            font-size: 20px;
+        }
+
+        .tbx .fon18 {
+            font-size: 18px;
+        }
+
+        .tbx .fon16 {
+            font-size: 16px;
+        }
+
+        .tbx .fon14 {
+            font-size: 14px;
+        }
+
+        .tbx .fon12 {
+            font-size: 12px;
+        }
+
+        .tbx .fon11 {
+            font-size: 11px;
+        }
+
+        .tbx .fon10 {
+            font-size: 10px;
+        }
+
+        .tbx .fon9 {
+            font-size: 9px;
+        }
+
+        .tbx .fon8 {
+            font-size: 8px;
+        }
+
+        .tbx .fon9 {
+            font-size: 7px;
+        }
+
+        .tbx .bld {
+            font-weight: bold;
+        }
+
+        .tbx .ver_bot {
+            vertical-align: bottom;
+        }
+
+        .tbx .ver_top {
+            vertical-align: top;
+        }
+
+        .tbx .ver_mid {
+            vertical-align: middle;
+        }
+
+        .tbx .ali_rig {
+            text-align: right;
+        }
+
+        .tbx .ali_left {
+            text-align: left;
+        }
+
+        .tbx .ali_cen {
+            text-align: center;
+        }
+
+        .tbx .ali_just {
+            text-align: justify;
+            text-justify: inter-word;
+        }
+
+        .tbx .nrs {
+            font-size: 7px;
+            vertical-align: top;
+            text-align: left;
+            padding-left: 2px;
+        }
+
+        .tbx .xxx {
+            font-size: 12px;
+            vertical-align: middle;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .tbx .bt1 {
+            border-top: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .b1 {
+            border: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .br1 {
+            border-right: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .bb1 {
+            border-bottom: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .bb1line {
+            border-bottom: 1px solid rgba(68, 68, 68, 1);
+        }
+
+        .tbx .bl1 {
+            border-left: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .b2 {
+            border: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .bt2 {
+            border-top: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .br2 {
+            border-right: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .bb2 {
+            border-bottom: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .bl2 {
+            border-left: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .bt3 {
+            border-top: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .br3 {
+            border-right: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .bb3 {
+            border-bottom: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .bl3 {
+            border-left: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tbx .pdt2 {
+            padding-top: 2px;
+        }
+
+        .tbx .pdt10 {
+            padding-top: 10px;
+        }
+
+        .tbx .pdt30 {
+            padding-top: 30px;
+        }
+
+        .tbx .pdb10 {
+            padding-bottom: 10px;
+        }
+
+        .tbx .pdr10 {
+            padding-right: 10px;
+        }
+
+        .tbx .pdb2 {
+            padding-bottom: 2px;
+        }
+
+        .tbx .pdb10 {
+            padding-bottom: 10px;
+        }
+
+        .tbx .pdb3 {
+            padding-bottom: 3px;
+        }
+
+        .tbx .pdb4 {
+            padding-bottom: 4px;
+        }
+
+        .tbx .pdb5 {
+            padding-bottom: 5px;
+        }
+
+        .tbx .pdb6 {
+            padding-bottom: 6px;
+        }
+
+        .tbx .pdl5 {
+            padding-left: 5px;
+        }
+
+        .tbx .pdl2 {
+            padding-left: 2px;
+        }
+
+        .tbx .bg01 {
+            background-color: rgba(240, 240, 240, 1);
+        }
+
+        .tbx .bg02 {
+            background-color: rgba(28, 147, 215, 0.0);
+        }
+
+        .tbx .bg03 {
+            background-color: rgba(28, 147, 215, 0.0);
+        }
+
+        .tbx .bg10 {
+            background-color: rgba(237, 85, 101, 0.8);
+        }
+
+        .tbx .bg11 {
+            background-color: rgba(237, 85, 101, 0.3);
+        }
+
+        .tbx .bg12 {
+            background-color: rgba(25, 192, 160, 0.8);
+        }
+
+        .tbx .bg13 {
+            background-color: rgba(25, 192, 160, 0.3);
+        }
+
+        .tbx .bg14 {
+            background-color: rgba(248, 172, 89, 0.8);
+        }
+
+        .tbx .bg15 {
+            background-color: rgba(248, 172, 89, 0.3);
+        }
+
+        .tbx .bg16 {
+            background-color: rgba(28, 147, 215, 0.8);
+        }
+
+        .tbx .bg17 {
+            background-color: rgba(28, 147, 215, 0.3);
+        }
+
+        .tbx .bg18 {
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .tbx .bg19 {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+
+    </style>
+
+    <style type="text/css">
+        .input-xs {
+            height: 24px !important;
+            padding: 2px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+            border-radius: 3px;
+        }
+
+        .input-group-xs > .form-control,
+        .input-group-xs > .input-group-addon,
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .sc1 {
+            display: none;
+        }
+
+        .scps1 {
+            display: none;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <span class="tit_h2 text-danger">Imprimir Relatório Semanal</span>
+    <br>
+    <br>
+    <button class="btn btn-success btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+    <button class="btn btn-danger btn-xs" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
+
+    <div class="float-right" style="text-align: right; width: 196px;">
+        <form method="get" id="RelatorioSemanalForm">
+            <div class="input-group">
+                <button type="submit" class="btn btn-success btn-xs">
+                    <i class="fas fa-calendar-alt"></i>
+                </button>
+                <input type="text" name="data" autocomplete="off"
+                       id="id_data_filtro"
+                       class="form-control input-xs"/>
+                <span class="input-group-btn">
+                                              </span>
+            </div>
+        </form>
+    </div>
+    <br>
+    <h2 class="text-danger float-right">
+        {% if sf_data_convertida.month == 12 %}{{ sf_data_convertida|date:'d' }}<b>DEC</b>{{ sf_data_convertida|date:'y' }}{% else %}{{ sf_data_convertida|date:'d' }}<b>{{ sf_data_convertida|date:'M'|upper }}</b>{{ sf_data_convertida|date:'y' }}{% endif %}
+    </h2>
+</div>
+
+
+<div class="landscape" style="text-align: center;">
+    <div class="row">
+        <div class="col-sm-12">
+            <table style="width: 100%">
+                <tr>
+                    <td style="width: 20%;">
+                    </td>
+                    <td style="width: 60%; text-align: center;">
+                        <br>
+                        <h3><b>REGIMENTO DE TRANSMISSÕES</b></h3>
+                        <h4>SECÇÃO DE FORMAÇÃO</h4>
+                    </td>
+                    <td style="width: 20%; text-align: center;">
+                        <b>Visto</b><br>
+                        _______________<br>
+                        _________
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-12" style="text-align: center;">
+            <h2>RELATÓRIO SEMANAL</h2>
+        </div>
+    </div>
+    <br>
+    <br>
+    <div class="row">
+        <div class="col-sm-12">
+            <table class="tbx">
+                <thead>
+                <tr>
+                    <th colspan="24"><span class="tit text-success">SEMANA de <b>{% if data_seg_dezembro %}{{ data_seg|date:'d'|upper }}DEC{{ data_seg|date:'y'|upper }}{% else %}{{ data_seg|date:'dMy'|upper }}{% endif %}</b> a <b>{% if data_sex_dezembro %}{{ data_sex|date:'d'|upper }}DEC{{ data_sex|date:'y'|upper }}{% else %}{{ data_sex|date:'dMy'|upper }}{% endif %}</b></span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td class="fon14 b1 bt2 bl2 bg01 bld br2" colspan="3" rowspan="3">ATIVIDADES EM CURSO</td>
+                    <td class="fon14 b1 bt2 br2 bg01 bld" colspan="2">DATA</td>
+                    <td class="fon14 b1 bt2 bg01 br2 bld" colspan="4">OFICIAIS</td>
+                    <td class="fon14 b1 bt2 bg01 br2 bld" colspan="4">SARGENTOS</td>
+                    <td class="fon14 b1 bt2 bg01 br2 bld" colspan="4">PRAÇAS</td>
+                    <td class="fon14 b1 bt2 bg01 br2 bld" colspan="4">CIVIS</td>
+                    <td style="width: 6%" class="fon14 bl2 br2 bt2 bg18 bld" rowspan="3">TOTAL</td>
+                    <td style="width: 3%" class="fon14 br1 bt2 bg01 bld" rowspan="2"></td>
+                    <td style="width: 3%" class="fon14 br2 bt2 bg01 bld" rowspan="2"></td>
+                </tr>
+                <tr>
+                    <td style="width: 6%" class="fon14 b1 bg01 bld" rowspan="2">Inicio</td>
+                    <td style="width: 6%" class="fon14 b1 br2 bg01 bld" rowspan="2">Fim</td>
+                    <td style="width: 6%" class="fon14 b1 bg01 bld" colspan="2">RTm</td>
+                    <td style="width: 6%" class="fon14 b1 br2 bg01 bld" colspan="2">Ext</td>
+                    <td style="width: 6%" class="fon14 b1 bg01 bld" colspan="2">RTm</td>
+                    <td style="width: 6%" class="fon14 b1 br2  bg01 bld" colspan="2">Ext</td>
+                    <td style="width: 6%" class="fon14 b1 bg01 bld" colspan="2">RTm</td>
+                    <td style="width: 6%" class="fon14 b1 br2 bg01 bld" colspan="2">Ext</td>
+                    <td style="width: 6%" class="fon14 b1 bg01 bld" colspan="2">RTm</td>
+                    <td style="width: 6%" class="fon14 b1 br2 bg01 bld" colspan="2">Ext</td>
+                </tr>
+                <tr>
+                    <td class="b1 bg01">M</td>
+                    <td class="b1 bg01">F</td>
+                    <td class="b1 bg01">M</td>
+                    <td class="b1 br2 bg01">F</td>
+                    <td class="b1 bg01">M</td>
+                    <td class="b1 bg01">F</td>
+                    <td class="b1 bg01">M</td>
+                    <td class="b1 br2 bg01">F</td>
+                    <td class="b1 bg01">M</td>
+                    <td class="b1 bg01">F</td>
+                    <td class="b1 bg01">M</td>
+                    <td class="b1 br2 bg01">F</td>
+                    <td class="b1 bg01">M</td>
+                    <td class="b1 bg01">F</td>
+                    <td class="b1 bg01">M</td>
+                    <td class="b1 br2 bg01">F</td>
+                    <td class="br1 bb1 bg01">TPO</td>
+                    <td class="br2 bb1 bg01">CFS</td>
+                </tr>
+
+                {% for formacao in formacoes_a_decorrer %}
+                    <tr>
+
+                        <td class="b1 ali_left bl2 br2" colspan="3">{{ formacao.pfa.so_numero }}º {{ formacao.pfa.oferta_formativa.designacao }}</td>
+
+                        <td class="b1">
+                            {% if formacao.pfa.mes_dezembro_data_inicio %}{{ formacao.pfa.data_inicio|date:'d' }}Dec{{ formacao.pfa.data_inicio|date:'y' }}
+                            {% else %}
+                                {{ formacao.pfa.data_inicio|date:'dMy' }}
+                            {% endif %}
+                        </td>
+
+                        <td class="b1 br2">
+                            {% if formacao.pfa.mes_dezembro_data_fim %}{{ formacao.pfa.data_fim|date:'d' }}Dec{{ formacao.pfa.data_fim|date:'y' }}
+                            {% else %}
+                                {{ formacao.pfa.data_fim|date:'dMy' }}
+                            {% endif %}
+                        </td>
+
+                        <td class="b1">
+                        
+                        <span class="d-none" id="nr_formandos_ofi_mas_rtm_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "M" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Oficial" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura == "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_ofi">
+                                <div class="get_ofi_mas_rtm">
+                                    <span id="numero_formandos_ofi_mas_rtm_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1">
+
+                        <span class="d-none" id="nr_formandos_ofi_fem_rtm_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "F" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Oficial" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura == "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+                            <div class="get_form_ofi">
+                                <div class="get_ofi_fem_rtm">
+                                    <span id="numero_formandos_ofi_fem_rtm_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1">
+                        
+                        <span class="d-none" id="nr_formandos_ofi_mas_ext_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "M" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Oficial" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura != "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if formando.user_nao_vinculado.genero.abreviatura == "M" %}
+                                            {% if formando.user_nao_vinculado.categoria_militar.extenso == "Oficial" %}
+                                                x
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_ofi">
+                                <div class="get_ofi_mas_ext">
+                                    <span id="numero_formandos_ofi_mas_ext_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1 br2">
+                        
+                        <span class="d-none" id="nr_formandos_ofi_fem_ext_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "F" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Oficial" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura != "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if formando.user_nao_vinculado.genero.abreviatura == "M" %}
+                                            {% if formando.user_nao_vinculado.categoria_militar.extenso == "Oficial" %}
+                                                x
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_ofi">
+                                <div class="get_ofi_fem_ext">
+                                    <span id="numero_formandos_ofi_fem_ext_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+
+                        <td class="b1">
+
+                        <span class="d-none" id="nr_formandos_sar_mas_rtm_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "M" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Sargento" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura == "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_sar">
+                                <div class="get_sar_mas_rtm">
+                                    <span id="numero_formandos_sar_mas_rtm_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1">
+
+                        <span class="d-none" id="nr_formandos_sar_fem_rtm_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "F" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Sargento" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura == "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_sar">
+                                <div class="get_sar_fem_rtm">
+                                    <span id="numero_formandos_sar_fem_rtm_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1">
+
+                        <span class="d-none" id="nr_formandos_sar_mas_ext_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "M" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Sargento" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura != "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if formando.user_nao_vinculado.genero.abreviatura == "M" %}
+                                            {% if formando.user_nao_vinculado.categoria_militar.extenso == "Sargento" %}
+                                                x
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_sar">
+                                <div class="get_sar_mas_ext">
+                                    <span id="numero_formandos_sar_mas_ext_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1 br2">
+
+                        <span class="d-none" id="nr_formandos_sar_fem_ext_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "F" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Sargento" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura != "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if formando.user_nao_vinculado.genero.abreviatura == "M" %}
+                                            {% if formando.user_nao_vinculado.categoria_militar.extenso == "Sargento" %}
+                                                x
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_sar">
+                                <div class="get_sar_fem_ext">
+                                    <span id="numero_formandos_sar_fem_ext_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+
+                        <td class="b1">
+
+                        <span class="d-none" id="nr_formandos_pracas_mas_rtm_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "M" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Praça" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura == "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_pra">
+                                <div class="get_pra_mas_rtm">
+                                    <span id="numero_formandos_pracas_mas_rtm_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1">
+
+                        <span class="d-none" id="nr_formandos_pracas_fem_rtm_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "F" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Praça" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura == "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_pra">
+                                <div class="get_pra_fem_rtm">
+                                    <span id="numero_formandos_pracas_fem_rtm_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1">
+
+                        <span class="d-none" id="nr_formandos_pracas_mas_ext_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "M" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Praça" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura != "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if formando.user_nao_vinculado.genero.abreviatura == "M" %}
+                                            {% if formando.user_nao_vinculado.categoria_militar.extenso == "Praça" %}
+                                                x
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_pra">
+                                <div class="get_pra_mas_ext">
+                                    <span id="numero_formandos_pracas_mas_ext_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1 br2">
+
+                        <span class="d-none" id="nr_formandos_pracas_fem_ext_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "F" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Praça" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.user_id == formando.user_id %}
+                                                        {% if perfil.ueo.abreviatura != "RTm" %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if formando.user_nao_vinculado.genero.abreviatura == "F" %}
+                                            {% if formando.user_nao_vinculado.categoria_militar.extenso == "Praça" %}
+                                                x
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_pra">
+                                <div class="get_pra_fem_ext">
+                                    <span id="numero_formandos_pracas_fem_ext_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+
+                        <td class="b1">
+
+                        <span class="d-none" id="nr_formandos_civis_mas_rtm_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "M" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Civil" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura == "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_civ">
+                                <div class="get_civ_mas_rtm">
+                                    <span id="numero_formandos_civis_mas_rtm_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1">
+
+                        <span class="d-none" id="nr_formandos_civis_fem_rtm_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "F" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Civil" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura == "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_civ">
+                                <div class="get_civ_fem_rtm">
+                                    <span id="numero_formandos_civis_fem_rtm_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1">
+
+                        <span class="d-none" id="nr_formandos_civis_mas_ext_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "M" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Civil" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura != "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if formando.user_nao_vinculado.genero.abreviatura == "M" %}
+                                            {% if formando.user_nao_vinculado.categoria_militar.extenso == "Civil" %}
+                                                x
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_civ">
+                                <div class="get_civ_mas_ext">
+                                    <span id="numero_formandos_civis_mas_ext_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+                        <td class="b1 br2">
+
+                        <span class="d-none" id="nr_formandos_civis_fem_ext_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% if formando.user.pessoa_vinculada.genero.abreviatura == "F" %}
+                                            {% if formando.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Civil" %}
+                                                {% for perfil in perfis %}
+                                                    {% if perfil.ueo.abreviatura != "RTm" %}
+                                                        {% if perfil.user_id == formando.user_id %}
+                                                            x
+                                                        {% endif %}
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if formando.user_nao_vinculado.genero.abreviatura == "F" %}
+                                            {% if formando.user_nao_vinculado.categoria_militar.extenso == "Civil" %}
+                                                x
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+                            <div class="get_form_civ">
+                                <div class="get_civ_fem_ext">
+                                    <span id="numero_formandos_civis_fem_ext_{{ formacao.id }}"></span>
+                                </div>
+                            </div>
+
+                        </td>
+
+                        <td class="b1 br2 bg18">
+
+                        <span class="d-none" id="nr_formandos_total_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        x
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                        </span>
+
+
+                            <div class="get_form_tot">
+                                <b style="font-size: 14px;"><span id="numero_formandos_total_{{ formacao.id }}"></span></b>
+                            </div>
+
+                            <script>
+
+                                let name_ofi_mas_rtm_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_ofi_mas_rtm_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_ofi_mas_rtm_{{ formacao.id }}").innerHTML = name_ofi_mas_rtm_{{ formacao.id }};
+
+                                let name_ofi_fem_rtm_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_ofi_fem_rtm_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_ofi_fem_rtm_{{ formacao.id }}").innerHTML = name_ofi_fem_rtm_{{ formacao.id }};
+
+
+                                let name_sar_mas_rtm_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_sar_mas_rtm_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_sar_mas_rtm_{{ formacao.id }}").innerHTML = name_sar_mas_rtm_{{ formacao.id }};
+
+                                let name_sar_fem_rtm_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_sar_fem_rtm_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_sar_fem_rtm_{{ formacao.id }}").innerHTML = name_sar_fem_rtm_{{ formacao.id }};
+
+
+                                let name_pracas_mas_rtm_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_pracas_mas_rtm_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_pracas_mas_rtm_{{ formacao.id }}").innerHTML = name_pracas_mas_rtm_{{ formacao.id }};
+
+                                let name_pracas_fem_rtm_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_pracas_fem_rtm_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_pracas_fem_rtm_{{ formacao.id }}").innerHTML = name_pracas_fem_rtm_{{ formacao.id }};
+
+
+                                let name_civis_mas_rtm_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_civis_mas_rtm_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_civis_mas_rtm_{{ formacao.id }}").innerHTML = name_civis_mas_rtm_{{ formacao.id }};
+
+                                let name_civis_fem_rtm_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_civis_fem_rtm_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_civis_fem_rtm_{{ formacao.id }}").innerHTML = name_civis_fem_rtm_{{ formacao.id }};
+
+                                let name_ofi_mas_ext_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_ofi_mas_ext_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_ofi_mas_ext_{{ formacao.id }}").innerHTML = name_ofi_mas_ext_{{ formacao.id }};
+
+                                let name_ofi_fem_ext_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_ofi_fem_ext_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_ofi_fem_ext_{{ formacao.id }}").innerHTML = name_ofi_fem_ext_{{ formacao.id }};
+
+
+                                let name_sar_mas_ext_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_sar_mas_ext_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_sar_mas_ext_{{ formacao.id }}").innerHTML = name_sar_mas_ext_{{ formacao.id }};
+
+                                let name_sar_fem_ext_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_sar_fem_ext_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_sar_fem_ext_{{ formacao.id }}").innerHTML = name_sar_fem_ext_{{ formacao.id }};
+
+
+                                let name_pracas_mas_ext_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_pracas_mas_ext_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_pracas_mas_ext_{{ formacao.id }}").innerHTML = name_pracas_mas_ext_{{ formacao.id }};
+
+                                let name_pracas_fem_ext_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_pracas_fem_ext_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_pracas_fem_ext_{{ formacao.id }}").innerHTML = name_pracas_fem_ext_{{ formacao.id }};
+
+
+                                let name_civis_mas_ext_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_civis_mas_ext_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_civis_mas_ext_{{ formacao.id }}").innerHTML = name_civis_mas_ext_{{ formacao.id }};
+
+                                let name_civis_fem_ext_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_civis_fem_ext_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_civis_fem_ext_{{ formacao.id }}").innerHTML = name_civis_fem_ext_{{ formacao.id }};
+
+
+                                let name_total_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_total_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_total_{{ formacao.id }}").innerHTML = name_total_{{ formacao.id }};
+
+                            </script>
+
+                        </td>
+
+                        <td class="b1">
+                                        <span class="d-none" id="nr_formandos_tpo_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% for perfil in perfis %}
+                                            {% if perfil.tpo == True %}
+                                                {% if perfil.user_id == formando.user_id %}
+                                                    x
+                                                {% endif %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                            </span>
+
+                            <div class="get_tpo">
+                                <span id="numero_formandos_tpo{{ formacao.id }}"></span>
+                            </div>
+
+                        </td>
+                        <td class="b1 br2">
+                                        <span class="d-none" id="nr_formandos_cfs_{{ formacao.id }}">
+                            {% for formando in formandos %}
+                                {% if formando.formacao_em_curso_id == formacao.id %}
+                                    {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                        {% for perfil in perfis %}
+                                            {% if perfil.cfs == True %}
+                                                {% if perfil.user_id == formando.user_id %}
+                                                    x
+                                                {% endif %}
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+                                {% endif %}
+                            {% endfor %}
+                            </span>
+                            <div class="get_cfs">
+                                <span id="numero_formandos_cfs{{ formacao.id }}"></span>
+                            </div>
+
+                            <script>
+                                let name_formandos_tpo_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_tpo_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_tpo{{ formacao.id }}").innerHTML = name_formandos_tpo_{{ formacao.id }};
+
+                                let name_formandos_cfs_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_cfs_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                document.getElementById("numero_formandos_cfs{{ formacao.id }}").innerHTML = name_formandos_cfs_{{ formacao.id }};
+
+                                $('.hide_tpo_{{ formacao.id }}').each(function () {
+                                    if ((name_formandos_tpo_{{ formacao.id }}) < 1) {
+                                        $(this).css({'display': 'none'});
+                                    }
+                                });
+
+                                $('.hide_cfs_{{ formacao.id }}').each(function () {
+                                    if ((name_formandos_cfs_{{ formacao.id }}) < 1) {
+                                        $(this).css({'display': 'none'});
+                                    }
+                                });
+
+                                $('.hide_tpo_cfs_{{ formacao.id }}').each(function () {
+                                    if ((name_formandos_cfs_{{ formacao.id }}) < 1 && (name_formandos_cfs_{{ formacao.id }}) < 1) {
+                                        $(this).css({'display': 'none'});
+                                    }
+                                });
+
+                            </script>
+                        </td>
+
+                    </tr>
+                {% endfor %}
+
+                <tr>
+                    <td style="font-size: 14px;" class="b2 ali_rig pdr10 bld" colspan="5">FORMANDOS</td>
+                    <td style="font-size: 14px;" class="bb2 br2 bld" colspan="4"><span id="tot_form_ofi">0</span></td>
+                    <td style="font-size: 14px;" class="bb2 br2 bld" colspan="4"><span id="tot_form_sar">0</span></td>
+                    <td style="font-size: 14px;" class="bb2 br2 bld" colspan="4"><span id="tot_form_pra">0</span></td>
+                    <td style="font-size: 14px;" class="bb2 br2 bld" colspan="4"><span id="tot_form_civ">0</span></td>
+                    <td style="font-size: 16px;" class="bb2 br2 bld bg18"><span id="tot_form_tot">0</span></td>
+                    <td style="font-size: 14px;" class="bb2 br1 bld"><span id="tot_tpo">0</span></td>
+                    <td style="font-size: 14px;" class="bb2 br2 bld"><span id="tot_cfs">0</span></td>
+                </tr>
+
+                <tr>
+                    <td class="bt2" colspan="24"></td>
+                </tr>
+
+                <tr>
+                    <td class="bld ali_left bt2 bl2 b1" colspan="5">ALOJAMENTO</td>
+
+                    <td class="bl1 bt2 bg01"></td>
+
+                    <td class="br1 bt2 bg01"></td>
+
+                    <td class="b1 bt2">
+                        <div class="get_alojam_form_tot">
+                            <div class="get_ali_ofi_ext">
+                                <div class="sc0"><span id="aloj_ofi_mas_ext">0</span></div>
+                                <div class="sc1">-</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td class="b1 bt2">
+                        <div class="get_alojam_form_tot">
+                            <div class="get_ali_ofi_ext">
+                                <div class="sc0"><span id="aloj_ofi_fem_ext">0</span></div>
+                                <div class="sc1">-</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td class="bl1 bt2 bg01"></td>
+
+                    <td class="br1 bt2 bg01"></td>
+
+                    <td class="b1 bt2">
+                        <div class="get_alojam_form_tot">
+                            <div class="get_ali_sar_ext">
+                                <div class="sc0"><span id="aloj_sar_mas_ext">0</span></div>
+                                <div class="sc1">-</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td class="b1 bt2">
+                        <div class="get_alojam_form_tot">
+                            <div class="get_ali_sar_ext">
+                                <div class="sc0"><span id="aloj_sar_fem_ext">0</span></div>
+                                <div class="sc1">-</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td class="bl1 bt2 bg01"></td>
+
+                    <td class="br1 bt2 bg01"></td>
+
+                    <td class="b1 bt2">
+                        <div class="get_alojam_form_tot">
+                            <div class="get_ali_pra_ext">
+                                <div class="sc0"><span id="aloj_pra_mas_ext">0</span></div>
+                                <div class="sc1">-</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td class="b1 bt2">
+                        <div class="get_alojam_form_tot">
+                            <div class="get_ali_pra_ext">
+                                <div class="sc0"><span id="aloj_pra_fem_ext">0</span></div>
+                                <div class="sc1">-</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td class="bl1 bt2 bg01"></td>
+
+                    <td class="br1 bt2 bg01"></td>
+
+                    <td class="b1 bt2">
+                        <div class="get_alojam_form_tot">
+                            <div class="get_ali_civ_ext">
+                                <div class="sc0"><span id="aloj_civ_mas_ext">0</span></div>
+                                <div class="sc1">-</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td class="b1 bt2">
+                        <div class="get_alojam_form_tot">
+                            <div class="get_ali_civ_ext">
+                                <div class="sc0"><span id="aloj_civ_fem_ext">0</span></div>
+                                <div class="sc1">-</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td style="font-size: 14px" class="b1 bt2 bl2 br2 bb2 bld bg18" rowspan="2">
+                        <div class="sc0"><span id="alojam_form_tot">0</span></div>
+                        <div class="sc1">-</div>
+                    </td>
+
+                    <td class="bl1 bt2 br2 bb2 bg01" colspan="2" rowspan="2"></td>
+
+                </tr>
+
+                <tr>
+                    <td class="bld ali_left bl2 bb2 b1" colspan="5">ALIMENTAÇÃO</td>
+
+                    <td class="bl1 bb2 bg01" colspan="2"></td>
+
+                    <td class="b1 bb2" colspan="2">
+                        <div class="get_ali_tot">
+                            <div class="sc0"><span id="alim_ofi_ext">0</span></div>
+                            <div class="sc1">-</div>
+                        </div>
+                    </td>
+
+                    <td class="bl1 bb2 bg01" colspan="2"></td>
+
+                    <td class="b1 bb2" colspan="2">
+                        <div class="get_ali_tot">
+                            <div class="sc0"><span id="alim_sar_ext">0</span></div>
+                            <div class="sc1">-</div>
+                        </div>
+                    </td>
+
+                    <td class="bl1 bb2 bg01" colspan="2"></td>
+
+                    <td class="b1 bb2" colspan="2">
+                        <div class="get_ali_tot">
+                            <div class="sc0"><span id="alim_pra_ext">0</span></div>
+                            <div class="sc1">-</div>
+                        </div>
+                    </td>
+
+                    <td class="bl1 bb2 bg01" colspan="2"></td>
+
+                    <td class="b1 bb2" colspan="2">
+                        <div class="get_ali_tot">
+                            <div class="sc0"><span id="alim_civ_ext">0</span></div>
+                            <div class="sc1">-</div>
+                        </div>
+                    </td>
+
+                </tr>
+
+                <tr>
+                    <td class="bb2 bt2" colspan="24"></td>
+                </tr>
+
+                <tr>
+                    <td class="ali_left pdl5 bl2 bb2 br2" colspan="24" rowspan="3">
+                        <b>OBSERVAÇÕES:</b>
+                        <br>
+                        <table>
+                            <tr>
+                                <td>
+                                    {% for ferias in ferias_escolares %}
+
+                                        {% if data_seg <= ferias.data_inicio and data_sex >= ferias.data_inicio and data_sex <= ferias.data_fim %}
+                                            <span class="get_semana_completa d-none">0</span>
+                                            <b class="text-danger">{{ ferias.designacao }}</b>:
+                                            {% if ferias.data_inicio != ferias.data_fim %}
+                                                {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %} a {% if ferias.mes_dezembro_data_fim %}{{ ferias.data_fim|date:'d' }}Dec{{ ferias.data_fim|date:'y' }}{% else %}{{ ferias.data_fim|date:'dMy' }}{% endif %}<br>
+                                            {% else %}
+                                                {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %}
+                                            {% endif %}
+
+                                        {% elif data_seg >= ferias.data_inicio and data_seg <= ferias.data_fim and data_sex >= ferias.data_fim %}
+                                            <span class="get_semana_completa d-none">0</span>
+                                            <b class="text-danger">{{ ferias.designacao }}</b>:
+                                            {% if ferias.data_inicio != ferias.data_fim %}
+                                                {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %} a {% if ferias.mes_dezembro_data_fim %}{{ ferias.data_fim|date:'d' }}Dec{{ ferias.data_fim|date:'y' }}{% else %}{{ ferias.data_fim|date:'dMy' }}{% endif %}<br>
+                                            {% else %}
+                                                {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %}
+                                            {% endif %}
+
+                                        {% elif data_seg <= ferias.data_inicio and data_sex >= ferias.data_fim %}
+                                            <span class="get_semana_completa d-none">0</span>
+                                            <b class="text-danger">{{ ferias.designacao }}</b>:
+                                            {% if ferias.data_inicio != ferias.data_fim %}
+                                                {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %} a {% if ferias.mes_dezembro_data_fim %}{{ ferias.data_fim|date:'d' }}Dec{{ ferias.data_fim|date:'y' }}{% else %}{{ ferias.data_fim|date:'dMy' }}{% endif %}<br>
+                                            {% else %}
+                                                {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %}
+                                            {% endif %}
+
+                                        {% elif data_seg >= ferias.data_inicio and data_sex <= ferias.data_fim %}
+                                            <span class="get_semana_completa d-none">1</span>
+                                            <b class="text-danger">{{ ferias.designacao }}</b>:
+                                            {% if ferias.data_inicio != ferias.data_fim %}
+                                                {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %} a {% if ferias.mes_dezembro_data_fim %}{{ ferias.data_fim|date:'d' }}Dec{{ ferias.data_fim|date:'y' }}{% else %}{{ ferias.data_fim|date:'dMy' }}{% endif %}<br>
+                                            {% else %}
+                                                {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %}
+                                            {% endif %}
+
+                                        {% endif %}
+
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                        </table>
+                        <textarea style="background-color: rgba(0, 0, 0, 0); border-color: transparent; resize: none; text-align: left; padding-left: 10px;" rows="2" cols="130"></textarea>
+                    </td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <br>
+    <br>
+    <div class="row">
+        <div class="col-sm-12">
+            <table class="tbx">
+                <thead>
+                <tr>
+                    <th colspan="6"><span class="tit text-success">SEMANA de <b>{% if data_seg_ps_dezembro %}{{ data_seg_ps|date:'d'|upper }}DEC{{ data_seg_ps|date:'y'|upper }}{% else %}{{ data_seg_ps|date:'dMy'|upper }}{% endif %}</b> a <b>{% if data_sex_ps_dezembro %}{{ data_sex_ps|date:'d'|upper }}DEC{{ data_sex_ps|date:'y'|upper }}{% else %}{{ data_sex_ps|date:'dMy'|upper }}{% endif %}</b></span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td class="fon14 b1 br2 bt2 bl2 bg01 bld" colspan="3" rowspan="2">ATIVIDADES PREVISTAS</td>
+                    <td class="fon14 b1 bt2 br2 bg01 bld" colspan="2">DATA</td>
+                    <td style="width: 6%" class="fon14 b1 br2 bt2 bg18 bld" rowspan="2">EFETIVO MÁXIMO</td>
+                </tr>
+                <tr>
+                    <td style="width: 6%" class="fon14 b1 bg01 bld">Inicio</td>
+                    <td style="width: 6%" class="fon14 b1 br2 bg01 bld">Fim</td>
+                </tr>
+
+                {% for formacao in formacoes_previstas %}
+                    <tr>
+
+                        <td class="b1 ali_left bl2" colspan="3">{{ formacao.pfa.so_numero }}º {{ formacao.pfa.oferta_formativa.designacao }}
+                            <span class="d-none" id="nr_formandos_total_ps_{{ formacao.id }}">
+                                {% for formando in formandos %}
+                                    {% if formando.formacao_em_curso_id == formacao.id %}
+                                        {% if formando.aumento_abate == "" or formando.aumento_abate == "Aumento" %}
+                                            x
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                            </span>
+                        </td>
+
+                        <td class="b1 bl2">
+                            {% if formacao.pfa.mes_dezembro_data_inicio %}{{ formacao.pfa.data_inicio|date:'d' }}Dec{{ formacao.pfa.data_inicio|date:'y' }}
+                            {% else %}
+                                {{ formacao.pfa.data_inicio|date:'dMy' }}
+                            {% endif %}
+                        </td>
+
+                        <td class="b1 br2">
+                            {% if formacao.pfa.mes_dezembro_data_fim %}{{ formacao.pfa.data_fim|date:'d' }}Dec{{ formacao.pfa.data_fim|date:'y' }}
+                            {% else %}
+                                {{ formacao.pfa.data_fim|date:'dMy' }}
+                            {% endif %}
+
+                        </td>
+
+                        <td class="b1 bg19 br2">
+                            <div class="get_efet_max">
+
+                                {% if formacao.pfa.data_inicio <= hoje %}
+
+                                    <b style="font-size: 14px;"><span id="numero_formandos_total_ps_{{ formacao.id }}"></span></b>
+
+                                {% else %}
+
+                                    <b style="font-size: 14px;">{% if formacao.pfa.efetivo_max %}{{ formacao.pfa.efetivo_max }}{% else %}0{% endif %}</b>
+
+                                {% endif %}
+
+                                <script>
+                                    let name_total_ps_{{ formacao.id }} = document.querySelectorAll('#nr_formandos_total_ps_{{ formacao.id }}')[0].textContent.replace(/\s/g, '').length;
+                                    document.getElementById("numero_formandos_total_ps_{{ formacao.id }}").innerHTML = name_total_ps_{{ formacao.id }};
+                                </script>
+
+
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+
+                <tr>
+                    <td class="bt2" colspan="6"></td>
+                </tr>
+                <tr>
+                    <td class="bld ali_left bt2 bl2 b1" colspan="5">ALOJAMENTO</td>
+                    <td class="b1 bt2 br2 bg19 bb2 bg18" style="background-color: rgba(0, 0, 0, 0.2); font-size: 16px; font-weight: bold;" rowspan="2">
+                        <div class="get_aloj_max">
+                            <div class="scps0"><span id="aloj_max">0</span></div>
+                            <div class="scps1">-</div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="bld ali_left bl2 bb2 b1" colspan="5">ALIMENTAÇÃO</td>
+                </tr>
+
+                <tr>
+                    <td class="bb2" colspan="6"></td>
+                </tr>
+
+                <tr>
+                    <td class="ali_left pdl5 bl2 bb2 br2" colspan="6" rowspan="3"><b>OBSERVAÇÕES:</b>
+                        <br>
+                        {% for ferias in ferias_escolares %}
+
+                            {% if data_seg_ps <= ferias.data_inicio and data_sex_ps >= ferias.data_inicio and data_sex_ps <= ferias.data_fim %}
+                                <span class="get_semana_completa_ps d-none">0</span>
+                                <b class="text-danger">{{ ferias.designacao }}</b>:
+                                {% if ferias.data_inicio != ferias.data_fim %}
+                                    {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %} a {% if ferias.mes_dezembro_data_fim %}{{ ferias.data_fim|date:'d' }}Dec{{ ferias.data_fim|date:'y' }}{% else %}{{ ferias.data_fim|date:'dMy' }}{% endif %}<br>
+                                {% else %}
+                                    {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %}
+                                {% endif %}
+
+                            {% elif data_seg_ps >= ferias.data_inicio and data_seg_ps <= ferias.data_fim and data_sex_ps >= ferias.data_fim %}
+                                <span class="get_semana_completa_ps d-none">0</span>
+                                <b class="text-danger">{{ ferias.designacao }}</b>:
+                                {% if ferias.data_inicio != ferias.data_fim %}
+                                    {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %} a {% if ferias.mes_dezembro_data_fim %}{{ ferias.data_fim|date:'d' }}Dec{{ ferias.data_fim|date:'y' }}{% else %}{{ ferias.data_fim|date:'dMy' }}{% endif %}<br>
+                                {% else %}
+                                    {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %}
+                                {% endif %}
+
+                            {% elif data_seg_ps <= ferias.data_inicio and data_sex_ps >= ferias.data_fim %}
+                                <span class="get_semana_completa_ps d-none">0</span>
+                                <b class="text-danger">{{ ferias.designacao }}</b>:
+                                {% if ferias.data_inicio != ferias.data_fim %}
+                                    {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %} a {% if ferias.mes_dezembro_data_fim %}{{ ferias.data_fim|date:'d' }}Dec{{ ferias.data_fim|date:'y' }}{% else %}{{ ferias.data_fim|date:'dMy' }}{% endif %}<br>
+                                {% else %}
+                                    {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %}
+                                {% endif %}
+
+                            {% elif data_seg_ps >= ferias.data_inicio and data_sex_ps <= ferias.data_fim %}
+                                <span class="get_semana_completa_ps d-none">1</span>
+                                <b class="text-danger">{{ ferias.designacao }}</b>:
+                                {% if ferias.data_inicio != ferias.data_fim %}
+                                    {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %} a {% if ferias.mes_dezembro_data_fim %}{{ ferias.data_fim|date:'d' }}Dec{{ ferias.data_fim|date:'y' }}{% else %}{{ ferias.data_fim|date:'dMy' }}{% endif %}<br>
+                                {% else %}
+                                    {% if ferias.mes_dezembro_data_inicio %}{{ ferias.data_inicio|date:'d' }}Dec{{ ferias.data_inicio|date:'y' }}{% else %}{{ ferias.data_inicio|date:'dMy' }}{% endif %}
+                                {% endif %}
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                        <textarea style="background-color: rgba(0, 0, 0, 0); border-color: transparent; resize: none; text-align: left; padding-left: 10px;" rows="2" cols="130"></textarea>
+                    </td>
+                </tr>
+
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+
+<div id="nao_imprimir">
+    <br>
+    <br>
+</div>
+
+<script>
+
+    var sum_ofi_mas_rtm = 0;
+    $('.get_ofi_mas_rtm').each(function () {
+        sum_ofi_mas_rtm += parseFloat($(this).text());
+        $('#aloj_ofi_mas_rtm').text(sum_ofi_mas_rtm);
+    });
+
+    var sum_ofi_fem_rtm = 0;
+    $('.get_ofi_fem_rtm').each(function () {
+        sum_ofi_fem_rtm += parseFloat($(this).text());
+        $('#aloj_ofi_fem_rtm').text(sum_ofi_fem_rtm);
+    });
+
+
+    var sum_sar_mas_rtm = 0;
+    $('.get_sar_mas_rtm').each(function () {
+        sum_sar_mas_rtm += parseFloat($(this).text());
+        $('#aloj_sar_mas_rtm').text(sum_sar_mas_rtm);
+    });
+
+    var sum_sar_fem_rtm = 0;
+    $('.get_sar_fem_rtm').each(function () {
+        sum_sar_fem_rtm += parseFloat($(this).text());
+        $('#aloj_sar_fem_rtm').text(sum_sar_fem_rtm);
+    });
+
+
+    var sum_pra_mas_rtm = 0;
+    $('.get_pra_mas_rtm').each(function () {
+        sum_pra_mas_rtm += parseFloat($(this).text());
+        $('#aloj_pra_mas_rtm').text(sum_pra_mas_rtm);
+    });
+
+    var sum_pra_fem_rtm = 0;
+    $('.get_pra_fem_rtm').each(function () {
+        sum_pra_fem_rtm += parseFloat($(this).text());
+        $('#aloj_pra_fem_rtm').text(sum_pra_fem_rtm);
+    });
+
+
+    var sum_civ_mas_rtm = 0;
+    $('.get_civ_mas_rtm').each(function () {
+        sum_civ_mas_rtm += parseFloat($(this).text());
+        $('#aloj_civ_mas_rtm').text(sum_civ_mas_rtm);
+    });
+
+    var sum_civ_fem_rtm = 0;
+    $('.get_civ_fem_rtm').each(function () {
+        sum_civ_fem_rtm += parseFloat($(this).text());
+        $('#aloj_civ_fem_rtm').text(sum_civ_fem_rtm);
+    });
+
+
+    var sum_ofi_mas_ext = 0;
+    $('.get_ofi_mas_ext').each(function () {
+        sum_ofi_mas_ext += parseFloat($(this).text());
+        $('#aloj_ofi_mas_ext').text(sum_ofi_mas_ext);
+    });
+
+    var sum_ofi_fem_ext = 0;
+    $('.get_ofi_fem_ext').each(function () {
+        sum_ofi_fem_ext += parseFloat($(this).text());
+        $('#aloj_ofi_fem_ext').text(sum_ofi_fem_ext);
+    });
+
+
+    var sum_sar_mas_ext = 0;
+    $('.get_sar_mas_ext').each(function () {
+        sum_sar_mas_ext += parseFloat($(this).text());
+        $('#aloj_sar_mas_ext').text(sum_sar_mas_ext);
+    });
+
+    var sum_sar_fem_ext = 0;
+    $('.get_sar_fem_ext').each(function () {
+        sum_sar_fem_ext += parseFloat($(this).text());
+        $('#aloj_sar_fem_ext').text(sum_sar_fem_ext);
+    });
+
+
+    var sum_pra_mas_ext = 0;
+    $('.get_pra_mas_ext').each(function () {
+        sum_pra_mas_ext += parseFloat($(this).text());
+        $('#aloj_pra_mas_ext').text(sum_pra_mas_ext);
+    });
+
+    var sum_pra_fem_ext = 0;
+    $('.get_pra_fem_ext').each(function () {
+        sum_pra_fem_ext += parseFloat($(this).text());
+        $('#aloj_pra_fem_ext').text(sum_pra_fem_ext);
+    });
+
+
+    var sum_civ_mas_ext = 0;
+    $('.get_civ_mas_ext').each(function () {
+        sum_civ_mas_ext += parseFloat($(this).text());
+        $('#aloj_civ_mas_ext').text(sum_civ_mas_ext);
+    });
+
+    var sum_civ_fem_ext = 0;
+    $('.get_civ_fem_ext').each(function () {
+        sum_civ_fem_ext += parseFloat($(this).text());
+        $('#aloj_civ_fem_ext').text(sum_civ_fem_ext);
+    });
+
+
+    var sum_form_ofi = 0;
+    $('.get_form_ofi').each(function () {
+        sum_form_ofi += parseFloat($(this).text());
+        $('#tot_form_ofi').text(sum_form_ofi);
+    });
+
+
+    var sum_form_sar = 0;
+    $('.get_form_sar').each(function () {
+        sum_form_sar += parseFloat($(this).text());
+        $('#tot_form_sar').text(sum_form_sar);
+    });
+
+
+    var sum_form_pra = 0;
+    $('.get_form_pra').each(function () {
+        sum_form_pra += parseFloat($(this).text());
+        $('#tot_form_pra').text(sum_form_pra);
+    });
+
+
+    var sum_form_civ = 0;
+    $('.get_form_civ').each(function () {
+        sum_form_civ += parseFloat($(this).text());
+        $('#tot_form_civ').text(sum_form_civ);
+    });
+
+
+    var sum_form_tot = 0;
+    $('.get_form_tot').each(function () {
+        sum_form_tot += parseFloat($(this).text());
+        $('#tot_form_tot').text(sum_form_tot);
+    });
+
+
+    var sum_ali_ofi_rtm = 0;
+    $('.get_ali_ofi_rtm').each(function () {
+        sum_ali_ofi_rtm += parseFloat($(this).text());
+        $('#alim_ofi_rtm').text(sum_ali_ofi_rtm);
+    });
+
+    var sum_ali_sar_rtm = 0;
+    $('.get_ali_sar_rtm').each(function () {
+        sum_ali_sar_rtm += parseFloat($(this).text());
+        $('#alim_sar_rtm').text(sum_ali_sar_rtm);
+    });
+
+    var sum_ali_pra_rtm = 0;
+    $('.get_ali_pra_rtm').each(function () {
+        sum_ali_pra_rtm += parseFloat($(this).text());
+        $('#alim_pra_rtm').text(sum_ali_pra_rtm);
+    });
+
+    var sum_ali_civ_rtm = 0;
+    $('.get_ali_civ_rtm').each(function () {
+        sum_ali_civ_rtm += parseFloat($(this).text());
+        $('#alim_civ_rtm').text(sum_ali_civ_rtm);
+    });
+
+    var sum_ali_ofi_ext = 0;
+    $('.get_ali_ofi_ext').each(function () {
+        sum_ali_ofi_ext += parseFloat($(this).text());
+        $('#alim_ofi_ext').text(sum_ali_ofi_ext);
+    });
+
+    var sum_ali_sar_ext = 0;
+    $('.get_ali_sar_ext').each(function () {
+        sum_ali_sar_ext += parseFloat($(this).text());
+        $('#alim_sar_ext').text(sum_ali_sar_ext);
+    });
+
+    var sum_ali_pra_ext = 0;
+    $('.get_ali_pra_ext').each(function () {
+        sum_ali_pra_ext += parseFloat($(this).text());
+        $('#alim_pra_ext').text(sum_ali_pra_ext);
+    });
+
+    var sum_alojam_form_tot = 0;
+    $('.get_alojam_form_tot').each(function () {
+        sum_alojam_form_tot += parseFloat($(this).text());
+        $('#alojam_form_tot').text(sum_alojam_form_tot);
+    });
+
+    var sum_tpo = 0;
+    $('.get_tpo').each(function () {
+        sum_tpo += parseFloat($(this).text());
+        $('#tot_tpo').text(sum_tpo);
+    });
+
+    var sum_cfs = 0;
+    $('.get_cfs').each(function () {
+        sum_cfs += parseFloat($(this).text());
+        $('#tot_cfs').text(sum_cfs);
+    });
+
+
+    var sum_ali_tot = 0;
+    $('.get_ali_tot').each(function () {
+        sum_ali_tot += parseFloat($(this).text());
+        $('#alim_tot').text(sum_ali_tot);
+    });
+
+    var sum_efet_max = 0;
+    $('.get_efet_max').each(function () {
+        sum_efet_max += parseFloat($(this).text());
+        $('#aloj_max').text(sum_efet_max);
+    });
+
+    var efet_alim_max = 0;
+    $('.get_aloj_max').each(function () {
+        efet_alim_max += parseFloat($(this).text());
+        $('#alim_max').text(efet_alim_max);
+    });
+
+
+    var sem_comp = 0;
+    $('.get_semana_completa').each(function () {
+        sem_comp += parseFloat($(this).text());
+
+        if ((sem_comp) > 0) {
+            $('.sc0').css({'display': 'none'});
+            $('.sc1').css({'display': 'contents'});
+        }
+
+    });
+
+
+    var sem_comp_ps = 0;
+    $('.get_semana_completa_ps').each(function () {
+        sem_comp_ps += parseFloat($(this).text());
+
+        if ((sem_comp_ps) > 0) {
+            $('.scps0').css({'display': 'none'});
+            $('.scps1').css({'display': 'contents'});
+        }
+
+    });
+
+
+</script>
+
+{% include 'js.html' %}
+{% include 'js_datetimepickers.html' %}
+
+</body>
+</html>

@@ -1,0 +1,537 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        /* ===================== CALENDÁRIO (ESTILO EXEMPLO) ===================== */
+        .cal-year-wrap {
+            margin-bottom: 10px;
+        }
+
+        .cal-grid {
+            margin-left: -5px !important;
+            margin-right: -5px !important;
+        }
+
+        .cal-month-col {
+            padding-left: 5px !important;
+            padding-right: 5px !important;
+            margin-bottom: 10px !important;
+        }
+
+        .cal-month {
+            background: #fff;
+            border: 0px solid #bfbfbf;
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+            overflow: hidden;
+        }
+
+        .cal-month-title {
+            background: linear-gradient(#5aa6d6, #2f7fb7);
+            color: #fff;
+            font-weight: 500;
+            text-align: center;
+            padding: 6px 8px;
+            font-size: 12px;
+        }
+
+        .cal-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 9px;
+        }
+
+        .cal-table thead th {
+            background: #fff;
+            color: #666;
+            font-weight: 500;
+            border: 0px solid #d6d6d6;
+            padding: 3px 0;
+            text-align: center;
+        }
+
+        .cal-table td {
+            border: 1px solid #f4f4f4;
+            text-align: center;
+            padding: 3px 0;
+            line-height: 1.2;
+            height: 16px;
+            color: #555;
+            background: #fff;
+            vertical-align: middle;
+        }
+
+        .cal-out {
+            background: #fafafa;
+            color: #bbb;
+        }
+
+        td.cal-sat, td.cal-sun {
+            background: #f4f4f4;
+            color: #666;
+            font-weight: 500;
+        }
+
+        td.cal-holiday {
+            background: #ea394c !important;
+            color: #fff !important;
+            font-weight: 500;
+        }
+
+        td.cal-holiday:after {
+            content: none !important;
+            display: none !important;
+        }
+
+        .cal-today {
+            outline: 2px solid rgba(13, 110, 253, .55);
+            outline-offset: -2px;
+            font-weight: 500;
+        }
+    </style>
+
+    <style>
+        /* ✅ marcação de férias (apenas dias úteis — o template garante prioridade a feriados/fds) */
+        td.cal-leave-faam {
+            background: #fad1d6 !important;
+            color: #f0727c;
+        }
+
+        /* Ano anterior */
+        td.cal-leave-ftsm {
+            background: #b8e3f8 !important;
+            color: #1c84c6;
+        }
+
+        /* Tempo de serviço (assumido) */
+        td.cal-leave-facm {
+            background: #a8f2e3 !important;
+            color: #1ab394;
+        }
+
+        /* Ano corrente */
+        td.cal-leave-fout {
+            background: #fde7ce !important;
+            color: #f8ac59;
+        }
+
+        /* Outros */
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/ai/gestao/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>ÁREA INDIVIDUAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/area_individual/">Área Individual</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/area_individual/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/area_individual/gestao/ferias/">Férias</a></li>
+                        <li class="breadcrumb-item active"><strong>Editar</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>FÉRIAS <small class="m-l-sm">Editar um período de férias</small></h4>
+                            </div>
+
+                            <div class="ibox-content">
+
+                                {% if form.non_field_errors %}
+                                    <div class="alert alert-danger alert-dismissable">
+                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
+                                        {% for error in form.non_field_errors %}
+                                            <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+                                <div class="row">
+                                    <div class="col-sm-6">
+                                        <div class="cal-year-wrap">
+                                            <h3 class="text-success" style="margin-top:0;">Calendário {{ calendario_ano.year }}</h3>
+
+                                            <div class="row cal-grid">
+                                                {% for m in calendario_ano.months %}
+                                                    <div class="col-lg-2 col-md-4 col-sm-6 cal-month-col">
+                                                        <div class="cal-month">
+                                                            <div class="cal-month-title">{{ m.name }}</div>
+
+                                                            <table class="cal-table">
+                                                                <thead>
+                                                                <tr>
+                                                                    {% for wd in calendario_ano.weekdays %}
+                                                                        <th>{{ wd }}</th>
+                                                                    {% endfor %}
+                                                                </tr>
+                                                                </thead>
+
+                                                                <tbody>
+                                                                {% for w in m.weeks %}
+                                                                    <tr>
+                                                                        {% for d in w.days %}
+                                                                            <td class="
+                                                                        {% if not d.in_month %}
+                                                                            cal-out
+                                                                        {% else %}
+                                                                            {% if d.is_holiday %}
+                                                                                cal-holiday
+                                                                            {% else %}
+                                                                                {% if d.is_sat %}cal-sat{% endif %}
+                                                                                {% if d.is_sun %}cal-sun{% endif %}
+
+                                                                                {# ✅ Férias: só pinta se for dia útil (não feriado, não sábado, não domingo) #}
+                                                                                {% if d.leave_type and not d.is_sat and not d.is_sun %}
+                                                                                    cal-leave-{{ d.leave_type }}
+                                                                                {% endif %}
+                                                                            {% endif %}
+
+                                                                            {% if d.is_today %} cal-today{% endif %}
+                                                                        {% endif %}
+                                                                    "
+                                                                                    {% if d.is_holiday %}
+                                                                                title="{% for h in d.holidays %}{{ h.descricao }}{% if not forloop.last %} | {% endif %}{% endfor %}"
+                                                                                    {% endif %}
+                                                                            >
+                                                                                {% if d.day %}{{ d.day }}{% else %}&nbsp;{% endif %}
+                                                                            </td>
+                                                                        {% endfor %}
+                                                                    </tr>
+                                                                {% endfor %}
+                                                                </tbody>
+                                                            </table>
+                                                        </div>
+                                                    </div>
+
+                                                    {% if forloop.counter == 6 %}
+                                                        <div class="clearfix visible-lg-block"></div>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        <hr>
+
+                                        <form method="post" action="" enctype="multipart/form-data">
+                                            <div class="row">
+                                                <div class="col-sm-12">
+                                                    <h2 class="text-navy">Férias do ano corrente</h2>
+                                                    <h5>n.º 1 do Art.º 96.º do EMFAR, conjugado com o n.º 2 do Art.º
+                                                        126.º da Lei 35/2014 de 20Jun</h5>
+
+                                                    {% if user_ccs and nr_indicacoes_ccs > 0 %}
+                                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#indicacoes">
+                                                            <i class="fa fa-info-circle"></i> Indicações da Subunidade
+                                                        </button>
+                                                    {% elif user_compge and nr_indicacoes_compge > 0 %}
+                                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#indicacoes">
+                                                            <i class="fa fa-info-circle"></i> Indicações da Subunidade
+                                                        </button>
+                                                    {% elif user_btm_ccs and nr_indicacoes_btm_ccs > 0 %}
+                                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#indicacoes">
+                                                            <i class="fa fa-info-circle"></i> Indicações da Subunidade
+                                                        </button>
+                                                    {% elif user_btm_ctm and nr_indicacoes_btm_ctm > 0 %}
+                                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#indicacoes">
+                                                            <i class="fa fa-info-circle"></i> Indicações da Subunidade
+                                                        </button>
+                                                    {% elif user_btm_ctmap and nr_indicacoes_btm_ctmap > 0 %}
+                                                        <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#indicacoes">
+                                                            <i class="fa fa-info-circle"></i> Indicações da Subunidade
+                                                        </button>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+
+                                            <hr>
+
+                                            <div class="row">
+                                                <div class="col-sm-12">
+                                                    {% csrf_token %}
+                                                    <div class="d-none">{{ form.user }}</div>
+                                                    <div class="d-none">{{ form.situacao_diaria }}</div>
+                                                    <div class="d-none">{{ form.artigo }}</div>
+                                                    <div class="d-none">{{ form.numero_dias }}</div>
+                                                    <div class="d-none">{{ form.observacoes }}</div>
+                                                    <div class="d-none">{{ form.alteracao }}</div>
+                                                    <div class="d-none">{{ form.alteracao_referencias }}</div>
+                                                    <div class="d-none">{{ form.autorizacao }}</div>
+                                                    <div class="d-none">{{ form.verificacao }}</div>
+                                                    <div class="d-none">{{ form.lancamento_os_inicio }}</div>
+                                                    <div class="d-none">{{ form.lancamento_os_apresentacao }}</div>
+                                                    <div class="d-none">{{ form.lancamento_os_inicio_nr_os }}</div>
+                                                    <div class="d-none">{{ form.lancamento_os_apresentacao_nr_os }}</div>
+
+                                                    <div class="row">
+                                                        <div class="col-sm-4">{{ form.data_hora_inicio|as_crispy_field }}</div>
+                                                        <div class="col-sm-4">{{ form.data_hora_fim|as_crispy_field }}</div>
+                                                    </div>
+
+                                                    <br>
+
+                                                    <div class="row">
+                                                        <div class="col-sm-12">
+                                                            {{ form.continuacao_licenca|as_crispy_field }}
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-sm-12">
+                                                    <div class="ibox-content" style="padding-left:0; padding-right:0;">
+                                                        <hr>
+                                                        <button class="btn btn-primary btn-sm" type="submit">
+                                                            <i class="fa fa-save"></i> Gravar
+                                                        </button>
+                                                        <button class="btn btn-outline btn-white btn-sm" type="button"
+                                                                onclick="location.href = '/gestao/area_individual/gestao/ferias/';">
+                                                            <i class="fa fa-undo-alt"></i> Cancelar
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    </div>
+                                    <div class="col-sm-6" style="background: rgba(0, 0, 0, 0.05); padding-top: 10px; border-radius: 10px">
+                                        <p class="text-navy"><strong>INSTRUÇÕES:</strong></p>
+
+                                        <p>1º - As <strong class="text-danger">férias do ano anterior</strong> devem
+                                            <strong>sempre</strong> ser programadas em primeiro lugar. As <strong class="text-success">férias do tempo de serviço</strong> devem
+                                            <strong>sempre</strong> ser programadas em segundo lugar.</p>
+
+                                        <p>2º - A <strong>data de início</strong> da licença é referida ao toque de
+                                            ordem do dia útil anterior. A <strong>data de fim</strong> da licença é
+                                            exatamente o dia em que termina a licença às 08h30.</p>
+
+                                        <table>
+                                            <tr>
+                                                <td><h3 class="text-danger">Exemplo 1:</h3></td>
+                                                <td></td>
+                                            </tr>
+                                            <tr>
+                                                <td style="vertical-align: top">
+                                                    <img src="{% static "img/instrucoes/marcacao_ferias_1.png" %}">
+                                                </td>
+                                                <td style="width: 20px;"></td>
+                                                <td style="vertical-align: top">
+                                                    <h4 class="text-dark">Marcação de
+                                                        <button class="btn btn-primary btn-circle btn-outline" type="button">5</button>
+                                                        dias de férias, de 9 a 13 de Março de 2020:
+                                                    </h4>
+                                                    <br>
+                                                    <h5>PASSAPORTE:</h5>
+                                                    <b class="text-navy">Data/Hora de início:</b> 06 de Março ás 16h00.<br>
+                                                    <b class="text-danger">Data/Hora de fim:</b> 16 de Março ás 08h30.
+                                                </td>
+                                            </tr>
+                                        </table>
+
+                                        <br>
+
+                                        <p>3º - Se for necessário juntar licenças de artigos diferentes, a <strong>data
+                                            de início</strong> da segunda licença é exatamente o mesmo dia e hora da
+                                            <strong>data de fim</strong> da primeira licença.</p>
+
+                                        <table>
+                                            <tr>
+                                                <td><h3 class="text-danger">Exemplo 2:</h3></td>
+                                                <td></td>
+                                            </tr>
+                                            <tr>
+                                                <td style="vertical-align: top">
+                                                    <img src="{% static "img/instrucoes/marcacao_ferias_2.png" %}">
+                                                </td>
+                                                <td style="width: 20px;"></td>
+                                                <td style="vertical-align: top">
+                                                    <h4 class="text-dark">Marcação de
+                                                        <button class="btn btn-danger btn-circle btn-outline" type="button">3</button>
+                                                        dias de férias do ano anterior, de 23 a 25 de Março de 2020:
+                                                    </h4>
+                                                    <h4 class="text-dark">Marcação de
+                                                        <button class="btn btn-primary btn-circle btn-outline" type="button">2</button>
+                                                        dias de férias do ano corrente, de 26 a 27 de Março de 2020:
+                                                    </h4>
+                                                    <br>
+                                                    <h5>1º PASSAPORTE (Férias do ano anterior):</h5>
+                                                    <b class="text-navy">Data/Hora de início:</b> 20 de Março ás 16h00.<br>
+                                                    <b class="text-danger">Data/Hora de fim:</b> 26 de Março ás 08h30.
+                                                    <br><br>
+                                                    <h5>2º PASSAPORTE (Férias do ano corrente):</h5>
+                                                    <b class="text-navy">Data/Hora de início:</b> 26 de Março ás 08h30.<br>
+                                                    <b class="text-danger">Data/Hora de fim:</b> 25 de Março ás 08h30.<br>
+                                                    No 2º passaporte, colocar um "visto" em <b>Continuação de Licença:</b>
+                                                    <img src="{% static "img/instrucoes/marcacao_ferias_3.png" %}">
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    {# ===================== MODAL INDICAÇÕES ===================== #}
+    <div class="modal inmodal fade" id="indicacoes" tabindex="-1" role="dialog" aria-hidden="true" style="display: none;">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h4 class="modal-title"><i class="fa fa-info-circle text-success"></i> Indicações</h4>
+                    <small class="font-bold">Indicações dadas pela subunidade sobre o planeamento de férias.</small>
+                </div>
+                <div class="modal-body">
+                    <table class="table table-hover">
+                        <thead>
+                        <tr>
+                            <th style="width: 15%;"><b>INDICAÇÃO</b></th>
+                            <th style="width: 30%;"></th>
+                            <th style="width: 55%;"></th>
+                        </tr>
+                        </thead>
+
+                        {% if user_ccs %}
+                            {% for indicacao in indicacoes_ccs %}
+                                <tbody>
+                                <tr>
+                                    <td>
+                                        {% if indicacao.autorizacao == "Não Permitido" %}
+                                            <b class="text-danger">Não Planear</b>
+                                        {% elif indicacao.autorizacao == "Informação" %}
+                                            <b class="text-success">Informação</b>
+                                        {% elif indicacao.autorizacao == "Outros" %}
+                                            <b>Outros</b>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if indicacao.data_inicio %}{{ indicacao.data_inicio|date:'d/m/Y' }}{% endif %}
+                                        {% if indicacao.data_fim %} a {{ indicacao.data_fim|date:'d/m/Y' }}{% endif %}
+                                    </td>
+                                    <td style="width: 60mm;">
+                                        {% if indicacao.indicacao %}{{ indicacao.indicacao }}{% endif %}
+                                    </td>
+                                </tr>
+                                </tbody>
+                            {% endfor %}
+                        {% elif user_compge %}
+                            {% for indicacao in indicacoes_compge %}
+                                <tbody>
+                                <tr>
+                                    <td>
+                                        {% if indicacao.autorizacao == "Não Permitido" %}
+                                            <b class="text-danger">Não Planear</b>
+                                        {% elif indicacao.autorizacao == "Informação" %}
+                                            <b class="text-success">Informação</b>
+                                        {% elif indicacao.autorizacao == "Outros" %}
+                                            <b>Outros</b>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if indicacao.data_inicio %}{{ indicacao.data_inicio|date:'d/m/Y' }}{% endif %}
+                                        {% if indicacao.data_fim %} a {{ indicacao.data_fim|date:'d/m/Y' }}{% endif %}
+                                    </td>
+                                    <td style="width: 60mm;">
+                                        {% if indicacao.indicacao %}{{ indicacao.indicacao }}{% endif %}
+                                    </td>
+                                </tr>
+                                </tbody>
+                            {% endfor %}
+                        {% elif user_btm_ccs %}
+                            {% for indicacao in indicacoes_btm_ccs %}
+                                <tbody>
+                                <tr>
+                                    <td>
+                                        {% if indicacao.autorizacao == "Não Permitido" %}
+                                            <b class="text-danger">Não Planear</b>
+                                        {% elif indicacao.autorizacao == "Informação" %}
+                                            <b class="text-success">Informação</b>
+                                        {% elif indicacao.autorizacao == "Outros" %}
+                                            <b>Outros</b>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if indicacao.data_inicio %}{{ indicacao.data_inicio|date:'d/m/Y' }}{% endif %}
+                                        {% if indicacao.data_fim %} a {{ indicacao.data_fim|date:'d/m/Y' }}{% endif %}
+                                    </td>
+                                    <td style="width: 60mm;">
+                                        {% if indicacao.indicacao %}{{ indicacao.indicacao }}{% endif %}
+                                    </td>
+                                </tr>
+                                </tbody>
+                            {% endfor %}
+                        {% elif user_btm_ctm %}
+                            {% for indicacao in indicacoes_btm_ctm %}
+                                <tbody>
+                                <tr>
+                                    <td>
+                                        {% if indicacao.autorizacao == "Não Permitido" %}
+                                            <b class="text-danger">Não Planear</b>
+                                        {% elif indicacao.autorizacao == "Informação" %}
+                                            <b class="text-success">Informação</b>
+                                        {% elif indicacao.autorizacao == "Outros" %}
+                                            <b>Outros</b>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if indicacao.data_inicio %}{{ indicacao.data_inicio|date:'d/m/Y' }}{% endif %}
+                                        {% if indicacao.data_fim %} a {{ indicacao.data_fim|date:'d/m/Y' }}{% endif %}
+                                    </td>
+                                    <td style="width: 60mm;">
+                                        {% if indicacao.indicacao %}{{ indicacao.indicacao }}{% endif %}
+                                    </td>
+                                </tr>
+                                </tbody>
+                            {% endfor %}
+                        {% elif user_btm_ctmap %}
+                            {% for indicacao in indicacoes_btm_ctmap %}
+                                <tbody>
+                                <tr>
+                                    <td>
+                                        {% if indicacao.autorizacao == "Não Permitido" %}
+                                            <b class="text-danger">Não Planear</b>
+                                        {% elif indicacao.autorizacao == "Informação" %}
+                                            <b class="text-success">Informação</b>
+                                        {% elif indicacao.autorizacao == "Outros" %}
+                                            <b>Outros</b>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if indicacao.data_inicio %}{{ indicacao.data_inicio|date:'d/m/Y' }}{% endif %}
+                                        {% if indicacao.data_fim %} a {{ indicacao.data_fim|date:'d/m/Y' }}{% endif %}
+                                    </td>
+                                    <td style="width: 60mm;">
+                                        {% if indicacao.indicacao %}{{ indicacao.indicacao }}{% endif %}
+                                    </td>
+                                </tr>
+                                </tbody>
+                            {% endfor %}
+                        {% endif %}
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock content %}

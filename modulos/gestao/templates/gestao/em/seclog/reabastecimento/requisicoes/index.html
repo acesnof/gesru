@@ -1,0 +1,926 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        .modal-lg {
+            max-width: 60%;
+        }
+    </style>
+
+    <style>
+        .input-xs {
+            height: 26px !important;
+            padding: 2px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+            border-radius: 3px;
+        }
+
+        .input-group-xs > .form-control,
+        .input-group-xs > .input-group-addon,
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/seclog/reabastecimento/requisicoes/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>REABASTECIMENTO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/">Secção Logística</a></li>
+                        {% if validacao_requisicao == 1 %}
+                            <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/requisicoes/">Requisições</a></li>
+                            <li class="breadcrumb-item active">Validação</li>
+                        {% else %}
+                            <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
+                            <li class="breadcrumb-item active">Requisições</li>
+                        {% endif %}
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>{% if validacao_requisicao == 1 %}VALIDAÇÃO{% else %}REQUISIÇÕES{% endif %}
+                            <small class="m-l-sm"> Gestão das requisições da Unidade</small>
+                            <span class="messages float-right" style="padding-left: 30px;">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                        </span>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        {% if validacao_requisicao == 1 %}
+                            <div class="row">
+                                <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                    <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                        {% csrf_token %}
+                                        <div class="d-none">
+                                            {{ form.data }}
+                                            {{ form.numero_interno }}
+                                            {{ form.entidade_requisitante }}
+                                            {{ form.nr_gesdoc }}
+                                            {{ form.observacoes }}
+
+                                            {{ form.aprovada_1 }}
+                                            {{ form.pessoa_aprovada_1 }}
+                                            {{ form.data_aprovada_1 }}
+
+                                            {{ form.aprovada_2 }}
+                                            {{ form.pessoa_aprovada_2 }}
+                                            {{ form.data_aprovada_2 }}
+
+                                            {{ form.aprovada_3 }}
+                                            {{ form.pessoa_aprovada_3 }}
+                                            {{ form.data_aprovada_3 }}
+
+                                            {{ form.recebida }}
+                                            {{ form.data_recebida }}
+                                            {{ form.recebida_observacoes }}
+
+                                            {{ form.pronta_para_aprovacao }}
+                                        </div>
+
+
+                                        <div class="row">
+                                            <div class="col-sm-4">
+                                                <div class="panel panel-success">
+                                                    <div class="panel-heading">
+                                                        Levantamento
+                                                    </div>
+                                                    <div class="panel-body">
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                {{ form.para_levantamento|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-6">
+                                                                {{ form.data_para_levantamento|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                {{ form.levantamento_observacoes|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-sm-4">
+                                                <div class="panel panel-primary">
+                                                    <div class="panel-heading">
+                                                        Conclusão
+                                                    </div>
+                                                    <div class="panel-body">
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                {{ form.concluida|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-6">
+                                                                {{ form.data_concluida|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                {{ form.concluida_observacoes|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                        {% if requisicao.recebida == False %}
+                                                            <div class="panel-footer">
+                                                                <i class="fa-duotone fa-solid fa-circle-info fa-2x text-success"></i> Falta o "Recebido" por parte da entidade requisitante.
+                                                            </div>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="col-sm-4">
+                                                <div class="panel panel-danger">
+                                                    <div class="panel-heading">
+                                                        Cancelamento
+                                                    </div>
+                                                    <div class="panel-body">
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                {{ form.cancelada|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-6">
+                                                                {{ form.data_cancelada|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                        <div class="row">
+                                                            <div class="col-sm-12">
+                                                                {{ form.cancelada_observacoes|as_crispy_field }}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <br>
+                                        <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                        <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/';"><i class="fa-sharp fa-solid fa-backward-step"></i> Voltar</button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% else %}
+                            <div class="row">
+                                <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                    <form method="get">
+                                        <div class="row">
+                                            <div class="col-sm-2">
+                                                <table style="width: 100%;">
+                                                    <tr>
+                                                        <td style="width: 80%;">
+                                                            <select class="form-control input-xs" name='get_ano'
+                                                                    onchange='this.form.submit()'>
+                                                                <option>Filtrar por ano...</option>
+                                                                {% for ano in anos %}
+                                                                    <option value="{{ ano }}">{{ ano }}</option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </td>
+                                                        <td>
+                                                            <span style="padding-left: 15px; font-size: 18px;"><b class="text-danger">{{ ano_escolhido }}</b></span>
+                                                        </td>
+                                                    </tr>
+                                                </table>
+                                            </div>
+
+                                            <div class="col-sm-5">
+
+                                            </div>
+
+                                            <div class="col-sm-5">
+                                                <div class="btn-group float-right">
+                                                    <a href="/gestao/em/seclog/reabastecimento/requisicoes/" class="btn btn-info btn-rounded btn-xs"><i class="fa-light fa-file-invoice"></i> Requisições</a>
+                                                    <a href="/gestao/em/seclog/reabastecimento/deposito/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Depósito</a>
+                                                    <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Subdepósitos</a>
+                                                    <div class="btn-group">
+                                                        <button data-toggle="dropdown" class="btn btn-success btn-outline btn-xs dropdown-toggle"><i class="fa-solid fa-cart-flatbed-boxes"></i> Entrada Material</button>
+                                                        <ul class="dropdown-menu">
+                                                            <li>
+                                                                <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/"><i class="fa-solid fa-list"></i> Lista de Entradas</a>
+                                                            </li>
+                                                            <li>
+                                                                <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/adicionar/"><i class="fa-solid fa-cart-plus"></i> Adicionar Entrada</a>
+                                                            </li>
+                                                        </ul>
+                                                    </div>
+                                                    <div class="btn-group">
+                                                        <button data-toggle="dropdown" class="btn btn-danger btn-outline btn-xs dropdown-toggle"><i class="fa-solid fa-user-gear"></i> Administração</button>
+                                                        <ul class="dropdown-menu">
+                                                            <li>
+                                                                <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/"><i class="fas fa-box"></i> Material (Requisição)</a>
+                                                            </li>
+
+                                                            <li>
+                                                                <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/"><i class="fas fa-warehouse"></i> Material (Depósito)</a>
+                                                            </li>
+
+                                                            {% if request.user|has_group:'UNIDADE - Requisições Administração Utilizadores' %}
+                                                                <li class="dropdown-divider"></li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/"><i class="fas fa-users"></i> Entidades e Acessos</a>
+                                                                </li>
+                                                            {% endif %}
+                                                        </ul>
+                                                    </div>
+                                                    <a type="button" title="Ajuda" href="#" onclick="window.open('/mediafiles/files_unidade_requisicoes/sistema_requisicoes_internas_reabastecimento.pdf','_blank');" class="btn btn-success btn-rounded btn-xs"><i class="fa-solid fa-question"></i> Ajuda</a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endif %}
+                        <br>
+                        {% if requisicoes.has_other_pages %}
+                            <div class="row">
+                                <div class="col-sm-12">
+                                    <ul class="pagination">
+
+                                        {% if requisicoes.has_previous %}
+                                            <li><a href="?page={{ requisicoes.previous_page_number }}">&laquo;</a></li>
+                                        {% else %}
+                                            <li class="disabled"><span>&laquo;</span></li>
+                                        {% endif %}
+
+                                        {% for i in requisicoes.paginator.page_range %}
+                                            {% if requisicoes.number == i %}
+                                                <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                            {% else %}
+                                                <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                            {% endif %}
+                                        {% endfor %}
+
+                                        {% if requisicoes.has_next %}
+                                            <li><a href="?page={{ requisicoes.next_page_number }}">&raquo;</a></li>
+                                        {% else %}
+                                            <li class="disabled"><span>&raquo;</span></li>
+                                        {% endif %}
+                                    </ul>
+                                </div>
+                            </div>
+                            <hr>
+                        {% endif %}
+
+                        <div class="row">
+                            <div class="col-sm-3">
+                                <div style="margin-bottom: 10px;">
+                                    <input type="text" id="filtro-global" class="form-control" placeholder="Pesquisa rápida..." style="font-size: 12px; width: 100%;">
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div id="contador-situacoes" style="margin-bottom: 10px; font-weight: bold; font-size: 20px;">
+                                    TOTAL: <span id="total-situacoes" class="text-danger">0</span>
+                                </div>
+                            </div>
+                            <div class="col-sm-3">
+                                <button id="exportar-excel" class="btn btn-success btn-xs float-right" style="margin-bottom: 10px;">
+                                    <i class="fa fa-file-excel"></i> Exportar Excel
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table id="tabela_requisicoes_reabastecimento" class="table table-hover" style="width: 100%; font-size: 11px;">
+                                <thead style="background-color: #1ab394; color: #ffffff; text-transform: uppercase;">
+                                <tr>
+                                    <th>#</th>
+                                    <th style="vertical-align: middle;"></th>
+                                    <th style="vertical-align: middle;">Estado</th>
+                                    <th style="vertical-align: middle;"></th>
+                                    <th style="vertical-align: middle;">Entidade<br>Requisitante</th>
+                                    <th style="vertical-align: middle;">Data</th>
+                                    <th style="vertical-align: middle;">N.º Interno</th>
+                                    <th style="vertical-align: middle">N.º GesDoc</th>
+                                    <th style="vertical-align: middle; width: 1%;  white-space: nowrap;">Material<br>Requisitado</th>
+                                    <th style="vertical-align: middle;">Níveis de aprovação</th>
+                                    <th style="vertical-align: middle; width: 10%;">Data<br>Entrada</th>
+                                    <th style="vertical-align: middle; width: 10%;">Material<br>Fornecido</th>
+                                    <th style="vertical-align: middle;"></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for info in requisicao_material_info %}
+                                    <tr>
+
+                                        <td style="vertical-align: middle;">
+                                            {{ info.requisicao.data }}
+                                        </td>
+
+                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                            {% if info.requisicao.cancelada == True %}
+                                                <img src="{% static "img/icones/cancelado.png" %}" height="35px" title="{% if info.requisicao.observacoes %}{{ info.requisicao.observacoes }}{% endif %}">
+                                            {% else %}
+
+                                                {% if info.requisicao.recebida == True and info.requisicao.concluida == False %}
+                                                    <img src="{% static "img/icones/entregue.png" %}" height="35px" title="{% if info.requisicao.observacoes %}{{ info.requisicao.observacoes }}{% endif %}">
+
+                                                {% elif info.requisicao.concluida == True %}
+                                                    <img src="{% static "img/icones/concluido.png" %}" height="35px" title="{% if info.requisicao.observacoes %}{{ info.requisicao.observacoes }}{% endif %}">
+
+                                                {% else %}
+
+                                                    {% if info.requisicao.para_levantamento == False %}
+                                                        <img src="{% static "img/icones/pendente.png" %}" height="35px">
+                                                    {% elif info.requisicao.para_levantamento == True %}
+                                                        <img src="{% static "img/icones/levantamento2.png" %}" height="35px">
+                                                    {% endif %}
+
+                                                {% endif %}
+
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                            {% if info.requisicao.cancelada == True %}
+                                                Cancelada {% if info.requisicao.data_cancelada %} em <b class="text-danger">{{ info.requisicao.data_cancelada|date:'d/m/Y' }}</b><br><b>{{ info.requisicao.pessoa_cancelada.pessoa_vinculada.posto_nome_apelido_em_uso }}</b>{% endif %}
+                                            {% else %}
+
+                                                {% if info.requisicao.recebida == True and info.requisicao.concluida == False %}
+                                                    Entregue{% if info.requisicao.data_recebida %} em <b class="text-navy">{{ info.requisicao.data_recebida|date:'d/m/Y' }}</b>{% endif %}
+
+                                                {% elif info.requisicao.concluida == True %}
+                                                    Concluido{% if info.requisicao.data_concluida %} em <b class="text-navy">{{ info.requisicao.data_concluida|date:'d/m/Y' }}</b><br><b>{{ info.requisicao.pessoa_concluida.pessoa_vinculada.posto_nome_apelido_em_uso }}</b>{% endif %}
+
+                                                {% else %}
+
+                                                    {% if info.requisicao.para_levantamento == False %}
+                                                        Pendente desde
+                                                        <b class="text-warning">
+                                                            {% if info.requisicao.entidade_requisitante.niveis_aprovacao == 1 %}
+                                                                {{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}
+                                                            {% elif info.requisicao.entidade_requisitante.niveis_aprovacao == 2 %}
+                                                                {{ info.requisicao.data_aprovada_2|date:'d/m/Y' }}
+                                                            {% elif info.requisicao.entidade_requisitante.niveis_aprovacao == 3 %}
+                                                                {{ info.requisicao.data_aprovada_3|date:'d/m/Y' }}
+                                                            {% endif %}
+                                                        </b>
+                                                    {% elif info.requisicao.para_levantamento == True %}
+                                                        Para levantamento{% if info.requisicao.data_para_levantamento %} em <b class="text-success">{{ info.requisicao.data_para_levantamento|date:'d/m/Y' }}</b>{% endif %}
+                                                    {% endif %}
+
+                                                {% endif %}
+
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; width: 5%;">
+
+                                            {% if info.requisicao.observacoes or info.requisicao.levantamento_observacoes or info.requisicao.concluida_observacoes or info.cancelada_requisicao.observacoes %}
+
+                                                <a title="Ver" href="#" data-toggle="modal" data-target="#myModalObservacoes_{{ info.requisicao.id }}">
+                                                    <i class="fa-solid fa-circle-info fa-2x text-success" title="Observações"></i>
+                                                </a>
+
+                                                <div class="modal inmodal fade" id="myModalObservacoes_{{ info.requisicao.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
+                                                    <div class="modal-dialog modal-lg">
+                                                        <div class="modal-content">
+                                                            <div class="modal-header">
+                                                                <button type="button" class="close" data-dismiss="modal"><span class="sr-only">Close</span></button>
+                                                                <h4 class="modal-title">Observações</h4>
+                                                                <span class="font-bold">Requisição n.º {{ info.requisicao.numero_interno }}</span>
+                                                            </div>
+                                                            <div class="modal-body" style="font-size: 12px;">
+                                                                <div class="row">
+                                                                    <div class="col-sm-12">
+
+                                                                        {% if info.requisicao.observacoes %}
+                                                                            <div class="panel panel-success">
+                                                                                <div class="panel-heading">
+                                                                                    Observações
+                                                                                </div>
+                                                                                <div class="panel-body">
+                                                                                    <div class="row">
+                                                                                        <div class="col-sm-12">
+                                                                                            <ul>
+                                                                                                <li>{{ info.requisicao.observacoes }}</li>
+                                                                                            </ul>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        {% endif %}
+
+                                                                        {% if info.requisicao.levantamento_observacoes %}
+                                                                            <div class="panel panel-info">
+                                                                                <div class="panel-heading">
+                                                                                    Levantamento
+                                                                                </div>
+                                                                                <div class="panel-body">
+                                                                                    <div class="row">
+                                                                                        <div class="col-sm-12">
+                                                                                            <ul>
+                                                                                                <li>{{ info.requisicao.levantamento_observacoes }}</li>
+                                                                                            </ul>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        {% endif %}
+
+                                                                        {% if info.requisicao.concluida_observacoes %}
+                                                                            <div class="panel panel-primary">
+                                                                                <div class="panel-heading">
+                                                                                    Conclusão
+                                                                                </div>
+                                                                                <div class="panel-body">
+                                                                                    <div class="row">
+                                                                                        <div class="col-sm-12">
+                                                                                            <ul>
+                                                                                                <li>{{ info.requisicao.concluida_observacoes }}</li>
+                                                                                            </ul>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        {% endif %}
+
+                                                                        {% if info.requisicao.cancelada_observacoes %}
+                                                                            <div class="panel panel-danger">
+                                                                                <div class="panel-heading">
+                                                                                    Cancelamento
+                                                                                </div>
+                                                                                <div class="panel-body">
+                                                                                    <div class="row">
+                                                                                        <div class="col-sm-12">
+                                                                                            <ul>
+                                                                                                <li>{{ info.requisicao.cancelada_observacoes }}</li>
+                                                                                            </ul>
+                                                                                        </div>
+                                                                                    </div>
+                                                                                </div>
+                                                                            </div>
+                                                                        {% endif %}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                            <b>{{ info.requisicao.entidade_requisitante }}</b>
+                                        </td>
+
+                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                            {{ info.requisicao.data|date:'d/m/Y' }}
+                                        </td>
+
+                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                            <b>{{ info.requisicao.numero_interno }}</b>
+                                        </td>
+
+                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                            {% if info.requisicao.nr_gesdoc %}{{ info.requisicao.nr_gesdoc }}{% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle;">
+                                            <a title="Ver" href="#" data-toggle="modal" data-target="#myModal_mat_req_{{ info.requisicao.id }}">
+                                                <i class="fa-solid fa-square-info text-success fa-2x"></i>
+                                            </a>
+                                            <div class="modal inmodal fade" id="myModal_mat_req_{{ info.requisicao.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
+                                                <div class="modal-dialog modal-lg">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h4 class="modal-title">REQUISIÇÃO DE MATERIAL</h4>
+                                                            <h5 class="font-bold">{{ info.requisicao.data|date:'d/m/Y' }} | n.º {{ info.requisicao.numero_interno }}</h5>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            <table style="width: 100%;">
+                                                                <tr style="border-bottom: 1px solid transparent; border-top: 1px solid transparent;">
+                                                                    <td style="font-size: 14px; font-weight: bold; width: 20%;  border-top: 1px solid transparent;">Entidade requisitante:</td>
+                                                                    <td colspan="5" style="font-size: 14px; border-bottom: 1px solid black; border-top: 1px solid transparent;">{{ info.requisicao.criado_por.pessoa_vinculada.nim_posto_nome_apelido_em_uso }}</td>
+                                                                </tr>
+                                                            </table>
+                                                            <br>
+                                                            <table style="width: 100%">
+                                                                <tr style="border-bottom: 1px solid transparent; border-top: 1px solid transparent;">
+                                                                    <td style="font-size: 14px; font-weight: bold; width: 7%; border-top: 1px solid transparent;">Secção:</td>
+                                                                    <td style="font-size: 14px; border-bottom: 1px solid black; width: 24%; border-top: 1px solid transparent;">{{ info.requisicao.entidade_requisitante.abreviatura }}</td>
+                                                                    <td style="font-size: 14px; font-weight: bold; width: 2%; border-top: 1px solid transparent;"></td>
+                                                                    <td style="font-size: 14px; font-weight: bold; width: 13%; border-top: 1px solid transparent;">N.º Interno:</td>
+                                                                    <td style="font-size: 14px; border-bottom: 1px solid black; width: 18%; border-top: 1px solid transparent;">{{ info.requisicao.numero_interno }}</td>
+                                                                    <td style="font-size: 14px; font-weight: bold; width: 2%; border-top: 1px solid transparent;"></td>
+                                                                    <td style="font-size: 14px; font-weight: bold; width: 7%; border-top: 1px solid transparent;">Data:</td>
+                                                                    <td style="font-size: 14px; border-bottom: 1px solid black; width: 24%; border-top: 1px solid transparent;">{{ info.requisicao.data|date:'d/m/Y' }}</td>
+                                                                </tr>
+                                                            </table>
+                                                            <br>
+                                                            <br>
+                                                            <table style="width: 100%; font-size: 14px;">
+                                                                <thead>
+                                                                <tr style="background-color: rgba(220, 220, 220, 1);">
+                                                                    <td style="width: 10%; font-weight: bold; padding: 10px; border: 1px solid black; text-align: center;">Item</td>
+                                                                    <td style="width: 15%; font-weight: bold; padding: 10px; border: 1px solid black; text-align: center;">Quantidade</td>
+                                                                    <td style="font-weight: bold; padding: 10px; border: 1px solid black;">Designação do material</td>
+                                                                </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                {% for material_info in info.materiais_com_saidas %}
+                                                                    <tr>
+                                                                        <td style="font-size: 14px; padding: 10px; text-align: center; border: 1px solid black;">{{ forloop.counter }}</td>
+                                                                        <td style="font-size: 14px; padding: 10px; text-align: center; border: 1px solid black;">{{ material_info.material.quantidade }}</td>
+                                                                        <td style="font-size: 14px; padding: 10px; border: 1px solid black;">{{ material_info.material.material.designacao }} {% if material_info.material.observacoes %}({{ material_info.material.observacoes }}){% endif %}</td>
+                                                                    </tr>
+                                                                {% endfor %}
+                                                                </tbody>
+                                                            </table>
+                                                            <br>
+                                                            <br>
+                                                        </div>
+
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+
+                                        <td style="vertical-align: middle;">
+                                            {% if info.requisicao.entidade_requisitante.niveis_aprovacao == 1 %}
+                                                N1 {% if info.requisicao.aprovada_1 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_1 %}Aprovada em <b>{{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+
+                                            {% elif info.requisicao.entidade_requisitante.niveis_aprovacao == 2 %}
+                                                N1 {% if info.requisicao.aprovada_1 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_1 %}Aprovada em <b>{{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+                                                <br>
+                                                N2 {% if info.requisicao.aprovada_2 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_2 %}Aprovada em <b>{{ info.requisicao.data_aprovada_2|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_2.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+
+                                            {% elif info.requisicao.entidade_requisitante.niveis_aprovacao == 3 %}
+                                                N1 {% if info.requisicao.aprovada_1 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_1 %}Aprovada em <b>{{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_1.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+                                                <br>
+                                                N2 {% if info.requisicao.aprovada_2 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_2 %}Aprovada em <b>{{ info.requisicao.data_aprovada_2|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_2.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+                                                <br>
+                                                N3 {% if info.requisicao.aprovada_3 == True %}<i class="fa-solid fa-square text-navy"></i> {% if info.requisicao.data_aprovada_3 %}Aprovada em <b>{{ info.requisicao.data_aprovada_3|date:'d/m/Y' }}</b> por {{ info.requisicao.pessoa_aprovada_3.pessoa_vinculada.posto_nome_apelido_em_uso }}{% endif %}{% else %}<i class="fa-solid fa-square text-danger"></i>{% endif %}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle;">
+                                            {% if info.requisicao.entidade_requisitante.niveis_aprovacao == 1 %}
+                                                {{ info.requisicao.data_aprovada_1|date:'d/m/Y' }}
+                                            {% elif info.requisicao.entidade_requisitante.niveis_aprovacao == 2 %}
+                                                {{ info.requisicao.data_aprovada_2|date:'d/m/Y' }}
+                                            {% elif info.requisicao.entidade_requisitante.niveis_aprovacao == 3 %}
+                                                {{ info.requisicao.data_aprovada_3|date:'d/m/Y' }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle;">
+                                            {% if info.requisicao.cancelada == True %}
+                                            {% else %}
+                                                {% if info.material_fornecido_verificar %}
+                                                    {% if info.requisicao.para_levantamento == True or info.requisicao.recebida == True or info.requisicao.concluida == True %}
+                                                    {% else %}
+                                                        <a title="Editar Material Fornecido" href="#" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/{{ info.requisicao.id }}/material_requisicao/';">
+                                                            <i class="fa-solid fa-square-pen text-navy fa-2x"></i>
+                                                        </a>
+                                                    {% endif %}
+
+                                                    <a title="Ver" href="#" data-toggle="modal" data-target="#myModal_mat_for_{{ info.requisicao.id }}">
+                                                        <i class="fa-solid fa-square-info text-success fa-2x"></i>
+                                                    </a>
+
+                                                    <div class="modal inmodal fade" id="myModal_mat_for_{{ info.requisicao.id }}" tabindex="-1" role="dialog" style="display: none;" aria-hidden="true">
+                                                        <div class="modal-dialog modal-lg">
+                                                            <div class="modal-content">
+                                                                <div class="modal-header">
+                                                                    <h4 class="modal-title">MATERIAL FORNECIDO</h4>
+                                                                    <h5 class="font-bold">{{ info.requisicao.data|date:'d/m/Y' }} | n.º {{ info.requisicao.numero_interno }}</h5>
+                                                                </div>
+                                                                <div class="modal-body">
+                                                                    <table style="width: 100%;">
+                                                                        <tr style="border-bottom: 1px solid transparent; border-top: 1px solid transparent;">
+                                                                            <td style="font-size: 14px; font-weight: bold; width: 20%;  border-top: 1px solid transparent;">Entidade requisitante:</td>
+                                                                            <td colspan="5" style="font-size: 14px; border-bottom: 1px solid black; border-top: 1px solid transparent;">{{ info.requisicao.criado_por.pessoa_vinculada.nim_posto_nome_apelido_em_uso }}</td>
+                                                                        </tr>
+                                                                    </table>
+                                                                    <br>
+                                                                    <table style="width: 100%">
+                                                                        <tr style="border-bottom: 1px solid transparent; border-top: 1px solid transparent;">
+                                                                            <td style="font-size: 14px; font-weight: bold; width: 7%; border-top: 1px solid transparent;">Secção:</td>
+                                                                            <td style="font-size: 14px; border-bottom: 1px solid black; width: 24%; border-top: 1px solid transparent;">{{ info.requisicao.entidade_requisitante.abreviatura }}</td>
+                                                                            <td style="font-size: 14px; font-weight: bold; width: 2%; border-top: 1px solid transparent;"></td>
+                                                                            <td style="font-size: 14px; font-weight: bold; width: 13%; border-top: 1px solid transparent;">N.º Interno:</td>
+                                                                            <td style="font-size: 14px; border-bottom: 1px solid black; width: 18%; border-top: 1px solid transparent;">{{ info.requisicao.numero_interno }}</td>
+                                                                            <td style="font-size: 14px; font-weight: bold; width: 2%; border-top: 1px solid transparent;"></td>
+                                                                            <td style="font-size: 14px; font-weight: bold; width: 7%; border-top: 1px solid transparent;">Data:</td>
+                                                                            <td style="font-size: 14px; border-bottom: 1px solid black; width: 24%; border-top: 1px solid transparent;">{{ info.requisicao.data|date:'d/m/Y' }}</td>
+                                                                        </tr>
+                                                                    </table>
+                                                                    <br>
+                                                                    <br>
+                                                                    <table style="width: 100%; font-size: 14px;">
+                                                                        <thead>
+                                                                        <tr>
+                                                                            <td rowspan="2" style="width: 10%; font-weight: bold; padding: 10px; border: 1px solid black; text-align: center; vertical-align: middle;">Item</td>
+                                                                            <th colspan="2" style="width: 10%; font-weight: bold; padding: 10px; border: 1px solid black; text-align: center; background-color: #85efda;">Requisitado</th>
+                                                                            <th colspan="2" style="width: 10%; font-weight: bold; padding: 10px; border: 1px solid black; text-align: center; background-color: #f5a9b0;">Fornecido</th>
+                                                                        </tr>
+                                                                        <tr style="">
+                                                                            <td style="width: 15%; font-weight: bold; padding: 10px; border: 1px solid black; text-align: center; background-color: #c7f8ee;">Quantidade</td>
+                                                                            <td style="font-weight: bold; padding: 10px; border: 1px solid black; background-color: #c7f8ee;">Designação do material</td>
+                                                                            <td style="width: 15%; font-weight: bold; padding: 10px; border: 1px solid black; text-align: center; background-color: #fbdde0;">Quantidade fornecida</td>
+                                                                            <td style="font-weight: bold; padding: 10px; border: 1px solid black; background-color: #fbdde0;">Designação do material fornecido</td>
+                                                                        </tr>
+                                                                        </thead>
+                                                                        <tbody>
+                                                                        {% for material_info in info.materiais_com_saidas %}
+                                                                            <tr>
+                                                                                <td style="font-size: 14px; padding: 10px; text-align: center; border: 1px solid black; vertical-align: middle;">{{ forloop.counter }}</td>
+                                                                                <td style="font-size: 14px; padding: 10px; text-align: center; border: 1px solid black; vertical-align: middle;">{{ material_info.material.quantidade }}</td>
+                                                                                <td style="font-size: 14px; padding: 10px; border: 1px solid black; vertical-align: middle;">{{ material_info.material.material.designacao }} {% if material_info.material.observacoes %}({{ material_info.material.observacoes }}){% endif %}</td>
+                                                                                <td style="font-size: 14px; padding: 10px; text-align: center; border: 1px solid black; vertical-align: middle;">
+                                                                                    {{ material_info.soma_quantidade_saida }}
+                                                                                </td>
+                                                                                <td style="font-size: 14px; padding: 10px; border: 1px solid black; vertical-align: middle;">
+                                                                                    {% if material_info.saidas %}
+                                                                                        {% for saida in material_info.saidas %}
+                                                                                            {{ saida.material.designacao }} ({{ saida.material.valor_com_iva }} €) / Qtd: <b>{{ saida.quantidade_saida }}</b><br>
+                                                                                        {% endfor %}
+                                                                                    {% endif %}
+                                                                                </td>
+                                                                            </tr>
+                                                                        {% endfor %}
+                                                                        </tbody>
+                                                                    </table>
+                                                                    <br>
+                                                                    <br>
+                                                                </div>
+                                                                <div class="modal-footer">
+                                                                    <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+                                                {% else %}
+                                                    <a title="Adicionar" href="#" onclick="location.href = '/gestao/em/seclog/reabastecimento/requisicoes/{{ info.requisicao.id }}/material_requisicao/';">
+                                                        <i class="fa-solid fa-square-plus text-danger fa-2x"></i>
+                                                    </a>
+                                                {% endif %}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; text-align: right; width: 1%; white-space: nowrap;">
+                                            <a title="Validação" href="/gestao/em/seclog/reabastecimento/requisicoes/{{ info.requisicao.id }}/validacao/"><i class="fa-solid fa-square-check text-navy fa-3x"></i></a>
+                                            &nbsp;&nbsp;
+                                            <a href="#" title="Imprimir Guia Entrega" onclick="window.open('/gestao/em/seclog/reabastecimento/requisicoes/{{ info.requisicao.id }}/guia_fornecimento/','_blank');"><i class="fa-solid fa-print text-success fa-3x"></i></a>
+                                        </td>
+
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if requisicoes.has_other_pages %}
+                            <hr>
+                            <div class="row">
+                                <div class="col-sm-12">
+
+                                    <ul class="pagination">
+
+                                        {% if requisicoes.has_previous %}
+                                            <li><a href="?page={{ requisicoes.previous_page_number }}">&laquo;</a></li>
+                                        {% else %}
+                                            <li class="disabled"><span>&laquo;</span></li>
+                                        {% endif %}
+
+                                        {% for i in requisicoes.paginator.page_range %}
+                                            {% if requisicoes.number == i %}
+                                                <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                            {% else %}
+                                                <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                            {% endif %}
+                                        {% endfor %}
+
+                                        {% if requisicoes.has_next %}
+                                            <li><a href="?page={{ requisicoes.next_page_number }}">&raquo;</a></li>
+                                        {% else %}
+                                            <li class="disabled"><span>&raquo;</span></li>
+                                        {% endif %}
+
+                                    </ul>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        // Elementos dos grupos
+        const checkboxLevantamento = document.getElementById('id_para_levantamento');
+        const checkboxConcluida = document.getElementById('id_concluida');
+        const checkboxCancelada = document.getElementById('id_cancelada');
+
+        const dataLevantamento = document.getElementById('id_data_para_levantamento');
+        const observacoesLevantamento = document.getElementById('id_levantamento_observacoes');
+
+        const dataConcluida = document.getElementById('id_data_concluida');
+        const observacoesConcluida = document.getElementById('id_concluida_observacoes');
+
+        const dataCancelada = document.getElementById('id_data_cancelada');
+        const observacoesCancelada = document.getElementById('id_cancelada_observacoes');
+
+        // Simulação da variável do backend (troque conforme necessário)
+        const requisicaoRecebida = {{ requisicao.recebida|lower }}; // exemplo para integração com o template
+
+        // Função para bloquear/desbloquear campos com base nas checkboxes
+        function updateCheckboxes() {
+            if (checkboxCancelada.checked) {
+                // Caso o campo Cancelada esteja marcado, desabilitar todos os outros grupos
+                checkboxLevantamento.disabled = true;
+                dataLevantamento.disabled = true;
+                observacoesLevantamento.disabled = true;
+
+                checkboxConcluida.disabled = true;
+                dataConcluida.disabled = true;
+                observacoesConcluida.disabled = true;
+
+                dataCancelada.disabled = false;
+                observacoesCancelada.disabled = false;
+            } else {
+                // Caso "Cancelada" não esteja marcada
+                checkboxLevantamento.disabled = false;
+                checkboxConcluida.disabled = !requisicaoRecebida; // Desabilitar o campo "Concluída" se requisicao.recebida for False
+
+                // Controle do grupo "Levantamento"
+                if (checkboxLevantamento.checked) {
+                    dataLevantamento.disabled = false;
+                    observacoesLevantamento.disabled = false;
+
+                    // Desabilitar grupo "Cancelada" completamente
+                    checkboxCancelada.disabled = true;
+                    dataCancelada.disabled = true;
+                    observacoesCancelada.disabled = true;
+                } else {
+                    dataLevantamento.disabled = true;
+                    observacoesLevantamento.disabled = true;
+                }
+
+                // Controle do grupo "Concluída"
+                if (checkboxConcluida.checked && requisicaoRecebida) {
+                    dataConcluida.disabled = false;
+                    observacoesConcluida.disabled = false;
+
+                    // Bloquear o grupo "Cancelada"
+                    checkboxCancelada.disabled = true;
+                    dataCancelada.disabled = true;
+                    observacoesCancelada.disabled = true;
+                } else {
+                    dataConcluida.disabled = true;
+                    observacoesConcluida.disabled = true;
+                }
+
+                // Se ambos "Levantamento" e "Concluída" estiverem desmarcados, liberar "Cancelada"
+                if (!checkboxLevantamento.checked && !checkboxConcluida.checked) {
+                    checkboxCancelada.disabled = false;
+                }
+            }
+        }
+
+        // Função para inicializar o estado da página
+        function initializeFormState() {
+            // Inicialmente, desabilitar todos os campos se nenhuma checkbox estiver marcada
+            if (!checkboxLevantamento.checked && !checkboxConcluida.checked && !checkboxCancelada.checked) {
+                dataLevantamento.disabled = true;
+                observacoesLevantamento.disabled = true;
+                dataConcluida.disabled = true;
+                observacoesConcluida.disabled = true;
+                dataCancelada.disabled = true;
+                observacoesCancelada.disabled = true;
+            }
+
+            // Atualizar o estado dos campos com base no valor atual das checkboxes
+            updateCheckboxes();
+        }
+
+        // Adicionar eventos de mudança nas checkboxes
+        checkboxLevantamento.addEventListener('change', updateCheckboxes);
+        checkboxConcluida.addEventListener('change', updateCheckboxes);
+        checkboxCancelada.addEventListener('change', updateCheckboxes);
+
+        // Inicializar o estado da página ao carregar
+        window.addEventListener('load', initializeFormState);
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_concluida').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_cancelada').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_para_levantamento').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+
+
+{% endblock content %}
+
+
+
+
+

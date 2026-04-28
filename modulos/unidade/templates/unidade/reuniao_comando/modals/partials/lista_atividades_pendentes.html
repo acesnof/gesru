@@ -1,0 +1,93 @@
+{% load custom_filters %}
+
+<div class="table-responsive">
+    <table class="tabela_aps_modal">
+        <thead>
+        <tr>
+            <th style="white-space: nowrap;">Número</th>
+            <th style="white-space: nowrap;">Origem</th>
+            <th style="white-space: nowrap;">Data</th>
+            <th>Designação</th>
+            <th style="white-space: nowrap;">Responsável</th>
+            <th style="white-space: nowrap;">Data Conclusão</th>
+            <th style="white-space: nowrap;">Fechado/Concluído</th>
+            <th style="white-space: nowrap;">Ações</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        {% for atividade in atividades %}
+            <tr id="linha-ap-{{ atividade.id }}"
+                class="{% if atividade.id in atividades_ids_reuniao %}linha-ap-adicionada{% endif %}">
+                <td style="text-align:center; white-space: nowrap;">
+                    {{ numeros_formatados|get_item:atividade.id }}
+                </td>
+
+                <td style="white-space: nowrap;">
+                    {{ atividade.origem }}
+                </td>
+
+                <td style="text-align:center; white-space: nowrap;">
+                    {{ atividade.data|date:"d/m/Y" }}
+                </td>
+
+                <td>
+                    <span class="ap-designacao">{{ atividade.designacao }}</span>
+                    {% if ultimas_atualizacoes|get_item:atividade.id %}
+                        <small class="ap-ultima-atualizacao">
+                            {{ ultimas_atualizacoes|get_item:atividade.id }}
+                        </small>
+                    {% endif %}
+                </td>
+
+                <td style="white-space: nowrap;">
+                    {% if atividade.pessoa_atribuicao %}
+                        {{ atividade.pessoa_atribuicao.posto_forma_arma_primeiro_e_ultimo_nome }}
+                    {% endif %}
+                </td>
+
+                <td style="text-align:center; white-space: nowrap;">
+                    {% if atividade.data_limite %}
+                        {{ atividade.data_limite|date:"d/m/Y" }}
+                    {% endif %}
+                </td>
+
+                <td style="text-align:center; white-space: nowrap;">
+                    {% if atividade.concluido %}
+                        Sim
+                        {% if atividade.data_fechado %}
+                            ({{ atividade.data_fechado|date:"d/m/Y" }})
+                        {% endif %}
+                    {% else %}
+                        Não
+                    {% endif %}
+                </td>
+
+                <td style="text-align:center; white-space: nowrap;">
+                    {% if atividade.id in atividades_ids_reuniao %}
+                        <button type="button"
+                                class="btn btn-xs btn-danger"
+                                id="btn-ap-{{ atividade.id }}"
+                                onclick="retirarAtividadePendenteReuniao({{ reuniao.id }}, {{ atividade.id }})">
+                            - Retirar
+                        </button>
+                    {% else %}
+                        <button type="button"
+                                class="btn btn-xs btn-success"
+                                id="btn-ap-{{ atividade.id }}"
+                                onclick="adicionarAtividadePendenteReuniao({{ reuniao.id }}, {{ atividade.id }})">
+                            + Adicionar
+                        </button>
+                    {% endif %}
+                </td>
+            </tr>
+        {% empty %}
+            <tr>
+                <td colspan="8" style="text-align:center; font-style: italic;">
+                    Não existem atividades pendentes para mostrar.
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,600 @@
+{% load static %}
+{% load custom_filters %}
+{% load relatorio_extras %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    <meta charset="utf-8">
+    <title>Ata {{ reuniao.numero|stringformat:"02d" }}</title>
+
+    <style>
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #d8d8d8;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            color: #000;
+        }
+
+        body, table, th, td, p, div, span, h1, h2, h3, h4, h5, h6 {
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            color: #000;
+            box-sizing: border-box;
+        }
+
+        h2, h3, h4, h5, h6 {
+            margin: 0 0 6px 0;
+            font-weight: 700;
+        }
+
+        p {
+            margin: 0 0 6px 0;
+            line-height: 1.4;
+        }
+
+        /* barra superior */
+
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            min-height: 45px;
+            background: #f5f5f5;
+            border-bottom: 1px solid #ccc;
+            padding: 8px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 999;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        /* wrapper */
+
+        .preview-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-top: 65px;
+            padding: 20px;
+        }
+
+        /* folha A4 em preview */
+
+        .page {
+            width: 210mm;
+            min-height: 297mm;
+            background: white;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        }
+
+        /* conteúdo */
+
+        .content {
+            padding: 20mm 20mm 22mm 20mm;
+        }
+
+        /* secções */
+
+        .section {
+            margin-top: 12px;
+        }
+
+        .item {
+            margin-left: 20px;
+        }
+
+        .subitem {
+            margin-left: 40px;
+        }
+
+        /* tabelas gerais */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            border-spacing: 0;
+            margin: 0;
+        }
+
+        /* tabela estilo ata */
+        table.tabela-ata {
+            width: 100%;
+            border-collapse: collapse;
+            border-spacing: 0;
+            font-size: 10px;
+            margin: 0;
+        }
+
+        table.tabela-ata th,
+        table.tabela-ata td {
+            border: 1px solid black;
+            padding: 4px 5px;
+            vertical-align: middle;
+            font-size: 10px;
+            line-height: 1.25;
+        }
+
+        table.tabela-ata th {
+            background: #e5e5e5;
+            text-align: left;
+            font-weight: 700;
+            font-size: 11px;
+        }
+
+        table.tabela-ata td.text-center,
+        table.tabela-ata th.text-center {
+            text-align: center;
+        }
+
+        table.tabela-ata td.nowrap,
+        table.tabela-ata th.nowrap {
+            white-space: nowrap;
+        }
+
+        table.tabela-ata .designacao-principal {
+            font-weight: 700;
+            font-size: 10px;
+        }
+
+        table.tabela-ata .texto-secundario {
+            display: block;
+            margin-top: 2px;
+            font-size: 9px;
+            line-height: 1.2;
+        }
+
+        /* botões */
+
+        .btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .btn-print {
+            background: #1c84c6;
+            color: white;
+        }
+
+        .btn-close {
+            background: #ed5565;
+            color: white;
+        }
+
+        /* rodapé visual apenas no ecrã */
+        .screen-footer {
+            margin-top: 18px;
+            text-align: center;
+            font-size: 12px;
+            color: #222;
+        }
+
+        /* impressão */
+        @media print {
+
+            html, body {
+                background: white;
+            }
+
+            .top-bar {
+                display: none !important;
+            }
+
+            .preview-wrapper {
+                margin-top: 0;
+                padding: 0;
+            }
+
+            .page {
+                width: 100%;
+                min-height: auto;
+                box-shadow: none;
+            }
+
+            /* evita o espaço exagerado no topo ao imprimir */
+            .content {
+                padding: 0;
+            }
+
+            .screen-footer {
+                display: none !important;
+            }
+
+            @page {
+                size: A4;
+                margin: 15mm 15mm 15mm 15mm;
+
+                @bottom-center {
+                    content: "Ata da Reunião de Coordenação nº {{ reuniao.numero|stringformat:'02d' }} do RTm Pág. " counter(page) " de " counter(pages);
+                    font-family: Arial, sans-serif;
+                    font-size: 12px;
+                    color: #000;
+                    border-top: 1px solid grey;
+                }
+            }
+        }
+
+        .btn-word {
+            background: #23c6c8;
+            color: white;
+            text-decoration: none;
+            display: inline-block;
+            line-height: normal;
+        }
+
+        .bloco-assinatura-comandante {
+            page-break-inside: avoid;
+            break-inside: avoid;
+            page-break-before: auto;
+            page-break-after: auto;
+            margin-top: 18px;
+        }
+
+        .ata-prioridade-label {
+            display: inline-block;
+            min-width: 18px;
+            padding: 2px 6px;
+            text-align: center;
+            font-size: 10px;
+            line-height: 1.2;
+            font-weight: 700;
+            color: #fff;
+            border-radius: 2px;
+        }
+
+        .ata-prioridade-1 {
+            background: #ed5565;
+        }
+
+        .ata-prioridade-2 {
+            background: #f8ac59;
+        }
+
+        .ata-prioridade-3 {
+            background: #1ab394;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="top-bar">
+
+    <div>
+        <strong>Ata da Reunião de Coordenação nº {{ reuniao.numero|stringformat:"02d" }} do RTm</strong>
+    </div>
+
+    <div>
+        <button class="btn btn-close" onclick="window.close()">Fechar</button>
+        <a class="btn btn-word"
+           href="{% url 'unidade_reuniao_comando_ata_exportar_word' reuniao.id %}">
+            Exportar Word
+        </a>
+        <button class="btn btn-print" onclick="window.print()">Imprimir</button>
+    </div>
+
+</div>
+
+<div class="preview-wrapper">
+
+    <div class="page">
+
+        <div class="content">
+
+            <div class="row">
+                <div class="col-sm-12">
+
+                    <table style="width: 100%; border: 1px solid black; text-align: center;">
+                        <tr>
+                            <td style="width: 22%; margin: 0; border-left: 1px solid black;">
+                                <img src="{% static 'img/logos/brasao_rtm.png' %}" style="height: 120px; padding: 15px;">
+                            </td>
+                            <td style="text-align: center; vertical-align: middle; margin: 0; border-left: 1px solid black;">
+                                <h2 style="font-size: 20px;">REGIMENTO DE TRANSMISSÕES</h2>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td style="border-top: 1px solid black;margin: 0; border-right: 1px solid black;">
+                                {{ reuniao.data_hora_inicio|custom_date_format|upper }}
+                            </td>
+                            <td style="border-top: 1px solid black;">
+                                ATA Nº {{ reuniao.numero|stringformat:"02d" }} DA REUNIÃO DE COORDENAÇÃO DO RTm
+                            </td>
+                        </tr>
+                    </table>
+
+                </div>
+            </div>
+
+            <br>
+
+            <p>
+                <strong>GDH Início da reunião:</strong> {{ reuniao.data_hora_inicio|grupo_data_hora|upper }}
+            </p>
+
+            <p>
+                <strong>GDH Fim da reunião:</strong> {{ reuniao.data_hora_fim|grupo_data_hora|upper }}
+            </p>
+
+            <p>
+                <strong>Local:</strong> Salão de Comandantes
+            </p>
+
+            <br>
+
+            <!-- 1 PARTICIPANTES -->
+            <div class="section">
+
+                <h3>1. Participantes</h3>
+
+                {% if participantes %}
+                    {% for p in participantes %}
+                        <p class="item">
+                            <strong>{{ p.grupo.abreviatura }}</strong> —
+                            {{ p.pessoa.posto_forma_arma_primeiro_e_ultimo_nome }}
+                        </p>
+                    {% endfor %}
+                {% else %}
+                    <p class="item">Nada a referir.</p>
+                {% endif %}
+
+            </div>
+
+            <br>
+
+            <!-- 2 AGENDA -->
+            <div class="section">
+
+                <h3>2. Agenda</h3>
+
+                {% if agenda %}
+                    {% for a in agenda %}
+                        <p class="item">
+                            {{ forloop.counter|to_alpha }}. {{ a.item }}
+                        </p>
+                    {% endfor %}
+                {% else %}
+                    <p class="item">Nada a referir.</p>
+                {% endif %}
+
+            </div>
+
+            <br>
+
+            <!-- GRUPOS -->
+            {% with base=3 %}
+                {% for g in grupos %}
+
+                    <div class="section">
+
+                        <h3>{{ base|add:forloop.counter0 }}. {{ g.nome }}</h3>
+
+                        {% with itens=itens_grupo|get_item:g.id %}
+                            {% if itens %}
+                                {% for item in itens %}
+                                    <p class="item">
+                                        {{ forloop.counter|to_alpha }}. {{ item.item }}
+                                    </p>
+
+                                    {% if item.subitens.all %}
+                                        {% for s in item.subitens.all %}
+                                            <p class="subitem">
+                                                ({{ forloop.counter }}) {{ s.subitem }}
+                                            </p>
+                                        {% endfor %}
+                                    {% endif %}
+                                {% endfor %}
+                            {% else %}
+                                <p class="item">Nada a referir.</p>
+                            {% endif %}
+                        {% endwith %}
+
+                    </div>
+                    <br>
+
+                {% endfor %}
+            {% endwith %}
+
+            {% with n=grupos|length|add:3 %}
+
+                <!-- CMDT CONSIDERAÇÕES FINAIS -->
+                <div class="section">
+
+                    <h3>{{ n }}. Comandante — Considerações Finais</h3>
+
+                    {% if itens_cmdt_cf %}
+                        {% for item in itens_cmdt_cf %}
+                            <p class="item">
+                                {{ forloop.counter|to_alpha }}. {{ item.item }}
+                            </p>
+
+                            {% if item.subitens.all %}
+                                {% for s in item.subitens.all %}
+                                    <p class="subitem">
+                                        ({{ forloop.counter }}) {{ s.subitem }}
+                                    </p>
+                                {% endfor %}
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <p class="item">Nada a referir.</p>
+                    {% endif %}
+
+                </div>
+
+                <br>
+
+                {% with n=n|add:1 %}
+
+                    <!-- CONSIDERAÇÕES FINAIS -->
+                    <div class="section">
+
+                        <h3>{{ n }}. Considerações Finais</h3>
+
+                        {% if itens_cf %}
+                            {% for item in itens_cf %}
+                                <p class="item">
+                                    {{ forloop.counter|to_alpha }}. {{ item.item }}
+                                </p>
+
+                                {% if item.subitens.all %}
+                                    {% for s in item.subitens.all %}
+                                        <p class="subitem">
+                                            ({{ forloop.counter }}) {{ s.subitem }}
+                                        </p>
+                                    {% endfor %}
+                                {% endif %}
+                            {% endfor %}
+                        {% else %}
+                            <p class="item">Nada a referir.</p>
+                        {% endif %}
+
+                    </div>
+
+                    <br>
+
+                    {% with n=n|add:1 %}
+
+                        <!-- DATAS RELEVANTES -->
+                        <div class="section">
+
+                            <h3>{{ n }}. Datas Relevantes</h3>
+
+                            {% if datas_relevantes %}
+                                <table class="tabela-ata">
+                                    <tr>
+                                        <th class="text-center nowrap" style="width: 16%;">Data</th>
+                                        <th>Evento</th>
+                                    </tr>
+
+                                    {% for d in datas_relevantes %}
+                                        <tr>
+                                            <td class="text-center nowrap">{{ d.data|date:"d/m/Y" }}</td>
+                                            <td>{{ d.evento }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </table>
+                            {% else %}
+                                <p class="item">Nada a referir.</p>
+                            {% endif %}
+
+                        </div>
+
+                        <br>
+
+                        {% with n=n|add:1 %}
+
+                            <!-- ATIVIDADES PENDENTES -->
+                            <div class="section">
+
+                                <h3>{{ n }}. Atividades Pendentes</h3>
+                                {% if atividades_pendentes_info %}
+                                    <table class="tabela-ata">
+                                        <tr>
+                                            <th class="text-center nowrap" style="width: 8%;">N.º</th>
+                                            <th style="width: 14%;">Origem</th>
+                                            <th class="text-center nowrap" style="width: 10%;">Data</th>
+                                            <th>Designação</th>
+                                            <th class="text-center nowrap" style="width: 8%;">Prioridade</th>
+                                            <th style="width: 20%;">Responsável</th>
+                                            <th class="text-center nowrap" style="width: 14%;">Data Conclusão</th>
+                                        </tr>
+
+                                        {% for info in atividades_pendentes_info %}
+                                            {% with atividade=info.obj %}
+                                                <tr>
+                                                    <td class="text-center nowrap" style="width: 1%; padding-left: 3px; padding-right: 3px;">
+                                                        {{ info.numero_formatado }}
+                                                    </td>
+                                                    <td>
+                                                        {{ atividade.origem }}
+                                                    </td>
+                                                    <td class="text-center nowrap">
+                                                        {{ atividade.data|date:"d/m/Y" }}
+                                                    </td>
+                                                    <td>
+                                                        <span class="designacao-principal">{{ atividade.designacao }}</span>
+                                                        {% if info.ultima_atualizacao %}
+                                                            <span class="texto-secundario">
+                                {{ info.ultima_atualizacao }}
+                            </span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="text-center nowrap">
+                                                        {% with prioridade=atividade.prioridade|default:3 %}
+                                                            <span class="ata-prioridade-label ata-prioridade-{{ prioridade }}">
+                                {{ prioridade }}
+                            </span>
+                                                        {% endwith %}
+                                                    </td>
+                                                    <td>
+                                                        {% if atividade.pessoa_atribuicao %}
+                                                            {{ atividade.pessoa_atribuicao.posto_forma_arma_primeiro_e_ultimo_nome }}
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="text-center nowrap">
+                                                        {% if atividade.data_limite %}
+                                                            {{ atividade.data_limite|date:"d/m/Y" }}
+                                                        {% endif %}
+                                                    </td>
+                                                </tr>
+                                            {% endwith %}
+                                        {% endfor %}
+                                    </table>
+                                {% else %}
+                                    <p class="item">Nada a referir.</p>
+                                {% endif %}
+
+                            </div>
+
+                            <br>
+
+                        {% endwith %}
+                    {% endwith %}
+
+                {% endwith %}
+            {% endwith %}
+
+            <div class="bloco-assinatura-comandante">
+                <br>
+                <p style="text-align:left;">
+                    {{ cidade_data_assinatura }}
+                </p>
+                <br>
+                <br>
+                <p style="text-align:center; font-weight: bold;">
+                    O Comandante
+                </p>
+                <br>
+                <br>
+                <br>
+                <p style="text-align:center;">
+                    {{ comandante_nome }}
+                </p>
+                <p style="text-align:center;">
+                    {{ comandante_posto }}
+                </p>
+            </div>
+
+            <div class="screen-footer" style="border-top: 1px solid grey;">
+                Ata da Reunião de Coordenação nº {{ reuniao.numero|stringformat:"02d" }} do RTm
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+
+</html>

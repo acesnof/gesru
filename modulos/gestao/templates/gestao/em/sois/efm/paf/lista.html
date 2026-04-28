@@ -1,0 +1,811 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        select.form-control {
+            height: 35px !important;
+            padding: 6px 12px !important;
+        }
+
+        table.tabela_pafs {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        table.tabela_pafs th,
+        table.tabela_pafs td {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 6px 6px;
+            vertical-align: middle;
+        }
+
+        table.tabela_pafs thead th {
+            background: #1ab394;
+            color: #fff;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            border-color: rgba(0, 0, 0, 0.18);
+        }
+
+        table.tabela_pafs tbody tr:hover {
+            background: rgba(200, 200, 200, 0.5);
+        }
+
+        .select2-container .select2-selection--multiple,
+        .select2-container .select2-selection--single,
+        .select2-container .select2-dropdown,
+        .select2-container--default .select2-results > .select2-results__options {
+            font-size: 10px !important;
+        }
+
+        .filtro-select2 {
+            font-size: 10px;
+        }
+    </style>
+
+    <style>
+        /* Barra de filtros PAF (estética inspinia) */
+        .paf-toolbar {
+            background: rgba(26, 179, 148, 0.08);
+            border: 1px solid rgba(26, 179, 148, 0.18);
+            border-radius: 10px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+
+        .paf-toolbar .paf-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            margin-bottom: 4px;
+            color: rgba(0, 0, 0, .65);
+        }
+
+        .paf-toolbar .form-control {
+            height: 34px; /* igual aos botões */
+            padding: 6px 10px;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+
+        .paf-toolbar .btn {
+            height: 34px;
+            padding: 6px 12px;
+            border-radius: 6px;
+        }
+
+        .paf-toolbar .btn + .btn {
+            margin-left: 6px;
+        }
+
+        .paf-periodo {
+            text-align: right;
+            font-weight: 800;
+            font-size: 18px;
+            color: #1ab394;
+            margin-top: 18px; /* alinha com inputs */
+            white-space: nowrap;
+        }
+
+        @media (max-width: 768px) {
+            .paf-periodo {
+                text-align: left;
+                margin-top: 10px;
+            }
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/sois/efm/paf/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/">SOIS</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/">Educação Física Militar</a></li>
+                        <li class="breadcrumb-item active">Provas de Aptidão Física</li>
+                        <li class="breadcrumb-item active"><strong>Lista</strong></li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>PROVAS DE APTIDÃO FÍSICA
+                            <small class="m-l-sm">Controlo das provas de aptidão física</small>
+                        </h4>
+                    </div>
+
+                    <div class="ibox-content">
+
+                        <div class="d-none" id="pafAlertArea">
+                            {% if messages %}
+                                <div class="alert alert-success alert-dismissable">
+                                    <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
+                                    {% for message in messages %}
+                                        <i class="fas fa-check"></i> {{ message }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <form method="get" class="paf-toolbar">
+                            <div class="row align-items-end">
+                                <div class="col-sm-2 col-md-2">
+                                    <span class="paf-label">Ano</span>
+                                    <select class="form-control input-xs" name="ano">
+                                        {% for y in anos %}
+                                            <option value="{{ y }}" {% if ano|add:"0" == y|add:"0" %}selected{% endif %}>{{ y }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="col-sm-2 col-md-2">
+                                    <span class="paf-label">Semestre</span>
+                                    <select class="form-control input-xs" name="semestre">
+                                        <option value="1" {% if semestre == "1" %}selected{% endif %}>1º</option>
+                                        <option value="2" {% if semestre == "2" %}selected{% endif %}>2º</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-sm-8 col-md-6">
+                                    <span class="paf-label">Ações</span>
+                                    <div class="d-flex flex-wrap">
+                                        <button class="btn btn-primary" type="submit">
+                                            <i class="fa fa-search"></i> Filtrar
+                                        </button>
+
+                                        <button class="btn btn-success" type="button" id="btnModalCriar"
+                                                data-url="{% url 'em_sois_efm_paf_modal_criar' %}?ano={{ ano }}&semestre={{ semestre }}">
+                                            <i class="fa fa-plus"></i> Adicionar PAF
+                                        </button>
+
+                                        <button class="btn btn-success btn-outline" type="button" id="btnModalVerificacao"
+                                                data-url="{% url 'em_sois_efm_paf_modal_verificacao' %}?ano={{ ano }}&semestre={{ semestre }}">
+                                            <i class="fa-solid fa-check"></i> Verificação
+                                        </button>
+
+                                        <button class="btn btn-success btn-outline" type="button"
+                                                onclick="window.open('/gestao/em/sois/efm/paf/imprimir/?ano={{ ano }}&semestre={{ semestre }}','_blank');">
+                                            <i class="fa fa-print"></i> Comunicação de Serviço
+                                        </button>
+
+                                        <button class="btn btn-success btn-outline" type="button" id="btnExportExcelPaf">
+                                            <i class="fa-solid fa-list"></i> Exportar Excel
+                                        </button>
+
+                                    </div>
+                                </div>
+
+                                <div class="col-sm-12 col-md-2">
+                                    <div class="paf-periodo">
+                                        {{ ano }}/{{ semestre }}º Semestre
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                        <br>
+
+                        <div class="table-responsive">
+                            <style>
+                                .paf-filtro-select2 {
+                                    font-size: 10px;
+                                }
+
+                                .select2-container .select2-selection--multiple,
+                                .select2-container .select2-selection--single,
+                                .select2-container .select2-dropdown,
+                                .select2-container--default .select2-results > .select2-results__options {
+                                    font-size: 10px !important;
+                                }
+
+                                /* para parecer “clicável” nos labels */
+                                .jsPafEditarLabel {
+                                    cursor: pointer;
+                                }
+                            </style>
+
+                            <table id="tabela_pafs" class="tabela_pafs">
+
+                                <thead style="background-color: rgba(95,184,154,0.3)">
+                                <tr>
+                                    <th></th>
+                                    <th>Identificação</th>
+                                    <th>Subunidade</th>
+                                    <th>Situação Diária</th>
+                                    <th style="text-align:center;">OBS SU.</th>
+                                    <th style="text-align:center; background-color: #1c84c6;">Estado</th>
+                                    <th style="text-align:center; background-color: #1c84c6;">Data</th>
+                                    <th style="text-align:center; background-color: #1c84c6;">Classificação</th>
+                                    <th style="text-align:center; background-color: #1c84c6;">Obs. EFM</th>
+                                    <th style="width: 1%; background-color: #1c84c6;"></th>
+                                </tr>
+
+                                <tr>
+                                    <th></th>
+                                    <th><select class="form-control paf-filtro-select2" data-col="identificacao" multiple></select></th>
+                                    <th><select class="form-control paf-filtro-select2" data-col="subunidade" multiple></select></th>
+                                    <th><select class="form-control paf-filtro-select2" data-col="situacao" multiple></select></th>
+                                    <th></th>
+                                    <th style="background-color: #1c84c6;"><select class="form-control paf-filtro-select2" data-col="estado" multiple></select></th>
+                                    <th style="background-color: #1c84c6;"><select class="form-control paf-filtro-select2" data-col="data" multiple></select></th>
+                                    <th style="background-color: #1c84c6;"><select class="form-control paf-filtro-select2" data-col="classificacao" multiple></select></th>
+                                    <th style="background-color: #1c84c6;"></th>
+                                    <th style="background-color: #1c84c6;"></th>
+                                </tr>
+                                </thead>
+
+                                <tbody id="tbodyPafs">
+                                {% for paf in pafs %}
+                                    {% include "gestao/em/sois/efm/paf/partials/_row.html" with paf=paf %}
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="10" class="text-center text-muted" style="padding: 20px;">
+                                            Sem registos para {{ ano }}/{{ semestre }}º Semestre.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalPafVerificacao" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content" id="modalPafVerificacaoContent"></div>
+        </div>
+    </div>
+
+    <!-- Modal container -->
+    <div class="modal fade" id="modalPaf" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" id="modalPafContent"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            function showAlertSuccess(msg) {
+                $("#pafAlertArea").html(
+                    '<div class="alert alert-success alert-dismissable">' +
+                    '<button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>' +
+                    '<i class="fas fa-check"></i> ' + msg +
+                    '</div>'
+                );
+            }
+
+            function openModal(url) {
+                $.get(url).done(function (resp) {
+                    if (!resp.ok) return;
+                    $("#modalPafContent").html(resp.html);
+                    $("#modalPaf").modal("show");
+
+                    // ✅ garante init mesmo que o evento shown falhe
+                    if (window._initDatepickerDentroModalPAF) {
+                        window._initDatepickerDentroModalPAF();
+                    }
+                });
+            }
+
+
+            // Abrir modal criar
+            $("#btnModalCriar").on("click", function () {
+                openModal($(this).data("url"));
+            });
+
+            // Abrir modal editar (delegado)
+            $("#tbodyPafs").on("click", ".jsPafEditar", function (e) {
+                e.preventDefault();
+                openModal($(this).data("url"));
+            });
+
+            // Submit do form dentro do modal (delegado)
+            $("body").on("submit", "#formPafModal", function (e) {
+                e.preventDefault();
+                var $form = $(this);
+                var url = $form.attr("action");
+
+                $.post(url, $form.serialize())
+                    .done(function (resp) {
+                        if (!resp.ok) return;
+
+                        // Se veio id => atualizar linha; senão inserir no topo
+                        if (resp.id) {
+                            $("#rowPaf_" + resp.id).replaceWith(resp.row_html);
+                        } else {
+                            $("#tbodyPafs").prepend(resp.row_html);
+                        }
+
+                        if (window.inicializarFiltrosTabelaPaf) {
+                            window.inicializarFiltrosTabelaPaf();
+                        }
+
+                        $("#modalPaf").modal("hide");
+                        showAlertSuccess(resp.message || "Operação concluída!");
+                    })
+                    .fail(function (xhr) {
+                        // Quando inválido devolvemos o html do modal com erros
+                        if (xhr.responseJSON && xhr.responseJSON.html) {
+                            $("#modalPafContent").html(xhr.responseJSON.html);
+                        }
+                    });
+            });
+        })();
+    </script>
+
+    <script>
+        (function () {
+            // =========================
+            // HELPERS
+            // =========================
+            function limparTexto(txt) {
+                return (txt || "")
+                    .replace(/\u00A0/g, " ")
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            // =========================
+            // ORDENAR POR ANTIGUIDADE (data-ord)
+            // =========================
+            function ordenarTbodyPorAntiguidade() {
+                const $tbody = $("#tbodyPafs");
+                const $rows = $tbody.find("tr[id^='rowPaf_']").get();
+
+                $rows.sort(function (a, b) {
+                    const aVal = parseInt($(a).data("ord"), 10);
+                    const bVal = parseInt($(b).data("ord"), 10);
+
+                    if (isNaN(aVal) && isNaN(bVal)) return 0;
+                    if (isNaN(aVal)) return 1;
+                    if (isNaN(bVal)) return -1;
+
+                    return aVal - bVal;
+                });
+
+                $tbody.append($rows);
+            }
+
+            // =========================
+            // LER VALORES DA LINHA
+            // 0 Foto | 1 Identificação | 2 Subunidade | 3 Situação | 4 OBS SU | 5 Estado | 6 Data | 7 Classificação | 8 Obs | 9 Ações
+            // =========================
+            function getRowValues($tr) {
+                const $tds = $tr.find("td");
+                if ($tds.length < 10) return null;
+
+                const identificacao = limparTexto($tds.eq(1).text());
+                const subunidade = limparTexto($tds.eq(2).text());
+                const situacao = limparTexto($tds.eq(3).text());
+
+                // OBS SU: tal como a Obs, tens icon com title
+                let obs_su = "";
+                const $obsSuIcon = $tds.eq(4).find("[title]");
+                if ($obsSuIcon.length) obs_su = limparTexto($obsSuIcon.attr("title"));
+                if (!obs_su) obs_su = limparTexto($tds.eq(4).text());
+
+                const estado = limparTexto(
+                    $tds.eq(5).find(".label").length ? $tds.eq(5).find(".label").text() : $tds.eq(5).text()
+                );
+
+                const data = limparTexto($tds.eq(6).text());
+
+                const classificacao = limparTexto(
+                    $tds.eq(7).find(".label").length ? $tds.eq(7).find(".label").text() : $tds.eq(7).text()
+                );
+
+                return {identificacao, subunidade, situacao, obs_su, estado, data, classificacao};
+            }
+
+            // =========================
+            // FILTROS
+            // =========================
+            function applyFilters() {
+                const $selects = $("#tabela_pafs thead .paf-filtro-select2");
+                const filtros = {};
+
+                $selects.each(function () {
+                    const key = $(this).data("col");
+                    filtros[key] = ($(this).val() || []).map(limparTexto);
+                });
+
+                $("#tbodyPafs tr").each(function () {
+                    const $tr = $(this);
+                    if (!$tr.find("td").length) return;
+
+                    const d = getRowValues($tr);
+                    if (!d) return;
+
+                    const passa =
+                        (!filtros.identificacao?.length || filtros.identificacao.includes(d.identificacao)) &&
+                        (!filtros.subunidade?.length || filtros.subunidade.includes(d.subunidade)) &&
+                        (!filtros.situacao?.length || filtros.situacao.includes(d.situacao)) &&
+                        (!filtros.obs_su?.length || filtros.obs_su.includes(d.obs_su)) &&
+                        (!filtros.estado?.length || filtros.estado.includes(d.estado)) &&
+                        (!filtros.data?.length || filtros.data.includes(d.data)) &&
+                        (!filtros.classificacao?.length || filtros.classificacao.includes(d.classificacao));
+
+                    $tr.toggle(passa);
+                });
+            }
+
+            function rebuildFilterOptions() {
+                const $selects = $("#tabela_pafs thead .paf-filtro-select2");
+                if (!$selects.length) return;
+
+                // guardar seleções
+                const selectedBefore = {};
+                $selects.each(function () {
+                    selectedBefore[$(this).data("col")] = $(this).val() || [];
+                });
+
+                // destruir select2
+                $selects.each(function () {
+                    if ($(this).hasClass("select2-hidden-accessible")) {
+                        $(this).select2("destroy");
+                    }
+                });
+
+                const sets = {
+                    identificacao: new Set(),
+                    subunidade: new Set(),
+                    situacao: new Set(),
+                    obs_su: new Set(),
+                    estado: new Set(),
+                    data: new Set(),
+                    classificacao: new Set()
+                };
+
+                $("#tbodyPafs tr").each(function () {
+                    const $tr = $(this);
+                    if (!$tr.find("td").length) return;
+
+                    const d = getRowValues($tr);
+                    if (!d) return;
+
+                    if (d.identificacao) sets.identificacao.add(d.identificacao);
+                    if (d.subunidade) sets.subunidade.add(d.subunidade);
+                    if (d.situacao) sets.situacao.add(d.situacao);
+                    if (d.obs_su) sets.obs_su.add(d.obs_su);
+                    if (d.estado) sets.estado.add(d.estado);
+                    if (d.data) sets.data.add(d.data);
+                    if (d.classificacao) sets.classificacao.add(d.classificacao);
+                });
+
+                // rebuild options
+                $selects.each(function () {
+                    const $sel = $(this);
+                    const key = $sel.data("col");
+                    const old = selectedBefore[key] || [];
+
+                    this.innerHTML = "";
+                    Array.from(sets[key]).sort().forEach(v => {
+                        const opt = document.createElement("option");
+                        opt.value = v;
+                        opt.textContent = v;
+                        this.appendChild(opt);
+                    });
+
+                    const allowed = new Set(Array.from(this.options).map(o => o.value));
+                    $sel.val(old.filter(v => allowed.has(v)));
+                });
+
+                // init select2
+                $selects.select2({
+                    placeholder: "Filtro...",
+                    width: "100%",
+                    allowClear: true
+                });
+
+                $selects.off("change.paf").on("change.paf", applyFilters);
+
+                applyFilters();
+            }
+
+            // expor para reaplicar após AJAX
+            window.inicializarFiltrosTabelaPaf = function () {
+                rebuildFilterOptions();
+            };
+
+            // =========================
+            // DATEPICKER NO MODAL
+            // =========================
+            function initDatepickerDentroModal() {
+                const $modal = $("#modalPaf");
+                const $input = $modal.find("#id_data");
+
+                if (!$input.length) return;
+
+                $input.attr("type", "text");
+
+                if (!$.fn.datetimepicker) {
+                    console.error("jquery.datetimepicker NÃO está carregado. Falta incluir o JS do plugin no base.");
+                    return;
+                }
+
+                try {
+                    $input.datetimepicker("destroy");
+                } catch (e) {
+                }
+
+                $input.datetimepicker({
+                    timepicker: false,
+                    scrollMonth: false,
+                    scrollInput: false,
+                    format: "d/m/Y",
+                    formatDate: "d/m/Y",
+                    dayOfWeekStart: 1,
+                    closeOnDateSelect: true
+                });
+            }
+
+            $(document).off("shown.bs.modal.pafDate").on("shown.bs.modal.pafDate", "#modalPaf", function () {
+                initDatepickerDentroModal();
+            });
+
+            // =========================
+            // MODAL AJAX
+            // =========================
+            function openModalAjax(url) {
+                $.get(url).done(function (resp) {
+                    if (!resp || !resp.ok) return;
+
+                    $("#modalPafContent").html(resp.html);
+                    $("#modalPaf").modal("show");
+
+                    setTimeout(initDatepickerDentroModal, 0);
+                });
+            }
+
+            function showAlertSuccess(msg) {
+                $("#pafAlertArea").removeClass("d-none").html(
+                    '<div class="alert alert-success alert-dismissable">' +
+                    '<button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>' +
+                    '<i class="fas fa-check"></i> ' + (msg || "Operação concluída!") +
+                    '</div>'
+                );
+            }
+
+            // =========================
+            // BINDINGS
+            // =========================
+            $("#btnModalCriar").off("click.paf").on("click.paf", function () {
+                openModalAjax($(this).data("url"));
+            });
+
+            $("#btnModalVerificacao").off("click.paf").on("click.paf", function () {
+                $.get($(this).data("url")).done(function (resp) {
+                    if (!resp || !resp.ok) return;
+                    $("#modalPafVerificacaoContent").html(resp.html);
+                    $("#modalPafVerificacao").modal("show");
+                });
+            });
+
+            $("body").off("click.pafAddFromVerif").on("click.pafAddFromVerif", ".jsAbrirAdicionarComMilitar", function () {
+                const userId = $(this).data("user-id");
+                const ano = $(this).data("ano");
+                const semestre = $(this).data("semestre");
+
+                $("#modalPafVerificacao").modal("hide");
+
+                const urlCriar = "{% url 'em_sois_efm_paf_modal_criar' %}" + "?ano=" + ano + "&semestre=" + semestre + "&user_id=" + userId;
+                openModalAjax(urlCriar);
+            });
+
+            $("#tbodyPafs").off("click.pafEditBtn").on("click.pafEditBtn", ".jsPafEditar", function (e) {
+                e.preventDefault();
+                openModalAjax($(this).data("url"));
+            });
+
+            $("#tbodyPafs").off("click.pafLabel").on("click.pafLabel", ".jsPafEditarLabel", function (e) {
+                e.preventDefault();
+                openModalAjax($(this).data("url"));
+            });
+
+            // submit modal
+            $("body").off("submit.pafModal").on("submit.pafModal", "#formPafModal", function (e) {
+                e.preventDefault();
+
+                const $form = $(this);
+                const url = $form.attr("action");
+
+                $.post(url, $form.serialize())
+                    .done(function (resp) {
+                        if (!resp || !resp.ok) return;
+
+                        if (resp.id) {
+                            $("#rowPaf_" + resp.id).replaceWith(resp.row_html);
+                        } else {
+                            $("#tbodyPafs").prepend(resp.row_html);
+                        }
+
+                        // ordenar e refazer filtros
+                        ordenarTbodyPorAntiguidade();
+                        rebuildFilterOptions();
+
+                        $("#modalPaf").modal("hide");
+                        showAlertSuccess(resp.message || "Operação concluída!");
+                    })
+                    .fail(function (xhr) {
+                        if (xhr.responseJSON && xhr.responseJSON.html) {
+                            $("#modalPafContent").html(xhr.responseJSON.html);
+                            setTimeout(initDatepickerDentroModal, 0);
+                        }
+                    });
+            });
+
+            // init page
+            $(document).ready(function () {
+                rebuildFilterOptions();
+                ordenarTbodyPorAntiguidade();
+            });
+
+        })();
+    </script>
+
+    <script>
+        (function () {
+
+            function initDatepickerDentroModal() {
+                // apanha o campo dentro do modal (por id OU por classe)
+                const $input = $("#modalPaf").find("#id_data, .jsPafData");
+
+                if (!$input.length) return;
+
+                // se o plugin não existe, é porque o JS não está incluído
+                if (!$.fn.datetimepicker) {
+                    console.error("ERRO: jquery.datetimepicker NÃO está carregado nesta página. $.fn.datetimepicker == undefined");
+                    return;
+                }
+
+                $input.each(function () {
+                    const $el = $(this);
+
+                    // 🔥 garante type=text (crispy às vezes mexe)
+                    $el.attr("type", "text");
+
+                    // evita múltiplas instâncias (bug clássico)
+                    try {
+                        $el.datetimepicker("destroy");
+                    } catch (e) {
+                    }
+
+                    $el.datetimepicker({
+                        timepicker: false,
+                        scrollMonth: false,
+                        scrollInput: false,
+                        format: "d/m/Y",
+                        formatDate: "d/m/Y",
+                        dayOfWeekStart: 1,
+                        closeOnDateSelect: true,
+                    });
+                });
+            }
+
+            // ✅ 1) quando o modal fica visível (melhor momento)
+            $(document).off("shown.bs.modal.pafDate").on("shown.bs.modal.pafDate", "#modalPaf", function () {
+                initDatepickerDentroModal();
+            });
+
+            // ✅ 2) backup extra: após injetar HTML (caso uses .modal("show") muito rápido)
+            window._initDatepickerDentroModalPAF = initDatepickerDentroModal;
+
+        })();
+    </script>
+
+    <script src="{% static 'assets/xlsx.full.min.js' %}"></script>
+
+    <script>
+        (function () {
+
+            function limparTexto(txt) {
+                return (txt || "")
+                    .replace(/\u00A0/g, " ")
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            // Lê UMA linha da tabela (só texto visível)
+            // Tabela: 0 Foto | 1 Identificação | 2 Subunidade | 3 Situação | 4 Estado | 5 Data | 6 Classificação | 7 Obs | 8 Ações
+            function rowToArray($tr) {
+                const $tds = $tr.find("td");
+                if ($tds.length < 9) return null;
+
+                const identificacao = limparTexto($tds.eq(1).text());
+                const subunidade = limparTexto($tds.eq(2).text());
+                const situacao = limparTexto($tds.eq(3).text());
+                const estado = limparTexto($tds.eq(4).text());
+                const data = limparTexto($tds.eq(5).text());
+                const classificacao = limparTexto($tds.eq(6).text());
+
+                // Obs: tens um <a title="...">, por isso vamos buscar primeiro o title
+                let obs = "";
+                const $obsIcon = $tds.eq(7).find("[title]");
+                if ($obsIcon.length) obs = limparTexto($obsIcon.attr("title"));
+                if (!obs) obs = limparTexto($tds.eq(7).text());
+
+                return [identificacao, subunidade, situacao, estado, data, classificacao, obs];
+            }
+
+            function exportTabelaPafExcel() {
+                if (typeof XLSX === "undefined") {
+                    alert("A biblioteca XLSX não está carregada. Tens de incluir o xlsx.full.min.js.");
+                    return;
+                }
+
+                const rows = [];
+                // Cabeçalhos (iguais à tabela)
+                rows.push(["Identificação", "Subunidade", "Situação Diária", "Estado", "Data", "Classificação", "Obs."]);
+
+                // Linhas VISÍVEIS (já filtradas)
+                $("#tbodyPafs tr:visible").each(function () {
+                    const $tr = $(this);
+
+                    // ignora a linha "Sem registos" (não tem id rowPaf_)
+                    if (!$tr.attr("id") || !$tr.attr("id").startsWith("rowPaf_")) return;
+
+                    const arr = rowToArray($tr);
+                    if (arr) rows.push(arr);
+                });
+
+                // Se não houver resultados visíveis
+                if (rows.length === 1) {
+                    alert("Não há registos visíveis para exportar (após filtros).");
+                    return;
+                }
+
+                // Cria worksheet + workbook
+                const ws = XLSX.utils.aoa_to_sheet(rows);
+
+                // Ajustes básicos de largura (autofit simples)
+                const colWidths = rows[0].map((_, colIdx) => {
+                    let maxLen = 10;
+                    rows.forEach(r => {
+                        const v = (r[colIdx] || "").toString();
+                        maxLen = Math.max(maxLen, v.length);
+                    });
+                    return {wch: Math.min(Math.max(maxLen + 2, 12), 60)};
+                });
+                ws["!cols"] = colWidths;
+
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, "PAF");
+
+                // Nome do ficheiro com ano/semestre
+                const ano = "{{ ano }}";
+                const semestre = "{{ semestre }}";
+                const filename = `PAF_${ano}_${semestre}S.xlsx`;
+
+                XLSX.writeFile(wb, filename);
+            }
+
+            // Bind do botão
+            $(document).off("click.exportPafExcel").on("click.exportPafExcel", "#btnExportExcelPaf", function () {
+                exportTabelaPafExcel();
+            });
+
+        })();
+    </script>
+
+{% endblock %}

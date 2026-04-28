@@ -1,0 +1,540 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>Previsão de Efetivo - Gestão de Escalas</title>
+    {% include 'css.html' %}
+    <style>
+        body {
+            background-color: rgba(0, 0, 0, 0.15);
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11px;
+            color: rgba(50, 50, 50, 1);
+            overflow: hidden; /* Remove a barra de rolagem lateral */
+        }
+
+        .celula {
+            font-size: 10px;
+            color: white;
+        }
+
+        .celula_ar {
+            font-size: 10px;
+            color: white;
+            background-color: rgba(255, 0, 0, 0.1);
+        }
+
+        .lic {
+            width: 25px;
+            height: 25px;
+            background-color: rgba(237, 85, 101, 1);
+            border-radius: 5px;
+            padding-top: 5px;
+            text-align: center;
+        }
+
+        .c_e {
+            width: 25px;
+            height: 25px;
+            background-color: rgba(26, 179, 148, 1);
+            border-radius: 5px;
+            padding-top: 5px;
+            text-align: center;
+        }
+
+        .cit {
+            width: 25px;
+            height: 25px;
+            background-color: rgba(153, 52, 179, 1);
+            border-radius: 5px;
+            padding-top: 5px;
+            text-align: center;
+        }
+
+        .gm {
+            width: 25px;
+            height: 25px;
+            background-color: rgba(44, 217, 0, 1);
+            border-radius: 5px;
+            padding-top: 5px;
+            text-align: center;
+        }
+
+        .dil {
+            width: 25px;
+            height: 25px;
+            background-color: rgba(187, 101, 6, 1);
+            border-radius: 5px;
+            padding-top: 5px;
+            text-align: center;
+        }
+
+        .svc {
+            width: 25px;
+            height: 25px;
+            background-color: rgba(217, 173, 0, 1);
+            border-radius: 5px;
+            padding-top: 5px;
+            text-align: center;
+        }
+
+        .dispensado {
+            width: 25px;
+            height: 25px;
+            background-color: rgba(20, 132, 198, 1);
+            border-radius: 5px;
+            padding-top: 5px;
+            text-align: center;
+        }
+
+        .vazio {
+            width: 25px;
+            height: 25px;
+            background-color: rgba(0, 0, 0, 0);
+            border-radius: 5px;
+            padding-top: 5px;
+            text-align: center;
+        }
+
+        /* Estilos para a tabela */
+        .table-containerz {
+            max-width: 100%;
+            max-height: 80%;
+            overflow-x: auto;
+            position: relative; /* Importante para posicionar os elementos fixos */
+        }
+
+        .table-container {
+            max-width: 100%;
+            overflow-x: auto;
+            position: relative;
+        }
+
+        .my-table {
+            -webkit-print-color-adjust: exact;
+            background-color: rgba(255, 255, 255, 1);
+        {% if meses_selecionados|length == 1 %}
+            width: 50%;
+        {% endif %}
+            border-collapse: collapse;
+            border-spacing: 0;
+            font-size: 12px;
+        }
+
+        .my-table tbody tr:hover {
+            background-color: rgba(235, 230, 120, 0.5); /* Cor de fundo para o hover */
+        }
+
+        .my-table tbody tr:hover td {
+            background-color: rgba(235, 230, 120, 0.5); /* Aplica a mesma cor de fundo para todas as células */
+        }
+
+        .my-table .identificacao {
+            padding-left: 10px;
+            white-space: nowrap;
+            font-size: 11px;
+        }
+
+        .my-table th, .my-table td {
+            border: 1px solid rgba(200, 200, 200, 1);
+            text-align: left;
+            min-width: 19px;
+        }
+
+        .my-table th {
+            background-color: #f2f2f2;
+        }
+
+        /* Estilos para as partes fixas da tabela */
+        .my-table .fixed-header,
+        .my-table .fixed-footer {
+            position: sticky;
+            background-color: white;
+            z-index: 2;
+            top: 0; /* Garante que fiquem fixadas no topo */
+        }
+
+        .my-table .fixed-footer {
+            bottom: 0; /* Garante que fiquem fixadas na base */
+        }
+
+        .my-table .fixed-left {
+            position: sticky;
+            left: 0;
+            background-color: rgba(255, 255, 255, 1);
+            z-index: 1;
+        }
+
+        @media print {
+            body {
+                margin: 0;
+                padding: 0;
+                background-color: white;
+            }
+
+            .my-table {
+                width: 100%; /* Garante que a tabela use toda a largura da página */
+                page-break-inside: auto; /* Impede quebras de página dentro da tabela */
+            }
+
+            /* Estilos adicionais para a impressão */
+            th, td {
+                font-size: 10px; /* Ajuste o tamanho da fonte para impressão */
+                border: 1px solid #ddd;
+            }
+
+            /* Impede quebras de página dentro da tabela */
+            tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+
+            /* Define o tamanho do papel A3 horizontal */
+            @page {
+                size: A3 landscape;
+            }
+        }
+
+
+    </style>
+</head>
+
+<body style="background-color: white">
+
+<div class="row">
+
+    <div class="col-sm-12" style="background-color: #d1d1d1; padding-left: 30px;">
+        <form method="post" action="{% url 'comando_secrcmd_gestao_escalas_servico_interno_previsao_efetivo' %}">
+            {% csrf_token %}
+            <div class="row">
+                <div class="col-sm-12" style="border-bottom: 1px solid #f2f2f2;">
+                    <h2 class="text-success text-uppercase">Previsão Efetivo - Escalas de Serviço Interno</h2>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-8">
+                    <br>
+                    {% for month_num, month_name in nomes_meses.items %}
+                        <input type="checkbox" name="months" value="{{ month_num }}"
+                               {% if month_num in meses_selecionados %}checked{% endif %}>
+                        <label style="text-transform: capitalize; vertical-align: middle;">
+                            {{ month_name }}&nbsp;&nbsp;&nbsp;
+                        </label>
+                    {% endfor %}
+                    <select name="year" id="year">
+                        {% for y in 2023|to:2060 %}
+                            <option value="{{ y }}" {% if y == ano_selecionado %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                    <br>
+                    <label for="escala">Escala:</label>
+                    <select name="escala">
+                        <option value="">Selecione uma escala</option>
+                        {% for escala in escalas_ativas %}
+                            <option value="{{ escala.id }}" {% if escala_selecionada and escala.id == escala_selecionada.id %}selected{% endif %}>
+                                {{ escala.escala }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-4"><br>
+                    <strong>Legenda:</strong><br>
+                    <table style="width: 100%;">
+                        <tr>
+                            <td style="width: 10px; text-align: center;"><span style="background-color: #1484c6; color: white;" class="label block">D</span></td>
+                            <td style="padding-left: 5px;">Dispensa de Escala</td>
+                            <td style="width: 10px; text-align: center;"><span style="background-color: #1ab394; color: white;" class="label block">C/E</span></td>
+                            <td style="padding-left: 5px;">Curso/Estágio</td>
+                            <td style="width: 10px; text-align: center;"><span style="background-color: #bb6506; color: white;" class="label block">DIL</span></td>
+                            <td style="padding-left: 5px;">Diligência</td>
+                            <td style="width: 10px; text-align: center;"><span style="background-color: #d9ad00; color: white;" class="label block">SVÇ</span></td>
+                            <td style="padding-left: 5px;">Serviço</td>
+                        </tr>
+                        <tr>
+                            <td style="width: 10px; text-align: center;"><span style="background-color: #ed5565; color: white;" class="label block">LIC</span></td>
+                            <td style="padding-left: 5px;">Licença</td>
+                            <td style="width: 10px; text-align: center;"><span style="background-color: #9934b3; color: white;" class="label block">CIT</span></td>
+                            <td style="padding-left: 5px;">CIT</td>
+                            <td style="width: 10px; text-align: center;"><span style="background-color: #2cd900; color: white;" class="label block">GM</span></td>
+                            <td style="padding-left: 5px;">Guia de Marcha</td>
+                            <td style="width: 10px; text-align: center;"></td>
+                            <td style="padding-left: 5px;"></td>
+                        </tr>
+                    </table>
+                    <br>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-sm-12" style="border-top: 1px solid #f2f2f2; padding-top: 10px; padding-right: 10px;">
+                    <button class="btn btn-success btn-xs" type="submit">Filtrar</button>
+                    <a href="/gestao/comando/secr_cmd/gestao/servico_interno/previsao_efetivo/nominal/" class="btn btn-success btn-outline btn-xs">X</a>
+                    <span class="float-right">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+                    <button onclick="imprimirTabela()" class="btn btn-primary btn-xs float-right">Imprimir Tabela</button>
+                </div>
+            </div>
+            <br>
+        </form>
+    </div>
+</div>
+
+
+
+{% if mensagem %}
+    <p style="color: red; font-weight: bold;">{{ mensagem }}</p>
+{% endif %}
+
+
+
+
+<div class="table-container">
+    <table class="my-table" id="tabela_pessoas">
+        <thead class="fixed-header">
+        <tr>
+            <th class="fixed-left" style="padding-left: 10px; background-color: #f2f2f2;">IDENTIFICAÇÃO</th>
+            {% for dia in lista_dias %}
+                <th style="{% if dia|is_weekend or dia|is_holiday %}background-color: rgba(0, 0, 0, 0.1); color: #ed5565;{% endif %}; text-align: center; font-size: 9px;">
+                    {{ dia|date:"M"|slice:":3" }}<br>
+                    {{ dia|date:"d" }}<br>
+                    {{ dia|date:"D"|slice:":3" }}
+                </th>
+            {% endfor %}
+        </tr>
+        </thead>
+
+        <tbody>
+        {% if tabela_pessoas %}
+            {% for pessoa in tabela_pessoas %}
+                <tr>
+                    <td class="fixed-left identificacao">{{ pessoa.identificacao }}</td>
+
+                    {% for dia in pessoa.dias %}
+                        <td class="{% if dia.data|is_weekend or dia.data|is_holiday %}celula_ar{% else %}celula{% endif %}">
+
+                            {% if dia.tipo == 'dispensa' %}
+                                <div title="Início: {{ dia.data_hora_inicio|date:'d/m/Y H:i' }} | Fim: {{ dia.data_hora_fim|date:'d/m/Y H:i' }}" class="dispensado">D</div>
+                            {% elif dia.tipo == 'situacao' %}
+                                <div title="Início: {{ dia.data_hora_inicio|date:'d/m/Y H:i' }} | Fim: {{ dia.data_hora_fim|date:'d/m/Y H:i' }}"
+                                        {% if dia.abreviatura == 'C/E' %}
+                                     class="c_e"
+                                        {% elif dia.abreviatura == "CIT" %}
+                                     class="cit"
+                                        {% elif dia.abreviatura == "GM" %}
+                                     class="gm"
+                                        {% elif dia.abreviatura == "DIL" %}
+                                     class="dil"
+                                        {% elif dia.abreviatura == "SVÇ" %}
+                                     class="svc"
+                                        {% else %}
+                                     class="lic"
+                                        {% endif %}
+                                >
+                                    {{ dia.abreviatura }}
+                                </div>
+                            {% else %}
+                                <div class="vazio"><span style="color: transparent;" class="d-none">1</span></div>
+                            {% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        {% else %}
+            <tr>
+                <td colspan="100%">Nenhum dado para exibir.</td>
+            </tr>
+        {% endif %}
+        </tbody>
+
+
+        <tfoot class="fixed-footer">
+        <tr>
+            <th class="fixed-left" style="background-color: #1ab394; color: white;padding-left: 10px;">
+                TOTAL: {{ total_pessoas_escala }}
+            </th>
+            {% for dia in lista_dias %}
+                <td style="background-color: #b3ffc9; text-align: center;" class="total-column">
+                    <div class="total-count"></div>
+                    <div style="font-size: 9px;" class="percentage"></div>
+                </td>
+            {% endfor %}
+        </tr>
+        </tfoot>
+    </table>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const totalPessoasEscala = {{ total_pessoas_escala }};
+            const tabelaPessoas = document.querySelector("#tabela_pessoas tbody");
+            const totalColumns = document.querySelectorAll(".total-column");
+
+            // Calcula o total e a percentagem para cada coluna
+            totalColumns.forEach((coluna, colunaIndex) => {
+                let totalPorDia = 0;
+
+                // Itera por cada linha (pessoa) na coluna
+                tabelaPessoas.querySelectorAll("tr").forEach(row => {
+                    const cell = row.cells[colunaIndex + 1]; // ignora a coluna de identificação
+                    if (cell && cell.querySelector(".vazio")) {
+                        totalPorDia += 1;
+                    }
+                });
+
+                // Atualiza o total e a percentagem na coluna do footer
+                const percentage = totalPessoasEscala ? (totalPorDia / totalPessoasEscala) * 100 : 0;
+                coluna.querySelector(".total-count").textContent = totalPorDia;
+                coluna.querySelector(".percentage").textContent = Math.floor(percentage) + "%";
+
+                // Aplica a cor de fundo se a percentagem for inferior a 50%
+                if (percentage < 50) {
+                    coluna.style.backgroundColor = "#f5a0a9";
+                } else {
+                    coluna.style.backgroundColor = "#b3ffc9"; // cor padrão se >= 50%
+                }
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const tableContainer = document.querySelector(".table-container");
+
+            function ajustarAlturaTabela() {
+                const headerHeight = document.querySelector(".row").offsetHeight; // altura do cabeçalho
+                const margemInferior = 20; // margem inferior opcional
+
+                // Ajusta a altura da tabela
+                tableContainer.style.height = `${window.innerHeight - headerHeight - margemInferior}px`;
+            }
+
+            // Chama a função para ajustar ao carregar e redimensionar
+            ajustarAlturaTabela();
+            window.addEventListener("resize", ajustarAlturaTabela);
+        });
+    </script>
+
+<script>
+    function imprimirTabela() {
+        const tabela = document.getElementById("tabela_pessoas").outerHTML;
+        const novaJanela = window.open("", "_blank");
+        novaJanela.document.write(`
+            <html>
+                <head>
+                    <title>Impressão da Tabela</title>
+                    <style>
+                        body {
+                            font-family: Arial, Helvetica, sans-serif;
+                            margin: 0; /* Remove margens do body */
+                            padding: 0; /* Remove preenchimento do body */
+                            background-color: white; /* Fundo branco para impressão */
+                        }
+
+                        .my-table {
+                            width: calc(100% - 20mm); /* Ajusta a tabela para usar toda a largura da página menos as margens */
+                            border-collapse: collapse; /* Remove espaços entre bordas */
+                            -webkit-print-color-adjust: exact; /* Ajusta cores para impressão */
+                            print-color-adjust: exact; /* Ajusta cores para impressão */
+                        }
+
+                        .my-table th, .my-table td {
+                            border: 1px solid rgba(200, 200, 200, 1);
+                            text-align: center;
+                            padding: 5px;
+                            font-size: 10px;
+                        }
+
+                        /* Classes para cada situação com cores de fundo e texto em branco */
+                        .dispensado {
+                            background-color: rgba(20, 132, 198, 1);
+                            color: white;
+                            padding: 5px;
+                            border-radius: 5px;
+                        }
+
+                        .lic {
+                            background-color: rgba(237, 85, 101, 1);
+                            color: white;
+                            padding: 5px;
+                            border-radius: 5px;
+                        }
+
+                        .c_e {
+                            background-color: rgba(26, 179, 148, 1);
+                            color: white;
+                            padding: 5px;
+                            border-radius: 5px;
+                        }
+
+                        .cit {
+                            background-color: rgba(153, 52, 179, 1);
+                            color: white;
+                            padding: 5px;
+                            border-radius: 5px;
+                        }
+
+                        .gm {
+                            background-color: rgba(44, 217, 0, 1);
+                            color: white;
+                            padding: 5px;
+                            border-radius: 5px;
+                        }
+
+                        .dil {
+                            background-color: rgba(187, 101, 6, 1);
+                            color: white;
+                            padding: 5px;
+                            border-radius: 5px;
+                        }
+
+                        .svc {
+                            background-color: rgba(217, 173, 0, 1);
+                            color: white;
+                            padding: 5px;
+                            border-radius: 5px;
+                        }
+
+                        /* Definições de impressão */
+                        @media print {
+                            body {
+                                margin: 0;
+                                padding: 0;
+                                background-color: white;
+                            }
+
+                            .my-table {
+                                width: calc(100% - 20mm); /* Garante que a tabela ocupe toda a largura da página menos as margens */
+                            }
+
+                            @page {
+                                size: A3 landscape; /* Define o tamanho do papel como A3 horizontal */
+                                margin: 10mm; /* Define margens para a impressão */
+                            }
+
+                            h1 {
+                                text-align: center; /* Centraliza o título */
+                                font-size: 16px; /* Ajusta o tamanho da fonte do título */
+                                margin: 10px 0; /* Margens em cima e embaixo do título */
+                            }
+                        }
+                    </style>
+                </head>
+                <body onload="window.print(); window.close();">
+                    <div class="row" style="text-align: center;">
+                        <h3>Previsão do Efetivo</h3>
+                        <h4>{{ escala_selecionada }}</h4>
+                        <h5>{% for month_num, month_name in nomes_meses.items %}{% if month_num in meses_selecionados %}{{ month_name }}&nbsp;&nbsp;&nbsp;{% endif %}{% endfor %}</h5>
+                    </div>
+                    <br>
+                    ${tabela}
+                </body>
+            </html>
+        `);
+        novaJanela.document.close();
+    }
+</script>
+</div>
+</body>
+</html>

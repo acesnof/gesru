@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/em/sois/seccao/controlo_material/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/">SOIS</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/seccao/">Secção</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/seccao/controlo_material/">Controlo Material</a></li>
+                        <li class="breadcrumb-item active"><strong>Global</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>CONTROLO MATERIAL GLOBAL
+                            <small class="m-l-sm">Controlo global do material da SOIS</small>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <div class="table-responsive">
+                                    <table id="lista_sois_seccao_controlo_material_global" class="ui celled table table-hover" style="width:100%; font-size: 12px;">
+                                        <thead style="background-color: rgba(95,184,154,0.3)">
+                                        <tr>
+                                            <th style="vertical-align: middle;">
+                                                MATERIAL
+                                            </th>
+                                            <th style="vertical-align: middle;">
+                                                QTD RECEBIDA
+                                            </th>
+                                            <th style="vertical-align: middle;">
+                                                QTD REQUISITADA
+                                            </th>
+                                            <th style="vertical-align: middle;">
+                                                QTD ENTREGUE
+                                            </th>
+                                            <th style="vertical-align: middle;">
+                                                DATA
+                                            </th>
+                                            <th style="vertical-align: middle;">
+                                                ENTREGUE
+                                            </th>
+                                            <th style="vertical-align: middle;">
+                                                OBSERVAÇÕES
+                                            </th>
+                                            <th>
+                                            </th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+
+                                        {% for controlo in controlo %}
+                                            <tr {% if controlo.tipo_recebido == True %}style="background-color: rgba(28, 132, 198, 0.1);" {% elif controlo.tipo_requisitado == True %}style="background-color: rgba(237, 85, 101, 0.1);" {% elif controlo.tipo_entregue == True %}style="background-color: rgba(26, 179, 148, 0.1);"{% endif %}>
+                                                <td style="vertical-align: middle;">
+                                                    {{ controlo.material }}
+                                                </td>
+                                                <td style="vertical-align: middle;">
+                                                    {% if controlo.quantidade_recebida %}
+                                                        {{ controlo.quantidade_recebida }}
+                                                    {% endif %}
+                                                </td>
+                                                <td style="vertical-align: middle;">
+                                                    {% if controlo.quantidade_requisitada %}
+                                                        {{ controlo.quantidade_requisitada }}
+                                                    {% endif %}
+                                                </td>
+                                                <td style="vertical-align: middle;">
+                                                    {% if controlo.quantidade_entregue %}
+                                                        {{ controlo.quantidade_entregue }}
+                                                    {% endif %}
+                                                </td>
+                                                <td style="vertical-align: middle;">
+                                                    {% if controlo.data %}
+                                                        {{ controlo.data|date:'d/m/Y' }}
+                                                    {% endif %}
+                                                </td>
+                                                <td style="vertical-align: middle;">
+                                                    {% if controlo.user %}
+                                                        {{ controlo.user.user.username }} {{ controlo.user.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }} {% if controlo.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif controlo.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif controlo.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if controlo.user.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ controlo.user.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {{ controlo.user.nome }}
+                                                    {% else %}
+                                                        {% if controlo.entregue_nim %}{{ controlo.entregue_nim }}{% endif %} {% if controlo.posto %}{{ controlo.posto }}{% endif %} {% if controlo.entregue_nome %}{{ controlo.entregue_nome }}{% endif %}
+                                                    {% endif %}
+                                                </td>
+                                                <td style="vertical-align: middle;">
+                                                    {% if controlo.observacoes %}{{ controlo.observacoes }}{% endif %}
+                                                </td>
+                                                <td style="vertical-align: middle; text-align: right;">
+                                                    <a title="Editar"
+                                                       class="btn btn-primary btn-circle btn-outline"
+                                                       href="/gestao/em/sois/seccao/requerimentos/{{ requerimento.id }}/editar/">
+                                                        <i class="fa fa-edit"></i>
+                                                    </a>
+                                                    <a title="Apagar"
+                                                       class="btn btn-danger btn-circle btn-outline"
+                                                       onclick="return confirm('Tem a certeza que deseja apagar este registo?');"
+                                                       href="/gestao/em/sois/seccao/requerimentos/{{ requerimento.id }}/apagar/">
+                                                        <i class="fa fa-times"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+{% endblock content %}
+
+
+
+
+

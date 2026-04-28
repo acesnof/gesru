@@ -1,0 +1,318 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .foto-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 12px;
+        }
+
+        .foto-card {
+            border: 1px solid rgba(0, 0, 0, .12);
+            border-radius: 6px;
+            background: #fff;
+            overflow: hidden;
+            transition: transform .12s ease, box-shadow .12s ease;
+        }
+
+        .foto-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, .08);
+        }
+
+        .foto-thumb {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            background: #f2f2f2;
+            display: block;
+        }
+
+        .foto-card-body {
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .foto-meta {
+            font-size: 11px;
+            color: rgba(0, 0, 0, .55);
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'infoboard/administracao/fotos/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>INÍCIO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/infoboard/">Infoboard</a></li>
+                        <li class="breadcrumb-item"><a href="/infoboard/administracao/">Administração</a></li>
+                        <li class="breadcrumb-item active"><strong>Fotos</strong></li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0,0,0,.2)">
+                        <h4>
+                            FOTOS
+                            <small class="m-l-sm">Lista das fotos a serem apresentadas no InfoBoard</small>
+                            {% if messages %}
+                                {% for message in messages %}
+                                    <span class="text-navy float-right"><i
+                                            class="fas fa-check"></i> {{ message }}</span>
+                                {% endfor %}
+                            {% endif %}
+                        </h4>
+                    </div>
+
+                    <div class="ibox-content">
+                        <div class="row">
+                            <div class="col-sm-9">
+                                <button class="btn btn-danger" id="btnAddFoto" type="button">
+                                    <i class="fas fa-plus"></i> Adicionar Foto
+                                </button>
+                            </div>
+                            <div class="col-sm-3">
+                                <div id="widgetEstadoFotos">
+                                    {% include "infoboard/administracao/fotos/partials/_widget_estado.html" with em_visualizacao=em_visualizacao %}
+                                </div>
+                                <button class="btn btn-block btn-outline btn-default btn-xs float-right" id="btnControloVisualizacao">
+                                    <i class="fa fa-tv"></i> Controlo de Visualização
+                                </button>
+                            </div>
+                        </div>
+                        <hr>
+                        <h5 class="text-navy"><strong>Fotos a serem exibidas no slideshow do InfoBoard:</strong></h5>
+
+                        <div id="fotoGrid" class="foto-grid">
+                            {% for foto in fotos %}
+                                {% include "infoboard/administracao/fotos/partials/_card.html" with foto=foto %}
+                            {% endfor %}
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal fade" id="modalFoto" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-md" role="document">
+            <div class="modal-content" id="modalFotoContent"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie('csrftoken');
+
+            function showFlash(msg) {
+                const box = $('#jsFlashMsgFotos');
+                $('#jsFlashMsgFotosText').text(msg);
+                box.stop(true, true).fadeIn(150).delay(2500).fadeOut(250);
+            }
+
+            function openModal(html) {
+                $('#modalFotoContent').html(html);
+                $('#modalFoto').modal('show');
+            }
+
+            function loadAddModal() {
+                $.ajax({
+                    url: "{% url 'administracao_fotos_modal_adicionar' %}",
+                    method: "GET",
+                    success: function (resp) {
+                        openModal(resp.html);
+                    },
+                    error: function () {
+                        alert("Erro ao abrir modal.");
+                    }
+                });
+            }
+
+            function loadDeleteModal(pk) {
+                $.ajax({
+                    url: "{% url 'administracao_fotos_modal_apagar' %}",
+                    method: "GET",
+                    data: {pk: pk},
+                    success: function (resp) {
+                        openModal(resp.html);
+                    },
+                    error: function () {
+                        alert("Erro ao abrir apagar.");
+                    }
+                });
+            }
+
+            // Abrir modal adicionar
+            $('#btnAddFoto').on('click', function () {
+                loadAddModal();
+            });
+
+            // Abrir modal apagar
+            $('#fotoGrid').on('click', '.jsDeleteFoto', function () {
+                loadDeleteModal($(this).data('id'));
+            });
+
+            // Submeter upload (multipart)
+            $(document).on('submit', '#formFotoUpload', function (e) {
+                e.preventDefault();
+
+                const form = this;
+                const formData = new FormData(form);
+
+                $.ajax({
+                    url: "{% url 'administracao_fotos_adicionar_ajax' %}",
+                    method: "POST",
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    headers: {"X-CSRFToken": csrftoken},
+                    success: function (resp) {
+                        $('#fotoGrid').prepend(resp.card_html);
+                        $('#modalFoto').modal('hide');
+                        showFlash(resp.message);
+                    },
+                    error: function (xhr) {
+                        try {
+                            const resp = JSON.parse(xhr.responseText);
+                            openModal(resp.html);
+                        } catch (e) {
+                            alert("Erro ao carregar foto.");
+                        }
+                    }
+                });
+            });
+
+            // Confirmar apagar
+            $(document).on('click', '#btnConfirmDeleteFoto', function () {
+                const pk = $(this).data('id');
+
+                $.ajax({
+                    url: "{% url 'administracao_fotos_apagar_ajax' %}",
+                    method: "POST",
+                    data: {pk: pk},
+                    headers: {"X-CSRFToken": csrftoken},
+                    success: function (resp) {
+                        $('#fotoCard_' + resp.id).remove();
+                        $('#modalFoto').modal('hide');
+                        showFlash(resp.message);
+                    },
+                    error: function () {
+                        alert("Erro ao apagar.");
+                    }
+                });
+            });
+        })();
+    </script>
+
+    <script>
+        (function () {
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie('csrftoken');
+
+            function openModal(html) {
+                $('#modalFotoContent').html(html);
+                $('#modalFoto').modal('show');
+            }
+
+            function showFlash(msg) {
+                const box = $('#jsFlashMsgFotos');
+                $('#jsFlashMsgFotosText').text(msg);
+                box.stop(true, true).fadeIn(150).delay(2500).fadeOut(250);
+            }
+
+            // ✅ Abrir controlo visualização
+            $('#btnControloVisualizacao').on('click', function () {
+                $.ajax({
+                    url: "{% url 'administracao_controlo_visualizacao_fotos_modal' %}",
+                    method: "GET",
+                    success: function (resp) {
+                        openModal(resp.html);
+                    },
+                    error: function () {
+                        alert("Erro ao abrir controlo de visualização.");
+                    }
+                });
+            });
+
+            // ✅ Guardar controlo visualização
+            $(document).on('submit', '#formControloVisualizacao', function (e) {
+                e.preventDefault();
+
+                const form = this;
+                const formData = $(form).serialize();
+
+                $.ajax({
+                    url: "{% url 'administracao_controlo_visualizacao_fotos_guardar_ajax' %}",
+                    method: "POST",
+                    data: formData,
+                    headers: {"X-CSRFToken": csrftoken},
+                    success: function (resp) {
+                        // Atualiza widget sem refresh
+                        $('#widgetEstadoFotos').html(resp.widget_html);
+                        $('#modalFoto').modal('hide');
+                        showFlash(resp.message);
+                    },
+                    error: function (xhr) {
+                        try {
+                            const resp = JSON.parse(xhr.responseText);
+                            openModal(resp.html);
+                        } catch (e) {
+                            alert("Erro ao guardar controlo.");
+                        }
+                    }
+                });
+            });
+
+            // ... mantém aqui o resto do teu JS (upload/apagar fotos) ...
+        })();
+    </script>
+
+{% endblock content %}

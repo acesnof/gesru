@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .select2-container--default .select2-selection--single {
+            height: 35px; /* Ajuste a altura conforme necessário */
+            line-height: 35px; /* Alinha o texto verticalmente */
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 35px; /* Alinha o texto verticalmente */
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 35px; /* Ajuste a altura da seta conforme necessário */
+        }
+
+        .select2-container--default .select2-results__options {
+            max-height: 200px; /* Ajuste a altura máxima do dropdown */
+        }
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'unidade/requisicoes/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/requisicoes/">Requisições</a></li>
+                        <li class="breadcrumb-item active"><strong>Elementos</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>{% if adicionar_elementos == 1 %}ADICIONAR ELEMENTOS{% elif editar_elementos == 1 %}EDITAR ELEMENTOS{% endif %}
+                            <small class="m-l-sm"></small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+
+                        {% if adicionar_elementos == 1 %}
+                            <div class="row">
+                                <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                    <h3 class="text-danger">Adicionar</h3>
+                                    <hr>
+                                    <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                        {% csrf_token %}
+                                        <div class="row">
+                                            <div class="d-none">
+                                                {{ form.requisicao }}
+                                            </div>
+                                            <div class="col-sm-5">
+                                                {{ form.material|as_crispy_field }}
+                                            </div>
+                                            <div class="col-sm-2">
+                                                {{ form.quantidade|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-sm-12">
+                                                {{ form.observacoes|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <br>
+                                        <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Adicionar</button>
+                                        <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/unidade/requisicoes/';"><i class="fa-sharp fa-solid fa-backward-step"></i> Voltar</button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% elif editar_elementos == 1 %}
+                            <div class="row">
+                                <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                    <h3 class="text-danger">Editar</h3>
+                                    <hr>
+                                    <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                        {% csrf_token %}
+                                        <div class="row">
+                                            <div class="d-none">
+                                                {{ form.requisicao }}
+                                            </div>
+                                            <div class="col-sm-5">
+                                                {{ form.material|as_crispy_field }}
+                                            </div>
+                                            <div class="col-sm-2">
+                                                {{ form.quantidade|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            <div class="col-sm-12">
+                                                {{ form.observacoes|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <br>
+                                        <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                        <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/unidade/requisicoes/{{ requisicao.id }}/elementos/adicionar/';"><i class="fa-sharp fa-solid fa-backward-step"></i> Voltar</button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endif %}
+                        <br>
+
+
+                        <div class="table-responsive">
+                            <table id="" class="table table-hover" style="width: 100%; font-size: 12px;">
+                                <thead style="background-color: rgba(95,184,154,0.3)">
+                                <tr>
+                                    <th>Tipo</th>
+                                    <th>Designação</th>
+                                    <th>Quantidade</th>
+                                    <th>Observações</th>
+                                    <th></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for elemento in elementos %}
+                                    <tr>
+
+                                        <td style="vertical-align: middle; width: 10%;">
+                                            {{ elemento.material.tipo }}
+                                        </td>
+
+                                        <td style="vertical-align: middle;">
+                                            {{ elemento.material.designacao }}
+                                        </td>
+
+                                        <td style="vertical-align: middle; width: 5%;">
+                                            {{ elemento.quantidade }}
+                                        </td>
+
+                                        <td style="vertical-align: middle;">
+                                            {% if elemento.observacoes %}{{ elemento.observacoes }}{% endif %}
+                                        </td>
+                                        
+                                        <td style="vertical-align: middle; width: 5%;">
+                                            <a title="Editar" href="/unidade/requisicoes/{{ requisicao.id }}/elementos/{{ elemento.id }}/editar/"><i class="fa-solid fa-square-pen text-navy fa-2x"></i></a>
+                                            <a title="Apagar" href="/unidade/requisicoes/{{ requisicao.id }}/elementos/{{ elemento.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar este material da requisição?');"><i class="fa-solid fa-square-xmark text-danger fa-2x"></i></a>
+                                        </td>
+
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="5" style="vertical-align: middle; text-align: center;">
+                                            Sem elementos
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if requisicoes.has_other_pages %}
+                            <hr>
+                            <div class="row">
+                                <div class="col-sm-12">
+
+                                    <ul class="pagination">
+
+                                        {% if requisicoes.has_previous %}
+                                            <li><a href="?page={{ requisicoes.previous_page_number }}">&laquo;</a></li>
+                                        {% else %}
+                                            <li class="disabled"><span>&laquo;</span></li>
+                                        {% endif %}
+
+                                        {% for i in requisicoes.paginator.page_range %}
+                                            {% if requisicoes.number == i %}
+                                                <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                            {% else %}
+                                                <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                            {% endif %}
+                                        {% endfor %}
+
+                                        {% if requisicoes.has_next %}
+                                            <li><a href="?page={{ requisicoes.next_page_number }}">&raquo;</a></li>
+                                        {% else %}
+                                            <li class="disabled"><span>&raquo;</span></li>
+                                        {% endif %}
+
+                                    </ul>
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+    
+    <script>
+        $(document).ready(function () {
+            // Inicializa o Select2 para o campo
+            $('#id_material').select2();
+
+            // Preenche o dropdown com o valor {{ elemento.material }}
+            var selectedValue = "{{ elemento.material.id }}";  // ID da entidade requisitante
+            var selectedText = "{{ elemento.material }}";  // Texto da entidade
+
+            // Selecione o valor pré-selecionado no Select2
+            var newOption = new Option(selectedText, selectedValue, true, true);
+            $('#id_material').append(newOption).trigger('change');
+        });
+    </script>
+
+{% endblock content %}

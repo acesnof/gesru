@@ -1,0 +1,674 @@
+from django import forms
+from .models import *
+from gesru import settings
+from modulos.unidade.utils import *
+
+
+class GastosMensaisImpressaoForm(forms.ModelForm):
+    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                           widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                           label='Data (data do último dia do mês de contagem)')
+
+    class Meta:
+        model = GastosMensaisImpressao
+        fields = [
+            'data',
+            'pb',
+            'cores',
+        ]
+
+
+class AtribuicaoAlojamentoMOFIRCForm(forms.ModelForm):
+    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="MOFI") & Q(andar="RC")))
+    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                                  label='Início')
+    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                               label='Fim')
+    isolamento = forms.BooleanField(required=False,
+                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
+                                    label="Em Isolamento")
+
+    class Meta:
+        model = AtribuicaoAlojamento
+        fields = [
+            'user',
+            'alojamento',
+            'data_inicio',
+            'data_fim',
+            'isolamento',
+            'observacoes',
+        ]
+
+
+class AtribuicaoAlojamentoMOFI1AForm(forms.ModelForm):
+    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="MOFI") & Q(andar="1A")))
+    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                                  label='Início')
+    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                               label='Fim')
+    isolamento = forms.BooleanField(required=False,
+                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
+                                    label="Em Isolamento")
+
+    class Meta:
+        model = AtribuicaoAlojamento
+        fields = [
+            'user',
+            'alojamento',
+            'data_inicio',
+            'data_fim',
+            'isolamento',
+            'observacoes',
+        ]
+
+
+class AtribuicaoAlojamentoMSARRCForm(forms.ModelForm):
+    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="MSAR") & Q(andar="RC")))
+    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                                  label='Início')
+    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                               label='Fim')
+    isolamento = forms.BooleanField(required=False,
+                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
+                                    label="Em Isolamento")
+
+    class Meta:
+        model = AtribuicaoAlojamento
+        fields = [
+            'user',
+            'alojamento',
+            'data_inicio',
+            'data_fim',
+            'isolamento',
+            'observacoes',
+        ]
+
+
+class AtribuicaoAlojamentoMSAR1AForm(forms.ModelForm):
+    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="MSAR") & Q(andar="1A")))
+    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                                  label='Início')
+    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                               label='Fim')
+    isolamento = forms.BooleanField(required=False,
+                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
+                                    label="Em Isolamento")
+
+    class Meta:
+        model = AtribuicaoAlojamento
+        fields = [
+            'user',
+            'alojamento',
+            'data_inicio',
+            'data_fim',
+            'isolamento',
+            'observacoes',
+        ]
+
+
+class AtribuicaoAlojamentoCCTMForm(forms.ModelForm):
+    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="CCTM")))
+    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                                  label='Início')
+    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                               label='Fim')
+    isolamento = forms.BooleanField(required=False,
+                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
+                                    label="Em Isolamento")
+
+    class Meta:
+        model = AtribuicaoAlojamento
+        fields = [
+            'user',
+            'alojamento',
+            'data_inicio',
+            'data_fim',
+            'isolamento',
+            'observacoes',
+        ]
+
+
+class AtribuicaoAlojamentoCNR8Form(forms.ModelForm):
+    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="CNR8")))
+    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                                  label='Início')
+    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                               label='Fim')
+    isolamento = forms.BooleanField(required=False,
+                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
+                                    label="Em Isolamento")
+
+    class Meta:
+        model = AtribuicaoAlojamento
+        fields = [
+            'user',
+            'alojamento',
+            'data_inicio',
+            'data_fim',
+            'isolamento',
+            'observacoes',
+        ]
+
+
+class AtribuicaoAlojamentoCCCSForm(forms.ModelForm):
+    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="CCCS")))
+    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                                  label='Início')
+    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                               label='Fim')
+    isolamento = forms.BooleanField(required=False,
+                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
+                                    label="Em Isolamento")
+
+    class Meta:
+        model = AtribuicaoAlojamento
+        fields = [
+            'user',
+            'alojamento',
+            'data_inicio',
+            'data_fim',
+            'isolamento',
+            'observacoes',
+        ]
+
+
+class AtribuicaoAlojamentoCCTMAPForm(forms.ModelForm):
+    alojamento = forms.ModelChoiceField(queryset=NumeracaoCamas.objects.filter(Q(local="CCTMAP")))
+    data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                                  widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                                  label='Início')
+    data_fim = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS,
+                               widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}),
+                               label='Fim')
+    isolamento = forms.BooleanField(required=False,
+                                    widget=forms.CheckboxInput(attrs={'class': 'checkbox'}),
+                                    label="Em Isolamento")
+
+    class Meta:
+        model = AtribuicaoAlojamento
+        fields = [
+            'user',
+            'alojamento',
+            'data_inicio',
+            'data_fim',
+            'isolamento',
+            'observacoes',
+        ]
+
+
+class AtasReuniaoComandoForm(forms.ModelForm):
+    data = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data')
+    observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off'}), label='Observações')
+
+    class Meta:
+        model = AtasReuniaoComando
+        fields = [
+            'data',
+            'observacoes',
+            'datas',
+            'agenda',
+            'ai_evo',
+            'ata',
+        ]
+
+
+from django import forms
+from .models import (
+    GestaoAlojamentoEdificios,
+    GestaoAlojamentoPiso,
+    GestaoAlojamentoDependencia,
+    GestaoAlojamentoRecursos,
+)
+
+
+class EdificioForm(forms.ModelForm):
+    class Meta:
+        model = GestaoAlojamentoEdificios
+        fields = ["nome", "inoperacional", "data_inoperacional"]
+        widgets = {
+            "nome": forms.TextInput(attrs={"class": "form-control"}),
+            "inoperacional": forms.CheckboxInput(attrs={"class": "i-checks"}),
+            "data_inoperacional": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+        }
+
+
+class PisoForm(forms.ModelForm):
+    class Meta:
+        model = GestaoAlojamentoPiso
+        fields = ["edificio", "nome", "planta", "inoperacional", "data_inoperacional"]
+        widgets = {
+            "edificio": forms.Select(attrs={"class": "form-control"}),
+            "nome": forms.Select(attrs={"class": "form-control"}),
+            # ImageField não precisa widget especial, mas podemos forçar class:
+            "planta": forms.ClearableFileInput(attrs={"class": "form-control"}),
+            "inoperacional": forms.CheckboxInput(attrs={"class": "i-checks"}),
+            "data_inoperacional": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+        }
+
+
+class DependenciaForm(forms.ModelForm):
+    class Meta:
+        model = GestaoAlojamentoDependencia
+        fields = ["edificio_piso", "nome", "inoperacional", "data_inoperacional"]
+        widgets = {
+            "edificio_piso": forms.Select(attrs={"class": "form-control"}),
+            "nome": forms.TextInput(attrs={"class": "form-control"}),
+            "inoperacional": forms.CheckboxInput(attrs={"class": "i-checks"}),
+            "data_inoperacional": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+        }
+
+
+class RecursoForm(forms.ModelForm):
+    class Meta:
+        model = GestaoAlojamentoRecursos
+        fields = ["edificio_piso_dependencia", "nome", "inoperacional", "data_inoperacional"]
+        widgets = {
+            "edificio_piso_dependencia": forms.Select(attrs={"class": "form-control"}),
+            "nome": forms.Select(attrs={"class": "form-control"}),
+            "inoperacional": forms.CheckboxInput(attrs={"class": "i-checks"}),
+            "data_inoperacional": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+        }
+
+
+class AtribuicaoForm(forms.ModelForm):
+    pessoa_identificacao = forms.CharField(
+        required=True,
+        widget=forms.TextInput(attrs={"class": "form-control"})
+    )
+
+    genero = forms.ChoiceField(
+        choices=GestaoAlojamentoAtribuicao.GENERO,
+        required=True,
+        widget=forms.Select(attrs={"class": "form-control select2-genero"})
+    )
+
+    class Meta:
+        model = GestaoAlojamentoAtribuicao
+        fields = [
+            "pessoa_identificacao",
+            "genero",
+            "data_inicio",
+            "data_fim",
+            "permanente",
+            "responsavel_dependencia",
+            "observacoes"
+        ]
+        widgets = {
+            "data_inicio": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "data_fim": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "permanente": forms.CheckboxInput(attrs={"class": "i-checks"}),
+            "observacoes": forms.Textarea(attrs={"class": "form-control"}),
+        }
+
+    def clean_observacoes(self):
+        return self.cleaned_data.get("observacoes") or ""
+
+    def clean(self):
+        cleaned = super().clean()
+
+        permanente = cleaned.get("permanente")
+        inicio = cleaned.get("data_inicio")
+        fim = cleaned.get("data_fim")
+        genero = (cleaned.get("genero") or "").strip()
+
+        if genero not in ("M", "F"):
+            self.add_error("genero", "Tem de indicar o género (M ou F).")
+
+        if not permanente:
+            if not fim:
+                self.add_error("data_fim", "A data de fim é obrigatória se não for permanente.")
+            elif inicio and fim and inicio > fim:
+                self.add_error("data_fim", "A data de fim não pode ser anterior ao início.")
+        else:
+            cleaned["data_fim"] = None
+
+        return cleaned
+
+
+class PrivilegioForm(forms.ModelForm):
+    class Meta:
+        model = GestaoAlojamentoPrivilegio
+        fields = ['nome', 'edificios']
+        widgets = {
+            'nome': forms.TextInput(attrs={'class': 'form-control'}),
+            'edificios': forms.SelectMultiple(attrs={'class': 'form-control select2'})
+        }
+
+
+class PrivilegioPessoasForm(forms.ModelForm):
+    class Meta:
+        model = GestaoAlojamentoPrivilegioPessoas
+        fields = ['privilegio', 'pessoas']
+        widgets = {
+            'privilegio': forms.Select(attrs={'class': 'form-control'}),
+            'pessoas': forms.SelectMultiple(attrs={'class': 'form-control select2', 'multiple': 'multiple'})
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Aplica filtro das pessoas elegíveis
+        self.fields['pessoas'].queryset = pessoas_elegiveis_privilegios()
+
+        # Nome apresentado no dropdown
+        self.fields['pessoas'].label_from_instance = lambda obj: (
+            obj.user.pessoa_vinculada.nim_posto_forma_arma_primeiro_e_ultimo_nome
+        )
+
+
+class DependenciaOrdemTrabalhoForm(forms.ModelForm):
+    class Meta:
+        model = GestaoAlojamentoDependenciaOrdemTrabalho
+        fields = [
+            "data_abertura",
+            "descricao",
+            "nr_ordem_trabalho",
+            "nr_gesdoc",
+            "data_gesdoc",
+            "fechado",
+            "data_fecho",
+            "observacoes",
+        ]
+        widgets = {
+            "data_abertura": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "descricao": forms.TextInput(attrs={"class": "form-control"}),
+            "nr_ordem_trabalho": forms.TextInput(attrs={"class": "form-control"}),
+            "nr_gesdoc": forms.TextInput(attrs={"class": "form-control"}),
+            "data_gesdoc": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "fechado": forms.CheckboxInput(attrs={"class": "i-checks"}),
+            "data_fecho": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "observacoes": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+    def clean(self):
+        cleaned = super().clean()
+
+        fechado = cleaned.get("fechado")
+        data_fecho = cleaned.get("data_fecho")
+
+        if fechado and not data_fecho:
+            self.add_error("data_fecho", "Informe a data de fecho.")
+
+        if not fechado:
+            cleaned["data_fecho"] = None
+
+        return cleaned
+
+
+class MaterialInformaticoForm(forms.ModelForm):
+    class Meta:
+        model = MaterialInformatico
+        fields = [
+            "tipo", "estado", "situacao_atual", "quantidade",
+            "marca", "modelo", "sn", "ram", "processador",
+            "disco_1", "disco_2",
+            "carga", "data_aumento",
+            "nr_proposta_abate", "data_proposta_abate",
+            "observacoes",
+        ]
+        widgets = {
+            "data_aumento": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "data_proposta_abate": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "observacoes": forms.TextInput(attrs={"class": "form-control"}),
+            "nr_proposta_abate": forms.TextInput(attrs={"class": "form-control"}),
+            "marca": forms.TextInput(attrs={"class": "form-control"}),
+            "modelo": forms.TextInput(attrs={"class": "form-control"}),
+            "sn": forms.TextInput(attrs={"class": "form-control"}),
+            "ram": forms.TextInput(attrs={"class": "form-control"}),
+            "processador": forms.TextInput(attrs={"class": "form-control"}),
+            "disco_1": forms.TextInput(attrs={"class": "form-control"}),
+            "disco_2": forms.TextInput(attrs={"class": "form-control"}),
+            "quantidade": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
+            "tipo": forms.Select(attrs={"class": "form-control"}),
+            "estado": forms.Select(attrs={"class": "form-control"}),
+            "situacao_atual": forms.Select(attrs={"class": "form-control"}),
+        }
+
+
+class DistribuicaoMaterialInformaticoForm(forms.ModelForm):
+    class Meta:
+        model = DistribuicaoMaterialInformatico
+        fields = [
+            "pessoa_atribuicao",
+            "local_atribuicao",
+            "data_atribuicao",
+            "observacoes",
+            "em_falta",
+        ]
+        widgets = {
+            "pessoa_atribuicao": forms.Select(attrs={"class": "form-control select2"}),
+            "local_atribuicao": forms.Select(attrs={"class": "form-control select2"}),
+            "data_atribuicao": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "observacoes": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # ✅ OBRIGATÓRIO mesmo (server-side)
+        self.fields["pessoa_atribuicao"].required = True
+        self.fields["data_atribuicao"].required = True
+
+        # (opcional) ajuda visual no HTML
+        self.fields["pessoa_atribuicao"].widget.attrs.update({"required": "required"})
+        self.fields["data_atribuicao"].widget.attrs.update({"required": "required"})
+
+        # labels mais claros
+        self.fields["pessoa_atribuicao"].label = "Pessoa - Atribuição"
+        self.fields["data_atribuicao"].label = "Data da Atribuição"
+
+        # queryset ordenado como já tinhas
+        self.fields["pessoa_atribuicao"].queryset = (
+            PessoaVinculada.objects.filter(
+                user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+                user__pessoa_vinculada_identificacao__em_formacao=False,
+                user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+                conta_administrativa=False,
+            )
+            .select_related(
+                "user",
+                "user__pessoa_vinculada_identificacao",
+                "user__pessoa_vinculada_colocacao__subunidade",
+            )
+            .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+        )
+
+        # placeholders (Select2 usa placeholder se tiver option vazio)
+        # Se quiseres permitir allowClear, mantém o option vazio mas a validação do form vai bloquear.
+        self.fields["pessoa_atribuicao"].empty_label = "Seleciona..."
+        self.fields["local_atribuicao"].empty_label = "Seleciona..."
+
+    # ✅ validação explícita (mais robusta que só required)
+    def clean_pessoa_atribuicao(self):
+        pessoa = self.cleaned_data.get("pessoa_atribuicao")
+        if not pessoa:
+            raise ValidationError("Tens de selecionar a pessoa.")
+        return pessoa
+
+    def clean_data_atribuicao(self):
+        data = self.cleaned_data.get("data_atribuicao")
+        if not data:
+            raise ValidationError("Tens de indicar a data da atribuição.")
+        return data
+
+
+from django import forms
+from django.db.models.functions import Lower
+
+
+class LocaisAtribuicaoForm(forms.ModelForm):
+    class Meta:
+        model = LocaisAtribuicao
+        fields = ["local"]
+        widgets = {
+            "local": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "Ex: Armazém, Sala TIC, Posto Rádio"
+            })
+        }
+
+    def clean_local(self):
+        local = self.cleaned_data.get("local", "").strip()
+
+        if not local:
+            raise forms.ValidationError("O local é obrigatório.")
+
+        qs = LocaisAtribuicao.objects.annotate(
+            local_lower=Lower("local")
+        ).filter(local_lower=local.lower())
+
+        # em edição, ignora o próprio registo
+        if self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+
+        if qs.exists():
+            raise forms.ValidationError(
+                "Este local já existe."
+            )
+
+        return local
+
+
+import re
+from django import forms
+from django.core.exceptions import ValidationError
+from django.db.models import Q
+from modulos.pessoas.vinculadas.models import PessoaVinculada
+
+_NUM_RE = re.compile(r"^\s*(\d{1,3})\s*/\s*(\d{4})\s*$")
+
+
+class GuiaEntregaForm(forms.ModelForm):
+    numero_guia = forms.CharField(
+        required=True,
+        label="N.º Guia",
+        widget=forms.TextInput(attrs={"class": "form-control input-sm", "placeholder": "Ex: 01/2026"})
+    )
+
+    class Meta:
+        model = GuiaEntrega
+        fields = ["pessoa", "arquivado"]
+        widgets = {
+            "pessoa": forms.Select(attrs={"class": "form-control select2"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # ✅ filtro pedido
+        self.fields["pessoa"].queryset = PessoaVinculada.objects.filter(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+            user__pessoa_vinculada_identificacao__em_formacao=False,
+            user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+            conta_administrativa=False,
+        ).order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+
+        # ✅ bloquear alteração da pessoa (UI)
+        self.fields["pessoa"].disabled = True
+
+        # pré-preencher numero_guia a partir de ano/numero_seq
+        if self.instance and getattr(self.instance, "ano", None) and getattr(self.instance, "numero_seq", None) is not None:
+            self.fields["numero_guia"].initial = f"{int(self.instance.numero_seq):02d}/{int(self.instance.ano)}"
+
+    def clean_pessoa(self):
+        """
+        ✅ Segurança server-side: mesmo que manipulem o HTML,
+        a pessoa NÃO muda.
+        """
+        return self.instance.pessoa
+
+    def clean_numero_guia(self):
+        val = (self.cleaned_data.get("numero_guia") or "").strip()
+        m = _NUM_RE.match(val)
+        if not m:
+            raise ValidationError("Número inválido. Exemplo: 01/2026")
+        numero_seq = int(m.group(1))
+        ano = int(m.group(2))
+        if numero_seq <= 0:
+            raise ValidationError("O número tem de ser >= 1.")
+        return f"{numero_seq}/{ano}"
+
+    def parsed_numero(self):
+        val = self.cleaned_data["numero_guia"]
+        m = _NUM_RE.match(val)
+        return int(m.group(1)), int(m.group(2))
+
+
+# =========================================================
+# Gestão de Eventos e Tarefas
+# =========================================================
+
+class GestaoEventosTarefasGrupoForm(forms.ModelForm):
+    class Meta:
+        model = GestaoEventosTarefasGrupos
+        fields = ["nome"]
+        widgets = {
+            "nome": forms.TextInput(attrs={"class": "form-control"}),
+        }
+
+
+class GestaoEventosTarefasForm(forms.ModelForm):
+    class Meta:
+        model = GestaoEventosTarefas
+        fields = [
+            "numero",
+            "tipo",
+            "grupo",
+            "designacao",
+            "local",
+            "data_hora_inicio",
+            "efetivo_oficiais",
+            "efetivo_sargentos",
+            "efetivo_pracas",
+            "efetivo_civis",
+            "meios_empregues",
+            "previsao_fim",
+            "estado",
+            "data_hora_fim",
+            "entidade_apoiada",
+            "referencia_processo",
+            "link_fotos",
+            "publicacao_interna",
+            "link_publicacao_interna",
+            "publicacao_externa",
+            "link_publicacao_externa",
+            "observacoes",
+        ]
+        widgets = {
+            "numero": forms.NumberInput(attrs={"class": "form-control", "min": 1}),
+            "tipo": forms.Select(attrs={"class": "form-control"}),
+            "grupo": forms.Select(attrs={"class": "form-control"}),
+            "designacao": forms.TextInput(attrs={"class": "form-control"}),
+            "local": forms.TextInput(attrs={"class": "form-control"}),
+            "data_hora_inicio": forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
+            "efetivo_oficiais": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
+            "efetivo_sargentos": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
+            "efetivo_pracas": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
+            "efetivo_civis": forms.NumberInput(attrs={"class": "form-control", "min": 0}),
+            "meios_empregues": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+            "previsao_fim": forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
+            "estado": forms.Select(attrs={"class": "form-control"}),
+            "data_hora_fim": forms.DateTimeInput(attrs={"class": "form-control", "type": "datetime-local"}),
+            "entidade_apoiada": forms.TextInput(attrs={"class": "form-control"}),
+            "referencia_processo": forms.TextInput(attrs={"class": "form-control"}),
+            "link_fotos": forms.TextInput(attrs={"class": "form-control"}),
+            "publicacao_interna": forms.Select(attrs={"class": "form-control"}),
+            "link_publicacao_interna": forms.TextInput(attrs={"class": "form-control"}),
+            "publicacao_externa": forms.Select(attrs={"class": "form-control"}),
+            "link_publicacao_externa": forms.TextInput(attrs={"class": "form-control"}),
+            "observacoes": forms.Textarea(attrs={"class": "form-control", "rows": 4}),
+        }

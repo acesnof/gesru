@@ -1,0 +1,47 @@
+<div class="modal-header">
+    <h4 class="modal-title">
+        {% if grupo %}Editar{% else %}Adicionar{% endif %} Secção/Grupo
+    </h4>
+    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+</div>
+
+<div class="modal-body">
+    <input type="hidden" id="grupo_id" value="{% if grupo %}{{ grupo.id }}{% endif %}">
+
+    <div class="form-group">
+        <label>Nome</label>
+        <input id="nome" class="form-control" value="{% if grupo %}{{ grupo.nome }}{% endif %}">
+    </div>
+</div>
+
+<div class="modal-footer">
+    <button type="button" class="btn btn-white" data-dismiss="modal">Cancelar</button>
+    <button type="button" class="btn btn-primary" onclick="guardarGrupo()">Gravar</button>
+</div>
+
+<script>
+    function guardarGrupo() {
+        $.post(
+            "{% url 'unidade_gestao_eventos_tarefas_guardar_grupo' %}",
+            {
+                "id": $("#grupo_id").val(),
+                "nome": $("#nome").val(),
+                "csrfmiddlewaretoken": "{{ csrf_token }}"
+            },
+            function (response) {
+                if (response.success) {
+                    $("#modalGrupo").modal("hide");
+                    location.reload();
+                } else {
+                    alert(response.erro || "Ocorreu um erro ao gravar o grupo.");
+                }
+            }
+        ).fail(function (xhr) {
+            let erro = "Ocorreu um erro ao gravar o grupo.";
+            if (xhr.responseJSON && xhr.responseJSON.erro) {
+                erro = xhr.responseJSON.erro;
+            }
+            alert(erro);
+        });
+    }
+</script>

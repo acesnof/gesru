@@ -1,0 +1,511 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Requerimento -
+        {{ pessoa_vinculada.user.username }}
+        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+            {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+            {% endif %}
+        {% endif %}
+        {{ pessoa_vinculada.nome_apelido_em_uso }}
+    </title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 21cm 29.7cm;
+            margin: 2mm 2mm 2mm 10mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            color: black;
+            width: 1100px;
+            height: 1600px;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-top: 5mm;
+            padding-bottom: 5mm;
+            padding-left: 10mm;
+            padding-right: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 1100px;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+    <style>
+        .tg {
+            border-collapse: collapse;
+            border-spacing: 0;
+        }
+
+        .tg .tnr {
+
+            font-family: "Times New Roman", Times, serif;
+        !important;
+        }
+
+        .tg td {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            padding: 6px 0px;
+            border-style: solid;
+            border-width: 0px;
+            overflow: hidden;
+            word-break: normal;
+            border-color: red;
+        }
+
+        .tg th {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            font-weight: normal;
+            padding: 0px 0px;
+            border-style: solid;
+            border-width: 0px;
+            overflow: hidden;
+            word-break: normal;
+            border-color: red;
+        }
+
+        .tg .tg-cly1 {
+            text-align: left;
+            vertical-align: middle
+        }
+
+        .tg .tg-0lax {
+            text-align: left;
+            vertical-align: top
+        }
+
+        .tg .bt1 {
+            border-top: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .br1 {
+            border-right: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .bb1 {
+            border-bottom: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .bl1 {
+            border-left: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .bt2 {
+            border-top: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .br2 {
+            border-right: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .bb2 {
+            border-bottom: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .bl2 {
+            border-left: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .b1 {
+            border: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .b2 {
+            border: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tg .cen {
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .tg .pad10 {
+            padding: 5px;
+        }
+
+        .tg .he15 {
+            height: 20px;
+        }
+
+        .tg .he30 {
+            height: 30px;
+        }
+
+        .tg .wid15 {
+            width: 25px;
+        }
+
+        .tg .wid1mm {
+            width: 15mm;
+            font-size: 11px;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .tg .wid11mm {
+            width: 20mm;
+            font-size: 11px;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .tg .wid2mm {
+            width: 13mm;
+            font-size: 11px;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .tg .wid22mm {
+            width: 13mm;
+            font-size: 11px;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .tg .wid3mm {
+            width: 12mm;
+            font-size: 11px;
+            padding-top: 15px;
+            padding-bottom: 15px;
+        }
+
+        .tg .widc1 {
+            line-height: 2;
+            font-weight: bold;
+        }
+
+        .tg .widc1 .t1 {
+            line-height: 2;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .tg .widc1 .t2 {
+            line-height: 2;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .tg .widc1 .t3 {
+            line-height: 2;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .tg .widc2 {
+            line-height: 2;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .tg .widc3 {
+            line-height: 2;
+        }
+
+        .tg .widc4 {
+            line-height: 2;
+            font-size: 14px;
+        }
+
+        .tg .tal {
+            text-align: left;
+            padding-left: 5px;
+        }
+
+        .tg .bld {
+            font-weight: bold;
+        }
+
+        .tg .valtop {
+            vertical-align: top;
+        }
+
+        .data1 input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 100px;
+            text-align: center;
+        }
+
+        .digitos1 input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 40px;
+            text-align: center;
+        }
+
+        .texto1 input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 80px;
+            font-size: 20px;
+        }
+
+        .texto2 input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 80px;
+            font-size: 20px;
+            text-align: left;
+            padding-left: 10px;
+        }
+
+        .servico1 input {
+            border: 0;
+            background-color: rgba(0, 0, 0, 0.1);
+            width: 300px;
+        }
+
+    </style>
+
+    <style>
+
+        .verticalix9pl10 {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            white-space: nowrap;
+            font-size: 9px;
+            padding-left: 10px;
+        }
+
+        .verticalix9pr10 {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            white-space: nowrap;
+            font-size: 9px;
+            padding-right: 10px;
+        }
+    </style>
+
+    <style>
+        select {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            border: none; /* If you want to remove the border as well */
+            background: none;
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <div class="row">
+        <div class="col-sm-12">
+            <span class="tit_h2 text-danger">Renovação de Contrato - Requerimento</span>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-12">
+            <h3>
+                {{ pessoa_vinculada.user.username }}
+                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                    {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                {% endif %}
+                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+                {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+                {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                        {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                    {% endif %}
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto %}
+                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto.abreviatura }}
+                    {% endif %}
+                {% endif %}
+                {% if pessoa_vinculada.nome %}
+                    {{ pessoa_vinculada.nome }}
+                {% endif %}
+            </h3>
+        </div>
+    </div>
+
+    <hr>
+    <div class="row">
+        <div class="col-sm-6">
+            <button class="btn btn-success btn-xs"
+                    onclick="location.href = '/gestao/btm/ctmap/secretaria/gestao_efetivos/gestao_contratual/{{ pessoa_vinculada.user.id }}/req/';">
+                <i class="fa-solid fa-memo"></i> Requerimento
+            </button>
+            <button class="btn btn-success btn-outline btn-xs"
+                    onclick="location.href = '/gestao/btm/ctmap/secretaria/gestao_efetivos/gestao_contratual/{{ pessoa_vinculada.user.id }}/modelo_16/';">
+                <i class="fa-solid fa-memo"></i> Modelo 16
+            </button>
+        </div>
+        <div class="col-sm-6">
+            <button class="btn btn-primary btn-xs float-right" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+        </div>
+    </div>
+
+
+</div>
+
+<div class="landscape" style="padding-top: 10mm">
+    <table class="tg">
+        <tr>
+            <td class="tnr" style="font-size: 25px; width: 50%; text-align: center;">
+                <br>
+                <br>
+                EXMOº SENHOR GENERAL CHEFE DO ESTADO MAIOR DO EXÉRCITO
+            </td>
+        </tr>
+        <tr>
+            <td class="tnr" style="font-size: 22px; width: 50%; text-align: justify; padding: 40mm;">
+                {{ pessoa_vinculada.user.username }}
+                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                    {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                {% endif %}
+                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+                {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+                {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                        {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                    {% endif %}
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto %}
+                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto.abreviatura }}
+                    {% endif %}
+                {% endif %}
+                {{ pessoa_vinculada.nome }},
+                colocado no Regimento de Transmissões, requer a prorrogação do seu Regime de Contrato nos termos do N.º 2 do Art.º 28 da LSM,
+                continuando a sua colocação no Regimento de Transmissões.
+            </td>
+        </tr>
+        <tr>
+            <td class="tnr" style="font-size: 20px; width: 50%; text-align: center;">
+                Pede deferimento
+                <br>
+                <br>
+                <br>
+                Quartel em Porto, _____ de _____________ de ________
+                <br>
+                <br>
+                <br>
+                <br>
+                ___________________________________
+                <br>
+                <br>
+                ________________<br>
+                <span style="font-size: 14px;">{{ pessoa_vinculada.nome }}</span>
+                <br>
+                <span style="font-size: 14px;">
+                {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+                {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+                {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                        {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                    {% endif %}
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto %}
+                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto.abreviatura }}
+                    {% endif %}
+                {% endif %}
+                </span>
+                <br>
+                <br>
+            </td>
+        </tr>
+
+
+    </table>
+</div>
+
+<div class="pagebreak"></div>
+
+<div id="nao_imprimir">
+    <br>
+    <br>
+</div>
+
+{% include 'js.html' %}
+
+</body>
+</html>

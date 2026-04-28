@@ -1,0 +1,566 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sinopse N.º {{ sinopse.numero }} | {{ sinopse.data|date:'dMy' }} | {{ sinopse.destino }}</title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 29.7cm 21cm;
+            margin: 5mm 5mm 5mm 10mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(0, 0, 0, 1);
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-left: 5mm;
+            padding-bottom: 5mm;
+            padding-right: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 388mm;
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 388mm;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <div class="row">
+        <div class="col-sm-12">
+            <h2 class="text-danger">Sinopse N.º {{ sinopse.numero }} | {{ sinopse.data|date:'dMy' }} | {{ sinopse.destino }}</h2>
+            <hr>
+            <button class="btn btn-success btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+            <button class="btn btn-danger btn-xs" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
+
+        </div>
+    </div>
+</div>
+
+<div class="landscape">
+
+    <table style="width: 98%;">
+
+        <tr>
+            <td><br></td>
+            <td colspan="2" style="text-align: center;">
+                <i class="fa-solid fa-scissors" style="transform: rotate(90deg);"></i>
+            </td>
+            <td></td>
+        </tr>
+
+        <tr>
+            <td style="width: 48%;">
+                <table style="width: 99%; color: black;">
+                    <thead>
+                    <tr>
+                        <th colspan="3" style="width: 33%; border: 2px solid black; font-size: 12px; text-align: center; font-weight: normal;">
+                            <img src="{% static "img/icones/sr_c.png" %}" width="80px" style="padding-bottom: 5px; padding-top: 5px;">
+                            <br>
+                            MINISTÉRIO DA DEFESA NACIONAL
+                            <br>
+                            EXÉRCITO PORTUGUÊS
+                            <br>
+                        </th>
+                        <th colspan="3" style="width: 33%; border: 2px solid black; vertical-align: middle; text-align: center;">
+                            <b style="font-size: 16px;">SINOPSE</b>
+                            <br>
+                            <br>
+                            <b style="font-size: 14px; font-weight: normal;">N.º <u>{{ sinopse.numero }}</u></b>
+
+                        </th>
+                        <th colspan="3" style="width: 33%; border: 2px solid black; vertical-align: middle; padding-left: 30px;">
+                            CMD: <span style="font-weight: normal;"><u>CFT</u></span>
+                            <br>
+                            U/E/O: <span style="font-weight: normal;"><u>RTm</u></span>
+                            <br>
+                            SubU/E/O: <span style="font-weight: normal;"><u>SecrCmd</u></span>
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td colspan="9" style="border-bottom: 2px solid black;"></td>
+                    </tr>
+                    <tr>
+                        <td rowspan="23" style="border-left: 2px solid black; border-bottom: 1px solid black;">&nbsp;</td>
+                        <td colspan="7" style="padding-top: 10px; padding-bottom: 10px; font-weight: bold; font-size: 14px;">
+                            <span class="float-right"><b>ORIGINAL</b></span>
+                            <br>
+                            DESTINO: <span style="font-weight: normal;">{{ sinopse.destino }}</span>
+                            <br>
+                            ENDEREÇO: <span style="font-weight: normal;">{% if sinopse.destino.morada_completa %}{{ sinopse.destino.morada_completa }}{% endif %}</span>
+                        </td>
+                        <td rowspan="23" style="border-right: 2px solid black; border-bottom: 1px solid black;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td colspan="7"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="1" style="border: 1px solid black; text-align: center; vertical-align: center; padding: 5px; font-weight: bold;">Quantidades</td>
+                        <td colspan="4" style="border: 1px solid black; text-align: center; vertical-align: center; padding: 5px; font-weight: bold;">Descrição</td>
+                        <td colspan="2" style="border: 1px solid black; text-align: center; vertical-align: center; padding: 5px; font-weight: bold;">Observações</td>
+                    </tr>
+                    <tr>
+                        <td colspan="1" style="padding: 5px; border: 1px solid black; text-align: center; vertical-align: middle;">
+                            {% if sinopse.guias_marcha.all %}
+                                {{ sinopse.guias_marcha.all|length }}
+                            {% endif %}
+                        </td>
+                        <td colspan="4" style="padding: 5px; border: 1px solid black; vertical-align: middle;">
+                            {% if sinopse.guias_marcha.all %}
+                                {% if sinopse.guias_marcha.all|length < 2 %}
+                                    <b>Guia de Marcha:</b><br>
+                                {% else %}
+                                    <b>Guias de Marcha:</b><br>
+                                {% endif %}
+                            {% endif %}
+                            {% if sinopse.guias_marcha.all %}
+                                {% for guia in sinopse.guias_marcha.all %}
+                                    <li>{{ guia.numero }} - {{ guia.identificacao }}</li>
+                                {% endfor %}
+                            {% else %}
+                                <span>Nenhuma Guia de Marcha Associada</span>
+                            {% endif %}
+                        </td>
+                        <td colspan="2" style="padding: 5px; border: 1px solid black; vertical-align: middle;">
+                            {% if sinopse.observacoes %}{{ sinopse.observacoes }}{% endif %}
+
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="text-align: center; font-weight: bold; width: 48%; padding-bottom: 20px;">Expedição</td>
+                        <td style="width: 3%"></td>
+                        <td colspan="3" style="text-align: center; font-weight: bold; width: 48%; padding-bottom: 20px;">Receção</td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td colspan="3"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding-top: 5px; padding-bottom: 15px;"><b>Data:</b> ___<u style="text-transform: lowercase;">{{ sinopse.data }}</u>___</td>
+                        <td></td>
+                        <td colspan="3" style="padding-top: 5px; padding-bottom: 15px;"><b>Data:</b> <span>________________________________________________</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding-top: 5px; padding-bottom: 15px;"><b>O/A (a):</b>
+                            <select id="sel_original_funcao" style="border: 0px solid black; background-color: rgba(0, 0, 0, 0.05);">
+                                <option>_______________________________________</option>
+                                <option>Chefe da Secretaria de Comando</option>
+                                <option>P/ Chefe da Secretaria de Comando</option>
+                            </select>
+
+
+                        </td>
+                        <td></td>
+                        <td colspan="3" style="padding-top: 5px; padding-bottom: 15px;"><b>O/A (a):</b> <span>______________________________________________</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3"></td>
+                        <td></td>
+                        <td colspan="3"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="text-align: center;"><span>______________________________________</span></td>
+                        <td></td>
+                        <td colspan="3" style="text-align: center;"><span>______________________________________</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding-bottom: 15px;"></td>
+                        <td></td>
+                        <td colspan="3"></td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="text-align: center;">______________________</td>
+                        <td></td>
+                        <td colspan="3" style="text-align: center;">______________________</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding-top: 15px;">
+                            <b>Nome:</b>
+                            <select id="sel_original_nome" style="border: 0px solid black; background-color: rgba(0, 0, 0, 0.05);">
+                                <option>______________________________________________</option>
+                                {% for pessoa in qop_secr_cmd_nr_5 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.nome_apelido_em_uso|title }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_6 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.nome_apelido_em_uso|title }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_8 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.nome_apelido_em_uso|title }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_9.all %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.nome_apelido_em_uso|title }}</option>{% endif %}{% endfor %}
+                            </select>
+                        <td></td>
+                        <td colspan="3" style="padding-top: 15px;">
+                            <b>Nome:</b> <span>___________________________________________</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding-top: 15px;">
+                            <b>Posto:</b>
+                            <select id="sel_original_posto" style="border: 0px solid black; background-color: rgba(0, 0, 0, 0.05);">
+                                <option>______________________________________________</option>
+                                {% for pessoa in qop_secr_cmd_nr_5 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_6 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_8 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_9.all %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</option>{% endif %}{% endfor %}
+                            </select>
+                        </td>
+                        <td></td>
+                        <td colspan="3" style="padding-top: 15px;">
+                            <b>Posto:</b> <span>____________________________________________</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="7"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="7" style="padding-top: 25px;">Devolver depois de assinada pela seguinte via: <u>{{ sinopse.via_a_devolver }}</u></td>
+                    </tr>
+                    <tr>
+                        <td colspan="7"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" rowspan="3" style="padding-top: 25px;">OUTRAS INDICAÇÕES:</td>
+                        <td colspan="5" rowspan="3"></td>
+                    </tr>
+                    <tr>
+                    </tr>
+                    <tr>
+                    </tr>
+                    <tr>
+                        <td colspan="7">
+                            <textarea id="txt_original" cols="95" style="border: 1px solid transparent; background-color: rgba(0, 0, 0, 0.05);"></textarea>
+
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="11" style="border-top: 1px solid black; padding-left: 20px; border-left: 2px solid black; border-right: 2px solid black;"><small>a) Função</small></td>
+                    </tr>
+                    <tr>
+                        <td colspan="9" style="border-bottom: 2px solid black; border-left: 2px solid black; border-right: 2px solid black;"><small class="float-right">Modelo D7 PAD 045-01 Documentação Militar</small></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </td>
+            <td style="width: 1%;"></td>
+            <td style="width: 1%; border-left: 1px dotted gray;"></td>
+            <td style="width: 48%;">
+                <table style="width: 99%; color: black;">
+                    <thead>
+                    <tr>
+                        <th colspan="3" style="width: 33%; border: 2px solid black; font-size: 12px; text-align: center; font-weight: normal;">
+                            <img src="{% static "img/icones/sr_c.png" %}" width="80px" style="padding-bottom: 5px; padding-top: 5px;">
+                            <br>
+                            MINISTÉRIO DA DEFESA NACIONAL
+                            <br>
+                            EXÉRCITO PORTUGUÊS
+                            <br>
+                        </th>
+                        <th colspan="3" style="width: 33%; border: 2px solid black; vertical-align: middle; text-align: center;">
+                            <b style="font-size: 16px;">SINOPSE</b>
+                            <br>
+                            <br>
+                            <b style="font-size: 14px; font-weight: normal;">N.º <u>{{ sinopse.numero }}</u></b>
+
+                        </th>
+                        <th colspan="3" style="width: 33%; border: 2px solid black; vertical-align: middle; padding-left: 30px;">
+                            CMD: <span style="font-weight: normal;"><u>CFT</u></span>
+                            <br>
+                            U/E/O: <span style="font-weight: normal;"><u>RTm</u></span>
+                            <br>
+                            SubU/E/O: <span style="font-weight: normal;"><u>SecrCmd</u></span>
+                        </th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr>
+                        <td colspan="9" style="border-bottom: 2px solid black;"></td>
+                    </tr>
+                    <tr>
+                        <td rowspan="23" style="border-left: 2px solid black; border-bottom: 1px solid black;">&nbsp;</td>
+                        <td colspan="7" style="padding-top: 10px; padding-bottom: 10px; font-weight: bold; font-size: 14px;">
+                            <span class="float-right"><b>DUPLICADO</b></span>
+                            <br>
+                            DESTINO: <span style="font-weight: normal;">{{ sinopse.destino }}</span>
+                            <br>
+                            ENDEREÇO: <span style="font-weight: normal;">{% if sinopse.destino.morada_completa %}{{ sinopse.destino.morada_completa }}{% endif %}</span>
+                        </td>
+                        <td rowspan="23" style="border-right: 2px solid black; border-bottom: 1px solid black;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td colspan="7"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="1" style="border: 1px solid black; text-align: center; vertical-align: center; padding: 5px; font-weight: bold;">Quantidades</td>
+                        <td colspan="4" style="border: 1px solid black; text-align: center; vertical-align: center; padding: 5px; font-weight: bold;">Descrição</td>
+                        <td colspan="2" style="border: 1px solid black; text-align: center; vertical-align: center; padding: 5px; font-weight: bold;">Observações</td>
+                    </tr>
+                    <tr>
+                        <td colspan="1" style="padding: 5px; border: 1px solid black; text-align: center; vertical-align: middle;">
+                            {% if sinopse.guias_marcha.all %}
+                                {{ sinopse.guias_marcha.all|length }}
+                            {% endif %}
+                        </td>
+                        <td colspan="4" style="padding: 5px; border: 1px solid black; vertical-align: middle;">
+                            {% if sinopse.guias_marcha.all %}
+                                {% if sinopse.guias_marcha.all|length < 2 %}
+                                    <b>Guia de Marcha:</b><br>
+                                {% else %}
+                                    <b>Guias de Marcha:</b><br>
+                                {% endif %}
+                            {% endif %}
+                            {% if sinopse.guias_marcha.all %}
+                                {% for guia in sinopse.guias_marcha.all %}
+                                    <li>{{ guia.numero }} - {{ guia.identificacao }}</li>
+                                {% endfor %}
+                            {% else %}
+                                <span>Nenhuma Guia de Marcha Associada</span>
+                            {% endif %}
+                        </td>
+                        <td colspan="2" style="padding: 5px; border: 1px solid black; vertical-align: middle;">
+                            {% if sinopse.observacoes %}{{ sinopse.observacoes }}{% endif %}
+
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                        <td>&nbsp;</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="text-align: center; font-weight: bold; width: 48%; padding-bottom: 20px;">Expedição</td>
+                        <td style="width: 3%"></td>
+                        <td colspan="3" style="text-align: center; font-weight: bold; width: 48%; padding-bottom: 20px;">Receção</td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td colspan="3"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding-top: 5px; padding-bottom: 15px;"><b>Data:</b> ___<u style="text-transform: lowercase;">{{ sinopse.data }}</u>___</td>
+                        <td></td>
+                        <td colspan="3" style="padding-top: 5px; padding-bottom: 15px;"><b>Data:</b> <span>________________________________________________</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding-top: 5px; padding-bottom: 15px;"><b>O/A (a):</b>
+                            <select id="sel_duplicado_funcao" style="border: 0px solid black; background-color: rgba(0, 0, 0, 0.05);">
+                                <option>_______________________________________</option>
+                                <option>Chefe da Secretaria de Comando</option>
+                                <option>P/ Chefe da Secretaria de Comando</option>
+                            </select>
+
+
+                        </td>
+                        <td></td>
+                        <td colspan="3" style="padding-top: 5px; padding-bottom: 15px;"><b>O/A (a):</b> <span>______________________________________________</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3"></td>
+                        <td></td>
+                        <td colspan="3"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="text-align: center;"><span>______________________________________</span></td>
+                        <td></td>
+                        <td colspan="3" style="text-align: center;"><span>______________________________________</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding-bottom: 15px;"></td>
+                        <td></td>
+                        <td colspan="3"></td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="text-align: center;">______________________</td>
+                        <td></td>
+                        <td colspan="3" style="text-align: center;">______________________</td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding-top: 15px;">
+                            <b>Nome:</b>
+                            <select id="sel_duplicado_nome" style="border: 0px solid black; background-color: rgba(0, 0, 0, 0.05);">
+                                <option>______________________________________________</option>
+                                {% for pessoa in qop_secr_cmd_nr_5 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.nome_apelido_em_uso|title }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_6 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.nome_apelido_em_uso|title }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_8 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.nome_apelido_em_uso|title }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_9.all %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.nome_apelido_em_uso|title }}</option>{% endif %}{% endfor %}
+                            </select>
+                        <td></td>
+                        <td colspan="3" style="padding-top: 15px;">
+                            <b>Nome:</b> <span>___________________________________________</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="3" style="padding-top: 15px;">
+                            <b>Posto:</b>
+                            <select id="sel_duplicado_posto" style="border: 0px solid black; background-color: rgba(0, 0, 0, 0.05);">
+                                <option>______________________________________________</option>
+                                {% for pessoa in qop_secr_cmd_nr_5 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_6 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_8 %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</option>{% endif %}{% endfor %}
+                                {% for pessoa in qop_secr_cmd_nr_9.all %}{% if pessoa.pessoa_vinculada.nome_apelido_em_uso %}<option>{{ pessoa.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</option>{% endif %}{% endfor %}
+                            </select>
+                        </td>
+                        <td></td>
+                        <td colspan="3" style="padding-top: 15px;">
+                            <b>Posto:</b> <span>____________________________________________</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="7"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="7" style="padding-top: 25px;">Devolver depois de assinada pela seguinte via: <u>{{ sinopse.via_a_devolver }}</u></td>
+                    </tr>
+                    <tr>
+                        <td colspan="7"></td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" rowspan="3" style="padding-top: 25px;">OUTRAS INDICAÇÕES:</td>
+                        <td colspan="5" rowspan="3"></td>
+                    </tr>
+                    <tr>
+                    </tr>
+                    <tr>
+                    </tr>
+                    <tr>
+                        <td colspan="7">
+                            <textarea id="txt_duplicado" readonly cols="95" style="border: 1px solid transparent; background-color: rgba(0, 0, 0, 0.05);"></textarea>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="11" style="border-top: 1px solid black; padding-left: 20px; border-left: 2px solid black; border-right: 2px solid black;"><small>a) Função</small></td>
+                    </tr>
+                    <tr>
+                        <td colspan="9" style="border-bottom: 2px solid black; border-left: 2px solid black; border-right: 2px solid black;"><small class="float-right">Modelo D7 PAD 045-01 Documentação Militar</small></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </td>
+        </tr>
+    </table>
+</div>
+
+
+<script>
+    // Adiciona um evento de entrada ao textarea original
+    document.getElementById('txt_original').addEventListener('input', function () {
+        // Copia o valor do textarea original para o textarea duplicado
+        document.getElementById('txt_duplicado').value = this.value;
+    });
+</script>
+
+
+<script>
+    // Função para sincronizar o valor dos dropdowns
+    function sincronizarDropdown(originalId, duplicadoId) {
+        // Obtém os elementos original e duplicado
+        const original = document.getElementById(originalId);
+        const duplicado = document.getElementById(duplicadoId);
+
+        // Adiciona um evento para escutar mudanças no dropdown original
+        original.addEventListener('change', function () {
+            // Define o valor do dropdown duplicado igual ao valor selecionado no original
+            duplicado.value = original.value;
+        });
+    }
+
+    // Sincroniza cada par de dropdowns
+    sincronizarDropdown('sel_original_funcao', 'sel_duplicado_funcao');
+    sincronizarDropdown('sel_original_nome', 'sel_duplicado_nome');
+    sincronizarDropdown('sel_original_posto', 'sel_duplicado_posto');
+</script>
+
+<div id="nao_imprimir">
+    <br>
+    <br>
+</div>
+
+{% include 'js.html' %}
+
+</body>
+</html>

@@ -1,0 +1,2643 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Lista do pessoal autorizado a ter acesso</title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 29.7cm 21cm;
+            margin: 5mm 10mm 5mm 10mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(0, 0, 0, 1);
+        }
+
+        div.landscape {
+            font-family: "Times New Roman", Times, serif;
+            -webkit-print-color-adjust: exact;
+            margin: 10px auto;
+            padding-top: 5mm;
+            padding-bottom: 5mm;
+            padding-left: 10mm;
+            padding-right: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 400mm;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-top: 2mm;
+            padding-bottom: 2mm;
+            padding-left: 10mm;
+            padding-right: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 400mm;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_v {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+    <style>
+        .tb_pesq_cre {
+            width: 100%;
+        }
+
+        .tb_pesq_cre td {
+            font-size: 15px;
+            padding: 1px 1px;
+            overflow: hidden;
+            word-break: normal;
+        }
+
+        .tb_pesq_cre th {
+            background-color: rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .input-xs {
+            height: 24px !important;
+            padding: 2px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+            border-radius: 3px;
+        }
+
+        .input-group-xs > .form-control,
+        .input-group-xs > .input-group-addon,
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+    </style>
+
+    <style>
+        .dados_nome {
+            border: 1px solid transparent;
+            background-color: rgba(255, 241, 133, 0.6);
+        }
+
+        .dados_posto {
+            border: 1px solid transparent;
+            background-color: rgba(255, 241, 133, 0.6);
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <span class="tit_h2 text-danger">Lista do pessoal autorizado a ter acesso em {{ data_c|date:'d' }}<b>{{ data_c|date:'M'|upper }}</b>{{ data_c|date:'y' }}</span>
+    <br>
+    <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}<b><i class="fa fa-check"></i> {{ message }}</b>{% endfor %}{% endif %}</div>
+    <br>
+    <div class="row">
+        <div class="col-sm-8">
+            <form method="get">
+
+                <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06); border-top-left-radius: 10px; border-top-right-radius: 10px;">
+                    <div class="col-sm-2"><h4 class="text-navy">Marca</h4></div>
+                    <div class="col-sm-10" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
+                        {% if Nac == 1 %}
+                            <input type="checkbox" checked class="marca" value="1" name="get_nac" id="get_nac"><label style="vertical-align: middle;" for="get_nac">&nbsp;&nbsp;NACIONAL&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" class="marca" value="1" name="get_nac" id="get_nac"><label style="vertical-align: middle;" for="get_nac">&nbsp;&nbsp;NACIONAL&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+
+                        {% if Nato == 1 %}
+                            <input type="checkbox" checked class="marca" value="1" name="get_nato" id="get_nato"><label style="vertical-align: middle;" for="get_nato">&nbsp;&nbsp;NATO&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" class="marca" value="1" name="get_nato" id="get_nato"><label style="vertical-align: middle;" for="get_nato">&nbsp;&nbsp;NATO&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+
+                        {% if Ue == 1 %}
+                            <input type="checkbox" checked class="marca" value="1" name="get_ue" id="get_ue"><label style="vertical-align: middle;" for="get_ue">&nbsp;&nbsp;UE&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                        {% else %}
+                            <input type="checkbox" class="marca" value="1" name="get_ue" id="get_ue"><label style="vertical-align: middle;" for="get_ue">&nbsp;&nbsp;UE&nbsp;&nbsp;&nbsp;&nbsp;</label>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06);">
+                    <div class="col-sm-2"><h4 class="text-navy">Data de fim</h4></div>
+                    <div class="col-sm-3" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
+                        <div class="input-group">
+                            <button type="submit" class="btn btn-success btn-xs">
+                                <i class="fa fa-calendar-alt"></i>
+                            </button>
+                            <input type="text" name="data" autocomplete="off" id="id_data_filtro_credenciacao" class="form-control input-xs"/>
+                            <span class="input-group-btn"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row" style="vertical-align: bottom; padding-bottom: 7px; background-color: rgba(0, 0, 0, 0.06); border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;">
+                    <div class="col-sm-12" style="padding-top: 10px">
+                        <button class="btn btn-primary btn-xs" type="submit"><i
+                                class="fa fa-search"></i> Filtrar
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </div>
+        <div class="col-sm-4" style="font-size: 11px;">
+            <form method="post" action="" enctype="multipart/form-data">
+                {% csrf_token %}
+                <h4>DADOS DA LISTA</h4>
+                <table style="width: 100%;">
+                    <tr>
+                        <td><b>CMDT/DIR/CHEFE</b></td>
+                    </tr>
+                    <tr>
+                        <td>{{ form.nome_cmdt }}</td>
+                    </tr>
+                    <tr>
+                        <td>{{ form.posto_cmdt }}</td>
+                    </tr>
+                    <tr>
+                        <td><br><b>OFICIAL SEGURANÇA</b></td>
+                    </tr>
+                    <tr>
+                        <td>{{ form.nome_of_seg }}</td>
+                    </tr>
+                    <tr>
+                        <td>{{ form.posto_of_seg }}</td>
+                    </tr>
+                    <tr>
+                        <td style="height: 10px;">
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <button class="btn btn-primary btn-xs float-right" type="submit"
+                                    onclick="this.disabled=true,this.form.submit();"><i
+                                    class="fa fa fa-save"></i>
+                                Atualizar dados
+                            </button>
+                        </td>
+                    </tr>
+                </table>
+
+            </form>
+        </div>
+    </div>
+    <hr>
+    <button class="btn btn-success btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+    <button class="btn btn-danger btn-xs" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
+</div>
+
+
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 1 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_1 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_1 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+
+{% if F2 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_2 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_2 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F3 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_3 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_3 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F4 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_4 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_4 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F5 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_5 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_5 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F6 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_6 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_6 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F7 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_7 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_7 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F8 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_8 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_8 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F9 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_9 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_9 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F10 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_10 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_10 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F11 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_11 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_11 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F12 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_12 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_12 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F13 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_13 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_13 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F14 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_14 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_14 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+{% if F15 == 1 %}
+<div class="pagebreak"></div>
+<div class="landscape">
+    <br>
+    <table style="width: 100%; text-align: center;">
+        <thead>
+        <tr>
+            <td colspan="7" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+            </td>
+        </tr>
+        <tr>
+            <th colspan="7" style="width: 20%;"></th>
+            <th colspan="16" style="width: 60%;"><b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b></th>
+            <th colspan="7" style="width: 20%; text-align: right; font-weight: normal;">
+                Página 2 de {{ total_pag }}
+            </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td colspan="7" rowspan="3"></td>
+            <td colspan="16" rowspan="3" style=" font-size: 18px;">
+                <b style="padding: 10px;">MINISTÉRIO DA DEFESA NACIONAL</b>
+                <br>
+                <b>EXÉRCITO PORTUGUÊS</b>
+                <br>
+                <span style="font-size: 11px;">a)</span> <span style="border-bottom: 1px solid rgba(0, 0, 0, 1);">&nbsp;&nbsp;&nbsp;<b>REGIMENTO DE TRANSMISSÕES</b>&nbsp;&nbsp;&nbsp;</span>
+            </td>
+            <td colspan="7" rowspan="5" style="font-weight: bold; font-size: 13px;">
+                <br>
+                VISTO,
+                <br>
+                O Comandante, Diretor ou Chefe
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                <span style="font-size: 11px; font-weight: normal;">(Nome e posto dactilografado)</span>
+                <br>
+                {{ dados.nome_cmdt }}
+                <br>
+                {{ dados.posto_cmdt }}
+            </td>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 16px;">
+                LISTA DO PESSOAL QUE ESTÁ AUTORIZADO A TER ACESSO
+            </td>
+        </tr>
+        <tr>
+            <td colspan="23" style="text-align: left; font-size: 18px;">
+                À DOCUMENTAÇÃO
+                <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">
+                    {% if Nac == 1 and Nato == 0 and Ue == 0 %}
+                        NACIONAL
+                    {% elif Nac == 0 and Nato == 1 and Ue == 0 %}
+                        NATO
+                    {% elif Nac == 0 and Nato == 0 and Ue == 1 %}
+                        UE
+                    {% endif %}
+                </b>
+                DE GRAU ATÉ <b style="border-bottom: 2px solid rgba(255, 0, 0, 1); color: rgba(255, 0, 0, 1)">SECRETO</b>
+                <br>
+                referida a <b style="border-bottom: 2px solid rgba(0, 0, 0, 1);">{% if data_c.month == 12 %}{{ data_c|date:'d' }}DEC{{ data_c|date:'y' }}{% else %}{{ data_c|date:'dMy'|upper }}{% endif %}</b>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <br>
+    <table class="tb_pesq_cre" id="">
+        <thead>
+        <tr>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px; width: 3%;">POSTO</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NIM</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">NOME</th>
+            <th rowspan="2" style="text-align: center; vertical-align: middle; font-weight: bold; font-size: 16px;">FUNÇÃO</th>
+            <th colspan="2" style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px;">PERÍODO</th>
+        </tr>
+        <tr>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">INÍCIO</th>
+            <th style="text-align: center; vertical-align: middle; padding: 3px; font-weight: bold; font-size: 16px; width: 7%;">FIM</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for pessoa_vinculada in pessoas_vinculadas_15 %}
+            <tr>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}
+                </td>
+                <td style="text-align: center; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {{ pessoa_vinculada.user.username }}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada.nome %}{{ pessoa_vinculada.user.pessoa_vinculada.nome }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.funcao %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.funcao }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_inicio|date:'d/M/y'|lower }}{% endif %}
+                </td>
+                <td style="padding-left: 5px; border: 1px solid rgba(0, 0, 0, 1); vertical-align: middle; text-align: center;">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim %}{{ pessoa_vinculada.user.pessoa_vinculada_funcao.data_fim|date:'d/M/y'|lower }}{% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        {% for pessoa_vinculada in loop_linhas_extra_pag_15 %}
+            <tr>
+                <td colspan="6" style="text-align: center; border: 1px solid rgba(70, 70, 70, 0.0);">
+                    &nbsp;<span class="d-none">{{ pessoa_vinculada }}</span>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+        <tfoot>
+        <tr>
+            <td colspan="2" style="vertical-align: bottom; font-size: 11px;">a) Unidade, Estabelecimento ou Órgão</td>
+            <td></td>
+            <td colspan="3" style=" font-weight: bold; text-align: center; font-size: 13px;">
+                <br>
+                Data: <span style="text-transform: lowercase">{% now 'd/M/y' %}</span>
+                <br>
+                <br>
+                O OFICIAL DE SEGURANÇA
+                <br><br>
+                __________________
+                <br>
+                __________
+                <br>
+                {{ dados.nome_of_seg }}
+                <br>
+                {{ dados.posto_of_seg }}
+            </td>
+        </tr>
+        <tr>
+            <td colspan="6" style="width: 60%; text-align: center; padding-bottom: 5px;">
+                <br>
+                <b style="padding: 5px; font-size: 16px; border: 1px solid rgba(0, 0, 0, 1); color: rgba(255, 0, 0, 1)">Não Classificado</b>
+            </td>
+        </tr>
+        </tfoot>
+    </table>
+    <br>
+</div>
+{% endif %}
+
+
+<div id="nao_imprimir">
+    <br>
+    <br>
+    <br>
+</div>
+
+
+<script src="{% static "assets/datatables/jQuery-3.3.1/jquery-3.3.1.min.js" %}"></script>
+
+{#  Ordenação das datas formato d/m/Y ou d/m/Y H:i  #}
+<script src="{% static "assets/datatables/date-de.js" %}"></script>
+
+<script src="{% static "assets/datatables/JSZip-2.5.0/jszip.min.js" %}"></script>
+<script src="{% static "assets/datatables/pdfmake-0.1.36/pdfmake.min.js" %}"></script>
+<script src="{% static "assets/datatables/pdfmake-0.1.36/vfs_fonts.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/popper.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/bootstrap.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/chosen/chosen.jquery.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/jsKnob/jquery.knob.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/jasny/jasny-bootstrap.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/nouslider/jquery.nouislider.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/switchery/switchery.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/ionRangeSlider/ion.rangeSlider.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/iCheck/icheck.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/colorpicker/bootstrap-colorpicker.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/clockpicker/clockpicker.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/cropper/cropper.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/fullcalendar/moment.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/daterangepicker/daterangepicker.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/select2/select2.full.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/touchspin/jquery.bootstrap-touchspin.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/bootstrap-tagsinput/bootstrap-tagsinput.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/dualListbox/jquery.bootstrap-duallistbox.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/chartJs/Chart.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/demo/chartjs-demo.js" %}"></script>
+
+<script src="{% static "assets/bootstrap-datepicker/dist/js/bootstrap-datepicker.js" %}"></script>
+<script src="{% static "assets/bootstrap-datepicker/dist/locales/bootstrap-datepicker.pt.min.js" %}"></script>
+
+<script src="{% static "templates/inspinia/js/plugins/sparkline/jquery.sparkline.min.js" %}"></script>
+
+<script src="{% static "assets/xdsoft-jquery-datetimepicker/build/jquery.datetimepicker.full.min.js" %}"></script>
+
+
+<script>
+    $(document).ready(function () {
+        jQuery.datetimepicker.setLocale('pt');
+        jQuery('#id_data_filtro_credenciacao').datetimepicker({
+            onGenerate: function (ct) {
+                jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                    .addClass('xdsoft_highlighted_fim_de_semana');
+            },
+            timepicker: false, scrollMonth: false, scrollInput: false,
+            lang: 'pt',
+            step: 30,
+            defaultSelect: false,
+            format: "d/m/Y",
+            formatDate: "d/m/Y",
+            dayOfWeekStart: 1,
+            highlightedDates: [
+                {% for feriado in feriados_anuais %}
+                    "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                {% endfor %}
+            ]
+        });
+
+    });
+</script>
+
+<script>
+    $(".marca").each(function () {
+        $(this).change(function () {
+            $(".marca").prop('checked', false);
+            $(this).prop('checked', true);
+        });
+    });
+</script>
+
+<script>
+    $(document).ready(function () {
+        $('.messages').delay(5000).fadeOut();
+    });
+</script>
+
+</body>
+</html>
+

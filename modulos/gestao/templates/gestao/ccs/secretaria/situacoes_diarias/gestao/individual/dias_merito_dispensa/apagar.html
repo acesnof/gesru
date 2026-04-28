@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/ccs/secretaria/situacoes_diarias/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/ccs/">CCS</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/ccs/secretaria/">Secretaria</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/ccs/secretaria/situacoes_diarias/lista/">Situações
+                            Diárias</a></li>
+                        <li class="breadcrumb-item"><a
+                                href="/gestao/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/merito_dispensa/">Individual</a>
+                        </li>
+                        <li class="breadcrumb-item"><a
+                                href="/gestao/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/merito_dispensa/">Dias
+                            de Mérito/Dispensa</a></li>
+                        <li class="breadcrumb-item active"><strong>Apagar</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>
+                                    {% if user.pessoa_vinculada_foto.foto %}
+                                        <img style="border-radius: 5px"
+                                             src="/mediafiles/{{ user.pessoa_vinculada_foto.foto }}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% else %}
+                                        <img style="border-radius: 5px"
+                                             src="{% static "img/fotos/user.png" %}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% endif %}
+                                    {{ user.pessoa_vinculada.nome_apelido_em_uso|upper }}
+                                    <small class="m-l-sm">{{ user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso }}</small><button title="Gestão das Férias" class="btn btn-outline btn-danger  dim float-right" type="button" onclick="location.href = '/gestao/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/';"><i class="fas fa-umbrella-beach"></i></button><button title="Gestão dias Mérito/Dispensa" class="btn btn-outline btn-info dim float-right" type="button" onclick="location.href = '/gestao/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/merito_dispensa/';"><i class="fas fa-trophy-alt"></i></button>
+                                    <button title="Situações Diárias Individuais"
+                                            class="btn btn-outline btn-primary  dim float-right" type="button"
+                                            onclick="location.href = '/gestao/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/lista/';">
+                                        <i class="fas fa-calendar-check"></i>
+                                    </button>
+                                    <button title="Dados da Pessoa"
+                                            class="btn btn-outline btn-success  dim float-right" type="button"
+                                            onclick="location.href = '/gestao/ccs/secretaria/pessoas_vinculadas/{{ user.id }}/detalhe/';">
+                                        <i class="fas fa-user"></i>
+                                    </button>
+                                </h4>
+                                </h4>
+                            </div>
+                            <div class="ibox-content">
+
+
+                                {% if form.non_field_errors %}
+                                    <div class="alert alert-danger alert-dismissable">
+                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
+                                        </button>
+                                        {% for error in form.non_field_errors %}
+                                            <i class="fas fa-exclamation-triangle"></i> {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+                                <h4 class="text-danger">Deseja apagar os seguinde(s) dia(s) de mérito/dispensa?</h4>
+                                <form method="post" action="" enctype="multipart/form-data">
+                                    {% csrf_token %}
+                                    <div class="row">
+                                        <div class="col-sm-6">
+                                            <hr>
+
+                                            <table>
+                                                <tr style="vertical-align: middle;">
+                                                    <td style="vertical-align: middle;" align="right"><h5>Dias
+                                                        concedidos</h5></td>
+                                                    <td style="width: 20px;"></td>
+                                                    <td style="vertical-align: middle;">{{ merito_dispensa.numero_dias }}</td>
+                                                </tr>
+                                                <tr style="vertical-align: middle;">
+                                                    <td style="vertical-align: middle;" align="right"><h5>Data</h5></td>
+                                                    <td style="width: 20px;"></td>
+                                                    <td style="vertical-align: middle;">{{ merito_dispensa.data|date:'l' }}, {{ merito_dispensa.data }}</td>
+                                                </tr>
+                                                <tr style="vertical-align: middle;">
+                                                    <td style="vertical-align: middle;" align="right"><h5>Ordem de
+                                                        Serviço</h5></td>
+                                                    <td style="width: 20px;"></td>
+                                                    <td style="vertical-align: middle;">{{ merito_dispensa.ordem_servico }}</td>
+                                                </tr>
+                                                <tr style="vertical-align: middle;">
+                                                    <td style="vertical-align: middle;" align="right"><h5>
+                                                        Observações</h5></td>
+                                                    <td style="width: 20px;"></td>
+                                                    <td style="vertical-align: middle;">{{ merito_dispensa.observacoes }}</td>
+                                                </tr>
+                                                <tr style="vertical-align: middle;">
+                                                    <td style="vertical-align: middle;" align="right"><h5
+                                                            class="text-danger">Data Limite</h5></td>
+                                                    <td style="width: 20px;"></td>
+                                                    <td style="vertical-align: middle;"><span class="text-danger">
+                                                    {{ merito_dispensa.data_limite_merito }}
+                                                        {% if merito_dispensa.limite_merito < 0 %}
+                                                            <span class="label label-danger">EXPIRADO</span> {% endif %}
+                                                </span>
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <br>
+
+                                    <div class="ibox-content">
+                                        <button class="btn btn-primary btn-sm" type="submit"><i
+                                                class="fa fa fa-save"></i>
+                                            Confirmar
+                                        </button>
+                                        <button class="btn btn-outline btn-white btn-sm" type="button"
+                                                onclick="location.href = '/gestao/ccs/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/merito_dispensa/';">
+                                            <i
+                                                    class="fa fa-undo-alt"></i> Cancelar
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}
+

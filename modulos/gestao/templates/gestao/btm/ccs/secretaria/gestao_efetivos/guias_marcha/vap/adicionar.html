@@ -1,0 +1,510 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+
+        @page {
+            size: 21cm 29.7cm;
+            margin: 10mm 10mm 10mm 20mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 280mm;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 280mm;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/btm/ccs/secretaria/gestao_efetivos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li><li class="breadcrumb-item"><a href="/gestao/btm/ccs/">CCS</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/ccs/secretaria/">Secretaria</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/ccs/secretaria/gestao_efetivos/">Gestão de Efetivos</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/btm/ccs/secretaria/gestao_efetivos/">Guias de Marcha</a></li>
+                        <li class="breadcrumb-item active"><strong>Adicionar pedido uso VP</strong></li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>VIATURA PRÓPRIA
+                            <small class="m-l-sm">Adicionar pedido de autorização para utilização de VP.</small>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <form method="post" action="" enctype="multipart/form-data"
+                              onsubmit="return checkBeforeSubmit()">
+                            {% csrf_token %}
+
+                            <span class="d-none">{{ form.data }}{{ form.guia_marcha }}{{ form.estado }}{{ form.data_estado }}{{ form.conta_corrente }}{{ form.observacoes }}{{ form.nr_gesdoc }}</span>
+
+                            <div class="landscape_tit">
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <h3>O NIB e NIF é obrigatório no pedido de autorização para utilização de VP.
+                                            <span class="messages float-right">
+                                                {% if messages %}
+                                                    {% for message in messages %}
+                                                        <button class="btn btn-primary btn-xs"><i class="fas fa-check"></i> {{ message }}</button>
+                                                    {% endfor %}
+                                                {% endif %}
+                                                {% for field, errors in form.errors.items %}
+                                                    {% for error in errors %}
+                                                        <button class="btn btn-danger btn-xs"><i class="fa-solid fa-triangle-exclamation"></i> {{ error }}</button>
+                                                    {% endfor %}
+                                                {% endfor %}
+                                            </span>
+                                        </h3>
+                                        <hr>
+                                        {% if guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria %}<b>NIB:</b> {{ guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_bancaria }}{% else %}<i class="fa-duotone fa-triangle-exclamation fa-2x text-danger"></i> <span class="text-danger">Não tem <b>NIB</b> associado ao perfil! O requerente deve facultar o mesmo para ser adicionado no respetivo perfil.</span> <a title="Adicionar NIB" href="#" onclick="window.open('/gestao/btm/ccs/secretaria/pessoas_vinculadas/{{ guia_marcha.individual_pedido.user.id }}/dados_biograficos/outros_dados/editar/','_blank');"> <i class="fa-solid fa-circle-plus text-success fa-2x"></i></a>{% endif %}
+                                        <br>
+                                        {% if guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal %}<b>NIF:</b> {{ guia_marcha.individual_pedido.user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal }}{% else %}<i class="fa-duotone fa-triangle-exclamation fa-2x text-danger"></i> <span class="text-danger">Não tem <b>NIF</b> associado ao perfil! O requerente deve facultar o mesmo para ser adicionado no respetivo perfil.</span> <a title="Adicionar NIF" href="#" onclick="window.open('/gestao/btm/ccs/secretaria/pessoas_vinculadas/{{ guia_marcha.individual_pedido.user.id }}/dados_biograficos/outros_dados/editar/','_blank');"> <i class="fa-solid fa-circle-plus text-success fa-2x"></i></a>{% endif %}
+                                        <br>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-sm-10">
+                                        Se não for o proprietário da viatura, deve acompanhar o pedido de uso de VP, uma declaração de autorização de uso assinada pelo proprietário.
+                                    </div>
+                                    <div class="col-sm-2">
+                                        <a title="Autorização"
+                                           class="btn btn-success btn-xs btn-block"
+                                           onclick="window.open('/gestao/btm/ccs/secretaria/gestao/guia_marcha/{{ guia_marcha.id }}/vap/autorizacao_proprietario/','_blank');"
+                                           href="#"> <i class="fa-light fa-file"></i> Autorização
+                                        </a>
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-sm-2" style="padding-top: 5px;">
+                                        {{ form.ida_volta }} Viagem de <b>ida</b> e <b>volta</b>.
+                                    </div>
+                                    <div class="col-sm-4" style="text-align: right;">
+                                        <h3>Despacho <small>(caso não esteja pré-preenchido)</small></h3>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        {{ form.despacho }}
+                                    </div>
+                                </div>
+                                <hr>
+                                <div class="row">
+                                    <div class="col-sm-3">
+                                        <button class="btn btn-primary btn-xs" type="submit"><i
+                                                class="fas fa-save"></i> Gravar
+                                        </button>
+                                        <button class="btn btn-default btn-xs" type="button"
+                                                onclick="location.href = '/gestao/btm/ccs/secretaria/gestao/guia_marcha/';">
+                                            <i class="fa-sharp fa-solid fa-rotate-left"></i> Voltar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="landscape">
+                                <table style="width: 100%; color: black;">
+                                    <tr>
+                                        <td style="text-align: center; font-size: 20px; font-weight: bold;">
+                                            <p>EXÉRCITO PORTUGUÊS</p>
+                                            <p>COMANDO DAS FORÇAS TERRESTRES</p>
+                                            <p>REGIMENTO DE TRANSMISSÕES</p>
+                                            <p>PEDIDO DE AUTORIZAÇÃO PARA UTILIZAÇÃO DE VIATURA PRÓPRIA</p>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px;">
+                                            <p><b><u>DADOS DO UTENTE</u></b></p>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px;">
+                                            <table style="width: 100%;">
+                                                <tr>
+                                                    <td style="width: 5%;"> Posto:&nbsp;&nbsp;</td>
+                                                    <td style="width: 10%; border: 1px solid black; padding: 3px;">{{ guia_marcha.individual_pedido.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</td>
+                                                    <td style="width: 5%; padding-left: 20px;"> NIM:&nbsp;&nbsp;</td>
+                                                    <td style="width: 10%;border: 1px solid black; padding: 3px;">{{ guia_marcha.individual_pedido.user.username }}</td>
+                                                    <td style="width: 5%; padding-left: 20px;"> Nome:&nbsp;&nbsp;</td>
+                                                    <td style="width: 60%;border: 1px solid black; padding: 3px;">{{ guia_marcha.individual_pedido.nome }}</td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; padding-top: 5px">
+                                            <table style="width: 100%;">
+                                                <tr>
+                                                    <td style="width: 16%;"> Colocado na U/E/O:&nbsp;&nbsp;</td>
+                                                    <td style="width: 40%; border: 1px solid black; padding: 3px;">Regimento de Transmissões</td>
+                                                    <td style="width: 10%; padding-left: 20px;"> Localidade:&nbsp;&nbsp;</td>
+                                                    <td style="border: 1px solid black; padding: 3px;">Porto</td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; padding-top: 5px">
+                                            <table style="width: 100%;">
+                                                <tr>
+                                                    <td style="width: 14%;"> Desloca-se para:&nbsp;&nbsp;</td>
+                                                    <td style="width: 42%; border: 1px solid black; padding: 3px;">{{ guia_marcha.para }}</td>
+                                                    <td style="width: 10%; padding-left: 20px;"> Localidade:&nbsp;&nbsp;</td>
+                                                    <td style="border: 1px solid black; padding: 3px;">{{ guia_marcha.para_pedido.distancia_vap.destino }}</td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; padding-top: 5px">
+                                            <table style="width: 100%;">
+                                                <tr>
+                                                    <td style="width: 26%;"> Despacho que autoriza a marcha:&nbsp;&nbsp;</td>
+                                                    <td style="border: 1px solid black; padding: 3px;">{% if guia_marcha.em_virtude_de_l1 %}{{ guia_marcha.em_virtude_de_l1 }}{% else %}&nbsp;{% endif %}</td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; padding-top: 5px">
+                                            <table style="width: 100%;">
+                                                <tr>
+                                                    <td style="width: 45%;"> Solicita autorização para utilizar a viatura, matrícula:&nbsp;&nbsp;</td>
+                                                    <td style="width: 20%; border: 1px solid black; padding: 3px;">{{ form.matricula }}</td>
+                                                    <td>&nbsp;</td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; padding-top: 5px">
+                                            <br>
+                                            O utente transporta na sua viatura com direito a transporte nas mesmas condições o(s) seguinte(s) utente(s):
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; padding-top: 5px">
+                                            <br>
+                                            <table style="width: 100%;">
+                                                <tr>
+                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_1 }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_2 }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_3 }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_4 }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_5 }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="border-bottom: 1px solid black;">{{ form.transporta_6 }}</td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; padding-top: 5px">
+                                            <br>
+                                            <table style="width: 100%; border-collapse: collapse; border-spacing: 0;">
+                                                <tr>
+                                                    <td style="width: 12%; border: 1px solid black; text-align: center; font-weight: bold;">Opção</td>
+                                                    <td style="border: 1px solid black; text-align: center; font-weight: bold;">Descrição do Motivo</td>
+                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;">O Requerente<p style="font-size: 9px; font-weight: normal;">(assinatura)</p></td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_2 }}</td>
+                                                    <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Colocação ou transferência <b><u>com</u></b> mudança de residência do agregado familiar (100% do Abono)</td>
+                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
+                                                </tr>
+                                                <tr>
+                                                <tr>
+                                                    <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_3 }}</td>
+                                                    <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Colocação ou transferência <b><u>sem</u></b> mudança de residência do agregado familiar (100% do Abono)</td>
+                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_4 }}</td>
+                                                    <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Frequência de Curso ou Estágio de duração superior dias (50% do Abono)</td>
+                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_5 }}</td>
+                                                    <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Diligência de duração superior a 60 dias (50% do Abono)</td>
+                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="width: 15%; border: 1px solid black; text-align: center; font-weight: bold;">{{ form.opcao_6 }}</td>
+                                                    <td style="border: 1px solid black; text-align: left; padding-left: 5px;">Outros motivos não previstos nas alíneas anteriores e do interesse do Utente (20% do Abono)</td>
+                                                    <td style="width: 25%; border: 1px solid black; text-align: center; font-weight: bold; vertical-align: middle; padding-top: 12px;"><br><br></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <br>
+                                            <table style="width: 100%; padding-top: 20px;">
+                                                <tr>
+                                                    <td style="font-size: 16px; padding-top: 5px; width: 20%;">Valor estimado a abonar:</td>
+                                                    <td style="font-size: 16px; padding-top: 5px; width: 15%; border-bottom: 1px solid black; text-align: center;"></td>
+                                                    <td style="font-size: 16px; padding-top: 5px; width: 65%;"></td>
+                                                </tr>
+                                            </table>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                            <br>
+                            <div class="landscape">
+                                <table style="width: 100%; color: black; border: 1px solid black;">
+                                    <tr>
+                                        <td style="text-align: center; font-size: 20px; font-weight: bold;">
+                                            Parecer do CMDT/DIR/CHEFE
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; padding: 10px;">
+                                            <br>
+                                            É de autorizar conforme solicitado pelo requerente.
+                                            <br>
+                                            <br>
+                                            __________________, ______ de __________________ de __________
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; text-align: center;">
+                                            <br>
+                                            CMDT/DIR/CHEFE
+                                            <br>
+                                            <br>
+                                            ______________________________
+                                            <br>
+                                            _________________
+                                            <br>
+                                            <br>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <br>
+                                <br>
+                                <table style="width: 100%; color: black; border: 1px solid black;">
+                                    <tr>
+                                        <td style="text-align: center; font-size: 20px; font-weight: bold;">
+                                            Despacho: Autorizo
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; padding: 10px;">
+                                            <br>
+                                            A deslocação deve ser considerada como proposto pelo CMDT/DIR/CHEFE.
+                                            <br>
+                                            <br>
+                                            __________________, ______ de __________________ de __________
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; text-align: center;">
+                                            <br>
+                                            ___________________________________________________ (c)
+                                            <br>
+                                            <br>
+                                            ______________________________
+                                            <br>
+                                            _________________
+                                            <br>
+                                            <br>
+
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td style="font-size: 16px; text-align: left; padding-left: 10px;">
+                                            (c) Entidade com competência própria ou delegada.
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('id_data').value = '{% now 'd' %}/{% now 'm' %}/{% now 'Y' %}';
+    </script>
+
+    <script>
+        document.getElementById("id_data").className += "form-control ali_cen";
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', (event) => {
+            const groupCheckboxes = document.querySelectorAll('.groupCheckbox');
+
+            groupCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', (e) => {
+                    if (checkbox.checked) {
+                        groupCheckboxes.forEach(otherCheckbox => {
+                            if (otherCheckbox !== checkbox) {
+                                otherCheckbox.checked = false;
+                            }
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+            {% if vap.transporta_1 %}
+                $('.escolha_militar_transporta_1_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.escolha_militar_transporta_1_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+            {% if vap.transporta_2 %}
+                $('.escolha_militar_transporta_2_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.escolha_militar_transporta_2_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+            {% if vap.transporta_3 %}
+                $('.escolha_militar_transporta_3_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.escolha_militar_transporta_3_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+            {% if vap.transporta_4 %}
+                $('.escolha_militar_transporta_4_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.escolha_militar_transporta_4_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+            {% if vap.transporta_5 %}
+                $('.escolha_militar_transporta_5_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.escolha_militar_transporta_5_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+            {% if vap.transporta_6 %}
+                $('.escolha_militar_transporta_6_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.escolha_militar_transporta_6_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+        });
+    </script>
+
+    <script type="text/javascript">
+        $(document).ready(function () {
+            {% if vap.guia_marcha_transporta_1 %}
+                $('.guia_marcha_transporta_1_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.guia_marcha_transporta_1_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+            {% if vap.guia_marcha_transporta_2 %}
+                $('.guia_marcha_transporta_2_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.guia_marcha_transporta_2_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+            {% if vap.guia_marcha_transporta_3 %}
+                $('.guia_marcha_transporta_3_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.guia_marcha_transporta_3_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+            {% if vap.guia_marcha_transporta_4 %}
+                $('.guia_marcha_transporta_4_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.guia_marcha_transporta_4_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+            {% if vap.guia_marcha_transporta_5 %}
+                $('.guia_marcha_transporta_5_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.guia_marcha_transporta_5_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+            {% if vap.guia_marcha_transporta_6 %}
+                $('.guia_marcha_transporta_6_individual').select2({placeholder: "", allowClear: true, width: '100%'});
+            {% else %}
+                $('.guia_marcha_transporta_6_individual').select2({placeholder: "", allowClear: true, width: '100%'}).val('').trigger('change');
+            {% endif %}
+        });
+    </script>
+
+{% endblock content %}

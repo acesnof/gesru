@@ -1,0 +1,649 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block content %}
+    <style>
+        .planta-wrap {
+            display: flex;
+            gap: 15px;
+            height: calc(100vh - 160px);
+        }
+
+        .planta-sidebar {
+            width: 280px;
+            border: 1px solid rgba(0, 0, 0, .15);
+            border-radius: 6px;
+            padding: 10px;
+            overflow: auto;
+            background: #fff;
+        }
+
+        .planta-canvas {
+            flex: 1;
+            border: 1px solid rgba(0, 0, 0, .15);
+            border-radius: 6px;
+            background: #f7f7f7;
+            position: relative;
+            overflow: auto;
+            padding: 10px;
+        }
+
+        .planta-stage {
+            position: relative;
+            display: inline-block;
+            background: #fff;
+            border-radius: 6px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .08);
+        }
+
+        .planta-stage img {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 6px;
+        }
+
+        .topbar-planta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .hint {
+            color: #666;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        /* -----------------------------
+           MARKERS
+           ----------------------------- */
+        .marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            border-radius: 6px;
+            cursor: grab;
+            user-select: none;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            line-height: 1;
+            transition: filter .12s ease, box-shadow .12s ease, transform .12s ease, background-color .12s ease, border-color .12s ease;
+        }
+
+        .marker.dep {
+            padding: 4px 6px;
+            font-size: 11px;
+            color: #fff;
+            background: #1ab394;
+        }
+
+        .marker.rec {
+            padding: 2px 4px;
+            font-size: 8px;
+            color: #111;
+            background: rgba(255, 255, 255, .92);
+            border: 1px solid rgba(0, 0, 0, .25);
+            border-radius: 4px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, .10);
+        }
+
+        .marker.rec i {
+            font-size: 10px;
+            line-height: 1;
+        }
+
+        /* ✅ highlight: background #faf774 */
+        .marker.highlight {
+            background: #faf774 !important;
+            color: #111 !important;
+            border-color: rgba(0, 0, 0, .35) !important;
+            box-shadow: 0 0 0 2px rgba(250, 247, 116, .65), 0 6px 16px rgba(0, 0, 0, .22) !important;
+            transform: translate(-50%, -50%) scale(1.08);
+        }
+
+        /* -----------------------------
+           SIDEBAR compacta
+           ----------------------------- */
+        .palette-section-title {
+            font-weight: 700;
+            margin: 8px 0;
+            border-bottom: 1px solid rgba(0, 0, 0, .08);
+            padding-bottom: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .palette-section-title .count {
+            font-weight: 600;
+            color: #888;
+            font-size: 11px;
+        }
+
+        .palette-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border: 1px solid rgba(0, 0, 0, .12);
+            border-radius: 6px;
+            padding: 6px 8px;
+            margin-bottom: 6px;
+            background: #fff;
+            cursor: grab;
+        }
+
+        .palette-item .left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        .palette-item .title {
+            font-size: 12px;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 175px;
+        }
+
+        .palette-item .sub {
+            font-size: 10px;
+            color: #777;
+            margin-top: 1px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 175px;
+        }
+
+        .palette-item .chip {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 0, 0, .12);
+            color: #666;
+            background: #f7f7f7;
+            flex: 0 0 auto;
+        }
+
+        .palette-item.placed {
+            background: #f1f1f1;
+            border-color: rgba(0, 0, 0, .18);
+            opacity: .95;
+        }
+
+        .palette-item:hover {
+            background: #fbfbfb;
+        }
+
+        .mini-rec {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            flex: 0 0 auto;
+        }
+
+        .mini-rec i {
+            font-size: 12px;
+        }
+
+        /* -----------------------------
+           ✅ AGRUPAMENTO POR DEPENDÊNCIA (Recursos)
+           ----------------------------- */
+        .dep-group {
+            margin-bottom: 10px;
+            border: 1px solid rgba(0, 0, 0, .10);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        .dep-group-header {
+            padding: 6px 8px;
+            font-weight: 700;
+            font-size: 12px;
+            background: #f6f6f6;
+            border-bottom: 1px solid rgba(0, 0, 0, .08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .dep-group-header .smallcount {
+            font-weight: 600;
+            font-size: 11px;
+            color: #888;
+        }
+
+        .dep-group-body {
+            padding: 6px;
+        }
+
+        .dep-group-body .palette-item {
+            margin-bottom: 6px;
+        }
+
+        .dep-group-body .palette-item:last-child {
+            margin-bottom: 0;
+        }
+    </style>
+
+    <div class="topbar-planta">
+        <div>
+            <h3 class="text-navy" style="margin:10px;">Planta — {{ piso.edificio.nome }} / {{ piso.nome }}</h3>
+            <div class="hint" style="margin-left:10px;">
+                Arrasta itens da esquerda para a planta. Arrasta marcadores para reposicionar.
+                Clique com botão direito num marcador para remover. Passa o rato por cima dos itens à esquerda para realçar no desenho.
+            </div>
+        </div>
+        <div>
+            <a class="btn btn-default btn-sm" href="{{ piso.planta.url }}" target="_blank">Abrir PNG original</a>
+        </div>
+    </div>
+
+    {% if erro %}
+        <div class="alert alert-warning">{{ erro }}</div>
+    {% else %}
+
+        <div class="planta-wrap">
+            <div class="planta-sidebar">
+                <div class="palette-section-title">
+                    <span>Dependências</span>
+                    <span class="count" id="countDeps"></span>
+                </div>
+                <div id="paletteDeps"></div>
+
+                <div class="palette-section-title" style="margin-top:14px;">
+                    <span>Recursos</span>
+                    <span class="count" id="countRecs"></span>
+                </div>
+                <div id="paletteRecs"></div>
+            </div>
+
+            <div class="planta-canvas">
+                <div id="stage" class="planta-stage">
+                    <img id="imgPlanta" src="{{ piso.planta.url }}" alt="Planta">
+                </div>
+            </div>
+        </div>
+
+    {% endif %}
+
+    <script>
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        const csrftoken = getCookie('csrftoken');
+
+        const URL_DATA = "{% url 'ajax_planta_get_data' piso.id %}";
+        const URL_SAVE = "{% url 'ajax_planta_save_marker' piso.id %}";
+        const URL_REMOVE = "{% url 'ajax_planta_remove_marker' piso.id %}";
+
+        const stage = document.getElementById("stage");
+        const paletteDeps = document.getElementById("paletteDeps");
+        const paletteRecs = document.getElementById("paletteRecs");
+
+        const countDeps = document.getElementById("countDeps");
+        const countRecs = document.getElementById("countRecs");
+
+        const markersByKey = new Map(); // "DEP:ID" / "REC:ID" -> markerEl
+        const paletteByKey = new Map(); // "DEP:ID" / "REC:ID" -> paletteItemEl
+
+        function keyOf(tipo, itemId) {
+            return `${tipo}:${itemId}`;
+        }
+
+        function getRecIconHtml(nome) {
+            if (nome === "Cama") return '<i class="fas fa-bed"></i>';
+            if (nome === "Armário") return '<i class="fa fa-window-frame"></i>';
+            return '<i class="fas fa-square"></i>';
+        }
+
+        function getRecShortLabel(nome, numero) {
+            const prefix = (nome === "Cama") ? "C" : (nome === "Armário") ? "A" : "O";
+            return `${prefix}${numero}`;
+        }
+
+        function parseRecLabel(label) {
+            const m = (label || "").match(/^(Cama|Armário|Outro)\s+(\d+)$/);
+            if (!m) return {nome: null, numero: null};
+            return {nome: m[1], numero: parseInt(m[2], 10)};
+        }
+
+        function setPlaced(tipo, itemId, placed) {
+            const el = paletteByKey.get(keyOf(tipo, itemId));
+            if (!el) return;
+            if (placed) el.classList.add("placed");
+            else el.classList.remove("placed");
+        }
+
+        function highlightMarker(tipo, itemId, on) {
+            const m = markersByKey.get(keyOf(tipo, itemId));
+            if (!m) return;
+            if (on) m.classList.add("highlight");
+            else m.classList.remove("highlight");
+        }
+
+        function makePaletteItem(tipo, item) {
+            const el = document.createElement("div");
+            el.className = "palette-item";
+            el.draggable = true;
+
+            el.dataset.tipo = tipo;
+            el.dataset.itemId = item.id;
+            el.dataset.label = item.label || item.nome;
+
+            if (tipo === "DEP") {
+                el.innerHTML = `
+        <div class="left">
+          <div style="min-width:0;">
+            <div class="title">${el.dataset.label}</div>
+          </div>
+        </div>
+        <span class="chip">DEP</span>
+      `;
+            } else {
+                const parsed = parseRecLabel(el.dataset.label);
+                let iconHtml = '';
+                let shortText = el.dataset.label;
+
+                if (parsed.nome && parsed.numero) {
+                    iconHtml = getRecIconHtml(parsed.nome);
+                    shortText = getRecShortLabel(parsed.nome, parsed.numero);
+                }
+
+                el.innerHTML = `
+        <div class="left">
+          <div class="mini-rec">${iconHtml}<strong>${shortText}</strong></div>
+          <div style="min-width:0;">
+            <div class="sub">${item.dep_nome ? item.dep_nome : ""}</div>
+          </div>
+        </div>
+        <span class="chip">REC</span>
+      `;
+            }
+
+            el.addEventListener("dragstart", (e) => {
+                e.dataTransfer.setData("text/plain", JSON.stringify({
+                    tipo: el.dataset.tipo,
+                    itemId: el.dataset.itemId,
+                    label: el.dataset.label
+                }));
+            });
+
+            el.addEventListener("mouseenter", () => {
+                highlightMarker(el.dataset.tipo, el.dataset.itemId, true);
+            });
+            el.addEventListener("mouseleave", () => {
+                highlightMarker(el.dataset.tipo, el.dataset.itemId, false);
+            });
+
+            paletteByKey.set(keyOf(tipo, item.id), el);
+            return el;
+        }
+
+        function createMarker({marker_id = null, tipo, item_id, label, x, y, z = 10}) {
+            const el = document.createElement("div");
+            el.className = "marker " + (tipo === "DEP" ? "dep" : "rec");
+
+            el.dataset.markerId = marker_id || "";
+            el.dataset.tipo = tipo;
+            el.dataset.itemId = item_id;
+            el.dataset.label = label;
+
+            el.style.left = x + "%";
+            el.style.top = y + "%";
+            el.style.zIndex = z;
+
+            if (tipo === "DEP") {
+                el.textContent = label;
+            } else {
+                const parsed = parseRecLabel(label);
+                if (parsed.nome && parsed.numero) {
+                    const icon = getRecIconHtml(parsed.nome);
+                    const shortLabel = getRecShortLabel(parsed.nome, parsed.numero);
+                    el.innerHTML = `${icon}<span>${shortLabel}</span>`;
+                    el.title = label;
+                } else {
+                    el.textContent = label;
+                }
+            }
+
+            let dragging = false;
+
+            el.addEventListener("pointerdown", (ev) => {
+                dragging = true;
+                el.setPointerCapture(ev.pointerId);
+                el.style.cursor = "grabbing";
+                ev.preventDefault();
+            });
+
+            el.addEventListener("pointermove", (ev) => {
+                if (!dragging) return;
+
+                const rect = stage.getBoundingClientRect();
+                const relX = ((ev.clientX - rect.left) / rect.width) * 100;
+                const relY = ((ev.clientY - rect.top) / rect.height) * 100;
+
+                el.style.left = Math.max(0, Math.min(100, relX)) + "%";
+                el.style.top = Math.max(0, Math.min(100, relY)) + "%";
+            });
+
+            el.addEventListener("pointerup", async () => {
+                if (!dragging) return;
+                dragging = false;
+                el.style.cursor = "grab";
+
+                const x2 = parseFloat(el.style.left);
+                const y2 = parseFloat(el.style.top);
+
+                const resp = await saveMarker(el.dataset.tipo, el.dataset.itemId, x2, y2);
+                if (resp.success) el.dataset.markerId = resp.marker_id || resp.markerId || el.dataset.markerId;
+            });
+
+            el.addEventListener("contextmenu", async (ev) => {
+                ev.preventDefault();
+                if (!confirm("Remover esta marcação da planta?")) return;
+
+                const markerId = el.dataset.markerId;
+                if (markerId) {
+                    const ok = await removeMarker(markerId);
+                    if (ok) {
+                        el.remove();
+                        markersByKey.delete(keyOf(tipo, item_id));
+                        setPlaced(tipo, item_id, false);
+                    }
+                } else {
+                    el.remove();
+                    markersByKey.delete(keyOf(tipo, item_id));
+                    setPlaced(tipo, item_id, false);
+                }
+            });
+
+            stage.appendChild(el);
+            markersByKey.set(keyOf(tipo, item_id), el);
+            setPlaced(tipo, item_id, true);
+        }
+
+        stage.addEventListener("dragover", (e) => e.preventDefault());
+
+        stage.addEventListener("drop", async (e) => {
+            e.preventDefault();
+            const raw = e.dataTransfer.getData("text/plain");
+            if (!raw) return;
+
+            const data = JSON.parse(raw);
+            const tipo = data.tipo;
+            const itemId = data.itemId;
+            const label = data.label;
+
+            const rect = stage.getBoundingClientRect();
+            const relX = ((e.clientX - rect.left) / rect.width) * 100;
+            const relY = ((e.clientY - rect.top) / rect.height) * 100;
+
+            const x = Math.max(0, Math.min(100, relX));
+            const y = Math.max(0, Math.min(100, relY));
+
+            const k = keyOf(tipo, itemId);
+            const existing = markersByKey.get(k);
+
+            if (existing) {
+                existing.style.left = x + "%";
+                existing.style.top = y + "%";
+                await saveMarker(tipo, itemId, x, y);
+                setPlaced(tipo, itemId, true);
+                return;
+            }
+
+            createMarker({tipo, item_id: itemId, label, x, y});
+
+            const resp = await saveMarker(tipo, itemId, x, y);
+            if (resp.success) {
+                const markerEl = markersByKey.get(k);
+                if (markerEl) markerEl.dataset.markerId = resp.marker_id || resp.markerId || "";
+                setPlaced(tipo, itemId, true);
+            }
+        });
+
+        async function saveMarker(tipo, itemId, x, y) {
+            const fd = new FormData();
+            fd.append("tipo", tipo);
+            fd.append("item_id", itemId);
+            fd.append("x", x.toFixed(4));
+            fd.append("y", y.toFixed(4));
+
+            const r = await fetch(URL_SAVE, {
+                method: "POST",
+                body: fd,
+                headers: {"X-CSRFToken": csrftoken, "X-Requested-With": "XMLHttpRequest"},
+                credentials: "same-origin"
+            });
+
+            const data = await r.json();
+            if (!data.success) alert(data.error || "Erro ao guardar marcação.");
+            if (data.marker_id && !data.markerId) data.markerId = data.marker_id;
+            return data;
+        }
+
+        async function removeMarker(markerId) {
+            const fd = new FormData();
+            fd.append("marker_id", markerId);
+
+            const r = await fetch(URL_REMOVE, {
+                method: "POST",
+                body: fd,
+                headers: {"X-CSRFToken": csrftoken, "X-Requested-With": "XMLHttpRequest"},
+                credentials: "same-origin"
+            });
+
+            const data = await r.json();
+            if (!data.success) {
+                alert(data.error || "Erro ao remover marcação.");
+                return false;
+            }
+            return true;
+        }
+
+        function renderRecursosAgrupados(recursos) {
+            // agrupar por dep_nome
+            const groups = {};
+            recursos.forEach(r => {
+                const dep = r.dep_nome || "Sem dependência";
+                if (!groups[dep]) groups[dep] = [];
+                groups[dep].push(r);
+            });
+
+            // ordenar grupos por nome
+            const depNames = Object.keys(groups).sort((a, b) => a.localeCompare(b, "pt"));
+
+            paletteRecs.innerHTML = "";
+
+            depNames.forEach(depNome => {
+                const wrap = document.createElement("div");
+                wrap.className = "dep-group";
+
+                const header = document.createElement("div");
+                header.className = "dep-group-header";
+                header.innerHTML = `
+        <span>${depNome}</span>
+        <span class="smallcount">${groups[depNome].length}</span>
+      `;
+
+                const body = document.createElement("div");
+                body.className = "dep-group-body";
+
+                // ordenar recursos dentro do grupo por label (Cama 1, etc.)
+                groups[depNome].sort((a, b) => (a.label || "").localeCompare((b.label || ""), "pt"));
+
+                groups[depNome].forEach(rec => {
+                    const el = makePaletteItem("REC", rec);
+                    body.appendChild(el);
+                });
+
+                wrap.appendChild(header);
+                wrap.appendChild(body);
+                paletteRecs.appendChild(wrap);
+            });
+        }
+
+        async function init() {
+            const r = await fetch(URL_DATA, {credentials: "same-origin"});
+            const data = await r.json();
+            if (!data.success) {
+                alert(data.error || "Erro ao carregar dados da planta.");
+                return;
+            }
+
+            // Dependências
+            paletteDeps.innerHTML = "";
+            data.dependencias.forEach(dep => {
+                const el = makePaletteItem("DEP", {id: dep.id, nome: dep.nome, label: dep.nome});
+                paletteDeps.appendChild(el);
+            });
+
+            // ✅ Recursos agrupados por dependência
+            renderRecursosAgrupados(data.recursos);
+
+            countDeps.textContent = `${data.dependencias.length}`;
+            countRecs.textContent = `${data.recursos.length}`;
+
+            // Markers existentes
+            data.marcacoes.forEach(m => {
+                createMarker({
+                    marker_id: m.id,
+                    tipo: m.tipo,
+                    item_id: m.item_id,
+                    label: m.label,
+                    x: m.x,
+                    y: m.y,
+                    z: m.z || 10
+                });
+            });
+
+            // garantir "placed"
+            data.marcacoes.forEach(m => setPlaced(m.tipo, m.item_id, true));
+        }
+
+        init();
+    </script>
+{% endblock %}

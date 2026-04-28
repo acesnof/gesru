@@ -1,0 +1,393 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        th, td {
+            padding: 4px;
+            text-align: left;
+        }
+
+        th {
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+
+        tfoot {
+            background-color: #f5f5f5;
+        }
+
+        .vertical-text {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+        }
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/seclog/reabastecimento/deposito/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>REABASTECIMENTO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/">Secção Logística</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
+                        <li class="breadcrumb-item active">Depósito</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>DEPÓSITO
+                            <small class="m-l-sm"> Depósito geral da Unidade</small>
+                            <span class="messages float-right" style="padding-left: 30px;">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                        </span>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px;">
+                                <div class="row">
+                                    <div class="col-sm-4">
+                                        <div style="padding-bottom: 5px;" class="text-navy font-bold"><i class="fa-duotone fa-calendar-days"></i> Escolha o Tipo e/ou Período pretendido:</div>
+                                        <div class="row">
+                                            <div class="col-sm-12" style="background: linear-gradient(to right, rgba(217, 217, 217, 1), rgba(217, 217, 217, 0)); padding-bottom: 10px; padding-top: 10px;">
+                                                <form method="GET" action="{% url 'em_seclog_reabastecimento_deposito' %}">
+                                                    <div>
+                                                        <label>
+                                                            <input type="checkbox" name="tipo" value="Escritório"
+                                                                   {% if 'Escritório' in tipos_selecionados %}checked{% endif %}>
+                                                            Escritório
+                                                        </label>
+                                                        <label>
+                                                            <input type="checkbox" name="tipo" value="Cave"
+                                                                   {% if 'Cave' in tipos_selecionados %}checked{% endif %}>
+                                                            Cave
+                                                        </label>
+                                                        <label>
+                                                            <input type="checkbox" name="tipo" value="Limpeza"
+                                                                   {% if 'Limpeza' in tipos_selecionados %}checked{% endif %}>
+                                                            Limpeza
+                                                        </label>
+                                                        <label>
+                                                            <input type="checkbox" name="tipo" value="Diversos"
+                                                                   {% if 'Diversos' in tipos_selecionados %}checked{% endif %}>
+                                                            Diversos
+                                                        </label>
+                                                    </div>
+                                                    <input type="date" name="data_inicial" value="{{ data_inicial }}">
+                                                    <input type="date" name="data_final" value="{{ data_final }}">
+                                                    <button type="submit" class="btn btn-primary btn-xs">Filtrar</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                        <br>
+                                    </div>
+                                    <div class="col-sm-3">
+                                    </div>
+
+                                    <div class="col-sm-5">
+                                        <div class="btn-group float-right">
+                                            <a href="/gestao/em/seclog/reabastecimento/requisicoes/" class="btn btn-info btn-rounded btn-outline btn-xs"><i class="fa-light fa-file-invoice"></i> Requisições</a>
+                                            <a href="/gestao/em/seclog/reabastecimento/deposito/" class="btn btn-primary btn-xs"><i class="fa-light fa-warehouse"></i> Depósito</a>
+                                            <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Subdepósitos</a>
+                                            <div class="btn-group">
+                                                <button data-toggle="dropdown" class="btn btn-success btn-outline btn-xs dropdown-toggle"><i class="fa-solid fa-cart-flatbed-boxes"></i> Entrada Material</button>
+                                                <ul class="dropdown-menu">
+                                                    <li>
+                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/"><i class="fa-solid fa-list"></i> Lista de Entradas</a>
+                                                    </li>
+                                                    <li>
+                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/adicionar/"><i class="fa-solid fa-cart-plus"></i> Adicionar Entrada</a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                            <div class="btn-group">
+                                                <button data-toggle="dropdown" class="btn btn-danger btn-outline btn-xs dropdown-toggle"><i class="fa-solid fa-user-gear"></i> Administração</button>
+                                                <ul class="dropdown-menu">
+                                                    <li>
+                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/"><i class="fas fa-box"></i> Material (Requisição)</a>
+                                                    </li>
+
+                                                    <li>
+                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/"><i class="fas fa-warehouse"></i> Material (Depósito)</a>
+                                                    </li>
+
+                                                    {% if request.user|has_group:'UNIDADE - Requisições Administração Utilizadores' %}
+                                                        <li class="dropdown-divider"></li>
+                                                        <li>
+                                                            <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/"><i class="fas fa-users"></i> Entidades e Acessos</a>
+                                                        </li>
+                                                    {% endif %}
+                                                </ul>
+                                            </div>
+                                            <a type="button" title="Ajuda" href="#" onclick="window.open('/mediafiles/files_unidade_requisicoes/sistema_requisicoes_internas_reabastecimento.pdf','_blank');" class="btn btn-success btn-rounded btn-xs"><i class="fa-solid fa-question"></i> Ajuda</a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <br>
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <b>Período atual:</b> {{ data_inicial|date:'d/m/Y' }} <i class="fa-solid fa-arrow-right"></i> {{ data_final|date:'d/m/Y' }}
+                                <button id="toggleEntidades" class="btn btn-warning btn-rounded btn-xs float-right" style="margin-bottom: 15px;">Mostrar Entidades</button>
+
+                                <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
+
+                                    <style>
+                                        #tabela_deposito_entidades thead {
+                                            position: sticky;
+                                            top: 0;
+                                            background-color: white; /* Ou a cor desejada */
+                                            z-index: 1000;
+                                        }
+                                    </style>
+
+                                    <table id="tabela_deposito_entidades" style="border: 2px solid gray; background-color: transparent;">
+                                        <thead>
+                                        <tr>
+                                            <!-- Filtros e títulos na mesma linha -->
+                                            <th style="border: 1px solid grey; background-color: rgba(0, 0, 0, 0.05);">
+                                                <div style="padding-left: 3px;">Tipo</div>
+                                                <select id="filtro_generico" class="form-control filtro-select2" multiple="multiple"></select>
+                                            </th>
+                                            <th style="border: 1px solid grey; background-color: rgba(0, 0, 0, 0.05);">
+                                                <div style="padding-left: 3px;">Material (Requisição)</div>
+                                                <select id="filtro_tipo" class="form-control filtro-select2" multiple="multiple"></select>
+                                            </th>
+                                            <th style="border: 1px solid grey; background-color: rgba(0, 0, 0, 0.05);">
+                                                <div style="padding-left: 3px;">Material (Depósito)</div>
+                                                <select id="filtro_designacao" class="form-control filtro-select2" multiple="multiple"></select>
+                                            </th>
+                                            <th class="vertical-text" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);">Valor Unitário</th>
+                                            <th class="vertical-text" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);">Existências</th>
+                                            <th class="vertical-text" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);">Entradas</th>
+                                            <th class="vertical-text" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);">Saídas</th>
+                                            <th class="vertical-text" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);">Existências Atuais</th>
+                                            <th class="vertical-text" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);">Valor Mercadoria</th>
+                                            <th class="vertical-text" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);">VPO<br><small>Volante Prontidão Operacional</small></th>
+                                            <th class="vertical-text" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);">Alerta</th>
+                                            <th class="vertical-text" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);">Existências Totais</th>
+                                            <th class="vertical-text" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);">Valor Total Mercadoria</th>
+                                            {% for entidade in entidades_requisitantes %}
+                                                {% if entidade.ativa %}
+                                                    <th class="vertical-text coluna-entidade" style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.1);">{{ entidade }}</th>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for grupo in dados_agrupados %}
+                                            {% for item in grupo.itens %}
+                                                <tr>
+
+                                                    <td style="border: 1px solid grey;">{{ item.deposito.material.material_requisicao.tipo }}</td>
+
+                                                    <td style="border: 1px solid grey;">{{ item.deposito.material.material_requisicao.designacao }}</td>
+
+                                                    <td style="border: 1px solid grey;">{{ item.deposito.material.designacao }}</td>
+
+
+                                                    <td style="border: 1px solid grey; text-align: center;">{{ item.deposito.material.valor_com_iva }} €</td>
+                                                    <td style="border: 1px solid grey; text-align: center;">{{ item.deposito.existencias }}</td>
+                                                    <td style="border: 1px solid grey; text-align: center;">{{ item.deposito.total_entradas }}</td>
+                                                    <td style="border: 1px solid grey; text-align: center;">{{ item.deposito.total_saidas }}</td>
+                                                    <td style="border: 1px solid grey; text-align: center;">{{ item.deposito.existencias_finais }}</td>
+                                                    <td style="border: 1px solid grey; text-align: center;">{{ item.deposito.valor_com_iva_mercadoria }} €</td>
+
+                                                    {% if forloop.first %}
+                                                        <td style="border: 1px solid grey; text-align: center;{% if grupo.total_existencias < item.deposito.material.material_requisicao.vpo %} background-color: #ed5565; color: white;{% endif %}" rowspan="{{ grupo.rowspan }}">
+                                                            {% if item.deposito.material.material_requisicao.vpo %}
+                                                                {{ item.deposito.material.material_requisicao.vpo }}
+                                                            {% else %}
+                                                                N/A
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="border: 1px solid grey; text-align: center; {% if grupo.total_existencias < item.deposito.material.material_requisicao.aviso_minimo %}background-color: #f8ac59; color: white;{% endif %}" rowspan="{{ grupo.rowspan }}">
+                                                            {{ item.deposito.material.material_requisicao.aviso_minimo }}
+                                                        </td>
+
+                                                        <td style="border: 1px solid grey; text-align: center; background-color: rgba(0, 0, 0, 0.05);" rowspan="{{ grupo.rowspan }}">{{ grupo.total_existencias }}</td>
+                                                        <td style="border: 1px solid grey; text-align: center; background-color: rgba(237, 85, 101, 0.2); font-weight: bold; color: #5f5f5f;" rowspan="{{ grupo.rowspan }}">{{ grupo.total_valor_mercadoria }} €</td>
+                                                    {% endif %}
+
+                                                    {% for entidade in entidades_requisitantes %}
+                                                        {% if entidade.ativa %}
+                                                            {% with item.deposito|get_saida_por_entidade:entidade as valor %}
+                                                                <td class="coluna-entidade"
+                                                                    style="border: 1px solid grey; text-align: center;
+                                                                            background-color: {% if valor|floatformat:0|add:0 > 0 %}#ed5565{% else %}transparent{% endif %};
+                                                                            color: {% if valor|floatformat:0|add:0 > 0 %}white{% else %}inherit{% endif %};">
+                                                                    {{ valor }}
+                                                                </td>
+                                                            {% endwith %}
+                                                        {% endif %}
+                                                    {% endfor %}
+
+                                                </tr>
+                                            {% endfor %}
+                                        {% endfor %}
+                                        </tbody>
+                                        <tfoot style="border-top: 2px solid gray;">
+                                        <tr>
+                                            <td colspan="12" style="text-align: right; padding-top: 7px; padding-bottom: 5px;"><b>TOTAL: </b></td>
+                                            <td id="totalMercadoria" style="font-weight: bold; text-align: center; font-size: 13px; background-color: #ed5565; color: white;"></td>
+                                            <td colspan="{{ nr_entidades_requisitantes }}"></td>
+                                        </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Inicializa Select2 nos filtros
+            $('.filtro-select2').select2({placeholder: "Selecione...", allowClear: true, width: '100%'});
+
+            // Função para calcular e atualizar os totais
+            function calcularTotais() {
+                let totalValorMercadoria = 0;
+
+                document.querySelectorAll('#tabela_deposito_entidades tbody tr').forEach(row => {
+                    if (row.style.display !== 'none') {
+                        const valorMercadoria = parseFloat(row.querySelector('td:nth-child(9)').textContent.replace('€', '').replace(',', '.')) || 0;
+                        totalValorMercadoria += valorMercadoria;
+                    }
+                });
+
+                // Atualiza o total no rodapé
+                document.getElementById('totalMercadoria').textContent = totalValorMercadoria.toFixed(2).replace('.', ',') + ' €';
+            }
+
+            // Função para filtrar as linhas com base nos filtros selecionados
+            function filtrarTabela() {
+                const filtroGenerico = $('#filtro_generico').val();
+                const filtroTipo = $('#filtro_tipo').val();
+                const filtroDesignacao = $('#filtro_designacao').val();
+
+                document.querySelectorAll('#tabela_deposito_entidades tbody tr').forEach(row => {
+                    let mostrarLinha = true;
+
+                    // Filtro por Genérico
+                    const generico = row.querySelector('td:nth-child(1)').textContent.trim();
+                    if (filtroGenerico.length && !filtroGenerico.includes(generico)) mostrarLinha = false;
+
+                    // Filtro por Tipo
+                    const tipo = row.querySelector('td:nth-child(2)').textContent.trim();
+                    if (filtroTipo.length && !filtroTipo.includes(tipo)) mostrarLinha = false;
+
+                    // Filtro por Designação
+                    const designacao = row.querySelector('td:nth-child(3)').textContent.trim();
+                    if (filtroDesignacao.length && !filtroDesignacao.includes(designacao)) mostrarLinha = false;
+
+                    // Mostra ou esconde a linha
+                    row.style.display = mostrarLinha ? '' : 'none';
+                });
+
+                // Atualiza os totais com base nas linhas visíveis
+                calcularTotais();
+            }
+
+            // Eventos para aplicar os filtros
+            $('.filtro-select2').on('change', filtrarTabela);
+
+            // Inicializa os filtros com as opções únicas dos dados da tabela
+            function inicializarFiltros() {
+                const rows = document.querySelectorAll('#tabela_deposito_entidades tbody tr');
+                let genericos = new Set(), tipos = new Set(), designacoes = new Set();
+
+                rows.forEach(row => {
+                    genericos.add(row.querySelector('td:nth-child(1)').textContent.trim());
+                    tipos.add(row.querySelector('td:nth-child(2)').textContent.trim());
+                    designacoes.add(row.querySelector('td:nth-child(3)').textContent.trim());
+                });
+
+                // Popula as opções de filtro
+                genericos.forEach(generico => $('#filtro_generico').append(new Option(generico, generico)));
+                tipos.forEach(tipo => $('#filtro_tipo').append(new Option(tipo, tipo)));
+                designacoes.forEach(designacao => $('#filtro_designacao').append(new Option(designacao, designacao)));
+            }
+
+            // Inicializa os filtros e calcula os totais iniciais
+            inicializarFiltros();
+            calcularTotais();
+        });
+
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Inicializa o estado das colunas como oculto
+            let colunasVisiveis = false;
+
+            // Função para alternar a visibilidade das colunas
+            function toggleColunasEntidades() {
+                const colunasEntidades = document.querySelectorAll('.coluna-entidade');
+
+                colunasEntidades.forEach(coluna => {
+                    coluna.style.display = colunasVisiveis ? 'none' : ''; // Mostra ou oculta as colunas
+                });
+
+                // Atualiza o estado e o texto do botão
+                colunasVisiveis = !colunasVisiveis;
+                document.getElementById('toggleEntidades').textContent = colunasVisiveis ? 'Ocultar Entidades' : 'Mostrar Entidades';
+            }
+
+            // Oculta as colunas das entidades ao carregar a página
+            function esconderColunasEntidades() {
+                const colunasEntidades = document.querySelectorAll('.coluna-entidade');
+
+                colunasEntidades.forEach(coluna => {
+                    coluna.style.display = 'none'; // Oculta as colunas
+                });
+
+                // Garante que o estado inicial seja "colunas ocultas"
+                colunasVisiveis = false;
+                document.getElementById('toggleEntidades').textContent = 'Mostrar Entidades';
+            }
+
+            // Executa a função para ocultar as colunas no carregamento
+            esconderColunasEntidades();
+
+            // Associa a função de alternância ao botão
+            document.getElementById('toggleEntidades').addEventListener('click', toggleColunasEntidades);
+        });
+    </script>
+
+{% endblock content %}

@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+    <div id="wrapper">
+    {% if request.user|has_group:'ADMIN Administradores' %}
+        {% include 'administracao/pessoas_nao_vinculadas/barra_lateral.html' %}
+    {% else %}
+        {% include 'barra_lateral/barra_lateral.html' %}
+    {% endif %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>ADMINISTRAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/administracao/">Administração</a>
+                        <li class="breadcrumb-item active"><strong>Pessoas Não Vinculadas</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>PESSOAS NÃO VINCULADAS
+                            <small class="m-l-sm"> Lista de Pessaos sem vínculo à Unidade</small>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        {% if messages %}
+                            <div class="alert alert-success alert-dismissable">
+                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
+                                </button>
+                                {% for message in messages %}
+                                    <i class="fas fa-check"></i> {{ message }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <span class="text-danger"><i class="fas fa-exclamation-triangle fa-2x"></i> Para apagar um perfil deve contactar o administrador do GesRHU (ESI/SCSI) </span>
+                                <button class="btn btn-danger btn-circle btn-lg float-right" type="button"
+                                        title="Adicionar"
+                                        onclick="location.href = '/administracao/pessoas_nao_vinculadas/adicionar/';">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="table-responsive">
+                            <table id="tabela_pessoas_nao_vinculadas_admin"
+                                   class="table table-hover" style="width: 99.5%">
+                                <thead style="background-color: rgba(95,184,154,0.3)">
+                                <tr>
+                                    <th></th>
+                                    <th style="width: 2%;"></th>
+                                    <th style="width: 5%;">NIM</th>
+                                    <th style="width: 15%;">Posto/Pronome</th>
+                                    <th style="">Nome</th>
+                                    <th style="width: 10%;">Apelido em Uso</th>
+                                    <th style="width: 10%;"></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for pessoa_nao_vinculada in lista %}
+                                    <tr>
+                                        <td></td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if pessoa_nao_vinculada.foto %}
+                                                <img style="border-radius: 5px"
+                                                     src="/mediafiles/{{ pessoa_nao_vinculada.foto }}"
+                                                     class="" width="40px"
+                                                     height="40px"
+                                                     alt="Foto">
+                                            {% else %}
+                                                <img style="border-radius: 5px"
+                                                     src="{% static "img/fotos/user.png" %}"
+                                                     class="" width="40px"
+                                                     height="40px"
+                                                     alt="Utilizador">
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if pessoa_nao_vinculada.nim %}
+                                                <b>{{ pessoa_nao_vinculada.nim }}</b>
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if pessoa_nao_vinculada.posto_categoria_civil %}
+                                                <b>{{ pessoa_nao_vinculada.posto_categoria_civil.extenso|upper }}</b>
+                                            {% elif pessoa_nao_vinculada.pronome_tratamento %}
+                                                <b>{{ pessoa_nao_vinculada.pronome_tratamento.extenso|upper }}</b>
+                                            {% endif %}
+                                        {% if pessoa_nao_vinculada.chefe_da_bmp == True %}
+                                            <br>
+                                            <b class="text-danger">Chefe da Banda Militar Porto</b>
+                                        {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if pessoa_nao_vinculada.nome %}
+                                                {{ pessoa_nao_vinculada.nome }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle; ">
+                                            {% if pessoa_nao_vinculada.apelido_em_uso %}
+                                                {{ pessoa_nao_vinculada.apelido_em_uso }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td align="center" style="vertical-align: middle;">
+                                            <a title="Editar"
+                                               class="btn btn-primary btn-circle btn-outline"
+                                               href="/administracao/pessoas_nao_vinculadas/{{ pessoa_nao_vinculada.id }}/editar/"><span
+                                                    class="fa fa-edit"></span></a>
+                                            {% if request.user|has_group:'ADMIN Administradores' %}
+                                            <a title="Apagar"
+                                               class="btn btn-danger btn-circle btn-outline"
+                                               onclick="return confirm('Tem a certeza que deseja apagar esta pessoa não vinculada?');"
+                                               href="/administracao/pessoas_nao_vinculadas/{{ pessoa_nao_vinculada.id }}/apagar/">
+                                                <i class="fa fa-times"></i>
+                                            </a>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+{% endblock content %}

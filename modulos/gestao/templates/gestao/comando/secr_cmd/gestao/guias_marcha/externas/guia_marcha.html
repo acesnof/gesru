@@ -1,0 +1,390 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        .select2-container--default .select2-selection--single {
+            height: 36px; /* Ajuste a altura conforme necessário */
+            line-height: 36px; /* Alinha o texto verticalmente */
+            border-radius: 0px !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 36px; /* Alinha o texto verticalmente */
+            border-radius: 0px !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 36px; /* Ajuste a altura da seta conforme necessário */
+            border-radius: 0px !important;
+        }
+
+        .select2-container--default .select2-results__options {
+            max-height: 200px; /* Ajuste a altura máxima do dropdown */
+            border-radius: 0px !important;
+        }
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/guias_marcha/externas/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/guias_marcha/">Guias de Marcha</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/guias_marcha/externas/">Externa</a></li>
+                        <li class="breadcrumb-item active"><strong>{% if adicionar_gm == 1 %}Adicionar{% else %}Editar{% endif %}</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>GUIAS DE MARCHA EXTERNA - {% if adicionar_gm == 1 %}ADICIONAR{% else %}EDITAR{% endif %}
+                            <small class="m-l-sm">Gestão das guias de marcha externas.</small>
+                            <span class="float-right messages">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                            </span>
+                        </h4>
+                    </div>
+
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <br>
+                                <div class="row" style=" vertical-align: middle;">
+
+                                    <div class="col-sm-12">
+
+                                        <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                            {% csrf_token %}
+
+                                            <div class="row">
+                                                <div class="d-none">
+                                                    {{ form.tipo|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-2">
+                                                    {{ form.numero|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-8">
+                                                    {{ form.origem|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-2">
+                                                    {{ form.data_hora_apresentacao|as_crispy_field }}
+                                                </div>
+                                            </div>
+
+                                            <div class="row">
+                                                <div class="col-sm-2">
+                                                    {{ form.arquivamento|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-5">
+                                                    {{ form.identificacao|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-5">
+                                                    {{ form.observacoes|as_crispy_field }}
+                                                </div>
+                                            </div>
+
+                                            <div class="row">
+                                                <div class="col-sm-2">
+                                                    {{ form.curso_formacao|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-2">
+                                                    {{ form.ignorar_alertas|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-8">
+                                                </div>
+                                            </div>
+
+                                            <div class="row" style="padding-top: 17px; background-color: rgba(0, 0, 0, 0.05); border-radius: 10px;">
+
+                                                <div class="col-sm-3">
+                                                    <div class="panel panel-success">
+                                                        <div class="panel-heading">
+                                                            Publicação em Ordem de Serviço
+                                                        </div>
+                                                        <div class="panel-body">
+                                                            <b class="text-navy">APRESENTAÇÃO</b>
+                                                            <hr>
+                                                            {{ form.publicada_os|as_crispy_field }}
+                                                            {{ form.ordem_servico|as_crispy_field }}
+                                                            {{ form.data_ordem_servico|as_crispy_field }}
+                                                            <br>
+                                                            <b class="text-danger">REGRESSO</b>
+                                                            <hr>
+                                                            {{ form.publicada_os_regresso|as_crispy_field }}
+                                                            {{ form.ordem_servico_regresso|as_crispy_field }}
+                                                            {{ form.data_ordem_servico_regresso|as_crispy_field }}
+
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-sm-3">
+                                                    <div class="panel panel-primary">
+                                                        <div class="panel-heading">
+                                                            Autorização uso Viatura Própria (VP)
+                                                        </div>
+                                                        <div class="panel-body" style="height: 200px;">
+                                                            {{ form.pedido_vp|as_crispy_field }}
+                                                            {{ form.envio_copia_vp|as_crispy_field }}
+                                                            {{ form.data_envio|as_crispy_field }}
+                                                        </div>
+                                                        <div class="panel-footer">
+                                                            <small><i class="fa fa-circle-info text-success"></i> Caso o militar tenha pedido de uso VP na Unidade de Origem.</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-sm-3">
+                                                    <div class="panel panel-info">
+                                                        <div class="panel-heading">
+                                                            Entrega da Guia de Marcha
+                                                        </div>
+                                                        <div class="panel-body" style="height: 200px;">
+                                                            {{ form.entregue|as_crispy_field }}
+                                                            {{ form.data_entrega|as_crispy_field }}
+                                                        </div>
+                                                        <div class="panel-footer">
+                                                            <small><i class="fa fa-circle-info text-success"></i> Caso a GM seja entregue ao militar que terminou a diligência.</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div class="col-sm-3">
+                                                    <div class="panel panel-danger">
+                                                        <div class="panel-heading">
+                                                            Conclusão
+                                                        </div>
+                                                        <div class="panel-body" style="height: 200px;">
+                                                            {{ form.conclusao|as_crispy_field }}
+                                                            {{ form.data_conclusao|as_crispy_field }}
+                                                        </div>
+                                                        <div class="panel-footer">
+                                                            <small><i class="fa fa-circle-info text-success"></i> Caso todas as formalidades da GM estejam terminadas.</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <br>
+                                            <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                            <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/comando/secr_cmd/gestao/guias_marcha/externas/';">
+                                                <i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_envio').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_entrega').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_conclusao').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_ordem_servico_regresso').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_hora_apresentacao').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: true,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y H:i",
+                formatTime: "H:i",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            // Inicializa o Select2 para o campo
+            $('#id_origem').select2();
+
+            var selectedValue = "{{ gm_externa.origem.id }}";  // ID da pessoa
+            var selectedText = "{{ gm_externa.origem }}";  // Texto da pessoa
+
+            // Selecione o valor pré-selecionado no Select2
+            var newOption = new Option(selectedText, selectedValue, true, true);
+            $('#id_dependencia').append(newOption).trigger('change');
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            function toggleFields() {
+                const arquivamento = $('#id_arquivamento').val();
+                const isAdd = "{{ adicionar_gm }}" === "1";
+                const isEdit = "{{ editar_gm }}" === "1";
+
+                if (isAdd || isEdit) {
+                    if (arquivamento === "RTm") {
+                        $('#id_entregue').prop('disabled', true);
+                        $('#id_data_entrega').prop('disabled', true);
+                        $('#id_pedido_vp').prop('disabled', false);
+                        $('#id_envio_copia_vp').prop('disabled', false);
+                        $('#id_data_envio').prop('disabled', false);
+                    } else if (arquivamento === "Unidade Origem") {
+                        $('#id_entregue').prop('disabled', false);
+                        $('#id_data_entrega').prop('disabled', false);
+                        $('#id_pedido_vp').prop('disabled', true);
+                        $('#id_envio_copia_vp').prop('disabled', true);
+                        $('#id_data_envio').prop('disabled', true);
+                    }
+                }
+            }
+
+            // Chamada inicial para configurar os campos no carregamento da página
+            toggleFields();
+
+            // Atualizar campos ao alterar o valor de arquivamento
+            $('#id_arquivamento').on('change', toggleFields);
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            let numeroInput = document.getElementById("id_numero"); // Certifique-se de que o ID está correto
+
+            numeroInput.addEventListener("input", function () {
+                this.value = this.value.replace(/\D/g, ''); // Remove qualquer caractere que não seja número
+            });
+        });
+    </script>
+
+{% endblock content %}

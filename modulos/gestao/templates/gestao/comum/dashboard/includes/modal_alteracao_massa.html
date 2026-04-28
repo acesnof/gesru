@@ -1,0 +1,153 @@
+<div class="modal-header">
+    <h4 class="modal-title">{{ titulo }}</h4>
+    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+</div>
+
+<div class="modal-body">
+    <form id="formAlteracaoMassa">
+        {% csrf_token %}
+        <input type="hidden" name="tipo" value="{{ tipo }}">
+        <input type="hidden" name="origem" value="{{ origem }}">
+
+        {% for pessoa in pessoas %}
+            <input type="hidden" name="user_ids" value="{{ pessoa.user.id }}">
+        {% endfor %}
+
+        <div class="form-group">
+            <label style="font-weight: 600;">{{ campo_label }}</label>
+            <select name="valor_id" id="id_valor_alteracao_massa" class="form-control" required>
+                <option value="">---------</option>
+
+                {% if tipo == "situacao" %}
+                    {% for opcao in opcoes %}
+                        <option value="{{ opcao.id }}">
+                            {{ opcao.situacao_atual }}
+                        </option>
+                    {% endfor %}
+                {% elif tipo == "subunidade" %}
+                    {% for opcao in opcoes %}
+                        <option value="{{ opcao.id }}">
+                            {% if opcao.abreviatura_interna %}
+                                {{ opcao.abreviatura_interna }} - {{ opcao.extenso }}
+                            {% elif opcao.abreviatura %}
+                                {{ opcao.abreviatura }} - {{ opcao.extenso }}
+                            {% else %}
+                                {{ opcao.extenso }}
+                            {% endif %}
+                        </option>
+                    {% endfor %}
+                {% endif %}
+            </select>
+        </div>
+
+        <hr>
+
+        <div>
+            <h5 style="margin-bottom: 10px;">
+                Militares selecionados ({{ pessoas|length }})
+            </h5>
+
+            <div style="max-height: 350px; overflow-y: auto; border: 1px solid #e5e5e5; padding: 10px; border-radius: 4px;">
+                <table style="width: 100%; font-size: 10px;">
+                    <thead>
+                    <tr style="border-bottom: 1px solid #ddd;">
+                        <th>IDENTIFICAÇÃO</th>
+                        <th>SITUAÇÃO ATUAL</th>
+                        <th>SUBUNIDADE</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for pessoa in pessoas %}
+                        <tr style="border-bottom: 1px solid #f2f2f2;">
+                            <td>
+                                <b>
+                                    {{ pessoa.user.username }}
+                                    {{ pessoa.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                                </b>
+                                {{ pessoa.user.pessoa_vinculada.nome_apelido_em_uso }}
+                            </td>
+                            <td>
+                                {% if pessoa.user.pessoa_vinculada_identificacao.situacao_atual %}
+                                    {{ pessoa.user.pessoa_vinculada_identificacao.situacao_atual }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if pessoa.user.pessoa_vinculada_colocacao.subunidade %}
+                                    {{ pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="modal-footer">
+    <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
+    <button type="button" class="btn btn-primary" id="btnGravarAlteracaoMassa">
+        <i class="fa-solid fa-floppy-disk"></i> Gravar
+    </button>
+</div>
+
+<script>
+    $('#btnGravarAlteracaoMassa').off('click').on('click', function () {
+        const $btn = $(this);
+        const $form = $('#formAlteracaoMassa');
+
+        const valorId = $('#id_valor_alteracao_massa').val();
+        if (!valorId) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Atenção',
+                text: 'Tem de selecionar um valor.'
+            });
+            return;
+        }
+
+        $btn.prop('disabled', true);
+
+        $.ajax({
+            url: "{% url 'ajax_dashboard_alteracao_massa_gravar' %}",
+            type: "POST",
+            data: $form.serialize(),
+            success: function (response) {
+                if (response.success) {
+                    $('#modalAlteracaoMassa').modal('hide');
+
+                    setTimeout(function () {
+                        window.location.href = window.location.pathname + window.location.search;
+                    }, 300);
+
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Erro',
+                        text: response.error || 'Ocorreu um erro ao gravar.'
+                    });
+                }
+            },
+            error: function (xhr) {
+                let msg = 'Ocorreu um erro ao gravar.';
+                if (xhr.responseJSON && xhr.responseJSON.error) {
+                    msg = xhr.responseJSON.error;
+                }
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Erro',
+                    text: msg
+                });
+            },
+            complete: function () {
+                $btn.prop('disabled', false);
+            }
+        });
+    });
+</script>

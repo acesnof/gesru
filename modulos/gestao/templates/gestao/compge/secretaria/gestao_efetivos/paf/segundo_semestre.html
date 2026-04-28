@@ -1,0 +1,246 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/compge/secretaria/gestao_efetivos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>COMPANHIA DE GUERRA ELETRÓNICA</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/compge/">CompGE</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/compge/secretaria/">Secretaria</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/compge/secretaria/gestao_efetivos/">Gestão de Efetivos</a></li>
+                        <li class="breadcrumb-item active"><strong>Provas Aptidão Fisica</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>PROVAS DE APTIDÃO FISICA
+                            <small class="m-l-sm">Contolo das provas de aptidão fisica da subunidade</small>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        {% if messages %}
+                            <div class="alert alert-success alert-dismissable">
+                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
+                                </button>
+                                {% for message in messages %}
+                                    <i class="fas fa-check"></i> {{ message }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <style>
+                            input {
+                                position: relative;
+                            }
+
+                            label {
+                                position: relative;
+                                top: 5px;
+                            }
+                        </style>
+
+                        <form method="get">
+
+                            <div class="row"
+                                 style="vertical-align: middle; background-color: rgba(95,184,154,0.1); border-top-left-radius: 10px; border-top-right-radius: 10px;">
+                                <div class="col-sm-1"><h4 class="text-navy">Postos</h4></div>
+                                <div class="col-sm-11" style="vertical-align: middle">
+                                    {% for choice in pessoas_vinculadas_filter.form.postos_categorias_civis_so_militares %}
+                                        <label valign="middle" class="form-check-inline">
+                                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="row"
+                                 style="vertical-align: top; background-color: rgba(95,184,154,0.1)">
+                                <div class="col-sm-1"><h4 class="text-navy">Regime</h4></div>
+                                <div class="col-sm-11">
+                                    {% for choice in pessoas_vinculadas_filter.form.forma_prestacao_servico_so_militares %}
+                                        <label class="form-check-inline">
+                                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="row"
+                                 style="vertical-align: top; background-color: rgba(95,184,154,0.1)">
+                                <div class="col-sm-1"><h4 class="text-navy">Subunidade</h4></div>
+                                <div class="col-sm-11">
+                                    {% for choice in pessoas_vinculadas_filter.form.subunidade_rtm_v2 %}
+                                        <label class="form-check-inline">
+                                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="row"
+                                 style="vertical-align: bottom; padding-bottom: 7px; background-color: rgba(95,184,154,0.1); border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;">
+                                <div class="col-sm-12" style="padding-top: 10px">
+                                    <button class="btn btn-primary btn-xs" type="submit"><i
+                                            class="fa fa-search"></i> Filtrar
+                                    </button>
+                                    <button id="limpar_campos"
+                                            class="btn btn-outline btn-primary btn-xs"
+                                            type="button"><i
+                                            class="fa fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                        <br>
+                        <div class="row">
+                            <div class="col-sm-12">
+
+                                <h2 class="text-danger"><b> {{ ano_atual }}</b><span style="font-size: 14px"> Provas de Aptidão Fisica</span></h2>
+
+                            <button class="btn btn-primary btn-outline btn-xs" type="button"
+                                    onclick="location.href = '/gestao/compge/secretaria/gestao_efetivos/paf/';"><i class="fa fa-home"></i>
+                            </button>
+
+                            <button class="btn btn-primary btn-outline btn-xs" type="button"
+                                    onclick="location.href = '/gestao/compge/secretaria/gestao_efetivos/paf/primeiro_semestre/';">
+                                1º Semestre
+                            </button>
+
+                            <button class="btn btn-primary btn-xs" type="button"
+                                    onclick="location.href = '/gestao/compge/secretaria/gestao_efetivos/paf/segundo_semestre/';">
+                                2º Semestre
+                            </button>
+
+                            </div>
+                        </div>
+                        <hr>
+
+                        <div class="table-responsive">
+                            <table id="lista_pessoas_vinculadas_gestao_paf" class="table table-hover">
+                                <thead style="background-color: rgba(95,184,154,0.3)">
+                                <tr>
+                                    <th></th>
+                                    <th>NIM</th>
+                                    <th>Identificação</th>
+                                    <th>Subunidade</th>
+                                    <th>Observações (Subunidade)</th>
+                                    <th style="text-align: center">Estado</th>
+                                    <th style="text-align: center">Data</th>
+                                    <th style="text-align: center">Classificação</th>
+                                    <th style="width: 1%"></th>
+                                    <th></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for pessoa_vinculada in pessoas_vinculadas_filter.qs %}
+                                    <tr>
+
+                                        <td style="vertical-align: middle">
+                                            {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                                                <img style="border-radius: 5px"
+                                                     src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
+                                                     class="" width="40px" height="40px"
+                                                     alt="Utilizador">
+                                            {% else %}
+                                                <img style="border-radius: 5px"
+                                                     src="{% static "img/fotos/user.png" %}"
+                                                     class="" width="40px" height="40px"
+                                                     alt="Utilizador">
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle">
+                                            <b>{{ pessoa_vinculada.user.username }}</b>
+                                        </td>
+
+                                        <td style="vertical-align: middle">
+                                            {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto %} {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.extensao_posto }} {% endif %} {% if pessoa_vinculada.nome %}{{ pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle">
+                                            {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                                {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="vertical-align: middle">
+                                            {% for pessoa_vinculada in pessoa_vinculada.user.pessoa_vinculada_gestao_paf.all %}
+                                                <div style="padding: 2px;">
+                                                    {% if pessoa_vinculada.segundo_semestre %}
+                                                        {% if pessoa_vinculada.observacoes_subunidade %}{{ pessoa_vinculada.observacoes_subunidade }}{% else %}&nbsp;{% endif %}
+                                                    {% endif %}
+                                                </div>
+                                            {% endfor %}
+                                        </td>
+
+                                        <td style="vertical-align: middle" align="center">
+                                            {% for pessoa_vinculada in pessoa_vinculada.user.pessoa_vinculada_gestao_paf.all %}
+                                              <div style="padding: 2px;">
+                                                <a title="Editar" href="/gestao/compge/secretaria/gestao_efetivos/paf/{{ pessoa_vinculada.id }}/individual/{{ pessoa_vinculada.user_id }}/editar/">{% if pessoa_vinculada.segundo_semestre %}{% if pessoa_vinculada.realizacao == True %}<span class="label label-primary block">{% if pessoa_vinculada.segundo_semestre %}{% if pessoa_vinculada.semestre %}{{ pessoa_vinculada.semestre }}º&nbsp;Semestre{% endif %}{% endif %}&nbsp;/&nbsp;Realizadas</span>{% else %}<span class="label label-danger block">{% if pessoa_vinculada.segundo_semestre %}{% if pessoa_vinculada.semestre %}{{ pessoa_vinculada.semestre }}º&nbsp;Semestre{% endif %}{% endif %}&nbsp;/&nbsp;Não Realizadas</span>{% endif %}{% endif %}</a>
+                                            </div>
+                                            {% endfor %}
+                                        </td>
+
+                                        <td style="vertical-align: middle" align="center">
+                                            {% for pessoa_vinculada in pessoa_vinculada.user.pessoa_vinculada_gestao_paf.all %}
+                                                <div style="padding: 2px;">
+                                                    {% if pessoa_vinculada.segundo_semestre %}
+
+                                                        {% if pessoa_vinculada.data %}<a title="Editar" href="/gestao/compge/secretaria/gestao_efetivos/paf/{{ pessoa_vinculada.id }}/individual/{{ pessoa_vinculada.user_id }}/editar/"><b class="text-dark">{{ pessoa_vinculada.data|date:'d/m/Y' }}</b></a>{% else %}&nbsp;{% endif %}
+
+                                                    {% endif %}
+                                                </div>
+                                            {% endfor %}
+                                        </td>
+
+                                        <td style="vertical-align: middle" align="center">
+                                            {% for pessoa_vinculada in pessoa_vinculada.user.pessoa_vinculada_gestao_paf.all %}
+                                                <div style="padding: 2px;">
+                                                    <a title="Editar" href="/gestao/compge/secretaria/gestao_efetivos/paf/{{ pessoa_vinculada.id }}/individual/{{ pessoa_vinculada.user_id }}/editar/">{% if pessoa_vinculada.segundo_semestre %}{% if pessoa_vinculada.classificacao == "Cumpre" %}<span class="label label-primary block">CUMPRE</span>{% elif pessoa_vinculada.classificacao == "Não Cumpre" %}<span class="label label-danger block">NÃO CUMPRE</span>{% elif pessoa_vinculada.classificacao == "F-Incap. Temporária" %}<span class="label label-warning block">F-Incap. Temporária</span>{% elif pessoa_vinculada.classificacao == "F-Incap. Permanente" %}<span class="label label-warning block">F-Incap. Permanente</span>{% elif pessoa_vinculada.classificacao == "F-Outros Motivos" %}<span class="label label-warning block">F-Outros Motivos</span>{% elif pessoa_vinculada.classificacao == "F-Ausente em Missão" %}<span class="label label-warning block">F-Ausente em Missão</span>{% else %}&nbsp;{% endif %}{% endif %}</a>
+                                                </div>
+                                            {% endfor %}
+                                        </td>
+
+                                        <td style="vertical-align: middle">
+                                            {% for pessoa_vinculada in pessoa_vinculada.user.pessoa_vinculada_gestao_paf.all %}
+                                                <div style="padding: 2px;">
+                                                    {% if pessoa_vinculada.segundo_semestre %}
+                                                        {% if pessoa_vinculada.observacoes_efm %}<a title="{{ pessoa_vinculada.observacoes_efm }}" class="fa fa-info-circle text-success"></a>{% else %}&nbsp;{% endif %}
+                                                    {% endif %}
+                                                </div>
+                                            {% endfor %}
+                                        </td>
+
+                                        <td align="center" style="vertical-align: middle; ">
+                                            <a title="Adicionar controlo" class="btn btn-success btn-circle btn-outline"
+                                               href="/gestao/compge/secretaria/gestao_efetivos/paf/{{ pessoa_vinculada.user.id }}/adicionar/"><span
+                                                    class="fa fa-plus"></span>
+                                            </a>
+                                        </td>
+
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}

@@ -1,0 +1,654 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <style>
+        .zoom:hover {
+            zoom: 150%;
+        }
+    </style>
+    <div id="wrapper">
+        {% include 'gestao/em/secform/formacao/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE FORMAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formacao/">Formação</a></li>
+                        <li class="breadcrumb-item active"><strong>Horas de Formação</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>
+                                    HORAS DE FORMAÇÃO
+                                    <small>Resumo das horas de formação ministradas na Secção de Formação</small>
+                                    <div class="messages float-right text-danger">
+                                        {% if form.non_field_errors %}{% for error in form.non_field_errors %}
+                                            <i class="fas fa-exclamation-triangle"></i>{{ error }}
+                                        {% endfor %}{% endif %}</div>
+                                    <div class="messages float-right text-navy">
+                                        {% if messages %}{% for message in messages %}{{ message }}
+                                        {% endfor %}{% endif %}</div>
+                                </h4>
+                            </div>
+                            <div class="ibox-content">
+                                <div class="row">
+                                    <div class="col-sm-11">
+                                        <table>
+                                            <tr>
+                                                <td>
+                                                    <form method="get" id="FormOFGEscolhaAnoForm">
+                                                    
+                                                        <select id="ofg_alterar_ano" style="width: 200px; font-size: 12px; height: 29px; border-radius: 5px;" class="form-control input-xs" name='ano' onchange='this.form.submit()'>
+                                                            <option>Filtrar por ano...</option>
+                                                            {% for ano in anos %}
+                                                                <option value="{{ ano }}">{{ ano }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </form>
+                                                </td>
+                                                <td>
+                                                    <a title="Ano atual" href="/gestao/em/secform/formacao/horas_de_formacao/" class="btn btn-default btn-sm"><i class="fas fa-times"></i></a>
+                                                </td>
+                                            </tr>
+                                        </table>
+
+
+                                    </div>
+                                    <div class="col-sm-1" style="text-align: center;">
+                                        <table style="width: 100%; border: 1px solid rgba(255, 0, 0, 0.5);">
+                                            <tr>
+                                                <td>
+                                                    <h2 class="text-danger">
+                                                        <b>{{ ano }}</b>
+                                                    </h2>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="padding-bottom: 10px;">
+                                                    {% if com_horas == 1 %}
+                                                        <button class="btn btn-danger btn-outline btn-xs" onclick="location.href = '/gestao/em/secform/formacao/horas_de_formacao/?ano={{ ano }}';">Global</button>
+                                                    {% else %}
+                                                        <button class="btn btn-danger btn-outline btn-xs" onclick="location.href = '/gestao/em/secform/formacao/horas_de_formacao/com_horas/?ano={{ ano }}';">Com horas</button>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+                                <br>
+                                <div class="row">
+                                    <div class="col-sm-12">
+                                        <table class="table-hover"
+                                               style="width: 100%; border: 3px solid rgba(16, 179, 148, 1);">
+
+                                            <tr style="color: white; text-transform: uppercase; font-weight: lighter; border-bottom: 1px solid rgba(200, 200, 200, 1); font-size: 14px; background-color: rgba(26, 179, 148, 1);">
+                                                <th style="width: 40%; height: 40px; padding-left: 5px;">Formador</th>
+                                                <th style="padding-left: 5px;">Módulo(s) atribuído(s)</th>
+                                                <th colspan="3" style="width: 6%; text-align: center;">Total horas</th>
+                                            </tr>
+
+                                            {% if formadores_internos %}
+                                                <tr>
+                                                    <td colspan="5"
+                                                        style="font-size: 16px; background-color: rgba(25, 192, 160, 0.1); font-weight: lighter; padding: 5px;border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                                                        FORMADORES INTERNOS
+                                                    </td>
+                                                </tr>
+
+                                                {% for formador in formadores_internos %}
+                                                    {% if com_horas == 1 %}
+                                                        <tr class="hide_{{ formador.formador.user_id }}"
+                                                            style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+
+                                                            <td style="vertical-align: middle; padding-left: 5px;">
+
+                                                                <table style="width: 100%">
+                                                                    <tr>
+                                                                        <td style="width: 5%">
+                                                                            {% if formador.formador.user.pessoa_vinculada_foto.foto %}
+                                                                                <img style="border-radius: 5px"
+                                                                                     src="/mediafiles/{{ formador.formador.user.pessoa_vinculada_foto.foto }}"
+                                                                                     class="zoom" width="40px"
+                                                                                     height="40px"
+                                                                                     alt="Utilizador">
+                                                                            {% else %}
+                                                                                <img style="border-radius: 5px"
+                                                                                     src="{% static "img/fotos/user.png" %}"
+                                                                                     class="" width="40px"
+                                                                                     height="40px"
+                                                                                     alt="Utilizador">
+                                                                            {% endif %}
+                                                                        </td>
+                                                                        <td style="width: 15%; text-align: center;">
+                                                                            <b>{{ formador.formador.user.username }}</b>
+                                                                        </td>
+                                                                        <td style="width: 10%">
+                                                                            {% if formador.formador.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                                                <b>{{ formador.formador.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}
+                                                                            {% if formador.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
+                                                                                RV {% elif formador.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                                                                RC {% elif formador.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                                                                                {% if formador.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                                                                    {{ formador.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                                                                                {% endif %}{% endif %}
+                                                                        </td>
+                                                                        <td style="">
+                                                                            {% if formador.formador.nome %}
+                                                                                {{ formador.formador.nome }}
+                                                                            {% endif %}
+                                                                        </td>
+                                                                    </tr>
+                                                                </table>
+
+                                                            </td>
+
+                                                            <td style="vertical-align: middle; padding-left: 5px; background-color: rgba(0, 0, 0, 0.05);">
+
+                                                                <div class="botoes_{{ formador.formador.user_id }}">
+                                                                    <button class="btn btn-primary btn-outline btn-xs"
+                                                                            id="toggle_{{ formador.formador.user_id }}">
+                                                                        Módulos
+                                                                    </button>
+                                                                </div>
+
+                                                                <div id="third_{{ formador.formador.user_id }}"
+                                                                     style="display: none;">
+                                                                    {% for modulo in modulos %}
+                                                                        {% if modulo.formador_interno.formador.user_id == formador.formador.user_id %}
+                                                                            <table class="" style="width: 100%;">
+                                                                                {% for horas in modulo.modulos.all %}
+                                                                                    <tr style="border-bottom: 1px solid white">
+                                                                                        <td style="width: 90%;">{{ modulo.formacao_em_curso.pfa.so_numero }}º {{ modulo.formacao_em_curso.pfa.oferta_formativa.designacao }} - [{{ horas.codigo }}] {{ horas.designacao }}</td>
+                                                                                        <td style="width: 10%; text-align: center;">{{ horas.total_horas }}</td>
+                                                                                    </tr>
+                                                                                {% endfor %}
+                                                                            </table>
+                                                                        {% endif %}
+                                                                    {% endfor %}
+                                                                </div>
+
+                                                            </td>
+
+                                                            <td></td>
+
+                                                            <td style="vertical-align: middle; text-align: center;">
+
+                                                                <div class="d-none">
+                                                                    {% for modulo in modulos %}
+                                                                        {% if modulo.formador_interno.formador.user_id == formador.formador.user_id %}
+                                                                            {% for horas in modulo.modulos.all %}
+                                                                                <div class="get_total_horas_{{ formador.formador.user_id }}">{{ horas.total_horas }}</div>
+                                                                            {% endfor %}
+                                                                        {% endif %}
+                                                                    {% endfor %}
+                                                                </div>
+
+                                                                <span style="font-weight: bold; font-size: 25px; "
+                                                                      class="text-danger"><span
+                                                                        id="disp_total_horas_{{ formador.formador.user_id }}">0</span></span>
+
+                                                            </td>
+
+                                                            <td></td>
+
+                                                        </tr>
+                                                        <tr class="d-none">
+                                                            <td colspan="5">
+                                                                <script>
+                                                                    var total_horas_max_{{ formador.formador.user_id }} = 0;
+                                                                    $('.get_total_horas_{{ formador.formador.user_id }}').each(function () {
+                                                                        total_horas_max_{{ formador.formador.user_id }} += parseFloat($(this).text());
+                                                                        $('#disp_total_horas_{{ formador.formador.user_id }}').text(total_horas_max_{{ formador.formador.user_id }});
+                                                                    });
+
+                                                                    const targetDiv_{{ formador.formador.user_id }} = document.getElementById("third_{{ formador.formador.user_id }}");
+                                                                    const btn_{{ formador.formador.user_id }} = document.getElementById("toggle_{{ formador.formador.user_id }}");
+                                                                    btn_{{ formador.formador.user_id }}.onclick = function () {
+                                                                        if (targetDiv_{{ formador.formador.user_id }}.style.display !== "none") {
+                                                                            targetDiv_{{ formador.formador.user_id }}.style.display = "none";
+                                                                        } else {
+                                                                            targetDiv_{{ formador.formador.user_id }}.style.display = "block";
+                                                                        }
+                                                                    };
+
+                                                                    $('.botoes_{{ formador.formador.user_id }}').each(function () {
+                                                                        if ((total_horas_max_{{ formador.formador.user_id }}) < 1) {
+                                                                            $(this).css({'display': 'none'});
+                                                                        }
+                                                                    });
+
+                                                                    $('.hide_{{ formador.formador.user_id }}').each(function () {
+                                                                        if ((total_horas_max_{{ formador.formador.user_id }}) < 1) {
+                                                                            $(this).css({'display': 'none'});
+                                                                        }
+                                                                    });
+                                                                </script>
+                                                            </td>
+                                                        </tr>
+                                                    {% else %}
+                                                        <tr style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+
+                                                            <td style="vertical-align: middle; padding-left: 5px;">
+
+                                                                <table style="width: 100%">
+                                                                    <tr>
+                                                                        <td style="width: 5%">
+                                                                            {% if formador.formador.user.pessoa_vinculada_foto.foto %}
+                                                                                <img style="border-radius: 5px"
+                                                                                     src="/mediafiles/{{ formador.formador.user.pessoa_vinculada_foto.foto }}"
+                                                                                     class="zoom" width="40px"
+                                                                                     height="40px"
+                                                                                     alt="Utilizador">
+                                                                            {% else %}
+                                                                                <img style="border-radius: 5px"
+                                                                                     src="{% static "img/fotos/user.png" %}"
+                                                                                     class="" width="40px"
+                                                                                     height="40px"
+                                                                                     alt="Utilizador">
+                                                                            {% endif %}
+                                                                        </td>
+                                                                        <td style="width: 15%; text-align: center;">
+                                                                            <b>{{ formador.formador.user.username }}</b>
+                                                                        </td>
+                                                                        <td style="width: 10%">
+                                                                            {% if formador.formador.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                                                <b>{{ formador.formador.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}
+                                                                            {% if formador.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
+                                                                                RV {% elif formador.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                                                                RC {% elif formador.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                                                                                {% if formador.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                                                                    {{ formador.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                                                                                {% endif %}{% endif %}
+                                                                        </td>
+                                                                        <td style="">
+                                                                            {% if formador.formador.nome %}
+                                                                                {{ formador.formador.nome }}
+                                                                            {% endif %}
+                                                                        </td>
+                                                                    </tr>
+                                                                </table>
+
+                                                            </td>
+
+                                                            <td style="vertical-align: middle; padding-left: 5px; background-color: rgba(0, 0, 0, 0.05);">
+
+                                                                <div class="botoes_{{ formador.formador.user_id }}">
+                                                                    <button class="btn btn-primary btn-outline btn-xs"
+                                                                            id="toggle_{{ formador.formador.user_id }}">
+                                                                        Módulos
+                                                                    </button>
+                                                                </div>
+
+                                                                <div id="third_{{ formador.formador.user_id }}"
+                                                                     style="display: none;">
+                                                                    {% for modulo in modulos %}
+                                                                        {% if modulo.formador_interno.formador.user_id == formador.formador.user_id %}
+                                                                            <table class="" style="width: 100%;">
+                                                                                {% for horas in modulo.modulos.all %}
+                                                                                    <tr style="border-bottom: 1px solid white">
+                                                                                        <td style="width: 90%;">{{ modulo.formacao_em_curso.pfa.so_numero }}º {{ modulo.formacao_em_curso.pfa.oferta_formativa.designacao }} - [{{ horas.codigo }}] {{ horas.designacao }}</td>
+                                                                                        <td style="width: 10%; text-align: center;">{{ horas.total_horas }}</td>
+                                                                                    </tr>
+                                                                                {% endfor %}
+                                                                            </table>
+                                                                        {% endif %}
+                                                                    {% endfor %}
+                                                                </div>
+
+                                                            </td>
+
+                                                            <td></td>
+
+                                                            <td style="vertical-align: middle; text-align: center;">
+
+                                                                <div class="d-none">
+                                                                    {% for modulo in modulos %}
+                                                                        {% if modulo.formador_interno.formador.user_id == formador.formador.user_id %}
+                                                                            {% for horas in modulo.modulos.all %}
+                                                                                <div class="get_total_horas_{{ formador.formador.user_id }}">{{ horas.total_horas }}</div>
+                                                                            {% endfor %}
+                                                                        {% endif %}
+                                                                    {% endfor %}
+                                                                </div>
+
+                                                                <span style="font-weight: bold; font-size: 25px; "
+                                                                      class="text-danger"><span
+                                                                        id="disp_total_horas_{{ formador.formador.user_id }}">0</span></span>
+
+                                                            </td>
+
+                                                            <td></td>
+
+                                                        </tr>
+                                                        <tr class="d-none">
+                                                            <td colspan="5">
+                                                                <script>
+                                                                    var total_horas_max_{{ formador.formador.user_id }} = 0;
+                                                                    $('.get_total_horas_{{ formador.formador.user_id }}').each(function () {
+                                                                        total_horas_max_{{ formador.formador.user_id }} += parseFloat($(this).text());
+                                                                        $('#disp_total_horas_{{ formador.formador.user_id }}').text(total_horas_max_{{ formador.formador.user_id }});
+                                                                    });
+
+                                                                    const targetDiv_{{ formador.formador.user_id }} = document.getElementById("third_{{ formador.formador.user_id }}");
+                                                                    const btn_{{ formador.formador.user_id }} = document.getElementById("toggle_{{ formador.formador.user_id }}");
+                                                                    btn_{{ formador.formador.user_id }}.onclick = function () {
+                                                                        if (targetDiv_{{ formador.formador.user_id }}.style.display !== "none") {
+                                                                            targetDiv_{{ formador.formador.user_id }}.style.display = "none";
+                                                                        } else {
+                                                                            targetDiv_{{ formador.formador.user_id }}.style.display = "block";
+                                                                        }
+                                                                    };
+
+                                                                    $('.botoes_{{ formador.formador.user_id }}').each(function () {
+                                                                        if ((total_horas_max_{{ formador.formador.user_id }}) < 1) {
+                                                                            $(this).css({'display': 'none'});
+                                                                        }
+                                                                    });
+
+                                                                </script>
+                                                            </td>
+                                                        </tr>
+                                                    {% endif %}
+                                                {% endfor %}
+
+                                            {% endif %}
+
+                                            {% if formadores_externos %}
+                                                <tr>
+                                                    <td colspan="5"
+                                                        style="font-size: 16px; background-color: rgba(25, 192, 160, 0.1); font-weight: lighter; padding: 5px;border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                                                        FORMADORES EXTERNOS
+                                                    </td>
+                                                </tr>
+                                                {% for formador in formadores_externos %}
+                                                    {% if com_horas == 1 %}
+                                                        <tr class="hide_fe_{{ formador.id }}"
+                                                            style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+
+                                                            <td style="vertical-align: middle; padding-left: 5px;">
+
+                                                                <table style="width: 100%">
+                                                                    <tr>
+                                                                        <td style="width: 5%">
+                                                                            {% if formador.foto %}
+                                                                                <img style="border-radius: 5px"
+                                                                                     src="/mediafiles/{{ formador.foto }}"
+                                                                                     class="zoom" width="40px"
+                                                                                     height="40px"
+                                                                                     alt="Utilizador">
+                                                                            {% else %}
+                                                                                <img style="border-radius: 5px"
+                                                                                     src="{% static "img/fotos/user.png" %}"
+                                                                                     class="" width="40px" height="40px"
+                                                                                     alt="Utilizador">
+                                                                            {% endif %}
+                                                                        </td>
+                                                                        <td style="width: 15%; text-align: center;">
+                                                                            <b>{{ formador.formador.user.username }}</b>
+                                                                        </td>
+                                                                        <td style="width: 10%">
+                                                                            <b>{{ formador.grau }}</b>
+                                                                        </td>
+                                                                        <td style="">
+                                                                            {% if formador.nome %}
+                                                                                {{ formador.nome|upper }}
+                                                                            {% endif %}
+                                                                        </td>
+                                                                    </tr>
+                                                                </table>
+
+                                                            </td>
+
+                                                            <td style="vertical-align: middle; padding-left: 5px; background-color: rgba(0, 0, 0, 0.05);">
+
+                                                                <div class="botoes_fe_{{ formador.id }}">
+                                                                    <button class="btn btn-primary btn-outline btn-xs"
+                                                                            id="toggle_fe_{{ formador.id }}">Módulos
+                                                                    </button>
+                                                                </div>
+
+                                                                <div id="third_fe_{{ formador.id }}"
+                                                                     style="display: none;">
+                                                                    {% for modulo in modulos %}
+                                                                        {% if modulo.formador_externo.id == formador.id %}
+                                                                            <table class="" style="width: 100%;">
+                                                                                {% for horas in modulo.modulos.all %}
+                                                                                    <tr style="border-bottom: 1px solid white">
+                                                                                        <td style="width: 90%;">{{ modulo.formacao_em_curso.pfa.so_numero }}º {{ modulo.formacao_em_curso.pfa.oferta_formativa.designacao }} - [{{ horas.codigo }}] {{ horas.designacao }}</td>
+                                                                                        <td style="width: 10%; text-align: center;">{{ horas.total_horas }}</td>
+                                                                                    </tr>
+                                                                                {% endfor %}
+                                                                            </table>
+                                                                        {% endif %}
+                                                                    {% endfor %}
+                                                                </div>
+                                                            </td>
+
+                                                            <td></td>
+
+                                                            <td style="vertical-align: middle; text-align: center;">
+
+                                                                <div class="d-none">
+                                                                    {% for modulo in modulos %}
+                                                                        {% if modulo.formador_externo.id == formador.id %}
+                                                                            {% for horas in modulo.modulos.all %}
+                                                                                <div class="get_total_horas_fe_{{ formador.id }}">{{ horas.total_horas }}</div>
+                                                                            {% endfor %}
+                                                                        {% endif %}
+                                                                    {% endfor %}
+                                                                </div>
+
+                                                                <span style="font-weight: bold; font-size: 25px;"
+                                                                      class="text-danger">
+                                                            <span id="disp_total_horas_fe_{{ formador.id }}">0</span></span>
+
+                                                            </td>
+
+                                                            <td></td>
+
+                                                        </tr>
+
+                                                        <tr class="d-none">
+                                                            <td colspan="5">
+
+                                                                <script>
+                                                                    var total_horas_max_fe_{{ formador.id }} = 0;
+                                                                    $('.get_total_horas_fe_{{ formador.id }}').each(function () {
+                                                                        total_horas_max_fe_{{ formador.id }} += parseFloat($(this).text());
+                                                                        $('#disp_total_horas_fe_{{ formador.id }}').text(total_horas_max_fe_{{ formador.id }});
+                                                                    });
+
+                                                                    const targetDiv_fe_{{ formador.id }} = document.getElementById("third_fe_{{ formador.id }}");
+                                                                    const btn_fe_{{ formador.id }} = document.getElementById("toggle_fe_{{ formador.id }}");
+                                                                    btn_fe_{{ formador.id }}.onclick = function () {
+                                                                        if (targetDiv_fe_{{ formador.id }}.style.display !== "none") {
+                                                                            targetDiv_fe_{{ formador.id }}.style.display = "none";
+                                                                        } else {
+                                                                            targetDiv_fe_{{ formador.id }}.style.display = "block";
+                                                                        }
+                                                                    };
+
+                                                                    $('.botoes_fe_{{ formador.id }}').each(function () {
+                                                                        if ((total_horas_max_fe_{{ formador.id }}) < 1) {
+                                                                            $(this).css({'display': 'none'});
+                                                                        }
+                                                                    });
+
+                                                                    $('.hide_fe_{{ formador.id }}').each(function () {
+                                                                        if ((total_horas_max_fe_{{ formador.id }}) < 1) {
+                                                                            $(this).css({'display': 'none'});
+                                                                        }
+                                                                    });
+
+                                                                </script>
+                                                            </td>
+                                                        </tr>
+                                                    {% else %}
+                                                        <tr style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+
+                                                            <td style="vertical-align: middle; padding-left: 5px;">
+
+                                                                <table style="width: 100%">
+                                                                    <tr>
+                                                                        <td style="width: 5%">
+                                                                            {% if formador.foto %}
+                                                                                <img style="border-radius: 5px"
+                                                                                     src="/mediafiles/{{ formador.foto }}"
+                                                                                     class="zoom" width="40px"
+                                                                                     height="40px"
+                                                                                     alt="Utilizador">
+                                                                            {% else %}
+                                                                                <img style="border-radius: 5px"
+                                                                                     src="{% static "img/fotos/user.png" %}"
+                                                                                     class="" width="40px" height="40px"
+                                                                                     alt="Utilizador">
+                                                                            {% endif %}
+                                                                        </td>
+                                                                        <td style="width: 15%; text-align: center;">
+                                                                            <b>{{ formador.formador.user.username }}</b>
+                                                                        </td>
+                                                                        <td style="width: 10%">
+                                                                            <b>{{ formador.grau }}</b>
+                                                                        </td>
+                                                                        <td style="">
+                                                                            {% if formador.nome %}
+                                                                                {{ formador.nome|upper }}
+                                                                            {% endif %}
+                                                                        </td>
+                                                                    </tr>
+                                                                </table>
+
+                                                            </td>
+
+                                                            <td style="vertical-align: middle; padding-left: 5px; background-color: rgba(0, 0, 0, 0.05);">
+
+                                                                <div class="botoes_fe_{{ formador.id }}">
+                                                                    <button class="btn btn-primary btn-outline btn-xs"
+                                                                            id="toggle_fe_{{ formador.id }}">Módulos
+                                                                    </button>
+                                                                </div>
+
+                                                                <div id="third_fe_{{ formador.id }}"
+                                                                     style="display: none;">
+                                                                    {% for modulo in modulos %}
+                                                                        {% if modulo.formador_externo.id == formador.id %}
+                                                                            <table class="" style="width: 100%;">
+                                                                                {% for horas in modulo.modulos.all %}
+                                                                                    <tr style="border-bottom: 1px solid white">
+                                                                                        <td style="width: 90%;">{{ modulo.formacao_em_curso.pfa.so_numero }}º {{ modulo.formacao_em_curso.pfa.oferta_formativa.designacao }} - [{{ horas.codigo }}] {{ horas.designacao }}</td>
+                                                                                        <td style="width: 10%; text-align: center;">{{ horas.total_horas }}</td>
+                                                                                    </tr>
+                                                                                {% endfor %}
+                                                                            </table>
+                                                                        {% endif %}
+                                                                    {% endfor %}
+                                                                </div>
+                                                            </td>
+
+                                                            <td></td>
+
+                                                            <td style="vertical-align: middle; text-align: center;">
+
+                                                                <div class="d-none">
+                                                                    {% for modulo in modulos %}
+                                                                        {% if modulo.formador_externo.id == formador.id %}
+                                                                            {% for horas in modulo.modulos.all %}
+                                                                                <div class="get_total_horas_fe_{{ formador.id }}">{{ horas.total_horas }}</div>
+                                                                            {% endfor %}
+                                                                        {% endif %}
+                                                                    {% endfor %}
+                                                                </div>
+
+                                                                <span style="font-weight: bold; font-size: 25px;"
+                                                                      class="text-danger">
+                                                            <span id="disp_total_horas_fe_{{ formador.id }}">0</span></span>
+
+                                                            </td>
+
+                                                            <td>
+
+                                                                <script>
+                                                                    var total_horas_max_fe_{{ formador.id }} = 0;
+                                                                    $('.get_total_horas_fe_{{ formador.id }}').each(function () {
+                                                                        total_horas_max_fe_{{ formador.id }} += parseFloat($(this).text());
+                                                                        $('#disp_total_horas_fe_{{ formador.id }}').text(total_horas_max_fe_{{ formador.id }});
+                                                                    });
+
+                                                                    const targetDiv_fe_{{ formador.id }} = document.getElementById("third_fe_{{ formador.id }}");
+                                                                    const btn_fe_{{ formador.id }} = document.getElementById("toggle_fe_{{ formador.id }}");
+                                                                    btn_fe_{{ formador.id }}.onclick = function () {
+                                                                        if (targetDiv_fe_{{ formador.id }}.style.display !== "none") {
+                                                                            targetDiv_fe_{{ formador.id }}.style.display = "none";
+                                                                        } else {
+                                                                            targetDiv_fe_{{ formador.id }}.style.display = "block";
+                                                                        }
+                                                                    };
+
+                                                                    $('.botoes_fe_{{ formador.id }}').each(function () {
+                                                                        if ((total_horas_max_fe_{{ formador.id }}) < 1) {
+                                                                            $(this).css({'display': 'none'});
+                                                                        }
+                                                                    });
+
+                                                                </script>
+                                                            </td>
+
+                                                        </tr>
+                                                        <tr class="d-none">
+                                                            <td colspan="5">
+
+                                                                <script>
+                                                                    var total_horas_max_fe_{{ formador.id }} = 0;
+                                                                    $('.get_total_horas_fe_{{ formador.id }}').each(function () {
+                                                                        total_horas_max_fe_{{ formador.id }} += parseFloat($(this).text());
+                                                                        $('#disp_total_horas_fe_{{ formador.id }}').text(total_horas_max_fe_{{ formador.id }});
+                                                                    });
+
+                                                                    const targetDiv_fe_{{ formador.id }} = document.getElementById("third_fe_{{ formador.id }}");
+                                                                    const btn_fe_{{ formador.id }} = document.getElementById("toggle_fe_{{ formador.id }}");
+                                                                    btn_fe_{{ formador.id }}.onclick = function () {
+                                                                        if (targetDiv_fe_{{ formador.id }}.style.display !== "none") {
+                                                                            targetDiv_fe_{{ formador.id }}.style.display = "none";
+                                                                        } else {
+                                                                            targetDiv_fe_{{ formador.id }}.style.display = "block";
+                                                                        }
+                                                                    };
+
+                                                                    $('.botoes_fe_{{ formador.id }}').each(function () {
+                                                                        if ((total_horas_max_fe_{{ formador.id }}) < 1) {
+                                                                            $(this).css({'display': 'none'});
+                                                                        }
+                                                                    });
+
+                                                                </script>
+                                                            </td>
+                                                        </tr>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            {% endif %}
+
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}

@@ -1,0 +1,742 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+{% if formando_nao_vinculado == 1 %}
+    <html lang="en">
+
+    <head>
+
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <title>REQUISIÇÃO - {% if formando.nim %}{{ formando.nim|upper }}{% endif %}
+            {% if formando.posto_categoria_civil.abreviatura %}
+                {{ formando.posto_categoria_civil.abreviatura|upper }}{% endif %}
+            {% if formando.nome %}{{ formando.nome }}{% endif %}</title>
+
+        {% include 'css.html' %}
+
+        <style>
+            @page {
+                size: 21cm 29.7cm;
+                margin: 15mm 10mm 10mm 10mm;
+            }
+
+            body {
+                background-color: rgba(0, 0, 0, 0.1);
+                color: rgba(68, 68, 68, 1);
+            }
+
+            div.landscape {
+                -webkit-print-color-adjust: exact;
+                margin: 10px auto;
+                padding: 10mm;
+                border: solid 1px black;
+                overflow: hidden;
+                page-break-after: always;
+                background: white;
+                width: 1100px;
+                height: 1520px;
+            }
+
+            div.landscape_tit {
+                background-color: rgba(0, 0, 0, 0.1);
+                margin: 10px auto;
+                padding-top: 5mm;
+                padding-bottom: 5mm;
+                padding-left: 10mm;
+                padding-right: 10mm;
+                border: solid 1px black;
+                overflow: hidden;
+                page-break-after: always;
+                width: 1100px;
+            }
+
+            input[type="text"] {
+                height: 28px;
+                width: 100%;
+                border-radius: 4px;
+                box-sizing: border-box;
+                -webkit-box-sizing: border-box;
+                -moz-box-sizing: border-box;
+            }
+
+            select {
+                width: 100%;
+                box-sizing: border-box;
+                -webkit-box-sizing: border-box;
+                -moz-box-sizing: border-box;
+                text-align: center;
+                text-align-last: center;
+            }
+
+            .tit_h2 {
+                font-weight: 100;
+                font-size: 24px;
+            }
+
+            @media print {
+                div.landscape {
+                    margin: 0;
+                    padding: 0;
+                    border: none;
+                    background: none;
+                }
+
+                div.landscape_tit {
+                    margin: 0;
+                    padding: 0;
+                    border: none;
+                    background: none;
+                }
+
+                .pagebreak {
+                    page-break-before: always;
+                }
+
+                #nao_imprimir {
+                    display: none;
+                }
+            }
+        </style>
+
+        <style>
+            .tbu {
+                width: 95%;
+                text-align: center;
+                border: 2px solid rgba(0, 0, 0, 1);
+                font-size: 16px;
+            }
+
+            .tbu .b1 {
+                border: 1px solid rgba(0, 0, 0, 1);
+            }
+
+            .tbu .b2 {
+                border: 2px solid rgba(0, 0, 0, 1);
+            }
+
+            .tbu .nr_crt {
+                font-size: 40px;
+                font-weight: bold;
+            }
+
+            .tbu .hei10 {
+                height: 10px;
+            }
+
+            .tbu .wid10 {
+                width: 10px;
+            }
+
+            .ali_cen {
+                text-align: center;
+            }
+
+            .pdt10 {
+                padding-top: 10px;
+            }
+
+            .pdl10 {
+                padding-left: 10px;
+            }
+
+            .pdl50 {
+                padding-left: 50px;
+            }
+
+            .fon20 {
+                font-size: 20px;
+            }
+
+            .bls {
+                font-weight: bold;
+            }
+
+        </style>
+
+    </head>
+
+    <body>
+
+    <div class="landscape_tit" id="nao_imprimir">
+        <span class="tit_h2 text-danger">Imprimir Requisição</span>
+        <h4>{% if formando.nim %}{{ formando.nim|upper }}{% endif %}
+            {% if formando.posto_categoria_civil.abreviatura %}
+                {{ formando.posto_categoria_civil.abreviatura|upper }}{% endif %}
+            {% if formando.nome %}{{ formando.nome }}{% endif %}</h4>
+        <br>
+        <button class="btn btn-success btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+        <button class="btn btn-danger btn-xs" type="button" onclick="window.close();"><i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <div class="landscape">
+
+        <div class="row">
+            <div class="col-sm-12 pdt10 pdl50">
+                <table class="tbu">
+                    <tr>
+                        <td class="hei10" colspan="4"></td>
+                    </tr>
+                    <tr>
+                        <td class="wid10"></td>
+                        <td class="b1">Cartão nº<br><span class="nr_crt">{% if perfil.numero_cartao %}F{{ perfil.numero_cartao }}{% endif %}</span></td>
+                        <td><h2>REGIMENTO DE TRANSMISSÕES</h2><br>
+                            <span class="fon20 bld">Secção de Formação</span></td>
+                        <td>Autorizado<br><br>___________<br>_______<br><small>O Ch SecFormação</small></td>
+                    </tr>
+                    <tr>
+                        <td colspan="4" class="hei10"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <br>
+        <br>
+        <br>
+    {% if perfil.cartao_acesso or perfil.cartao_parqueamento %}
+        <div class="row">
+            <div class="col-sm-12 pdt10 pdl50 ali_cen">
+                <span class="fon20 bld">ATRIBUIÇÃO DE CARTÃO DE ACESSO E PARQUEAMENTO DE VIATURA AUTO-PRÓPRIA<br><br> AOS FORMANDOS DA
+                    SECÇÃO DE FORMAÇÃO</span>
+            </div>
+        </div>
+        <br>
+        <br>
+        <br>
+        <div class="row">
+            <div class="col-sm-12 pdt10 pdl50">
+                <span class="fon20 bld">Cartão de acesso:</span>
+                <br>
+                <table style="width: 95%; font-size: 16px;">
+                    <tr>
+                        <td style="width: 10%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            NIM
+                        </td>
+                        <td style="width: 1%;"></td>
+                        <td style="width: 10%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            POSTO
+                        </td>
+                        <td style="width: 1%;"></td>
+                        <td style="width: 30%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            NOME
+                        </td>
+                        <td style="width: 1%;"></td>
+                        <td style="width: 52%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            CURSO/ESTÁGIO
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>{{ formando.nim }}</td>
+                        <td></td>
+                        <td>{% if formando.posto_categoria_civil %}
+                            {{ formando.posto_categoria_civil.abreviatura|upper }}
+                        {% endif %}</td>
+                        <td></td>
+                        <td>{{ formando.nome }}</td>
+                        <td></td>
+                        <td>
+                            {{ formacoes.formacao_em_curso.pfa.so_numero|upper }}º {{ formacoes.formacao_em_curso.pfa.oferta_formativa.designacao|upper }}
+                            <br>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="7" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                            <br><br>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <br>
+        <br>
+    {% if perfil.cartao_parqueamento %}
+        <div class="row">
+            <div class="col-sm-12 pdt10 pdl50 bb1">
+                <span class="fon20 bld">Viatura auto-própria:</span>
+                <br>
+                <table style="width: 95%; font-size: 16px;">
+                    <tr>
+                        <td style="width: 40%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            MARCA/MODELO
+                        </td>
+                        <td style="width: 1%;"></td>
+                        <td style="width: 20%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            MATRICULA
+                        </td>
+                        <td style="width: 1%;"></td>
+                        <td style="width: 42%; background-color: rgba(0, 0, 0, 0.0); color: rgba(255, 255, 255, 0); font-weight: bold; padding-left: 10px;">
+
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>{% if perfil.marca %}{{ perfil.marca|upper }}{% endif %}</td>
+                        <td></td>
+                        <td>{% if perfil.marca %}{{ perfil.matricula|upper }}{% endif %}</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                            <br><br>
+                        </td>
+                    </tr>
+                </table>
+                <br>
+                <br>
+            </div>
+        </div>
+    {% endif %}
+        <div class="row">
+            <div class="col-sm-12 pdt10 pdl50">
+                <h2>RECOMENDAÇÃO:</h2>
+                <p class="fon20">“O Utente deve cumprir o estipulado na NEP 01/DIV/RT. O não cumprimento da mesma
+                    implica a retirada temporária ou definitiva desta atribuição.”</p>
+            </div>
+        </div>
+        <br>
+        <br>
+        <br>
+        <br>
+        <table style="width: 100%;">
+            <tr>
+                <td class="ali_cen fon20" colspan="5">
+                    Quartel em Porto, {% now 'd' %} de <span class="text-lowercase">{% now 'F' %}</span>
+                    de {% now 'Y' %}
+                    <br>
+                    <br>
+                    <br>
+                    <br>
+                    <br>
+                </td>
+            </tr>
+            <tr>
+                <td style="width: 10%"></td>
+                <td class="ali_cen fon 16">
+                    <b class="fon20">O FORMANDO</b>
+                    <br>
+                    <br>
+                    _______________________________________
+                    <br>
+                    <br>
+                    ____________________
+                    <br>
+                    <span style="padding-top: 5px">
+                        {% if formando.nome %}
+                            {{ formando.nome }}
+                        {% endif %}
+                        <br>
+                        {% if formando.posto_categoria_civil %}
+                            {{ formando.posto_categoria_civil.extenso|upper }}
+                        {% endif %}
+                    </span>
+
+                </td>
+                <td style="width: 10%"></td>
+                <td class="ali_cen fon 16">
+                    <b class="fon20">A SECÇÃO DE FORMAÇÃO</b>
+                    <br>
+                    <br>
+                    _______________________________________
+                    <br>
+                    <br>
+                    ____________________
+                    <br>
+                    <span style="padding-top: 5px">
+                        {% if request.user.pessoa_vinculada.nome %}
+                            {{ request.user.pessoa_vinculada.nome }}
+                        {% endif %}
+                        <br>
+                        {% if request.user.pessoa_vinculada_identificacao.posto_categoria_civil %}
+                            {{ request.user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso|upper }}
+                        {% endif %}
+                    </span>
+
+                </td>
+                <td style="width: 10%"></td>
+            </tr>
+        </table>
+    {% endif %}
+    </div>
+
+    <div id="nao_imprimir">
+        <br>
+        <br>
+    </div>
+
+    {% include 'js.html' %}
+
+    </body>
+    </html>
+{% else %}
+    <html lang="en">
+
+    <head>
+
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+        <title>REQUISIÇÃO - {% if formando.user.username %}{{ formando.user.username|upper }}{% endif %}
+            {% if formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                {{ formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura|upper }}{% endif %}
+            {% if formando.nome %}{{ formando.nome }}{% endif %}</title>
+
+        {% include 'css.html' %}
+
+        <style>
+            @page {
+                size: 21cm 29.7cm;
+                margin: 15mm 10mm 10mm 10mm;
+            }
+
+            body {
+                background-color: rgba(0, 0, 0, 0.1);
+                color: rgba(68, 68, 68, 1);
+            }
+
+            div.landscape {
+                -webkit-print-color-adjust: exact;
+                margin: 10px auto;
+                padding: 10mm;
+                border: solid 1px black;
+                overflow: hidden;
+                page-break-after: always;
+                background: white;
+                width: 1100px;
+                height: 1520px;
+            }
+
+            div.landscape_tit {
+                background-color: rgba(0, 0, 0, 0.1);
+                margin: 10px auto;
+                padding-top: 5mm;
+                padding-bottom: 5mm;
+                padding-left: 10mm;
+                padding-right: 10mm;
+                border: solid 1px black;
+                overflow: hidden;
+                page-break-after: always;
+                width: 1100px;
+            }
+
+            input[type="text"] {
+                height: 28px;
+                width: 100%;
+                border-radius: 4px;
+                box-sizing: border-box;
+                -webkit-box-sizing: border-box;
+                -moz-box-sizing: border-box;
+            }
+
+            select {
+                width: 100%;
+                box-sizing: border-box;
+                -webkit-box-sizing: border-box;
+                -moz-box-sizing: border-box;
+                text-align: center;
+                text-align-last: center;
+            }
+
+            .tit_h2 {
+                font-weight: 100;
+                font-size: 24px;
+            }
+
+            @media print {
+                div.landscape {
+                    margin: 0;
+                    padding: 0;
+                    border: none;
+                    background: none;
+                }
+
+                div.landscape_tit {
+                    margin: 0;
+                    padding: 0;
+                    border: none;
+                    background: none;
+                }
+
+                .pagebreak {
+                    page-break-before: always;
+                }
+
+                #nao_imprimir {
+                    display: none;
+                }
+            }
+        </style>
+
+        <style>
+            .tbu {
+                width: 95%;
+                text-align: center;
+                border: 2px solid rgba(0, 0, 0, 1);
+                font-size: 16px;
+            }
+
+            .tbu .b1 {
+                border: 1px solid rgba(0, 0, 0, 1);
+            }
+
+            .tbu .b2 {
+                border: 2px solid rgba(0, 0, 0, 1);
+            }
+
+            .tbu .nr_crt {
+                font-size: 40px;
+                font-weight: bold;
+            }
+
+            .tbu .hei10 {
+                height: 10px;
+            }
+
+            .tbu .wid10 {
+                width: 10px;
+            }
+
+            .ali_cen {
+                text-align: center;
+            }
+
+            .pdt10 {
+                padding-top: 10px;
+            }
+
+            .pdl10 {
+                padding-left: 10px;
+            }
+
+            .pdl50 {
+                padding-left: 50px;
+            }
+
+            .fon20 {
+                font-size: 20px;
+            }
+
+            .bls {
+                font-weight: bold;
+            }
+
+        </style>
+
+    </head>
+
+    <body>
+
+    <div class="landscape_tit" id="nao_imprimir">
+        <span class="tit_h2 text-danger">Imprimir Requisição</span>
+        <h4>{% if formando.user.username %}{{ formando.user.username|upper }}{% endif %}
+            {% if formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                {{ formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura|upper }}{% endif %}
+            {% if formando.nome %}{{ formando.nome }}{% endif %}</h4>
+        <br>
+        <button class="btn btn-success btn-xs" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+        <button class="btn btn-danger btn-xs" type="button" onclick="window.close();"><i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <div class="landscape">
+
+        <div class="row">
+            <div class="col-sm-12 pdt10 pdl50">
+                <table class="tbu">
+                    <tr>
+                        <td class="hei10" colspan="4"></td>
+                    </tr>
+                    <tr>
+                        <td class="wid10"></td>
+                        <td class="b1">Cartão nº<br><span class="nr_crt">{% if perfil.numero_cartao %}F{{ perfil.numero_cartao }}{% endif %}</span></td>
+                        <td><h2>REGIMENTO DE TRANSMISSÕES</h2><br>
+                            <span class="fon20 bld">Secção de Formação</span></td>
+                        <td>Autorizado<br><br>___________<br>_______<br><small>O Ch SecFormação</small></td>
+                    </tr>
+                    <tr>
+                        <td colspan="4" class="hei10"></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <br>
+        <br>
+        <br>
+    {% if perfil.cartao_acesso or perfil.cartao_parqueamento %}
+        <div class="row">
+            <div class="col-sm-12 pdt10 pdl50 ali_cen">
+                <span class="fon20 bld">ATRIBUIÇÃO DE CARTÃO DE ACESSO E PARQUEAMENTO DE VIATURA AUTO-PRÓPRIA<br><br> AOS FORMANDOS DA
+                    SECÇÃO DE FORMAÇÃO</span>
+            </div>
+        </div>
+        <br>
+        <br>
+        <br>
+        <div class="row">
+            <div class="col-sm-12 pdt10 pdl50">
+                <span class="fon20 bld">Cartão de acesso:</span>
+                <br>
+                <table style="width: 95%; font-size: 16px;">
+                    <tr>
+                        <td style="width: 10%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            NIM
+                        </td>
+                        <td style="width: 1%;"></td>
+                        <td style="width: 10%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            POSTO
+                        </td>
+                        <td style="width: 1%;"></td>
+                        <td style="width: 30%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            NOME
+                        </td>
+                        <td style="width: 1%;"></td>
+                        <td style="width: 52%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            CURSO/ESTÁGIO
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>{{ formando.user.username }}</td>
+                        <td></td>
+                        <td>{% if formando.user.pessoa_vinculada_identificacao.posto_categoria_civil %}
+                            {{ formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura|upper }}
+                        {% endif %}</td>
+                        <td></td>
+                        <td>{{ formando.nome }}</td>
+                        <td></td>
+                        <td>
+                            {{ formacoes.formacao_em_curso.pfa.so_numero|upper }}º {{ formacoes.formacao_em_curso.pfa.oferta_formativa.designacao|upper }}
+                            <br>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="7" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                            <br><br>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        <br>
+        <br>
+    {% if perfil.cartao_parqueamento %}
+        <div class="row">
+            <div class="col-sm-12 pdt10 pdl50 bb1">
+                <span class="fon20 bld">Viatura auto-própria:</span>
+                <br>
+                <table style="width: 95%; font-size: 16px;">
+                    <tr>
+                        <td style="width: 40%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            MARCA/MODELO
+                        </td>
+                        <td style="width: 1%;"></td>
+                        <td style="width: 20%; background-color: rgba(0, 0, 0, 0.6); color: rgba(255, 255, 255, 1); font-weight: bold; padding-left: 10px;">
+                            MATRICULA
+                        </td>
+                        <td style="width: 1%;"></td>
+                        <td style="width: 42%; background-color: rgba(0, 0, 0, 0.0); color: rgba(255, 255, 255, 0); font-weight: bold; padding-left: 10px;">
+
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>{% if perfil.marca %}{{ perfil.marca|upper }}{% endif %}</td>
+                        <td></td>
+                        <td>{% if perfil.marca %}{{ perfil.matricula|upper }}{% endif %}</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td colspan="5" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                            <br><br>
+                        </td>
+                    </tr>
+                </table>
+                <br>
+                <br>
+            </div>
+        </div>
+    {% endif %}
+        <div class="row">
+            <div class="col-sm-12 pdt10 pdl50">
+                <h2>RECOMENDAÇÃO:</h2>
+                <p class="fon20">“O Utente deve cumprir o estipulado na NEP 01/DIV/RT. O não cumprimento da mesma
+                    implica a retirada temporária ou definitiva desta atribuição.”</p>
+            </div>
+        </div>
+        <br>
+        <br>
+        <br>
+        <br>
+        <table style="width: 95%;">
+            <tr>
+                <td class="ali_cen fon20" colspan="5">
+                    Quartel em Porto, {% now 'd' %} de <span class="text-lowercase">{% now 'F' %}</span>
+                    de {% now 'Y' %}
+                    <br>
+                    <br>
+                    <br>
+                    <br>
+                    <br>
+                </td>
+            </tr>
+            <tr>
+                <td style="width: 10%"></td>
+                <td class="ali_cen fon 16">
+                    <b class="fon20">O FORMANDO</b>
+                    <br>
+                    <br>
+                    _______________________________________
+                    <br>
+                    <br>
+                    ____________________
+                    <br>
+                    <span style="padding-top: 5px">
+                        {% if formando.nome %}
+                            {{ formando.nome }}
+                        {% endif %}
+                        <br>
+                        {% if formando.user.pessoa_vinculada_identificacao.posto_categoria_civil %}
+                            {{ formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso|upper }}
+                        {% endif %}
+                    </span>
+
+                </td>
+                <td style="width: 10%"></td>
+                <td class="ali_cen fon 16">
+                    <b class="fon20">A SECÇÃO DE FORMAÇÃO</b>
+                    <br>
+                    <br>
+                    _______________________________________
+                    <br>
+                    <br>
+                    ____________________
+                    <br>
+                    <span style="padding-top: 5px">
+                        {% if request.user.pessoa_vinculada.nome %}
+                            {{ request.user.pessoa_vinculada.nome }}
+                        {% endif %}
+                        <br>
+                        {% if request.user.pessoa_vinculada_identificacao.posto_categoria_civil %}
+                            {{ request.user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso|upper }}
+                        {% endif %}
+                    </span>
+
+                </td>
+                <td style="width: 10%"></td>
+            </tr>
+        </table>
+    {% endif %}
+    </div>
+
+    <div id="nao_imprimir">
+        <br>
+        <br>
+    </div>
+
+    {% include 'js.html' %}
+
+    </body>
+    </html>
+{% endif %}

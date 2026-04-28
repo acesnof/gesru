@@ -1,0 +1,681 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+
+    <style>
+        .select2-container--default .select2-selection--single {
+            height: 35px; /* Ajuste a altura conforme necessário */
+            line-height: 35px; /* Alinha o texto verticalmente */
+            border-radius: 0px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 35px; /* Alinha o texto verticalmente */
+            border-radius: 0px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 35px; /* Ajuste a altura da seta conforme necessário */
+            border-radius: 0px;
+        }
+
+        .select2-container--default .select2-results__options {
+            max-height: 200px; /* Ajuste a altura máxima do dropdown */
+            border-radius: 0px;
+        }
+
+    </style>
+
+    <style>
+        .input-xs {
+            height: 25px !important;
+            padding: 2px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+            border-radius: 3px;
+        }
+
+        .input-group-xs > .form-control,
+        .input-group-xs > .input-group-addon,
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        /* Adiciona ao seu CSS */
+        .table-container {
+            max-height: 500px; /* Altura máxima da tabela com scroll */
+            overflow-y: auto; /* Habilita o scroll vertical */
+            overflow-x: hidden; /* Permite scroll horizontal apenas se necessário */
+            width: 100%; /* Assegura que o container não excede a largura da janela */
+        }
+
+        thead {
+            position: sticky;
+            top: 0; /* Fixa o cabeçalho na parte superior */
+            background-color: white; /* Cor de fundo do thead */
+            z-index: 10; /* Garante que o thead fica sobre as linhas da tabela */
+        }
+
+        tfoot {
+            position: sticky;
+            bottom: 0; /* Fixa o rodapé na parte inferior */
+            background-color: white; /* Cor de fundo do tfooter */
+            z-index: 10; /* Garante que o tfooter fica sobre as linhas da tabela */
+        }
+    </style>
+
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        th, td {
+            padding: 0px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #f2f2f2;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            padding-top: 10px;
+            padding-bottom: 10px;
+        }
+
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/seclog/reabastecimento/deposito/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>REABASTECIMENTO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/">Secção Logística</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/deposito/">Depósito</a></li>
+                        <li class="breadcrumb-item active">Entradas</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>{% if adicionar_entrada == 1 %}
+                            ADICIONAR ENTRADA
+                        {% elif editar_entrada == 1 %}
+                            EDITAR ENTRADA
+                        {% else %}
+                            ENTRADAS DE MATERIAL
+                        {% endif %}
+                            <small class="m-l-sm"> </small>
+                            <span class="messages float-right" style="padding-left: 30px;">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                        </span>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        {% if adicionar_entrada == 1 %}
+                            <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                {% csrf_token %}
+                                <div class="row">
+                                    <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+
+                                        <div class="panel panel-success">
+                                            <div class="panel-heading">
+                                                Entrada de Material
+                                            </div>
+                                            <div class="panel-body">
+
+                                                <div class="row">
+                                                    <div class="col-sm-4">
+                                                        {{ form.codigo|as_crispy_field }} <!-- Agora com a quantidade em estoque -->
+                                                    </div>
+                                                    <div class="col-sm-8">
+                                                        {{ form.fornecedor|as_crispy_field }}
+                                                    </div>
+                                                </div>
+
+                                                <div class="row">
+                                                    <div class="col-sm-7" style="vertical-align: middle;">
+                                                        {{ form.material|as_crispy_field }} <!-- Agora com a quantidade em estoque -->
+                                                    </div>
+                                                    <div class="col-sm-1" style="padding-top: 30px;">
+                                                        <a href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/adicionar/"><i class="fa-solid fa-circle-plus fa-2x text-success"></i></a>
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.quantidade_entrada|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.data_entrada|as_crispy_field }}
+                                                    </div>
+                                                </div>
+
+                                                <div class="panel-footer">
+                                                    <i class="fa-duotone fa-solid fa-circle-info fa-2x text-success"></i> Caso não exista o material na lista de escolha, deve adicionar o mesmo cliacando no botão <i class="fa-solid fa-circle-plus text-success"></i>.
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <br>
+                                        <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                        <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/deposito/entradas/';">
+                                            <i class="fa-sharp fa-solid fa-backward-step"></i> Voltar
+                                        </button>
+
+                                    </div>
+                                </div>
+                            </form>
+                        {% elif editar_entrada == 1 %}
+                            <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                {% csrf_token %}
+                                <div class="row">
+                                    <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+
+                                        <div class="panel panel-success">
+                                            <div class="panel-heading">
+                                                Entrada de Material
+                                            </div>
+                                            <div class="panel-body">
+
+                                                <div class="row">
+                                                    <div class="col-sm-4">
+                                                        {{ form.codigo|as_crispy_field }} <!-- Agora com a quantidade em estoque -->
+                                                    </div>
+                                                    <div class="col-sm-8">
+                                                        {{ form.fornecedor|as_crispy_field }}
+                                                    </div>
+                                                </div>
+
+                                                <div class="row">
+                                                    <div class="col-sm-7" style="vertical-align: middle;">
+                                                        {{ form.material|as_crispy_field }} <!-- Agora com a quantidade em estoque -->
+                                                    </div>
+                                                    <div class="col-sm-1" style="padding-top: 30px;">
+                                                        <a href="/gestao/em/seclog/reabastecimento/deposito/administracao/material/adicionar/"><i class="fa-solid fa-circle-plus fa-2x text-success"></i></a>
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.quantidade_entrada|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.data_entrada|as_crispy_field }}
+                                                    </div>
+                                                </div>
+
+                                                <div class="panel-footer">
+                                                    <i class="fa-duotone fa-solid fa-circle-info fa-2x text-success"></i> Caso não exista o material na lista de escolha, deve adicionar o mesmo cliacando no botão <i class="fa-solid fa-circle-plus text-success"></i>.
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <br>
+                                        <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                        <button class="btn btn-dark btn-outline btn-xs" type="button" onclick="location.href = '/gestao/em/seclog/reabastecimento/deposito/entradas/';">
+                                            <i class="fa-sharp fa-solid fa-backward-step"></i> Voltar
+                                        </button>
+
+                                    </div>
+                                </div>
+                            </form>
+                        {% else %}
+                            <div class="row">
+                                <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px;">
+                                    <div class="row">
+                                        <div class="col-sm-4">
+                                            <form method="get">
+                                                <table style="width: 100%;">
+                                                    <tr>
+                                                        <td style="width: 55%; border: 0px solid transparent;">
+                                                            <select class="form-control input-xs" name='get_ano' onchange='this.form.submit()'>
+                                                                <option>Filtrar por ano...</option>
+                                                                {% for ano in anos %}
+                                                                    <option value="{{ ano }}">{{ ano }}</option>
+                                                                {% endfor %}
+                                                            </select>
+                                                        </td>
+                                                        <td style="width: 20%; border: 0px solid transparent; padding-right: 5px;">
+                                                            <span style="padding-left: 15px; font-size: 18px;"><b class="text-danger">{{ ano_escolhido }}</b></span>
+                                                        </td>
+                                                        <td style="width: 20%; border: 0px solid transparent;">
+                                                            <a href="/gestao/em/seclog/reabastecimento/deposito/entradas/adicionar/" class="btn btn-danger btn-xs" type="button"><i class="fa-solid fa-cart-plus"></i> Adicionar Entrada</a>
+                                                        </td>
+                                                        <td style="width: 20%; border: 0px solid transparent; padding-left: 5px;">
+
+                                                        </td>
+                                                    </tr>
+                                                </table>
+                                            </form>
+                                        </div>
+
+                                        <div class="col-sm-3">
+
+                                        </div>
+
+                                        <div class="col-sm-5">
+                                            <div class="btn-group float-right">
+                                                <a href="/gestao/em/seclog/reabastecimento/requisicoes/" class="btn btn-info btn-rounded btn-outline btn-xs"><i class="fa-light fa-file-invoice"></i> Requisições</a>
+                                                <a href="/gestao/em/seclog/reabastecimento/deposito/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Depósito</a>
+                                                <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Subdepósitos</a>
+                                                <div class="btn-group">
+                                                    <button data-toggle="dropdown" class="btn btn-success btn-xs dropdown-toggle"><i class="fa-solid fa-cart-flatbed-boxes"></i> Entrada Material</button>
+                                                    <ul class="dropdown-menu">
+                                                        <li>
+                                                            <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/"><i class="fa-solid fa-list"></i> Lista de Entradas</a>
+                                                        </li>
+                                                        <li>
+                                                            <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/adicionar/"><i class="fa-solid fa-cart-plus"></i> Adicionar Entrada</a>
+                                                        </li>
+                                                    </ul>
+                                                </div>
+                                                <div class="btn-group">
+                                                    <button data-toggle="dropdown" class="btn btn-danger btn-outline btn-xs dropdown-toggle"><i class="fa-solid fa-user-gear"></i> Administração</button>
+                                                    <ul class="dropdown-menu">
+                                                        <li>
+                                                            <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/"><i class="fas fa-box"></i> Material (Requisição)</a>
+                                                        </li>
+
+                                                        <li>
+                                                            <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/"><i class="fas fa-warehouse"></i> Material (Depósito)</a>
+                                                        </li>
+
+                                                        {% if request.user|has_group:'UNIDADE - Requisições Administração Utilizadores' %}
+                                                            <li class="dropdown-divider"></li>
+                                                            <li>
+                                                                <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/"><i class="fas fa-users"></i> Entidades e Acessos</a>
+                                                            </li>
+                                                        {% endif %}
+                                                    </ul>
+                                                </div>
+                                                <a type="button" title="Ajuda" href="#" onclick="window.open('/mediafiles/files_unidade_requisicoes/sistema_requisicoes_internas_reabastecimento.pdf','_blank');" class="btn btn-success btn-rounded btn-xs"><i class="fa-solid fa-question"></i> Ajuda</a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <br>
+                                </div>
+                            </div>
+                        {% endif %}
+                        <br>
+                        <div class="row">
+                            <div class="col-sm-12">
+                                {% if entradas.has_other_pages %}
+                                    <div class="row">
+                                        <div class="col-sm-12">
+                                            <ul class="pagination">
+
+                                                {% if entradas.has_previous %}
+                                                    <li><a href="?page={{ entradas.previous_page_number }}">&laquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&laquo;</span></li>
+                                                {% endif %}
+
+                                                {% for i in entradas.paginator.page_range %}
+                                                    {% if entradas.number == i %}
+                                                        <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                                    {% else %}
+                                                        <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                                    {% endif %}
+                                                {% endfor %}
+
+                                                {% if entradas.has_next %}
+                                                    <li><a href="?page={{ entradas.next_page_number }}">&raquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&raquo;</span></li>
+                                                {% endif %}
+                                            </ul>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                {% endif %}
+                                <div class="table-responsive">
+                                    <div class="table-container">
+                                        <table style="width: 100%; border: 2px solid gray;" id="tabela_entradas_em_deposito">
+                                            <thead>
+                                            <tr style="">
+                                                <th style="vertical-align: middle; padding: 10px; width: 8%;">Data</th>
+                                                <th style="vertical-align: middle; padding: 10px; width: 12%">Fornecedor</th> <!-- Nova coluna -->
+                                                <th style="vertical-align: middle; padding: 10px; width: 8%">Código</th>
+                                                <th style="vertical-align: middle; padding: 10px;">Tipo</th>
+                                                <th style="vertical-align: middle; padding: 10px;">Material (Grupo)</th>
+                                                <th style="vertical-align: middle; padding: 10px;">Designação</th>
+                                                <th style="vertical-align: middle; padding: 5px; text-align: center;">Quantidade</th>
+                                                <th style="vertical-align: middle; padding: 5px; text-align: center;">Preço Unitário<br><small>(com IVA)</small></th>
+                                                <th style="vertical-align: middle; padding: 5px; text-align: center;">Preço Mercadoria<br><small>(com IVA)</small></th>
+                                                <th></th>
+                                            </tr>
+
+                                            <tr>
+                                                <th style="padding-left: 5px;">
+                                                    <input type="text" id="filtro_data_inicial" class="form-control filtro-data input-xs" placeholder="Data Inicial">
+                                                    <input type="text" id="filtro_data_final" class="form-control filtro-data input-xs" placeholder="Data Final">
+                                                </th>
+                                                <th style="padding-left: 5px;">
+                                                    <select id="filtro_fornecedor" class="form-control filtro-select2" multiple="multiple"></select> <!-- Filtro Fornecedor -->
+                                                </th>
+                                                <th style="padding-left: 5px;">
+                                                    <select id="filtro_codigo" class="form-control filtro-select2" multiple="multiple"></select>
+                                                </th>
+                                                <th style="padding-left: 5px;">
+                                                    <select id="filtro_tipo" class="form-control filtro-select2" multiple="multiple"></select>
+                                                </th>
+                                                <th style="padding-left: 5px;">
+                                                    <select id="filtro_grupo" class="form-control filtro-select2" multiple="multiple"></select>
+                                                </th>
+                                                <th style="padding-left: 5px;">
+                                                    <select id="filtro_designacao" class="form-control filtro-select2" multiple="multiple"></select>
+                                                </th>
+                                                <th style="text-align: center;"></th>
+                                                <th style="text-align: center;"></th>
+                                                <th style="text-align: center;"></th>
+                                                <th></th>
+                                            </tr>
+                                            </thead>
+
+                                            <tbody>
+                                            {% for info in entradas_paginadas %}
+                                                <tr>
+                                                    <td style="vertical-align: middle; padding: 3px;">{{ info.entrada.data_entrada|date:'d/m/Y' }}</td>
+                                                    <td style="vertical-align: middle; padding: 3px;">{{ info.entrada.fornecedor }}</td> <!-- Nova célula Fornecedor -->
+                                                    <td style="vertical-align: middle; padding: 3px;">{{ info.entrada.codigo }}</td>
+                                                    <td style="vertical-align: middle; padding: 3px;">{{ info.entrada.material.material_requisicao.tipo }}</td>
+                                                    <td style="vertical-align: middle; padding: 3px;">{{ info.entrada.material.material_requisicao.designacao }}</td>
+                                                    <td style="vertical-align: middle; padding: 3px;">{{ info.entrada.material.designacao }} <small>({{ info.entrada.material.valor_com_iva }} €)</small></td>
+                                                    <td style="vertical-align: middle; text-align: center;">{{ info.entrada.quantidade_entrada }}</td>
+                                                    <td style="vertical-align: middle; text-align: center;">{{ info.entrada.material.valor_com_iva }} €</td>
+                                                    <td style="vertical-align: middle; text-align: center;"><b>{{ info.valor_mercadoria|floatformat:2 }} €</b></td>
+                                                    <td style="text-align: center; vertical-align: middle; width: 1%; white-space: nowrap; padding-right: 5px; padding-left: 5px;">
+                                                        <a title="Editar" href="/gestao/em/seclog/reabastecimento/deposito/entradas/{{ info.entrada.id }}/editar/"><i class="fa-solid fa-square-pen text-primary fa-2x"></i></a>
+                                                        <a title="Apagar" href="/gestao/em/seclog/reabastecimento/deposito/entradas/{{ info.entrada.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar esta entrada?');"><i class="fa-solid fa-square-xmark text-danger fa-2x"></i></a>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                            </tbody>
+                                            <tfoot style="background: #f2f2f2; border-top: 2px solid #6e6e6e;">
+                                            <tr style="font-weight: bold;">
+                                                <td colspan="6" style="text-align: right; padding-right: 5px;">TOTAIS:</td>
+                                                <td id="total_quantidade" style="font-weight: bold; text-align: center; font-size: 13px; background-color: #1ab394; color: white; padding-top: 5px; padding-bottom: 5px;">0</td>
+                                                <td></td>
+                                                <td id="total_preco_unitario" class="d-none" style="vertical-align: middle; font-weight: bold; font-size: 14px; text-align: center;">0,00 €</td>
+                                                <td id="total_preco_mercadoria" style="font-weight: bold; text-align: center; font-size: 13px; background-color: #ed5565; color: white;">0,00 €</td>
+                                                <td></td>
+                                            </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                {% if entradas.has_other_pages %}
+                                    <hr>
+                                    <div class="row">
+                                        <div class="col-sm-12">
+
+                                            <ul class="pagination">
+
+                                                {% if entradas.has_previous %}
+                                                    <li><a href="?page={{ entradas.previous_page_number }}">&laquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&laquo;</span></li>
+                                                {% endif %}
+
+                                                {% for i in entradas.paginator.page_range %}
+                                                    {% if entradas.number == i %}
+                                                        <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
+                                                    {% else %}
+                                                        <li><a href="?page={{ i }}">{{ i }}</a></li>
+                                                    {% endif %}
+                                                {% endfor %}
+
+                                                {% if entradas.has_next %}
+                                                    <li><a href="?page={{ entradas.next_page_number }}">&raquo;</a></li>
+                                                {% else %}
+                                                    <li class="disabled"><span>&raquo;</span></li>
+                                                {% endif %}
+
+                                            </ul>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Inicializar Select2 para filtros de múltipla escolha
+            $('.filtro-select2').select2({
+                placeholder: "Selecione...",
+                allowClear: true,
+                width: '100%'
+            });
+
+            // Configurar o locale
+            jQuery.datetimepicker.setLocale('pt');
+
+            // Função para inicializar o Datepicker
+            function initDateTimePicker(selector) {
+                jQuery(selector).datetimepicker({
+                    onGenerate: function (ct) {
+                        jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                            .addClass('xdsoft_highlighted_fim_de_semana');
+                    },
+                    timepicker: false,
+                    scrollMonth: false,
+                    scrollInput: false,
+                    lang: 'pt',
+                    format: "d/m/Y",
+                    dayOfWeekStart: 1
+                });
+            }
+
+            // Inicializar Datepicker para os campos de data
+            initDateTimePicker('#filtro_data_inicial');
+            initDateTimePicker('#filtro_data_final');
+
+            // Função para calcular e atualizar os totais
+            function calcularTotais() {
+                let totalPrecoUnitario = 0;
+                let totalPrecoMercadoria = 0;
+                let totalQuantidade = 0;
+
+                const rows = document.querySelectorAll('#tabela_entradas_em_deposito tbody tr');
+
+                rows.forEach(function (row) {
+                    if (row.style.display !== 'none') { // Somente para linhas visíveis
+                        const quantidadeText = row.querySelector('td:nth-child(7)').textContent.trim();
+                        const precoUnitarioText = row.querySelector('td:nth-child(8)').textContent.trim();
+                        const precoMercadoriaText = row.querySelector('td:nth-child(9)').textContent.trim();
+
+                        const quantidade = parseInt(quantidadeText) || 0;
+                        const precoUnitario = parseFloat(precoUnitarioText.replace('€', '').replace(',', '.')) || 0;
+                        const precoMercadoria = parseFloat(precoMercadoriaText.replace('€', '').replace(',', '.')) || 0;
+
+                        totalQuantidade += quantidade;
+                        totalPrecoUnitario += precoUnitario;
+                        totalPrecoMercadoria += precoMercadoria;
+                    }
+                });
+
+                document.getElementById('total_quantidade').textContent = totalQuantidade;
+                document.getElementById('total_preco_unitario').textContent = totalPrecoUnitario.toFixed(2).replace('.', ',') + ' €';
+                document.getElementById('total_preco_mercadoria').textContent = totalPrecoMercadoria.toFixed(2).replace('.', ',') + ' €';
+            }
+
+            // Função para filtrar as linhas com base nos critérios selecionados
+            function filtrarTabela() {
+                const filtroDataInicial = $('#filtro_data_inicial').val();
+                const filtroDataFinal = $('#filtro_data_final').val();
+                const filtroFornecedor = $('#filtro_fornecedor').val();
+                const filtroCodigo = $('#filtro_codigo').val();
+                const filtroTipo = $('#filtro_tipo').val();
+                const filtroGrupo = $('#filtro_grupo').val();
+                const filtroDesignacao = $('#filtro_designacao').val();
+
+                const rows = document.querySelectorAll('#tabela_entradas_em_deposito tbody tr');
+
+                rows.forEach(function (row) {
+                    let mostrarLinha = true;
+
+                    // Filtro por data
+                    const dataEntrada = row.querySelector('td:nth-child(1)').textContent.trim();
+                    if (filtroDataInicial || filtroDataFinal) {
+                        const data = moment(dataEntrada, 'DD/MM/YYYY');
+                        const dataInicial = filtroDataInicial ? moment(filtroDataInicial, 'DD/MM/YYYY') : null;
+                        const dataFinal = filtroDataFinal ? moment(filtroDataFinal, 'DD/MM/YYYY') : null;
+
+                        if ((dataInicial && data.isBefore(dataInicial)) || (dataFinal && data.isAfter(dataFinal))) {
+                            mostrarLinha = false;
+                        }
+                    }
+
+                    // Filtro por fornecedor
+                    const fornecedor = row.querySelector('td:nth-child(2)').textContent.trim();
+                    if (filtroFornecedor && filtroFornecedor.length > 0 && !filtroFornecedor.includes(fornecedor)) {
+                        mostrarLinha = false;
+                    }
+
+                    // Filtro por código
+                    const codigo = row.querySelector('td:nth-child(3)').textContent.trim();
+                    if (filtroCodigo && filtroCodigo.length > 0 && !filtroCodigo.includes(codigo)) {
+                        mostrarLinha = false;
+                    }
+
+                    // Filtro por tipo
+                    const tipo = row.querySelector('td:nth-child(4)').textContent.trim();
+                    if (filtroTipo && filtroTipo.length > 0 && !filtroTipo.includes(tipo)) {
+                        mostrarLinha = false;
+                    }
+
+                    // Filtro por grupo (Material)
+                    const grupo = row.querySelector('td:nth-child(5)').textContent.trim();
+                    if (filtroGrupo && filtroGrupo.length > 0 && !filtroGrupo.includes(grupo)) {
+                        mostrarLinha = false;
+                    }
+
+                    // Filtro por designação
+                    const designacao = row.querySelector('td:nth-child(6)').textContent.trim();
+                    if (filtroDesignacao && filtroDesignacao.length > 0 && !filtroDesignacao.includes(designacao)) {
+                        mostrarLinha = false;
+                    }
+
+                    row.style.display = mostrarLinha ? '' : 'none';
+                });
+
+                // Atualizar os totais com base nas linhas visíveis
+                calcularTotais();
+            }
+
+            // Evento para aplicar os filtros e atualizar os totais
+            $('.filtro-select2, #filtro_data_inicial, #filtro_data_final').on('change', filtrarTabela);
+
+            // Inicializar os filtros com os dados existentes na tabela
+            function inicializarFiltros() {
+                const rows = document.querySelectorAll('#tabela_entradas_em_deposito tbody tr');
+
+                let fornecedores = new Set();
+                let codigos = new Set();
+                let tipos = new Set();
+                let grupos = new Set();
+                let designacoes = new Set();
+
+                rows.forEach(function (row) {
+                    fornecedores.add(row.querySelector('td:nth-child(2)').textContent.trim());
+                    codigos.add(row.querySelector('td:nth-child(3)').textContent.trim());
+                    tipos.add(row.querySelector('td:nth-child(4)').textContent.trim());
+                    grupos.add(row.querySelector('td:nth-child(5)').textContent.trim());
+                    designacoes.add(row.querySelector('td:nth-child(6)').textContent.trim());
+                });
+
+                fornecedores.forEach(function (fornecedor) {
+                    $('#filtro_fornecedor').append(new Option(fornecedor, fornecedor));
+                });
+                codigos.forEach(function (codigo) {
+                    $('#filtro_codigo').append(new Option(codigo, codigo));
+                });
+                tipos.forEach(function (tipo) {
+                    $('#filtro_tipo').append(new Option(tipo, tipo));
+                });
+                grupos.forEach(function (grupo) {
+                    $('#filtro_grupo').append(new Option(grupo, grupo));
+                });
+                designacoes.forEach(function (designacao) {
+                    $('#filtro_designacao').append(new Option(designacao, designacao));
+                });
+            }
+
+            // Inicializar a tabela
+            inicializarFiltros();
+            filtrarTabela();
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            jQuery.datetimepicker.setLocale('pt');
+            jQuery('#id_data_entrega').datetimepicker({
+                onGenerate: function (ct) {
+                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                        .addClass('xdsoft_highlighted_fim_de_semana');
+                },
+                timepicker: false, scrollMonth: false, scrollInput: false,
+                lang: 'pt',
+                step: 30,
+                defaultSelect: false,
+                format: "d/m/Y",
+                formatDate: "d/m/Y",
+                dayOfWeekStart: 1,
+                highlightedDates: [
+                    {% for feriado in feriados_anuais %}
+                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                    {% endfor %}
+                ]
+            });
+
+        });
+    </script>
+
+    <script>
+        $(document).ready(function () {
+            // Inicializa o Select2 para o campo
+            $('#id_material').select2();
+
+            var selectedValue = "{{ entrada.material.id }}";  // ID da pessoa
+            var selectedText = "{{ entrada.material }}";  // Texto da pessoa
+
+            // Selecione o valor pré-selecionado no Select2
+            var newOption = new Option(selectedText, selectedValue, true, true);
+            $('#id_material').append(newOption).trigger('change');
+        });
+    </script>
+
+{% endblock content %}

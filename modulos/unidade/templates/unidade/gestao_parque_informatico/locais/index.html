@@ -1,0 +1,245 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'unidade/gestao_parque_informatico/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/gestao_parque_informatico/">Gestão Parque Informático</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/gestao_parque_informatico/distribuicao/">Distribuição</a></li>
+                        <li class="breadcrumb-item active"><strong>Gestão Locais</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>GESTÃO LOCAIS <small class="m-l-sm">Gestão dos Locais para distribuição do material informático da unidade</small></h4>
+                    </div>
+
+                    <div class="ibox-content">
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <button type="button"
+                                        class="btn btn-warning btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'parque_informatico_locais_index' %}'">
+                                    <i class="fas fa-home"></i> Gestão Locais
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico_guias_entrega' %}'">
+                                    <i class="fas fa-file-invoice"></i> Guias Entrega
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico_distribuicao' %}'">
+                                    <i class="fa-solid fa-share-from-square"></i> Distribuição
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico' %}'">
+                                    <i class="fas fa-desktop-alt"></i> Parque Informático
+                                </button>
+                            </div>
+                        </div>
+                        <hr>
+
+                        <div class="row" style="margin-bottom: 10px;">
+                            <div class="col-sm-3">
+                                <div style="margin-bottom: 10px;">
+                                    <input type="text" class="form-control" placeholder="Pesquisa rápida..." onkeyup="filterTable('myTable1', this)" style="font-size: 12px; width: 100%;">
+                                </div>
+                            </div>
+                            <div class="col-sm-9">
+                                <button class="btn btn-success btn-xs float-right js-local-add">
+                                    <i class="fa fa-plus"></i> Adicionar Local/Função
+                                </button>
+                            </div>
+                        </div>
+
+                        <style>
+                            table.tabela_locais {
+                                width: 100%;
+                                border-collapse: collapse;
+                                font-size: 11px;
+                            }
+
+                            table.tabela_locais th,
+                            table.tabela_locais td {
+                                border: 1px solid rgba(0, 0, 0, 0.12);
+                                padding: 6px 6px;
+                                vertical-align: middle;
+                            }
+
+                            table.tabela_locais thead th {
+                                background: #1ab394;
+                                color: #fff;
+                                font-size: 12px;
+                                text-transform: uppercase;
+                                letter-spacing: .3px;
+                                border-color: rgba(0, 0, 0, 0.18);
+                            }
+
+                            table.tabela_locais tbody tr:hover {
+                                background: rgba(200, 200, 200, 0.5);
+                            }
+
+                            .select2-container .select2-selection--multiple,
+                            .select2-container .select2-selection--single,
+                            .select2-container .select2-dropdown,
+                            .select2-container--default .select2-results > .select2-results__options {
+                                font-size: 10px !important;
+                            }
+
+                            .filtro-select2 {
+                                font-size: 10px;
+                            }
+                        </style>
+
+                        <div id="locais-tabela-wrapper"></div>
+
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-local" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog" role="document" style="width: 55%; max-width: 900px;">
+            <div class="modal-content">
+                <div class="modal-body" id="modal-local-body"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie("csrftoken");
+
+            function carregarTabela() {
+                $.get("{% url 'parque_informatico_locais_tabela' %}", function (resp) {
+                    if (resp.ok) {
+                        $("#locais-tabela-wrapper").html(resp.html);
+                    }
+                });
+            }
+
+            function abrirModal(url) {
+                $.get(url, function (resp) {
+                    if (resp.ok) {
+                        $("#modal-local-body").html(resp.html_form);
+                        $("#modal-local").modal("show");
+                    }
+                });
+            }
+
+            function submeterModal($form) {
+                $.ajax({
+                    url: $form.attr("action"),
+                    method: "POST",
+                    headers: {"X-CSRFToken": csrftoken},
+                    data: $form.serialize(),
+                    success: function (resp) {
+                        if (resp.ok) {
+                            $("#modal-local").modal("hide");
+                            carregarTabela();
+                        } else if (resp.html_form) {
+                            $("#modal-local-body").html(resp.html_form);
+                        }
+                    }
+                });
+            }
+
+            // Add
+            $(document).on("click", ".js-local-add", function (e) {
+                e.preventDefault();
+                abrirModal("{% url 'parque_informatico_local_adicionar_modal' %}");
+            });
+
+            // Edit
+            $(document).on("click", ".js-local-edit", function (e) {
+                e.preventDefault();
+                abrirModal($(this).data("url"));
+            });
+
+            // Delete
+            $(document).on("click", ".js-local-del", function (e) {
+                e.preventDefault();
+                abrirModal($(this).data("url"));
+            });
+
+            // Submit modal
+            $(document).on("submit", "#modal-local form", function (e) {
+                e.preventDefault();
+                submeterModal($(this));
+            });
+
+            carregarTabela();
+
+        })();
+    </script>
+
+    <script>
+        function filterTable(tableId, inputElement) {
+            // Get the filter value
+            const filter = inputElement.value.toLowerCase();
+
+            // Get the table and all rows in the tbody
+            const table = document.getElementById(tableId);
+            const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+
+            // Loop through all rows and hide those that don't match the query
+            for (let i = 0; i < rows.length; i++) {
+                const cells = rows[i].getElementsByTagName("td");
+                let match = false;
+
+                // Check each cell in the row
+                for (let j = 0; j < cells.length; j++) {
+                    if (cells[j].innerText.toLowerCase().includes(filter)) {
+                        match = true;
+                        break;
+                    }
+                }
+
+                // Show or hide the row based on the match
+                rows[i].style.display = match ? "" : "none";
+            }
+        }
+    </script>
+
+{% endblock content %}

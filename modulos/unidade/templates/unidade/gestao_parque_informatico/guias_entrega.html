@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'unidade/gestao_parque_informatico/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/gestao_parque_informatico/">Gestão Parque Informático</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/gestao_parque_informatico/distribuicao/">Distribuição</a></li>
+                        <li class="breadcrumb-item active"><strong>Guias de Entrega</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>GUIAS DE ENTREGA <small class="m-l-sm">Gestão das guias de entrega do material informático da unidade</small></h4>
+                    </div>
+
+                    <div class="ibox-content">
+                        <div class="row">
+                            <div class="col-sm-12">
+                                <button type="button"
+                                        class="btn btn-warning btn-outline  btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'parque_informatico_locais_index' %}'">
+                                    <i class="fas fa-home"></i> Gestão Locais
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico_guias_entrega' %}'">
+                                    <i class="fas fa-file-invoice"></i> Guias Entrega
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico_distribuicao' %}'">
+                                    <i class="fa-solid fa-share-from-square"></i> Distribuição
+                                </button>
+
+                                <button type="button"
+                                        class="btn btn-success btn-outline btn-xs float-right"
+                                        style="margin-left: 8px;"
+                                        onclick="window.location.href='{% url 'unidade_gestao_parque_informatico' %}'">
+                                    <i class="fas fa-desktop-alt"></i> Parque Informático
+                                </button>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row" style="margin-bottom: 10px;">
+                            <div class="col-sm-6">
+                                <button id="btn-mostrar-todos" class="btn btn-danger btn-outline btn-xs">
+                                    <i class="fa fa-eye"></i> Ver todas
+                                </button>
+                            </div>
+                            <div class="col-sm-6" style="text-align: right">
+                                <span class="text-danger" id="lbl-modo">A mostrar apenas ativas</span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-3">
+                                <div style="margin-bottom: 10px;">
+                                    <input type="text" id="filtro-global" class="form-control" placeholder="Pesquisa rápida..." style="font-size: 12px; width: 100%;">
+                                </div>
+                            </div>
+                        </div>
+                        <div id="tabela-guias-wrapper"></div>
+
+                        <script>
+                            (function () {
+                                var mostrarTodos = false;
+
+                                function showToast(msg) {
+                                    // subtil, sem alert feio
+                                    var $t = $("#toast-msg");
+                                    if (!$t.length) {
+                                        $("body").append(
+                                            '<div id="toast-msg" style="position:fixed; bottom:18px; right:18px; ' +
+                                            'background:rgba(0,0,0,0.75); color:#fff; padding:10px 12px; ' +
+                                            'border-radius:4px; font-size:12px; display:none; z-index:99999;"></div>'
+                                        );
+                                        $t = $("#toast-msg");
+                                    }
+                                    $t.stop(true, true).text(msg).fadeIn(150);
+                                    setTimeout(function () {
+                                        $t.fadeOut(250);
+                                    }, 2500);
+                                }
+
+                                function carregarTabela() {
+                                    var url = "{% url 'parque_informatico_guias_entrega_tabela' %}";
+                                    url += "?mostrar_todos=" + (mostrarTodos ? "1" : "0");
+
+                                    $.get(url)
+                                        .done(function (resp) {
+                                            $("#tabela-guias-wrapper").html(resp.html);
+                                        })
+                                        .fail(function (xhr) {
+                                            console.error(xhr.responseText || xhr);
+                                            showToast("Erro ao carregar tabela.");
+                                        });
+
+                                    $("#lbl-modo").text(mostrarTodos ? "A mostrar todas" : "A mostrar apenas ativas");
+                                    $("#btn-mostrar-todos").html(mostrarTodos
+                                        ? '<i class="fa fa-eye-slash"></i> Ver apenas ativas'
+                                        : '<i class="fa fa-eye"></i> Ver todas'
+                                    );
+                                }
+
+                                $("#btn-mostrar-todos").on("click", function () {
+                                    mostrarTodos = !mostrarTodos;
+                                    carregarTabela();
+                                });
+
+                                // init
+                                carregarTabela();
+
+                                // expor caso precises depois (ex: após editar)
+                                window.carregarTabelaGuias = carregarTabela;
+                            })();
+                        </script>
+
+                        <!-- Modal genérico -->
+                        <div class="modal fade" id="modal-generico" tabindex="-1" role="dialog" aria-hidden="true">
+                            <div class="modal-dialog modal-lg" role="document">
+                                <div class="modal-content">
+                                    <div class="modal-body" id="modal-generico-body"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <script>
+                            (function () {
+                                // Bootstrap 3 + Select2: permitir escrever em modais
+                                if ($.fn.modal && $.fn.modal.Constructor) {
+                                    $.fn.modal.Constructor.prototype.enforceFocus = function () {
+                                    };
+                                }
+
+                                function showToast(msg) {
+                                    var $t = $("#toast-msg");
+                                    if (!$t.length) {
+                                        $("body").append(
+                                            '<div id="toast-msg" style="position:fixed; bottom:18px; right:18px; ' +
+                                            'background:rgba(0,0,0,0.75); color:#fff; padding:10px 12px; ' +
+                                            'border-radius:4px; font-size:12px; display:none; z-index:99999;"></div>'
+                                        );
+                                        $t = $("#toast-msg");
+                                    }
+                                    $t.stop(true, true).text(msg).fadeIn(150);
+                                    setTimeout(function () {
+                                        $t.fadeOut(250);
+                                    }, 2500);
+                                }
+
+                                function initSelect2NoModal($ctx) {
+                                    var $modal = $("#modal-generico");
+                                    $ctx.find(".select2").each(function () {
+                                        var $el = $(this);
+                                        if ($el.data("select2")) $el.select2("destroy");
+                                        $el.select2({width: "100%", dropdownParent: $modal, allowClear: true, placeholder: "Seleciona..."});
+                                    });
+                                }
+
+                                function abrirModalPorGET(url) {
+                                    $.get(url).done(function (resp) {
+                                        $("#modal-generico-body").html(resp.html_form);
+                                        $("#modal-generico").modal("show");
+                                        $("#modal-generico-body").find("form").attr("novalidate", "novalidate");
+                                        initSelect2NoModal($("#modal-generico-body"));
+                                    }).fail(function (xhr) {
+                                        console.error(xhr.responseText || xhr);
+                                        showToast("Erro ao abrir modal.");
+                                    });
+                                }
+
+                                function submeterFormAjax($form) {
+                                    var url = $form.attr("action");
+                                    var $btn = $form.find("button[type='submit']");
+                                    $btn.prop("disabled", true);
+
+                                    $.ajax({
+                                        url: url,
+                                        type: "POST",
+                                        data: $form.serialize(),
+                                        dataType: "json"
+                                    }).done(function (resp) {
+                                        if (resp.ok) {
+                                            $("#modal-generico").modal("hide");
+                                            if (window.carregarTabelaGuias) window.carregarTabelaGuias();
+                                        } else if (resp.html_form) {
+                                            $("#modal-generico-body").html(resp.html_form);
+                                            $("#modal-generico-body").find("form").attr("novalidate", "novalidate");
+                                            initSelect2NoModal($("#modal-generico-body"));
+                                        } else if (resp.erro) {
+                                            showToast(resp.erro);
+                                        } else {
+                                            showToast("Resposta inesperada do servidor.");
+                                            console.log(resp);
+                                        }
+                                    }).fail(function (xhr) {
+                                        console.error(xhr.responseText || xhr);
+                                        showToast("Erro ao gravar.");
+                                    }).always(function () {
+                                        $btn.prop("disabled", false);
+                                    });
+                                }
+
+                                // clicar em Editar/Apagar na tabela
+                                $(document).on("click", ".js-guia-editar", function (e) {
+                                    e.preventDefault();
+                                    abrirModalPorGET($(this).data("url"));
+                                });
+
+                                $(document).on("click", ".js-guia-apagar", function (e) {
+                                    e.preventDefault();
+                                    abrirModalPorGET($(this).data("url"));
+                                });
+
+                                // submit dentro do modal
+                                $(document).on("submit", "#modal-generico form", function (e) {
+                                    e.preventDefault();
+                                    submeterFormAjax($(this));
+                                });
+                            })();
+                        </script>
+
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        (function () {
+
+            function normalizarTexto(str) {
+                return (str || "")
+                    .toString()
+                    .toLowerCase()
+                    .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // tira acentos
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            function aplicarPesquisaRapida() {
+                var termo = normalizarTexto($("#filtro-global").val());
+                var $table = $("#tabela-guias-wrapper").find("table").first();
+
+                if (!$table.length) return;
+
+                var $rows = $table.find("tbody tr");
+                var totalVisiveis = 0;
+
+                $rows.each(function () {
+                    var txt = normalizarTexto($(this).text());
+                    var show = !termo || txt.indexOf(termo) !== -1;
+
+                    $(this).toggle(show);
+                    if (show) totalVisiveis++;
+                });
+
+                // (Opcional) se tiveres um contador, atualiza aqui
+                // $("#total-guias").text(totalVisiveis);
+            }
+
+            // Pesquisa rápida (com debounce)
+            var timer = null;
+            $(document).on("input", "#filtro-global", function () {
+                clearTimeout(timer);
+                timer = setTimeout(aplicarPesquisaRapida, 120);
+            });
+
+            // Sempre que a tabela é carregada por AJAX, reaplica o filtro atual
+            // (como tu guardaste a função em window.carregarTabelaGuias)
+            var oldCarregar = window.carregarTabelaGuias;
+            if (typeof oldCarregar === "function") {
+                window.carregarTabelaGuias = function () {
+                    return $.when(oldCarregar()).always(function () {
+                        aplicarPesquisaRapida();
+                    });
+                };
+            }
+
+            // fallback: quando o HTML do wrapper muda, tenta reaplicar
+            // (útil caso o carregarTabela não devolva promise)
+            var obs = new MutationObserver(function () {
+                aplicarPesquisaRapida();
+            });
+            var target = document.getElementById("tabela-guias-wrapper");
+            if (target) obs.observe(target, {childList: true, subtree: true});
+
+            // init
+            $(document).ready(function () {
+                aplicarPesquisaRapida();
+            });
+
+        })();
+    </script>
+
+{% endblock content %}

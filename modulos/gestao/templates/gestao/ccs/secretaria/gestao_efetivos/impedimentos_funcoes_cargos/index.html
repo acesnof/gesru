@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <style type="text/css">
+        .tg {
+            border-collapse: separate;
+            border-spacing: 0;
+            width: 100%;
+        }
+
+        .tg td {
+            font-size: 11px;
+            padding: 1px 1px;
+            border-style: solid;
+            border-width: 1px;
+            overflow: hidden;
+            word-break: normal;
+            border-color: white;
+            vertical-align: middle;
+        }
+
+        .tg th {
+            font-size: 11px;
+            font-weight: normal;
+            padding: 1px 1px;
+            border-style: solid;
+            border-width: 1px;
+            overflow: hidden;
+            word-break: normal;
+            border-color: white;
+            vertical-align: middle;
+        }
+
+    </style>
+    <div id="wrapper">
+        {% include 'gestao/ccs/secretaria/gestao_efetivos/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/ccs/">CCS</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/ccs/secretaria/">Secretaria</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/ccs/secretaria/gestao_efetivos/">Gestão de Efetivos</a></li>
+                        <li class="breadcrumb-item active"><strong>Impedimento/Função/Cargo</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>IMPEDIMENTO/FUNÇÃO/CARGO
+                            <small class="m-l-sm">Gestão dos impedimentos/funções/cargos atribuidos aos militares/civis da subunidade</small>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        {% if messages %}
+                            <div class="alert alert-success alert-dismissable">
+                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
+                                </button>
+                                {% for message in messages %}
+                                    <i class="fas fa-check"></i> {{ message }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <h2 class="text-success">Impedimentos/Funções/Cargos atribuídos</h2>
+                                <hr>
+                                <button class="btn btn-success btn-outline btn-xs" type="button"
+                                        onclick="window.open('/gestao/pesquisas/geral/ccs/imprimir/?get_foto=1&get_nim=1&get_posto=1&get_nome=1&get_impedimento=1','_blank');">
+                                    <i
+                                            class="fa fa-print"></i> Imprimir
+                                </button>
+                                <div class="table-responsive">
+                                    <table class="table table-hover" id="subunidade_impedimentos_funcoes_nao_organicas">
+                                        <thead>
+                                        <tr>
+                                            <th></th>
+                                            <th>NIM</th>
+                                            <th>Identificação</th>
+                                            <th>Impedimento/Função/Cargo</th>
+                                            <th></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for pessoa in impedidos %}
+                                                <tr>
+                                                <td></td>
+
+                                                <td>{{ pessoa.user.username }}</td>
+
+                                                <td>
+                                                    <b>{{ pessoa.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% if pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %}  {{ pessoa.user.pessoa_vinculada.nome_apelido_em_uso }}
+                                                </td>
+
+                                                <td>
+                                                    {% for funcao in pessoa.user.pessoa_vinculada_impedimento_funcao_cargo.all %}
+                                                            <a title="Remover" class="text-success" href="/gestao/ccs/secretaria/gestao_efetivos/impedimentos/{{ pessoa.id }}/impedimento/{{ funcao.id }}/apagar/"><span class="fa fa-minus-circle text-danger"></span></a>
+                                                            <a title="Editar" href="/gestao/ccs/secretaria/gestao_efetivos/impedimentos/{{ pessoa.id }}/impedimento/{{ funcao.id }}/editar/"><b>{{ funcao.funcao.nome }}</b> - {{ funcao.funcao.dependencia.nome }}</a>
+                                                    {% endfor %}
+                                                </td>
+
+                                                <td>
+                                                    <a title="Adicionar" class="text-success" href="/gestao/ccs/secretaria/gestao_efetivos/impedimentos/{{ pessoa.id }}/impedimento/adicionar/"><span class="fa fa-plus-circle"></span></a>
+                                                </td>
+
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        <div class="col-sm-1"></div>
+                            <div class="col-sm-5">
+                                <h2 class="text-danger">Impedimentos/Funções/Cargos disponíveis</h2>
+                            <small>A gestão dos impedimentos/funções/cargos é feita pela administração da GesRU.</small>
+                                <hr>
+                                <table class="tg table-hover">
+                                    <tr>
+                                        <th class="text-dark"
+                                            style="font-weight: bold; width: 25%; background-color: rgba(255, 117, 115, 0.3); border-radius: 10px; padding-left: 10px;">
+                                            Dependência
+                                        </th>
+                                        <th class="text-dark"
+                                            style="font-weight: bold; width: 50%; background-color: rgba(255, 117, 115, 0.3); border-radius: 10px; padding-left: 10px;">
+                                            Impedimento/Função/Cargo
+                                        </th>
+                                        <th class="text-dark"
+                                            style="font-weight: bold; width: 25%; background-color: rgba(255, 117, 115, 0.3); border-radius: 10px; padding-left: 10px;">
+                                            Chefe de Serviço
+                                        </th>
+                                    </tr>
+                                    {% for impedimento in impedimentos %}
+                                        <tr>
+                                            <td style="border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: rgba(0, 0, 0, 0.3); padding-left: 10px;">
+                                                {% if impedimento.dependencia %}{{ impedimento.dependencia.nome }}{% endif %}
+                                            </td>
+                                            <td style="border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: rgba(0, 0, 0, 0.3); padding-left: 10px;">
+                                                {% if impedimento.nome %}{{ impedimento.nome }}{% endif %}
+                                            </td>
+                                            <td style="border-bottom-width: 1px; border-bottom-style: solid; border-bottom-color: rgba(0, 0, 0, 0.3); padding-left: 10px;">
+                                                {% if impedimento.chefe_servico %}{% if impedimento.chefe_servico.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ impedimento.chefe_servico.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}{% if impedimento.chefe_servico.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif impedimento.chefe_servico.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif impedimento.chefe_servico.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if impedimento.chefe_servico.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ impedimento.chefe_servico.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if impedimento.chefe_servico.pessoa_vinculada.nome %}{{ impedimento.chefe_servico.pessoa_vinculada.nome_apelido_em_uso|title }}{% endif %}{% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}
+
+
+
+
+

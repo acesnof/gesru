@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/em/secform/formadores/bolsa_formadores/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE FORMAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formadores/">Formadores</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formadores/bolsa_formadores/">Bolsa de Formadores</a></li>
+                        {% if adicionar == 1 %}
+                            <li class="breadcrumb-item active"><strong>Adicionar</strong></li>
+                        {% elif editar == 1 %}
+                            <li class="breadcrumb-item active"><strong>Editar</strong></li>
+                        {% elif apagar == 1 %}
+                            <li class="breadcrumb-item active"><strong>apagar</strong></li>
+                        {% endif %}
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>FORMADORES
+                            {% if adicionar == 1 %}
+                                <small class="m-l-sm">Adicionar</small>
+                            {% elif editar == 1 %}
+                                <small class="m-l-sm">Editar</small>
+                            {% elif apagar == 1 %}
+                                <small class="m-l-sm">Apagar</small>
+                            {% endif %}
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+                                {% if adicionar == 1 or editar == 1 %}
+                                    <h2 class="text-danger">Formador Interno</h2>
+                                    <hr>
+                                {% endif %}
+                                <form method="post" action="" enctype="multipart/form-data">
+                                    {% csrf_token %}
+                                    {% if adicionar == 1 or editar == 1 %}
+                                        <br>
+                                        <div class="row">
+                                            <div class="col-sm-6">
+                                                {{ form.formador|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <br>
+                                        <div class="row">
+                                            <div class="col-sm-12">
+                                                {{ form.tipo|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <br>
+                                        <div class="row">
+                                            <div class="col-sm-12">
+                                                {{ form.gabinete|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                    {% elif apagar == 1 %}
+                                        <h2 class="text-danger">Deseja apagar o seguinte formador interno?</h2>
+                                        <hr>
+
+                                        {% if formador_interno.formador.user.pessoa_vinculada_foto.foto %}
+                                            <img style="border-radius: 5px"
+                                                 src="/mediafiles/{{ formador_interno.formador.user.pessoa_vinculada_foto.foto }}"
+                                                 class="" width="80px"
+                                                 alt="Utilizador">
+                                        {% else %}
+                                            <img style="border-radius: 5px"
+                                                 src="{% static "img/fotos/user.png" %}"
+                                                 class="" width="80px"
+                                                 alt="Utilizador">
+                                        {% endif %}
+                                        <br>
+                                        <b>{{ formador_interno.formador.user.username }}</b>
+                                        <br>
+                                        {% if formador_interno.formador.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                            <b>{{ formador_interno.formador.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>
+                                        {% endif %}
+                                        {% if formador_interno.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
+                                            RV
+                                        {% elif formador_interno.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+                                            RC
+                                        {% elif formador_interno.formador.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                                            {% if formador_interno.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                                {{ formador_interno.formador.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if formador_interno.formador.nome %}
+                                            {{ formador_interno.formador.nome_apelido_em_uso }}
+                                        {% endif %}
+                                        <br>
+                                        <br>
+                                        {% for area in formador_interno.area_atribuicao.all %}
+                                            - {{ area }}<br>
+                                        {% endfor %}
+                                    {% endif %}
+                                    <br>
+                                    <div class="ibox-content">
+                                        {% if adicionar == 1 or editar == 1 %}
+                                        <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true,this.form.submit();"><i
+                                                class="fa fa fa-save"></i>
+                                            Gravar
+                                        </button>
+                                        {% elif apagar == 1 %}
+                                        <button class="btn btn-danger btn-sm" type="submit"><i
+                                                class="fa fa fa-save"></i>
+                                            Apagar
+                                        </button>
+                                        {% endif %}
+                                        <button class="btn btn-outline btn-white btn-sm" type="button"
+                                                onclick="location.href = '/gestao/em/secform/formadores/bolsa_formadores/';">
+                                            <i class="fa fa-undo-alt"></i> Cancelar
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+{% endblock content %}
+
+
+
+
+

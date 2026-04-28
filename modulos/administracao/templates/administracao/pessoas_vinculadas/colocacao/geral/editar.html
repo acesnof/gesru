@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'administracao/pessoas_vinculadas/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>ADMINISTRAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/administracao/">Administracao</a>
+                        <li class="breadcrumb-item"><a href="/administracao/pessoas_vinculadas/lista/">Pessoas
+                            Vinculadas Global</a></li>
+                        <li class="breadcrumb-item"><a href="#">Colocação</a>
+                        </li>
+                        <li class="breadcrumb-item"><a
+                                href="/administracao/pessoas_vinculadas/{{ user.id }}/colocacao/geral/">Geral</a>
+                        </li>
+                        <li class="breadcrumb-item active"><strong>Editar</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated ">
+                <div class="row m-b-lg m-t-lg">
+                    <div class="col-md-6">
+                        <div class="profile-image">
+                            {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                                <img src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
+                                     class="rounded-circle circle-border m-b-md" width="128px" height="128px"
+                                     alt="Utilizador">
+                            {% else %}
+                                <img src="{% static "img/fotos/user.png" %}"
+                                     class="rounded-circle circle-border m-b-md" width="128px" height="128px"
+                                     alt="Utilizador">
+                            {% endif %}
+                        </div>
+                        <div class="profile-info">
+                            <div class="">
+                                <div>
+                                    {% if pessoa_vinculada.nome %}
+                                        <h2 class="no-margins text-primary">{{ pessoa_vinculada.nome }}</h2>
+                                        <h4 class="text-muted">
+                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso }}
+                                        </h4>
+                                        <h4 class="text-success">
+                                            {{ user.username }}
+                                        </h4>
+                                    {% else %}
+                                        <h2 class="no-margins text-primary">{{ user.username }}</h2>
+                                    {% endif %}
+                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                        <h6>
+                                        <span class="breadcrumb-item">{% if pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao %}
+                                            <strong>{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.unidade_estabelecimento_orgao|upper }}</strong>
+                                        {% endif %}</span>
+                                            <span class="breadcrumb-item">{% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                                {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.extenso|upper }}{% endif %}
+                                        </h6>
+                                    {% endif %}
+                                    <button type="button" class="btn btn-default btn-xs"
+                                            onclick="location.href = '/administracao/pessoas_vinculadas/{{ user.id }}/dados_biograficos/geral/';">
+                                        Dados Biográficos
+                                    </button>
+                                    <button type="button" class="btn btn-primary btn-xs"
+                                            onclick="location.href = '/administracao/pessoas_vinculadas/{{ user.id }}/colocacao/geral/';">
+                                        Colocação
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-lg-12">
+
+                        {% if messages %}
+                            <div class="alert alert-success alert-dismissable">
+                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
+                                </button>
+                                {% for message in messages %}
+                                    <i class="fas fa-check"></i> {{ message }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="tabs-container">
+                            <ul class="nav nav-tabs" role="tablist">
+                                <li><a class="nav-link active"
+                                       href="/administracao/pessoas_vinculadas/{{ user.id }}/colocacao/geral/">Geral</a>
+                                </li>
+                            </ul>
+                            <div class="tab-content">
+                                <div role="tabpanel" id="tab-1" class="tab-pane active">
+                                    <div class="panel-body">
+                                        <form method="post" action="" enctype="multipart/form-data">
+                                            {% csrf_token %}
+                                            <div class="row">
+                                                <div class="d-none">
+                                                    {{ form.user }}
+                                                </div>
+                                            </div>
+                                            <br>
+                                            <div class="row">
+                                                <div class="col-sm-3">
+                                                    {{ form.unidade_estabelecimento_orgao|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-2">
+                                                    {{ form.data_colocacao_unidade_estabelecimento_orgao|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-1">
+                                                    {{ form.ordem_servico_colocacao_unidade_estabelecimento_orgao|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-2">
+                                                </div>
+                                                <div class="col-sm-2" style="background-color: rgba(200, 200, 200, 0.2)">
+                                                    {{ form.data_colocacao_btm|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-1" style="background-color: rgba(200, 200, 200, 0.2)">
+                                                    {{ form.ordem_servico_colocacao_btm|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-sm-12">
+                                                    <i class="fas fa-info-circle fa-2x text-success"></i> <span class="text-success">Só deve atribuir a subunidade ao militar no dia da sua apresentação (para que só a partir desse dia, o mesmo fique disponível em mapa diário da subunidade)</span>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-sm-3">
+                                                    {{ form.subunidade|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-2">
+                                                    {{ form.data_colocacao_subunidade|as_crispy_field }}
+                                                </div>
+                                                <div class="col-sm-1">
+                                                    {{ form.ordem_servico_colocacao_subunidade|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <br>
+                                            <div class="row">
+                                                <div class="col-sm-12">
+                                                    <h5 class="text-danger">Caso a subunidade seja a Companhia de Comando e Serviços:</h5>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <div class="col-sm-12">
+                                                    {{ form.cmd_seccmd|as_crispy_field }}
+                                                </div>
+                                            </div>
+                                            <br>
+                                            <div class="ibox-content">
+                                                <button class="btn btn-primary btn-sm" type="submit"><i
+                                                        class="fa fa fa-save"></i> Gravar
+                                                </button>
+                                                <button class="btn btn-outline btn-white btn-sm" type="button"
+                                                        onclick="location.href = '/administracao/pessoas_vinculadas/{{ user.id }}/colocacao/geral/';">
+                                                    <i class="fa fa-undo-alt"></i> Cancelar
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+{% endblock content %}

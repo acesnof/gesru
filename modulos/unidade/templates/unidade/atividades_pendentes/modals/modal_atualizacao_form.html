@@ -1,0 +1,59 @@
+<div class="modal-header">
+    <h4 class="modal-title">
+        {% if atualizacao %}Editar{% else %}Adicionar{% endif %} Atualização
+    </h4>
+    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+</div>
+
+<div class="modal-body">
+    <form id="formAtualizacaoAtividade">
+        {% csrf_token %}
+        <input type="hidden" name="atualizacao_id" value="{% if atualizacao %}{{ atualizacao.id }}{% endif %}">
+
+        <div class="row">
+            <div class="col-sm-3">
+                <div class="form-group">
+                    <label>Data</label>
+                    <input type="date"
+                           name="data"
+                           class="form-control"
+                           value="{% if atualizacao and atualizacao.data %}{{ atualizacao.data|date:'Y-m-d' }}{% else %}{{ hoje|date:'Y-m-d' }}{% endif %}"
+                           required>
+                </div>
+            </div>
+
+            <div class="col-sm-9">
+                <div class="form-group">
+                    <label>Atualização</label>
+                    <textarea name="atualizacao"
+                              class="form-control"
+                              rows="4"
+                              required>{% if atualizacao %}{{ atualizacao.atualizacao }}{% endif %}</textarea>
+                </div>
+            </div>
+        </div>
+
+        {% if atualizacao and atualizacao.efetuado_por_user %}
+            <div class="row">
+                <div class="col-sm-12">
+                    <small class="text-muted">
+                        Último registo efetuado por:
+                        {% if atualizacao.efetuado_por_user.pessoa_vinculada %}
+                            {{ atualizacao.efetuado_por_user.pessoa_vinculada.posto_forma_arma_primeiro_e_ultimo_nome }}
+                        {% else %}
+                            {{ atualizacao.efetuado_por_user.username }}
+                        {% endif %}
+                        {% if atualizacao.date_stamp %}
+                            em {{ atualizacao.date_stamp|date:"d/m/Y H:i" }}
+                        {% endif %}
+                    </small>
+                </div>
+            </div>
+        {% endif %}
+    </form>
+</div>
+
+<div class="modal-footer">
+    <button type="button" class="btn btn-white" data-dismiss="modal">Cancelar</button>
+    <button type="button" class="btn btn-primary" onclick="guardarAtualizacao({{ atividade.id }})">Gravar</button>
+</div>

@@ -1,0 +1,239 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .input-xs {
+            height: 25px !important;
+            padding: 2px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+            border-radius: 3px;
+        }
+
+        .input-group-xs > .form-control,
+        .input-group-xs > .input-group-addon,
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        /* Adiciona ao seu CSS */
+        .table-container {
+            max-height: 500px; /* Altura máxima da tabela com scroll */
+            overflow-y: auto; /* Habilita o scroll vertical */
+            overflow-x: hidden; /* Permite scroll horizontal apenas se necessário */
+            width: 100%; /* Assegura que o container não excede a largura da janela */
+        }
+
+        thead {
+            position: sticky;
+            top: 0; /* Fixa o cabeçalho na parte superior */
+            background-color: white; /* Cor de fundo do thead */
+            z-index: 10; /* Garante que o thead fica sobre as linhas da tabela */
+        }
+
+        tfoot {
+            position: sticky;
+            bottom: 0; /* Fixa o rodapé na parte inferior */
+            background-color: white; /* Cor de fundo do tfooter */
+            z-index: 10; /* Garante que o tfooter fica sobre as linhas da tabela */
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/secform/formacao/formacao_em_curso/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE FORMAÇÃO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formacao/">Formação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secform/formacao/formacao_em_curso/">Formação em curso</a></li>
+                        <li class="breadcrumb-item active"><strong>Relatórios Finais</strong></li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>RELATÓRIOS FINAIS
+                            <small class="m-l-sm">Lista dos relatórios finais por ano</small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+                        <div class="row">
+                            <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px;">
+
+                                <div class="row">
+
+                                    <div class="col-sm-4">
+                                        <form method="get">
+                                            <table style="width: 100%;">
+                                                <tr>
+                                                    <td style="width: 55%; border: 0px solid transparent;">
+                                                        <select class="form-control input-xs" name='get_ano' onchange='this.form.submit()'>
+                                                            <option>Filtrar por ano...</option>
+                                                            {% for ano in anos %}
+                                                                <option value="{{ ano }}">{{ ano }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </td>
+                                                    <td style="width: 20%; border: 0px solid transparent; padding-right: 5px;">
+                                                        <span style="padding-left: 15px; font-size: 18px;"><b class="text-danger">{{ ano_escolhido }}</b></span>
+                                                    </td>
+                                                    <td style="width: 20%; border: 0px solid transparent;">
+
+                                                    </td>
+                                                    <td style="width: 20%; border: 0px solid transparent; padding-left: 5px;">
+
+                                                    </td>
+                                                </tr>
+                                            </table>
+                                        </form>
+                                    </div>
+                                    <div class="col-sm-6">
+                                    </div>
+                                    <div class="col-sm-2" style="text-align: right;">
+                                        <i class="fa-sharp fa-solid fa-square" style="color: #f5a7b0"></i> Formação não terminada.
+                                    </div>
+                                </div>
+                                <br>
+                            </div>
+                        </div>
+                        <br>
+
+                        <div class="row">
+                            <div class="col-sm-12">
+
+                                <div class="table-responsive">
+                                    <table id="formacao_em_curso_lista_mapas_ci_1"
+                                           class="table table-hover" style="width:100%">
+                                        <thead style="background-color: rgba(95,184,154,0.3)">
+                                        <tr>
+                                            <th></th>
+                                            <th style="width: 10%;">Nº de Ordem</th>
+                                            <th style="width: 50%;">Curso/Formação</th>
+                                            <th style="width: 20%;">Início/Fim</th>
+                                            <th style="width: 10%;"></th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for formacao in formacoes_em_curso %}
+                                            <tr {% if formacao.pfa.data_fim > hoje %}style="background-color: #fad1d6; color: grey"{% endif %}>
+
+                                                <td></td>
+
+                                                <td style="vertical-align: middle; ">
+                                                    {% if formacao.numero_ordem_mci1 %}{{ formacao.numero_mci1 }}{% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle; ">
+                                                    <small>[{{ formacao.codigo_curso }}/{{ formacao.ano }}]</small>
+                                                    <b>{{ formacao.pfa.so_numero|upper }}º {{ formacao.pfa.oferta_formativa.designacao|upper }}</b>
+                                                </td>
+
+
+                                                <td style="vertical-align: middle; ">
+                                                    <span class="text-navy"><i class="fas fa-play-circle"></i></span> {{ formacao.pfa.data_inicio|date:'d/m/Y' }}
+                                                    <span class="text-danger"><i class="fas fa-stop-circle"></i></span> {{ formacao.pfa.data_fim|date:'d/m/Y' }}
+                                                </td>
+
+
+                                                <td style="text-align: right; vertical-align: middle; padding-right: 5px;">
+                                                    <div class="botoes_{{ formacao.id }}">
+                                                        <a title="Relatório Final"
+                                                           onclick="window.open('/gestao/em/secform/formandos/formacao/relatorio_final/?formacao={{ formacao.id }}&data={{ formacao.pfa.segundo_dia_curso|date:'d' }}%2F{{ formacao.pfa.segundo_dia_curso|date:'m' }}%2F{{ formacao.pfa.segundo_dia_curso|date:'Y' }}+00%3A01','_blank');"
+                                                           class="btn btn-primary btn-outline btn-circle" href="#">
+                                                            RF
+                                                        </a>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+
+
+    <!-- DataTables id=formacao_em_curso_lista_mapas_ci_1 -->
+    <script>
+        $(document).ready(function () {
+            $('#formacao_em_curso_lista_mapas_ci_1').dataTable({
+                pageLength: 100,
+                responsive: true,
+                dom: 'lTfgiptp',
+                buttons: [],
+                "order": [[0, 'asc']],
+                "language": {
+                    "decimal": "",
+                    "emptyTable": "Sem registos para mostrar",
+                    "info": "Total: _TOTAL_",
+                    "infoEmpty": "A mostrar de 0 até 0 de 0 registos",
+                    "infoFiltered": "(filtrado de _MAX_ registos no total)",
+                    "infoPostFix": "",
+                    "thousands": ",",
+                    "lengthMenu": "Mostrar _MENU_ registos",
+                    "loadingRecords": "A carregar...",
+                    "processing": "A processar...",
+                    "search": "Procurar:",
+                    "zeroRecords": "Não foram encontrados registos",
+                    "paginate": {
+                        "first": "Primeiro",
+                        "last": "Último",
+                        "next": "Seguinte",
+                        "previous": "Anterior"
+                    },
+                    "aria": {
+                        "sortAscending": ": Ordenar colunas de forma ascendente",
+                        "sortDescending": ": Ordenar colunas de forma descendente"
+                    }
+                },
+                "searching": true,
+                "info": true,
+                columnDefs: [
+                    {
+                        targets: [4],
+                        orderable: false,
+                    },
+                    {
+                        targets: [0],
+                        visible: false,
+                    },
+                    {
+                        type: 'de_date', targets: [2, 3]
+                    },
+                ],
+            });
+        });
+    </script>
+
+
+{% endblock content %}
+
+
+
+
+

@@ -1,0 +1,801 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        /* ===============================
+           SELECT2 — ESTILO INSPINIA VERDE
+           =============================== */
+
+        .select2-container {
+            width: 100% !important;
+        }
+
+        /* Caixa principal (igual input) */
+        .select2-container--default .select2-selection--single {
+            height: 34px;
+            padding: 6px 30px 6px 12px;
+            border: 1px solid #e5e6e7;
+            border-radius: 0 !important;
+            background-color: #fff;
+            box-shadow: none;
+            display: flex;
+            align-items: center;
+            font-size: 12px; /* ✅ igual placeholder */
+        }
+
+        /* Texto/valor selecionado */
+        .select2-container--default
+        .select2-selection--single
+        .select2-selection__rendered {
+            padding: 0 !important;
+            line-height: 1.42857143;
+            color: inherit;
+            font-size: 12px; /* ✅ garante */
+        }
+
+        /* Placeholder */
+        .select2-container--default
+        .select2-selection--single
+        .select2-selection__placeholder {
+            font-size: 12px; /* ✅ igual ao input */
+            color: #999;
+        }
+
+        /* Seta */
+        .select2-container--default
+        .select2-selection--single
+        .select2-selection__arrow {
+            height: 34px;
+            right: 8px;
+        }
+
+        /* Focus (verde inspinia) */
+        .select2-container--default.select2-container--focus
+        .select2-selection--single {
+            border-color: #1ab394;
+            box-shadow: none;
+        }
+
+        /* Dropdown */
+        .select2-container--default .select2-dropdown {
+            border: 1px solid #e5e6e7;
+            border-radius: 0 !important;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
+        }
+
+        /* Campo de pesquisa no dropdown */
+        .select2-container--default
+        .select2-search--dropdown
+        .select2-search__field {
+            border: 1px solid #e5e6e7;
+            border-radius: 0 !important;
+            padding: 6px 10px;
+            outline: none;
+            font-size: 12px;
+        }
+
+        .select2-container--default
+        .select2-search--dropdown
+        .select2-search__field:focus {
+            border-color: #1ab394;
+        }
+
+        /* Opções */
+        .select2-results__option {
+            font-size: 12px;
+            padding: 6px 10px;
+        }
+
+        /* Hover */
+        .select2-container--default
+        .select2-results__option--highlighted[aria-selected] {
+            background-color: #1ab394;
+            color: #fff;
+        }
+
+        /* Selecionado */
+        .select2-container--default
+        .select2-results__option[aria-selected="true"] {
+            background-color: #1ab394;
+            color: #fff;
+        }
+
+        .select2-results__option--highlighted {
+            outline: none;
+        }
+
+        /* ===============================
+           FILTROS DO TOPO (INPUT + SELECT2)
+           =============================== */
+
+        /* ✅ input com o mesmo tamanho e placeholder igual ao select2 */
+        #quickSearch {
+            font-size: 12px;
+            height: 34px;
+        }
+
+        #quickSearch::placeholder {
+            font-size: 12px;
+        }
+
+        /* ✅ +2px de largura no filtro por pessoa (sem mexer no grid) */
+        #pessoaFilter + .select2-container {
+            width: calc(100% + 2px) !important;
+        }
+
+        /* Se preferires também +2px no input para ficar 100% simétrico, ativa: */
+        /*
+        #quickSearch{
+            width: calc(100% + 2px);
+        }
+        */
+    </style>
+
+    <style>
+        /* ==========================
+           TABELA PRINCIPAL - TAREFAS
+           ========================== */
+
+        table.tabela_nomeacoes {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px; /* conteúdo 10px */
+        }
+
+        table.tabela_nomeacoes th,
+        table.tabela_nomeacoes td {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 6px 6px;
+            vertical-align: top;
+        }
+
+        table.tabela_nomeacoes thead th {
+            background: #1ab394;
+            color: #fff;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+            border-color: rgba(0, 0, 0, 0.18);
+        }
+
+        /* Hover nas linhas da tabela principal */
+        table.tabela_nomeacoes tbody tr:hover {
+            background: rgba(200, 200, 200, 0.5);
+        }
+
+        /* Mantém a linha selecionada (se estiveres a usar seleção) por cima do hover */
+        table.tabela_nomeacoes tbody tr.task-selected {
+            background: #ffffcc !important;
+        }
+
+        /* ==========================
+           SUBTABELA - ATUALIZAÇÕES
+           (tabela dentro da coluna "Atualizações")
+           ========================== */
+
+        /* Aplica só às tabelas que estão dentro da coluna de atualizações */
+        table.tabela_nomeacoes td table.table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+
+        table.tabela_nomeacoes td table.table th,
+        table.tabela_nomeacoes td table.table td {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 5px 5px;
+            vertical-align: top;
+        }
+
+        table.tabela_nomeacoes td table.table thead th {
+            background: #9d9d9d; /* diferente do principal */
+            color: #fff;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: .3px;
+        }
+
+        /* Hover nas linhas da subtabela de atualizações */
+        table.tabela_nomeacoes td table.table tbody tr:hover {
+            background: rgba(200, 200, 200, 0.5);
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/secpes/pessoal/gestao_efetivos/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE PESSOAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/gestao_efetivos/">Gestão de Efetivos</a></li>
+                        <li class="breadcrumb-item active"><strong>Nomeação Pessoal</strong></li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h4>NOMEAÇÃO DE PESSOAL
+                                    <small class="m-l-sm">Gestão das nomeações de pessoal</small>
+                                </h4>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ibox-content">
+                        <div class="row">
+                            {% if count_nao_ativos > 0 %}
+                                <div class="col-sm-6">
+                                    <div class="alert alert-danger">
+                                        <strong>Atenção:</strong> existem <strong>{{ count_nao_ativos }}</strong> nomeações com pessoal <strong>Não Ativo</strong>!
+                                    </div>
+                                </div>
+                            {% endif %}
+                            {% if count_designacoes_incompletas > 0 %}
+                                <div class="col-sm-6">
+                                    <div class="alert alert-warning" style="background:#fcf9da; border-color:#e6dfaa; color:#6a5d00;">
+                                        <strong>Atenção:</strong>
+                                        existem <strong>{{ count_designacoes_incompletas }}</strong> Tipo/Designação com nomeações <strong>incompletas</strong>!
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                        {% if count_nao_ativos > 0 or count_designacoes_incompletas > 0 %}<br>{% endif %}
+                        <div class="row">
+                            <div class="col-sm-3">
+                                <input id="quickSearch"
+                                       type="text"
+                                       class="form-control"
+                                       placeholder="Pesquisa rápida..."
+                                       autocomplete="off">
+                            </div>
+
+                            <div class="col-sm-5">
+                                <select id="pessoaFilter" class="form-control" style="width:100%;">
+                                    <option value="">Filtrar por pessoa...</option>
+                                    {% for p in pessoas_ativas %}
+                                        <option value="{{ p.id }}">{{ p }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 text-right">
+
+                                <a href="{% url 'em_secpes_gestao_efetivos_nomeacao_pessoal_administracao' %}"
+                                   class="btn btn-danger btn-xs">
+                                    Administração
+                                </a>
+                                <span>&nbsp;</span>
+                                <button id="btnExportXLSX" class="btn btn-primary btn-outline btn-xs float-right" style="margin-right:6px;">
+                                    Exportar XLSX
+                                </button>
+
+                            </div>
+
+                        </div>
+                        <br>
+
+                        <div class="table-responsive">
+                            <table id="myTable1" class="tabela_nomeacoes">
+                                <thead>
+                                <tr>
+                                    <th style="width: 15%;">Tipo</th>
+                                    <th style="width: 25%;">Designação</th>
+                                    <th style="width: 45%;">Nomeações</th>
+                                    <th></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for r in rows %}
+                                    {% with d=r.designacao atribuicoes=r.atribuicoes %}
+                                        <tr
+                                                {% if r.has_nao_ativo %}
+                                                    style="background: rgba(237, 85, 101, 0.3);"
+                                                {% elif r.is_incompleta %}
+                                                    style="background: #fcf9da;"
+                                                {% endif %}
+                                        >
+                                            <td style="font-size: 12px;">{{ d.tipo.tipo }}</td>
+                                            <td style="font-size: 12px; font-weight: bold;">{{ d.designacao }}
+                                                {% if d.nr_elementos %}<br><span style="font-size: 10px;"> Total de Elementos: <strong>{{ d.nr_elementos }}</strong></span>{% endif %}
+                                            </td>
+                                            <td>
+                                                <table class="table table-bordered table-sm mb-0" style="background: white;">
+                                                    <thead>
+                                                    <tr>
+                                                        <th style="width: 45%;">Identificação</th>
+                                                        <th style="width: 15%;">Data</th>
+                                                        <th style="width: 20%;">O.S.</th>
+                                                        <th style="width: 20%;">Obs</th>
+                                                        <th></th>
+                                                    </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                    {% for a in atribuicoes %}
+                                                        <tr class="atr-row"
+                                                            {% if a.pessoa_id %}data-pessoa-id="{{ a.pessoa_id }}"{% endif %}
+                                                                {% if a.pessoa %}
+                                                                    {% with ident=a.pessoa.user.pessoa_vinculada_identificacao %}
+                                                                        {% if ident.situacao_atual.situacao_atual != "Ativo" %}
+                                                            style="background: rgba(237, 85, 101, 0.15);"
+                                                                        {% endif %}
+                                                                    {% endwith %}
+                                                                {% endif %}
+                                                        >
+                                                            <td>
+                                                                {% if a.pessoa %}
+                                                                    {{ a.pessoa }}
+                                                                {% else %}
+                                                                    <span class="text-muted">—</span>
+                                                                {% endif %}
+                                                            </td>
+
+                                                            <td>{% if a.data %}{{ a.data|date:"d/m/Y" }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                                                            <td>{% if a.ordem_servico %}{{ a.ordem_servico }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                                                            <td>{% if a.observacoes %}{{ a.observacoes }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+
+                                                            <td style="width: 1%; white-space: nowrap; padding-left: 3px; padding-right: 3px;">
+                                                                <button class="btn btn-primary btn-outline btn-xs js-ajax-modal"
+                                                                        data-url="{% url 'ajax_nomeacao_atribuicao_update' a.id %}">
+                                                                    Editar
+                                                                </button>
+                                                                <button class="btn btn-danger btn-outline btn-xs js-ajax-delete"
+                                                                        data-url="{% url 'ajax_nomeacao_atribuicao_delete' a.id %}">
+                                                                    Apagar
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    {% empty %}
+                                                        <tr>
+                                                            <td colspan="4" class="text-center text-muted">Sem nomeações.</td>
+                                                        </tr>
+                                                    {% endfor %}
+                                                    </tbody>
+                                                </table>
+                                            </td>
+                                            <td style="width: 1%; white-space: nowrap; padding-left: 3px; padding-right: 3px;">
+                                                <button class="btn btn-primary btn-outline btn-xs js-ajax-modal"
+                                                        data-url="{% url 'ajax_nomeacao_atribuicao_create' d.id %}">
+                                                    Adicionar Nomeação
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    {% endwith %}
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="6" class="text-center text-muted">Sem designações configuradas.</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal container -->
+            {% include "gestao/em/secpes/pessoal/gestao_efetivos/nomeacao_pessoal/partials/modal_container.html" %}
+
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        (function () {
+
+            // -----------------------------
+            // CSRF helper (Django)
+            // -----------------------------
+            function getCookie(name) {
+                let cookieValue = null;
+                if (document.cookie && document.cookie !== "") {
+                    const cookies = document.cookie.split(";");
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+                        if (cookie.substring(0, name.length + 1) === (name + "=")) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie("csrftoken");
+
+            // -----------------------------
+            // Modal helpers
+            // -----------------------------
+            function setModalContent(html) {
+                $("#ajaxModal .modal-content").html(html);
+            }
+
+            function forceFormAction(url) {
+                const $forms = $("#ajaxModal").find("form.js-ajax-form");
+                $forms.each(function () {
+                    $(this).attr("action", url);
+                });
+            }
+
+            // ✅ INIT SELECT2 dentro do modal (IMPORTANTÍSSIMO)
+            function initSelect2InModal() {
+                const $modal = $("#ajaxModal");
+
+                // destrói instâncias antigas (quando reabres o modal)
+                $modal.find("select.select2").each(function () {
+                    const $el = $(this);
+                    if ($el.data("select2")) {
+                        $el.select2("destroy");
+                    }
+                });
+
+                // inicializa
+                $modal.find("select.select2").select2({
+                    width: "100%",
+                    dropdownParent: $modal,   // ✅ faz o dropdown ficar “preso” ao modal
+                    allowClear: true
+                });
+
+                // ✅ se quiseres abrir já com cursor no search:
+                // $modal.on("shown.bs.modal", function () {
+                //   $modal.find(".select2-search__field").focus();
+                // });
+            }
+
+            function openModalFromUrl(url) {
+                $.ajax({
+                    url: url,
+                    type: "GET",
+                    dataType: "json",
+                    success: function (data) {
+                        if (data && data.html_form) {
+                            setModalContent(data.html_form);
+                            forceFormAction(url);
+
+                            $("#ajaxModal").modal("show");
+
+                            // ✅ depois de injectar o html do modal, inicializa select2
+                            initSelect2InModal();
+                        } else {
+                            console.error("Resposta inesperada no GET do modal:", data);
+                            alert("Erro ao abrir o formulário (resposta inválida).");
+                        }
+                    },
+                    error: function (xhr) {
+                        console.error("Erro ao abrir modal:", xhr.status, xhr.responseText);
+                        alert("Erro ao abrir o formulário.");
+                    }
+                });
+            }
+
+            // -----------------------------
+            // Submit modal form
+            // -----------------------------
+            function submitModalForm($form) {
+                const url = $form.attr("action");
+
+                if (!url) {
+                    console.error("Form sem action. Não é possível submeter via AJAX.", $form);
+                    alert("Erro: formulário sem destino (action).");
+                    return;
+                }
+
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    data: $form.serialize(),
+                    dataType: "json",
+                    headers: {"X-CSRFToken": csrftoken},
+                    success: function (data) {
+                        if (data && data.reload) {
+                            $("#ajaxModal").modal("hide");
+                            window.location.reload();
+                            return;
+                        }
+
+                        // form inválido => re-render no modal
+                        if (data && data.html_form) {
+                            setModalContent(data.html_form);
+                            forceFormAction(url);
+
+                            // ✅ re-inicializa select2 após re-render
+                            initSelect2InModal();
+                            return;
+                        }
+
+                        console.error("Resposta inesperada no POST do modal:", data);
+                        alert("Erro ao guardar (resposta inválida).");
+                    },
+                    error: function (xhr) {
+                        console.error("AJAX error ao guardar:", xhr.status, xhr.responseText);
+                        alert("Erro ao guardar.");
+                    }
+                });
+            }
+
+            // -----------------------------
+            // Delete via AJAX (POST)
+            // -----------------------------
+            function ajaxDelete(url) {
+                if (!confirm("Tem a certeza que pretende apagar?")) return;
+
+                $.ajax({
+                    url: url,
+                    type: "POST",
+                    dataType: "json",
+                    headers: {"X-CSRFToken": csrftoken},
+                    success: function (data) {
+                        window.location.reload();
+                    },
+                    error: function (xhr) {
+                        console.error("AJAX error ao apagar:", xhr.status, xhr.responseText);
+                        alert("Erro ao apagar.");
+                    }
+                });
+            }
+
+            // -----------------------------
+            // Event bindings (delegated)
+            // -----------------------------
+            $(document).on("click", ".js-ajax-modal", function (e) {
+                e.preventDefault();
+                const url = $(this).data("url");
+                if (!url) {
+                    console.error("Botão sem data-url:", this);
+                    return;
+                }
+                openModalFromUrl(url);
+            });
+
+            $(document).on("submit", "#ajaxModal form.js-ajax-form", function (e) {
+                e.preventDefault();
+                submitModalForm($(this));
+            });
+
+            $(document).on("click", ".js-ajax-delete", function (e) {
+                e.preventDefault();
+                const url = $(this).data("url");
+                if (!url) {
+                    console.error("Botão delete sem data-url:", this);
+                    return;
+                }
+                ajaxDelete(url);
+            });
+
+        })();
+    </script>
+
+
+    <script>
+        // =============================
+        // Filtros: texto + pessoa
+        // =============================
+
+        $(function () {
+            // Select2 no filtro de pessoa (fora do modal)
+            $("#pessoaFilter").select2({
+                width: "100%",
+                allowClear: true,
+                placeholder: "Filtrar por pessoa..."
+            });
+
+            // eventos
+            $("#quickSearch").on("keyup", function () {
+                applyFilters();
+            });
+
+            $("#pessoaFilter").on("change", function () {
+                applyFilters();
+            });
+
+            // aplica ao abrir a página (caso haja valores pré-preenchidos)
+            applyFilters();
+        });
+
+        function applyFilters() {
+            const textFilter = ($("#quickSearch").val() || "").toLowerCase().trim();
+            const pessoaId = ($("#pessoaFilter").val() || "").trim();
+
+            const table = document.getElementById("myTable1");
+            if (!table) return;
+
+            const tbody = table.tBodies[0];
+            if (!tbody) return;
+
+            const mainRows = Array.from(tbody.children).filter(el => el.tagName === "TR");
+
+            mainRows.forEach(mainRow => {
+                // 1) Texto da linha (inclui subtabela)
+                // clona para não apanhar botões e afins
+                const clone = mainRow.cloneNode(true);
+                clone.querySelectorAll("button, a, input, select, textarea").forEach(el => el.remove());
+                const rowText = (clone.innerText || "").toLowerCase();
+
+                const matchesText = (textFilter === "" || rowText.includes(textFilter));
+
+                // 2) Filtro por pessoa (atua na subtabela)
+                const subRows = mainRow.querySelectorAll("tr.atr-row");
+
+                let matchesPessoa = true;
+
+                if (pessoaId) {
+                    let found = false;
+
+                    subRows.forEach(sr => {
+                        const pid = sr.getAttribute("data-pessoa-id") || "";
+                        if (pid === pessoaId) {
+                            sr.style.display = "";
+                            found = true;
+                        } else {
+                            sr.style.display = "none"; // esconde as outras pessoas
+                        }
+                    });
+
+                    matchesPessoa = found;
+
+                    // se não houver nenhuma linha dessa pessoa, a linha principal não deve aparecer
+                } else {
+                    // se não há pessoa selecionada, mostra todas as linhas da subtabela
+                    subRows.forEach(sr => sr.style.display = "");
+                }
+
+                // 3) Combinação final
+                const shouldShow = matchesText && matchesPessoa;
+                mainRow.style.display = shouldShow ? "" : "none";
+            });
+        }
+    </script>
+
+    <script>
+        // =============================
+        // EXPORTAR XLSX (tabela "como está" no momento)
+        // - respeita filtros (linhas escondidas não vão)
+        // - exporta 1 linha por nomeação visível
+        // - se uma designação não tiver nomeações visíveis, exporta uma linha com Pessoa="—"
+        // - separa "Total de Elementos" para coluna própria
+        // =============================
+        function exportNomeacoesXLSX() {
+            const table = document.getElementById("myTable1");
+            if (!table) {
+                alert("Não foi possível encontrar a tabela.");
+                return;
+            }
+
+            const tbody = table.tBodies[0];
+            if (!tbody) {
+                alert("Tabela sem dados.");
+                return;
+            }
+
+            // Cabeçalho do Excel
+            const aoa = [[
+                "Tipo",
+                "Designação",
+                "Total de Elementos",
+                "Pessoa",
+                "Data",
+                "O.S.",
+                "Obs"
+            ]];
+
+            // Linhas principais (Tipo/Designação)
+            const mainRows = Array.from(tbody.children).filter(el => el.tagName === "TR");
+
+            mainRows.forEach(mainRow => {
+                // Só exporta o que está visível (após filtros)
+                if (mainRow.style.display === "none") return;
+
+                const tds = mainRow.querySelectorAll(":scope > td");
+                if (tds.length < 3) return;
+
+                const tipo = (tds[0].innerText || "").trim();
+
+                // "Designação" (1ª linha) e "Total de Elementos" (extraído)
+                const designacaoRaw = (tds[1].innerText || "").trim();
+                const designacao = (designacaoRaw.split("\n")[0] || "").trim();
+
+                let totalElementos = "";
+                const m = designacaoRaw.match(/total\s+de\s+elementos\s*:\s*(\d+)/i);
+                if (m) totalElementos = m[1];
+
+                // Subtabela dentro da 3ª coluna
+                const subTable = tds[2].querySelector("table");
+                if (!subTable) {
+                    // sem subtabela -> exporta só a linha principal
+                    aoa.push([tipo, designacao, totalElementos, "—", "—", "—", "—"]);
+                    return;
+                }
+
+                const subTbody = subTable.tBodies[0];
+                if (!subTbody) {
+                    aoa.push([tipo, designacao, totalElementos, "—", "—", "—", "—"]);
+                    return;
+                }
+
+                // Linhas da subtabela (nomeações)
+                const subRows = Array.from(subTbody.children).filter(el => el.tagName === "TR");
+
+                // apanha só as linhas com classe atr-row (as tuas linhas reais)
+                const atrRows = subRows.filter(r => r.classList.contains("atr-row"));
+
+                // filtra também por visibilidade (quando filtras por pessoa, algumas atr-row ficam hidden)
+                const visibleAtrRows = atrRows.filter(r => r.style.display !== "none");
+
+                // se não houver nomeações visíveis (ou não houver mesmo), exporta uma linha "—"
+                if (visibleAtrRows.length === 0) {
+                    aoa.push([tipo, designacao, totalElementos, "—", "—", "—", "—"]);
+                    return;
+                }
+
+                visibleAtrRows.forEach(sr => {
+                    const cells = sr.querySelectorAll(":scope > td");
+                    // Esperado: [Pessoa, Data, OS, Obs, Ações]
+                    const pessoa = (cells[0]?.innerText || "").trim() || "—";
+                    const data = (cells[1]?.innerText || "").trim() || "—";
+                    const os = (cells[2]?.innerText || "").trim() || "—";
+                    const obs = (cells[3]?.innerText || "").trim() || "—";
+
+                    aoa.push([tipo, designacao, totalElementos, pessoa, data, os, obs]);
+                });
+            });
+
+            // cria workbook e worksheet
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(aoa);
+
+            // larguras
+            ws["!cols"] = [
+                {wch: 18}, // Tipo
+                {wch: 45}, // Designação
+                {wch: 18}, // Total de Elementos
+                {wch: 65}, // Pessoa
+                {wch: 12}, // Data
+                {wch: 18}, // O.S.
+                {wch: 45}, // Obs
+            ];
+
+            // congela 1ª linha
+            ws["!freeze"] = {xSplit: 0, ySplit: 1};
+
+            XLSX.utils.book_append_sheet(wb, ws, "Nomeações");
+
+            // nome do ficheiro
+            const now = new Date();
+            const pad = n => String(n).padStart(2, "0");
+            const fname = `nomeacoes_pessoal_${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.xlsx`;
+
+            XLSX.writeFile(wb, fname);
+        }
+
+        // (Opcional) ligar ao botão:
+        // <button id="btnExportXLSX" class="btn btn-primary btn-xs">Exportar XLSX</button>
+        $(function () {
+            $("#btnExportXLSX").on("click", function (e) {
+                e.preventDefault();
+                exportNomeacoesXLSX();
+            });
+        });
+    </script>
+
+    <script src="{% static 'assets/xlsx.full.min.js' %}"></script>
+
+{% endblock content %}
+

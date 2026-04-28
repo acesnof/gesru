@@ -1,0 +1,458 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'gestao/compge/secretaria/alimentacao/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>COMPANHIA DE GUERRA ELETRÓNICA</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/compge/">CompGE</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/compge/secretaria/">Secretaria</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/compge/secretaria/alimentacao/">Alimentação</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/compge/secretaria/{{ user.id }}/alimentacao/controlo_semanal/">Individual</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/compge/secretaria/{{ user.id }}/alimentacao/controlo_semanal/">Controlo Semanal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/compge/secretaria/{{ user.id }}/alimentacao/controlo_semanal/{{ marcacao_semanal.semana_id }}/marcacao/">Marcação</a></li>
+                        <li class="breadcrumb-item active"><strong>Editar</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>
+                                    {% if user.pessoa_vinculada_foto.foto %}
+                                        <img style="border-radius: 5px"
+                                             src="/mediafiles/{{ user.pessoa_vinculada_foto.foto }}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% else %}
+                                        <img style="border-radius: 5px"
+                                             src="{% static "img/fotos/user.png" %}"
+                                             class="rounded-circle" width="40px" height="40px"
+                                             alt="Utilizador">
+                                    {% endif %}
+                                    {{ user.pessoa_vinculada.nome_apelido_em_uso|upper }}
+                                    <small class="m-l-sm">{{ user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso }}</small>
+                                    <button title="Gestão das Férias"
+                                            class="btn btn-outline btn-danger  dim float-right" type="button"
+                                            onclick="location.href = '/gestao/compge/secretaria/{{ user.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/';">
+                                        <i class="fas fa-umbrella-beach"></i>
+                                    </button>
+                                    <button title="Situações Diárias Individuais"
+                                            class="btn btn-outline btn-primary  dim float-right" type="button"
+                                            onclick="location.href = '/gestao/compge/secretaria/{{ user.id }}/situacoes_diarias/individual/lista/';">
+                                        <i class="fas fa-calendar-check"></i>
+                                    </button>
+                                    <button title="Dados da Pessoa"
+                                            class="btn btn-outline btn-success  dim float-right" type="button"
+                                            onclick="location.href = '/gestao/compge/secretaria/pessoas_vinculadas/{{ user.id }}/detalhe/';">
+                                        <i class="fas fa-user"></i>
+                                    </button>
+                                </h4>
+                            </div>
+                            <div class="ibox-content">
+                                <h1 class="text-navy float-right">{{ marcacao_semanal.semana.data_inicio|date:"F" }} / {{ marcacao_semanal.semana.data_inicio|date:"Y" }}</h1>
+                                <form method="post" action="" enctype="multipart/form-data">
+                                    {% csrf_token %}
+                                    <div class="d-none">{{ form.user }}</div>
+                                    <div class="d-none">{{ form.semana }}</div>
+                                    <table class="table table-hover">
+                                        <tr>
+                                            <td style="width: 2%; text-align: left; vertical-align: middle;"><b>Dia</b></td>
+                                            <td style="width: 8%; text-align: left; vertical-align: middle;"></td>
+                                            <td style="width: 3%; text-align: center; vertical-align: middle;" ><b>1ª</b></td>
+                                            <td style="width: 3%; text-align: center; vertical-align: middle;" ><b>2ª</b></td>
+                                            <td style="width: 3%; text-align: center; vertical-align: middle;" ><b>3ª</b></td>
+                                            <td style="padding: 15px"></td>
+                                            <td style="background-color: rgba(0, 0, 0, 0.1); vertical-align: middle; text-align: center; border-radius: 10px;">
+                                                <b>Primeira Refeição</b></td>
+                                            <td style="padding: 15px"></td>
+                                            <td style="background-color: rgba(0, 0, 0, 0.2); vertical-align: middle; text-align: center; border-radius: 10px;">
+                                                <b>Segunda Refeição</b><br><span class="small">(Prato/Sopa)</span></td>
+                                            <td style="padding: 15px"></td>
+                                            <td style="background-color: rgba(0, 0, 0, 0.1); vertical-align: middle; text-align: center; border-radius: 10px;">
+                                                <b>Terceira Refeição</b><br><span class="small">(Prato/Sopa)</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding-right: 30px;"></td>
+                                            <td style="padding-right: 30px;"></td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px"><input type="checkbox" class="option-input dark checkbox" id="primeiraAll"></td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px"><input type="checkbox" class="option-input dark checkbox" id="segundaAll"></td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px"><input type="checkbox" class="option-input dark checkbox" id="terceiraAll"></td>
+
+                                            <td style="padding: 15px"></td>
+                                            <td style="text-transform: lowercase;"></td>
+                                            <td style="padding: 15px"></td>
+                                            <td></td>
+                                            <td style="padding: 15px"></td>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td style="padding-right: 30px; text-align: left; ">
+                                                {% if fim_de_semana_data_inicio or feriado_data_inicio %}
+                                                    <span style="font-size: 27px" class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio|date:"d" }}</b></span><small class="text-danger">{{ marcacao_semanal.semana.data_inicio |date:"/m" }}</small>
+                                                {% else %}
+                                                    <span style="font-size: 27px" class="">{{ marcacao_semanal.semana.data_inicio|date:"d" }}</span><small>{{ marcacao_semanal.semana.data_inicio |date:"/m" }}</small>
+                                                {% endif %}
+                                            </td>
+                                                <td style="padding-right: 30px; text-align: left; vertical-align: middle;">
+                                                {% if fim_de_semana_data_inicio or feriado_data_inicio %}
+                                                    <span class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio|date:"l" }}</b></span>
+                                                {% else %}
+                                                    <span class="">{{ marcacao_semanal.semana.data_inicio|date:"l" }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_primeira_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_segunda_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_terceira_refeicao }}</td>
+
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.primeira_refeicao_data_inicio %}
+                                                        {{ marcacao_semanal.semana.primeira_refeicao_data_inicio }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.segunda_refeicao_prato_data_inicio %}
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_prato_data_inicio }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_sopa_data_inicio }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.terceira_refeicao_prato_data_inicio %}
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_prato_data_inicio }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_sopa_data_inicio }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                        </tr>
+                                        <tr>
+                                            <td style="text-align: left; vertical-align: middle;">
+                                                {% if fim_de_semana_data_inicio_mais_um or feriado_data_inicio_mais_um %}
+                                                    <span style="font-size: 27px" class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio_mais_um |date:"d" }}</b></span><small class="text-danger">{{ marcacao_semanal.semana.data_inicio_mais_um |date:"/m" }}</small>
+                                                {% else %}
+                                                    <span style="font-size: 27px" class="">{{ marcacao_semanal.semana.data_inicio_mais_um |date:"d" }}</span><small>{{ marcacao_semanal.semana.data_inicio_mais_um |date:"/m" }}</small>
+                                                {% endif %}
+                                            </td>
+                                                <td style="padding-right: 30px; text-align: left; vertical-align: middle;">
+                                                {% if fim_de_semana_data_inicio_mais_um or feriado_data_inicio_mais_um %}
+                                                    <span class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio_mais_um |date:"l" }}</b></span>
+                                                {% else %}
+                                                    <span class="">{{ marcacao_semanal.semana.data_inicio_mais_um |date:"l" }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_um_primeira_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_um_segunda_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_um_terceira_refeicao }}</td>
+
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.primeira_refeicao_data_inicio_mais_um %}
+                                                        {{ marcacao_semanal.semana.primeira_refeicao_data_inicio_mais_um }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.segunda_refeicao_prato_data_inicio_mais_um %}
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_prato_data_inicio_mais_um }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_sopa_data_inicio_mais_um }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.terceira_refeicao_prato_data_inicio_mais_um %}
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_prato_data_inicio_mais_um }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_sopa_data_inicio_mais_um }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                {% if fim_de_semana_data_inicio_mais_dois or feriado_data_inicio_mais_dois %}
+                                                    <span style="font-size: 27px"
+                                                          class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio_mais_dois |date:"d" }}</b></span><small class="text-danger">{{ marcacao_semanal.semana.data_inicio_mais_dois |date:"/m" }}</small>
+                                                {% else %}
+                                                    <span style="font-size: 27px"
+                                                          class="">{{ marcacao_semanal.semana.data_inicio_mais_dois |date:"d" }}</span><small>{{ marcacao_semanal.semana.data_inicio_mais_dois |date:"/m" }}</small>
+                                                {% endif %}
+                                            </td>
+                                                <td style="padding-right: 30px; text-align: left; vertical-align: middle;">
+                                                {% if fim_de_semana_data_inicio_mais_dois or feriado_data_inicio_mais_dois %}
+                                                    <span style="vertical-align: middle;"
+                                                          class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio_mais_dois |date:"l" }}</b></span>
+                                                {% else %}
+                                                    <span style="vertical-align: middle;"
+                                                          class="">{{ marcacao_semanal.semana.data_inicio_mais_dois |date:"l" }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_dois_primeira_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_dois_segunda_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_dois_terceira_refeicao }}</td>
+
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.primeira_refeicao_data_inicio_mais_dois %}
+                                                        {{ marcacao_semanal.semana.primeira_refeicao_data_inicio_mais_dois }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.segunda_refeicao_prato_data_inicio_mais_dois %}
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_prato_data_inicio_mais_dois }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_sopa_data_inicio_mais_dois }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.terceira_refeicao_prato_data_inicio_mais_dois %}
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_prato_data_inicio_mais_dois }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_sopa_data_inicio_mais_dois }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                {% if fim_de_semana_data_inicio_mais_tres or feriado_data_inicio_mais_tres %}
+                                                    <span style="font-size: 27px"
+                                                          class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio_mais_tres|date:"d" }}</b></span><small class="text-danger">{{ marcacao_semanal.semana.data_inicio_mais_tres |date:"/m" }}</small>
+                                                {% else %}
+                                                    <span style="font-size: 27px"
+                                                          class="">{{ marcacao_semanal.semana.data_inicio_mais_tres|date:"d" }}</span><small>{{ marcacao_semanal.semana.data_inicio_mais_tres |date:"/m" }}</small>
+                                                {% endif %}
+                                            </td>
+                                                <td style="padding-right: 30px; text-align: left; vertical-align: middle;">
+                                                {% if fim_de_semana_data_inicio_mais_tres or feriado_data_inicio_mais_tres %}
+                                                    <span style="vertical-align: middle;"
+                                                          class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio_mais_tres|date:"l" }}</b></span>
+                                                {% else %}
+                                                    <span style="vertical-align: middle;"
+                                                          class="">{{ marcacao_semanal.semana.data_inicio_mais_tres|date:"l" }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_tres_primeira_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_tres_segunda_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_tres_terceira_refeicao }}</td>
+
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.primeira_refeicao_data_inicio_mais_tres %}
+                                                        {{ marcacao_semanal.semana.primeira_refeicao_data_inicio_mais_tres }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.segunda_refeicao_prato_data_inicio_mais_tres %}
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_prato_data_inicio_mais_tres }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_sopa_data_inicio_mais_tres }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.terceira_refeicao_prato_data_inicio_mais_tres %}
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_prato_data_inicio_mais_tres }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_sopa_data_inicio_mais_tres }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                {% if fim_de_semana_data_inicio_mais_quatro or feriado_data_inicio_mais_quatro %}
+                                                    <span style="font-size: 27px"
+                                                          class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio_mais_quatro |date:"d" }}</b></span><small class="text-danger">{{ marcacao_semanal.semana.data_inicio_mais_quatro |date:"/m" }}</small>
+                                                {% else %}
+                                                    <span style="font-size: 27px"
+                                                          class="">{{ marcacao_semanal.semana.data_inicio_mais_quatro |date:"d" }}</span><small>{{ marcacao_semanal.semana.data_inicio_mais_quatro |date:"/m" }}</small>
+                                                {% endif %}
+                                            </td>
+                                                <td style="padding-right: 30px; text-align: left; vertical-align: middle;">
+                                                {% if fim_de_semana_data_inicio_mais_quatro or feriado_data_inicio_mais_quatro %}
+                                                    <span style="vertical-align: middle;"
+                                                          class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio_mais_quatro |date:"l" }}</b></span>
+                                                {% else %}
+                                                    <span style="vertical-align: middle;"
+                                                          class="">{{ marcacao_semanal.semana.data_inicio_mais_quatro |date:"l" }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_quatro_primeira_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_quatro_segunda_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_quatro_terceira_refeicao }}</td>
+
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.primeira_refeicao_data_inicio_mais_quatro %}
+                                                        {{ marcacao_semanal.semana.primeira_refeicao_data_inicio_mais_quatro }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.segunda_refeicao_prato_data_inicio_mais_quatro %}
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_prato_data_inicio_mais_quatro }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_sopa_data_inicio_mais_quatro }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.terceira_refeicao_prato_data_inicio_mais_quatro %}
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_prato_data_inicio_mais_quatro }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_sopa_data_inicio_mais_quatro }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                {% if fim_de_semana_data_inicio_mais_cinco or feriado_data_inicio_mais_cinco %}
+                                                    <span style="font-size: 27px"
+                                                          class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio_mais_cinco |date:"d" }}</b></span><small class="text-danger">{{ marcacao_semanal.semana.data_inicio_mais_cinco |date:"/m" }}</small>
+                                                {% else %}
+                                                    <span style="font-size: 27px"
+                                                          class="">{{ marcacao_semanal.semana.data_inicio_mais_cinco |date:"d" }}</span><small>{{ marcacao_semanal.semana.data_inicio_mais_cinco |date:"/m" }}</small>
+                                                {% endif %}
+                                            </td>
+                                                <td style="padding-right: 30px; text-align: left; vertical-align: middle;">
+                                                {% if fim_de_semana_data_inicio_mais_cinco or feriado_data_inicio_mais_cinco %}
+                                                    <span style="vertical-align: middle;"
+                                                          class="text-danger"><b>{{ marcacao_semanal.semana.data_inicio_mais_cinco |date:"l" }}</b></span>
+                                                {% else %}
+                                                    <span style="vertical-align: middle;"
+                                                          class="">{{ marcacao_semanal.semana.data_inicio_mais_cinco |date:"l" }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_cinco_primeira_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_cinco_segunda_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_inicio_mais_cinco_terceira_refeicao }}</td>
+
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.primeira_refeicao_data_inicio_mais_cinco %}
+                                                        {{ marcacao_semanal.semana.primeira_refeicao_data_inicio_mais_cinco }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.segunda_refeicao_prato_data_inicio_mais_cinco %}
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_prato_data_inicio_mais_cinco }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_sopa_data_inicio_mais_cinco }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.terceira_refeicao_prato_data_inicio_mais_cinco %}
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_prato_data_inicio_mais_cinco }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_sopa_data_inicio_mais_cinco }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                {% if fim_de_semana_data_fim or feriado_data_fim %}
+                                                    <span style="font-size: 27px"
+                                                          class="text-danger"><b>{{ marcacao_semanal.semana.data_fim |date:"d" }}</b></span><small class="text-danger">{{ marcacao_semanal.semana.data_fim |date:"/m" }}</small>
+                                                {% else %}
+                                                    <span style="; font-size: 27px"
+                                                          class="">{{ marcacao_semanal.semana.data_fim |date:"d" }}</span><small>{{ marcacao_semanal.semana.data_fim |date:"/m" }}</small>
+                                                {% endif %}
+                                            </td>
+                                                <td style="padding-right: 30px; text-align: left; vertical-align: middle;">
+                                                {% if fim_de_semana_data_fim or feriado_data_fim %}
+                                                    <span style="vertical-align: middle;"
+                                                          class="text-danger"><b>{{ marcacao_semanal.semana.data_fim |date:"l" }}</b></span>
+                                                {% else %}
+                                                    <span style="vertical-align: middle;"
+                                                          class="">{{ marcacao_semanal.semana.data_fim |date:"l" }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_fim_primeira_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_fim_segunda_refeicao }}</td>
+                                            <td style="background-color: transparent; color: transparent; padding: 5px">{{ form.data_fim_terceira_refeicao }}</td>
+
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.primeira_refeicao_data_fim %}
+                                                        {{ marcacao_semanal.semana.primeira_refeicao_data_fim }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.segunda_refeicao_prato_data_fim %}
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_prato_data_fim }}
+                                                        /
+                                                        {{ marcacao_semanal.semana.segunda_refeicao_sopa_data_fim }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                                <td style="padding: 15px"></td>
+                                                <td style="text-transform: lowercase; vertical-align:middle;">
+                                                    {% if marcacao_semanal.semana.terceira_refeicao_prato_data_fim %}
+                                                        {{ marcacao_semanal.semana.terceira_refeicao_prato_data_fim }}
+                                                        /
+                                                        {{ terceira_refeicao_sopa_data_fim }}
+                                                    {% else %}
+                                                        <span class="text-danger"> Indisponível </span>
+                                                    {% endif %}</td>
+                                        </tr>
+                                    </table>
+                                    <hr>
+                                    <button class="btn btn-primary btn-sm" type="submit"><i
+                                            class="fa fa fa-save"></i>
+                                        Gravar
+                                    </button>
+                                    <button class="btn btn-outline btn-white btn-sm" type="button"
+                                            onclick="location.href = '/gestao/compge/secretaria/{{ user.id }}/alimentacao/controlo_semanal/{{ marcacao_semanal.semana_id }}/marcacao/';">
+                                        <i
+                                                class="fa fa-undo-alt"></i> Cancelar
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock content %}

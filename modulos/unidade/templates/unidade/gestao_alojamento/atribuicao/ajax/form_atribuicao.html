@@ -1,0 +1,121 @@
+{% load static %}
+{% load custom_filters %}
+
+<form id="formAtribuicao"
+      method="post"
+      action="{% if atrib %}{% url 'ajax_atribuicao_edit' recurso.id atrib.id %}{% else %}{% url 'ajax_atribuicao_form' recurso.id %}{% endif %}">
+    {% csrf_token %}
+
+    <div id="formErrors"></div>
+
+    <div class="row">
+
+        <!-- 9 colunas: Pessoa -->
+        <div class="col-sm-9 form-group">
+            <label>Pessoa que ocupa o recurso</label>
+
+            <select name="pessoa_identificacao"
+                    id="id_pessoa_identificacao"
+                    class="form-control select2-pessoa"
+                    data-width="100%">
+
+                <option value="">Selecione ou escreva...</option>
+
+                {% for p in pessoas %}
+                    <option value="{{ p.texto }}"
+                            {% if atrib and atrib.pessoa_identificacao == p.texto %}selected{% endif %}>
+                        {{ p.texto }}
+                    </option>
+                {% endfor %}
+
+                {% if atrib %}
+                    {% if atrib.pessoa_identificacao and atrib.pessoa_identificacao not in pessoas|map_attribute:"texto" %}
+                        <option value="{{ atrib.pessoa_identificacao }}" selected>
+                            {{ atrib.pessoa_identificacao }}
+                        </option>
+                    {% endif %}
+                {% endif %}
+            </select>
+        </div>
+
+        <!-- 3 colunas: Género -->
+        <div class="col-sm-3 form-group">
+            <label>Género</label>
+
+            <select name="genero" id="id_genero" class="form-control  select2-genero">
+                <option value=""></option>
+                <option value="M" {% if atrib and atrib.genero == "M" %}selected{% endif %}>M</option>
+                <option value="F" {% if atrib and atrib.genero == "F" %}selected{% endif %}>F</option>
+            </select>
+        </div>
+
+    </div>
+
+    <div class="form-group">
+        <label>
+            <input type="checkbox" name="permanente" id="id_permanente"
+                   {% if atrib and atrib.permanente %}checked{% endif %}>
+            &nbsp;Atribuição Permanente
+        </label>
+    </div>
+
+    <div class="form-group">
+        <label>
+            <input type="checkbox" name="responsavel_dependencia" id="id_responsavel_dependencia"
+                   {% if atrib and atrib.responsavel_dependencia %}checked{% endif %}>
+            &nbsp;Responsável pela dependência
+        </label>
+    </div>
+
+    <div class="row" id="div_datas">
+        <div class="col-sm-6">
+            <label>Data de início</label>
+            <input type="date" name="data_inicio" class="form-control"
+                   value="{% if atrib %}{{ atrib.data_inicio|date:'Y-m-d' }}{% endif %}">
+        </div>
+
+        <div class="col-sm-6" id="div_data_fim">
+            <label>Data de fim</label>
+            <input type="date" name="data_fim" class="form-control"
+                   value="{% if atrib and atrib.data_fim %}{{ atrib.data_fim|date:'Y-m-d' }}{% endif %}">
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("change", function () {
+            if (document.getElementById("id_permanente").checked) {
+                document.getElementById("div_data_fim").style.display = "none";
+            } else {
+                document.getElementById("div_data_fim").style.display = "block";
+            }
+        });
+    </script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            if (document.getElementById("id_permanente").checked) {
+                document.getElementById("div_data_fim").style.display = "none";
+            }
+        });
+    </script>
+
+    <div class="form-group">
+        <label>Observações</label>
+        <input name="observacoes" class="form-control">
+            {% if atrib %}{{ atrib.observacoes }}{% endif %}
+        </input>
+    </div>
+
+    <div class="text-right">
+
+        <button type="button" class="btn btn-white" data-dismiss="modal">
+            Cancelar
+        </button>
+
+        <button type="button" class="btn btn-primary" onclick="submitAtribuicao();">
+            Guardar
+        </button>
+
+    </div>
+</form>
+

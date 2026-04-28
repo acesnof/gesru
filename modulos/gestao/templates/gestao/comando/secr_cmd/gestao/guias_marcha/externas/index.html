@@ -1,0 +1,438 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+{% block content %}
+    <style>
+        .input-xs {
+            height: 25px !important;
+            width: 155px;
+            line-height: 1.5;
+            border-radius: 3px;
+            font-size: 0.7rem;
+            padding: 0.2rem 0.4rem;
+        }
+
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .buttons-html5 {
+            height: 31px;
+        }
+    </style>
+    <div id="wrapper">
+        {% include 'gestao/comando/secr_cmd/gestao/guias_marcha/externas/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECRETARIA DE COMANDO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/">Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/dashboard/">Secretaria de Comando</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/">Gestão</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/comando/secr_cmd/gestao/guias_marcha/">Guias de Marcha</a></li>
+                        <li class="breadcrumb-item active"><strong>Externas</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>GUIAS DE MARCHA EXTERNAS
+                            <small class="m-l-sm">Gestão das guias de marcha externas.</small>
+                            <span class="float-right messages">
+                                {% if messages %}
+                                    {% for message in messages %}
+                                        <button class="btn btn-primary btn-xs"><i
+                                                class="fas fa-check"></i> {{ message }}</button>
+                                    {% endfor %}
+                                {% endif %}
+                            </span>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-3">
+                                <a type="button" class="btn btn-danger btn-xs" href="/gestao/comando/secr_cmd/gestao/guias_marcha/externas/adicionar/"><i class="fa-solid fa-plus"></i> Adicionar GM</a>
+                                <a type="button" class="btn btn-primary btn-outline btn-xs" href="/gestao/comando/secr_cmd/gestao/guias_marcha/externas/seccao_formacao/"> Lista GM Secção de Formação</a>
+
+                            </div>
+                            <div class="col-sm-7"></div>
+                            <div class="col-sm-2">
+                                <div class="float-right">
+                                    <form method="get">
+                                        <select class="form-control input-xs" name='get_ano'
+                                                onchange='this.form.submit()'>
+                                            <option>{{ ano_escolhido }}</option>
+                                            {% for ano in anos %}
+                                                <option value="{{ ano }}">{{ ano }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <noscript><input type="submit" value="Submit"></noscript>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <hr>
+
+                        <style>
+                            /* Quando o rato passa por cima */
+                            .nav-tabs .nav-link:hover {
+                                color: #1c84c6;
+                                font-weight: bold;
+                            }
+
+                            /* Quando está ativo */
+                            .nav-tabs .nav-link.active {
+                                color: #1c84c6;
+                                font-weight: bold;
+                            }
+                        </style>
+
+                        <div class="tabs-container">
+                            <ul class="nav nav-tabs" role="tablist">
+                                <li><a class="nav-link active" data-toggle="tab" href="#tab-1"> Externas</a></li>
+                                <li><a class="nav-link" data-toggle="tab" href="#tab-2"> Externas - Curso/Formação</a></li>
+                            </ul>
+                            <div class="tab-content">
+
+                                <div id="tab-1" class="tab-pane active">
+                                    <div class="panel-body">
+                                        <div class="table-responsive">
+                                            <table id="lista_guias_marcha_externas" class="table table-hover table-condensed" style="width:100%; font-size: 11px;">
+                                                <thead style="background-color: rgba(26,179,148,1); color: white; font-weight: bold; text-transform: uppercase;">
+                                                <tr style=" border-radius: 15px;">
+                                                    <th></th>
+                                                    <th style="vertical-align: middle; background-color: #1c84c6;width: 1%; white-space: nowrap;">Número</th>
+                                                    <th style="vertical-align: middle; background-color: #1c84c6; width: 15%;">Unidade Origem</th>
+                                                    <th style="vertical-align: middle; background-color: #1c84c6; width: 15%;">Identificação</th>
+                                                    <th style="vertical-align: middle; background-color: #1c84c6;">Data/Hora<br>Apresentação</th>
+                                                    <th style="vertical-align: middle; background-color: #1c84c6;">Arquivamento</th>
+                                                    <th style="vertical-align: middle; background-color: #fb756c;">Pedido de VP?</th>
+                                                    <th style="vertical-align: middle; background-color: #fb756c; width: 1%;  white-space: nowrap;">Cópia Enviada<br>para Unidade Origem?</th>
+                                                    <th style="vertical-align: middle; background-color: #ed5565; width: 1%;  white-space: nowrap;">Entregue<br>ao militar?</th>
+                                                    <th style="vertical-align: middle;">Publicada<br>em O.S.?</th>
+                                                    <th style="vertical-align: middle;">Concluído</th>
+                                                    <th style="width: 10%; vertical-align: middle;"></th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                {% for info in guias_marcha %}
+                                                    <tr>
+                                                        <td></td>
+                                                        <td style="vertical-align: middle; ">
+                                                            {% if info.numero %}
+                                                                {{ info.numero }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle;">
+                                                            {% if info.origem %}
+                                                                <b>{{ info.origem }}</b>
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle;">
+                                                            {% if info.identificacao %}
+                                                                {{ info.identificacao }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            {% if info.data_hora_apresentacao %}
+                                                                {{ info.data_hora_apresentacao|date:'d/m/Y H:i' }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            {% if info.arquivamento %}
+                                                                {{ info.arquivamento }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle;">
+                                                            {% if info.pedido_vp == True %}
+                                                                <span class="label label-primary">Sim</span>
+                                                            {% else %}
+                                                                N/A
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            {% if info.pedido_vp == True %}
+                                                                {% if info.envio_copia_vp == True %}
+                                                                    <span class="label label-primary">Sim</span> {% if info.data_envio %}<b>Em</b> {{ info.data_envio|date:'d/m/Y' }}{% endif %}
+                                                                {% else %}
+                                                                    <span class="label label-danger">Não</span>
+                                                                {% endif %}
+                                                            {% else %}
+                                                                N/A
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            {% if info.arquivamento == "Unidade Origem" %}
+                                                                {% if info.entregue == True %}
+                                                                    <span class="label label-primary">Sim</span> {% if info.data_entrega %}<b>Em</b> {{ info.data_entrega|date:'d/m/Y' }}{% endif %}
+                                                                {% else %}
+                                                                    <span class="label label-danger">Não</span>
+                                                                {% endif %}
+                                                            {% else %}
+                                                                N/A
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            <div>
+                                                                {% if info.publicada_os == True %}
+                                                                    <span class="label label-primary">Sim</span> Apresentação: {% if info.ordem_servico %}<b>OS: </b> {{ info.ordem_servico }}{% endif %}
+                                                                {% else %}
+                                                                    <span class="label label-danger">Não</span> Apresentação
+                                                                {% endif %}
+                                                            </div>
+                                                            <br>
+                                                            {% if info.publicada_os_regresso == True %}
+                                                                <span class="label label-primary">Sim</span> Regresso: {% if info.ordem_servico_regresso %}<b>OS: </b> {{ info.ordem_servico_regresso }}{% endif %}
+                                                            {% else %}
+                                                                <span class="label label-danger">Não</span> Regresso
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            {% if info.conclusao == True %}
+                                                                <span class="label label-primary">Sim</span> {% if info.data_conclusao %}<b>Em</b> {{ info.data_conclusao|date:'d/m/Y' }}{% endif %}
+                                                            {% else %}
+                                                                <span class="label label-danger">Não</span>
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap; padding-left: 10px;">
+                                                            <a title="Editar" type="button" href="/gestao/comando/secr_cmd/gestao/guias_marcha/externas/{{ info.id }}/editar/"><i class="fa-solid fa-square-pen fa-3x text-navy"></i></a>
+                                                            <a title="Apagar" type="button" href="/gestao/comando/secr_cmd/gestao/guias_marcha/externas/{{ info.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar esta Guia de Marcha n.º {{ info.numero }}?');"><i class="fa-solid fa-square-xmark fa-3x text-danger"></i></a>
+                                                        </td>
+
+                                                    </tr>
+                                                {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+
+                                <div id="tab-2" class="tab-pane">
+                                    <div class="panel-body">
+                                        <div class="table-responsive">
+                                            <table id="lista_guias_marcha_externas_curso_formacao" class="table table-hover table-condensed" style="width:100%; font-size: 11px;">
+                                                <thead style="background-color: rgba(26,179,148,1); color: white; font-weight: bold; text-transform: uppercase;">
+                                                <tr style=" border-radius: 15px;">
+                                                    <th></th>
+                                                    <th style="vertical-align: middle; background-color: #1c84c6;width: 1%; white-space: nowrap;">Número</th>
+                                                    <th style="vertical-align: middle; background-color: #1c84c6; width: 15%;">Unidade Origem</th>
+                                                    <th style="vertical-align: middle; background-color: #1c84c6; width: 15%;">Identificação</th>
+                                                    <th style="vertical-align: middle; background-color: #1c84c6;">Data/Hora<br>Apresentação</th>
+                                                    <th style="vertical-align: middle; background-color: #1c84c6;">Arquivamento</th>
+                                                    <th style="vertical-align: middle; background-color: #fb756c;">Pedido de VP?</th>
+                                                    <th style="vertical-align: middle; background-color: #fb756c; width: 1%;  white-space: nowrap;">Cópia Enviada<br>para Unidade Origem?</th>
+                                                    <th style="vertical-align: middle; background-color: #ed5565; width: 1%;  white-space: nowrap;">Entregue<br>ao militar?</th>
+                                                    <th style="vertical-align: middle;">Publicada<br>em O.S.?</th>
+                                                    <th style="vertical-align: middle;">Concluído</th>
+                                                    <th style="width: 10%; vertical-align: middle;"></th>
+                                                </tr>
+                                                </thead>
+                                                <tbody>
+                                                {% for info in guias_marcha_curso_formacao %}
+                                                    <tr>
+                                                        <td></td>
+                                                        <td style="vertical-align: middle; ">
+                                                            {% if info.numero %}
+                                                                {{ info.numero }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle;">
+                                                            {% if info.origem %}
+                                                                <b>{{ info.origem }}</b>
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle;">
+                                                            {% if info.identificacao %}
+                                                                {{ info.identificacao }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            {% if info.data_hora_apresentacao %}
+                                                                {{ info.data_hora_apresentacao|date:'d/m/Y H:i' }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            {% if info.arquivamento %}
+                                                                {{ info.arquivamento }}
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle;">
+                                                            {% if info.pedido_vp == True %}
+                                                                <span class="label label-primary">Sim</span>
+                                                            {% else %}
+                                                                N/A
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            {% if info.pedido_vp == True %}
+                                                                {% if info.envio_copia_vp == True %}
+                                                                    <span class="label label-primary">Sim</span> {% if info.data_envio %}<b>Em</b> {{ info.data_envio|date:'d/m/Y' }}{% endif %}
+                                                                {% else %}
+                                                                    <span class="label label-danger">Não</span>
+                                                                {% endif %}
+                                                            {% else %}
+                                                                N/A
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            {% if info.arquivamento == "Unidade Origem" %}
+                                                                {% if info.entregue == True %}
+                                                                    <span class="label label-primary">Sim</span> {% if info.data_entrega %}<b>Em</b> {{ info.data_entrega|date:'d/m/Y' }}{% endif %}
+                                                                {% else %}
+                                                                    <span class="label label-danger">Não</span>
+                                                                {% endif %}
+                                                            {% else %}
+                                                                N/A
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            <div>
+                                                                {% if info.publicada_os == True %}
+                                                                    <span class="label label-primary">Sim</span> Apresentação: {% if info.ordem_servico %}<b>OS: </b> {{ info.ordem_servico }}{% endif %}
+                                                                {% else %}
+                                                                    <span class="label label-danger">Não</span> Apresentação
+                                                                {% endif %}
+                                                            </div>
+                                                            <br>
+                                                            {% if info.publicada_os_regresso == True %}
+                                                                <span class="label label-primary">Sim</span> Regresso: {% if info.ordem_servico_regresso %}<b>OS: </b> {{ info.ordem_servico_regresso }}{% endif %}
+                                                            {% else %}
+                                                                <span class="label label-danger">Não</span> Regresso
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap;">
+                                                            {% if info.conclusao == True %}
+                                                                <span class="label label-primary">Sim</span> {% if info.data_conclusao %}<b>Em</b> {{ info.data_conclusao|date:'d/m/Y' }}{% endif %}
+                                                            {% else %}
+                                                                <span class="label label-danger">Não</span>
+                                                            {% endif %}
+                                                        </td>
+
+                                                        <td style="vertical-align: middle; width: 1%;  white-space: nowrap; padding-left: 10px;">
+                                                            <a title="Editar" type="button" href="/gestao/comando/secr_cmd/gestao/guias_marcha/externas/{{ info.id }}/editar/"><i class="fa-solid fa-square-pen fa-3x text-navy"></i></a>
+                                                            <a title="Apagar" type="button" href="/gestao/comando/secr_cmd/gestao/guias_marcha/externas/{{ info.id }}/apagar/" onclick="return confirm('Tem a certeza que deseja apagar esta Guia de Marcha n.º {{ info.numero }}?');"><i class="fa-solid fa-square-xmark fa-3x text-danger"></i></a>
+                                                        </td>
+
+                                                    </tr>
+                                                {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+
+    <script>
+        const colunasGuiasMarcha = [
+            {targets: 0, visible: false},
+            {targets: 1, width: "5%", orderable: false},
+            {targets: 2, width: "25%", orderable: false},
+            {targets: 3, width: "20%", orderable: false},
+            {targets: 4, width: "10%"},
+            {targets: 5, width: "10%", orderable: false},
+            {targets: 6, width: "5%", orderable: false},
+            {targets: 7, width: "10%", orderable: false},
+            {targets: 8, width: "5%", orderable: false},
+            {targets: 9, width: "10%", orderable: false},
+            {targets: 10, width: "10%", orderable: false},
+            {targets: 11, width: "10%", orderable: false},
+        ];
+
+        $(document).ready(function () {
+            // Função de inicialização segura
+            function initTable(selector) {
+                if ($.fn.DataTable.isDataTable(selector)) {
+                    $(selector).DataTable().clear().destroy();
+                }
+                $(selector).DataTable({
+                    pageLength: 200,
+                    responsive: true,
+                    dom: 'Tfgiptp',
+                    order: [[0, 'asc']],
+                    autoWidth: false,
+                    language: {
+                        decimal: "",
+                        emptyTable: "Sem registos para mostrar",
+                        info: "Total: _TOTAL_",
+                        infoEmpty: "A mostrar de 0 até 0 de 0 registos",
+                        infoFiltered: "(filtrado de _MAX_ registos no total)",
+                        thousands: ",",
+                        lengthMenu: "Mostrar _MENU_ registos",
+                        loadingRecords: "A carregar...",
+                        processing: "A processar...",
+                        search: "Procurar:",
+                        zeroRecords: "Não foram encontrados registos",
+                        paginate: {
+                            first: "Primeiro",
+                            last: "Último",
+                            next: "Seguinte",
+                            previous: "Anterior"
+                        },
+                        aria: {
+                            sortAscending: ": Ordenar colunas de forma ascendente",
+                            sortDescending: ": Ordenar colunas de forma descendente"
+                        }
+                    },
+                    searching: true,
+                    info: true,
+                    columnDefs: colunasGuiasMarcha,
+                });
+            }
+
+            // Inicializa ambas as tabelas
+            initTable('#lista_guias_marcha_externas');
+            initTable('#lista_guias_marcha_externas_curso_formacao');
+
+            // Corrige layout ao mudar de tab
+            $('a[data-toggle="tab"]').on('shown.bs.tab', function () {
+                $.fn.dataTable.tables({visible: true, api: true}).columns.adjust();
+            });
+        });
+    </script>
+
+    <script src="{% static "templates/inspinia/js/bootstrap.min.js" %}"></script>
+
+{% endblock content %}

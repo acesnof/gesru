@@ -1,0 +1,145 @@
+s{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .input-xs {
+            height: 25px !important;
+            padding: 2px 5px;
+            font-size: 12px;
+            line-height: 1.5;
+            border-radius: 3px;
+        }
+
+        .input-group-xs > .form-control,
+        .input-group-xs > .input-group-addon,
+        .input-group-xs > .input-group-btn > .btn {
+            height: 24px;
+            padding: 1px 5px;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+    </style>
+
+
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background-color: rgba(26, 179, 148, 1);
+            color: white;
+        }
+
+        th {
+            border-bottom: 1px solid #ddd;
+            padding: 10px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+
+        td {
+            border-bottom: 1px solid #ddd;
+            padding-left: 10px;
+            padding-top: 5px;
+            padding-bottom: 5px;
+            font-size: 11px;
+        }
+
+        table tbody tr:hover {
+            background-color: #f5f5f5;
+        }
+
+    </style>
+
+    <div id="wrapper">
+        {% include 'unidade/requisicoes/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/requisicoes/">Requisições</a></li>
+                        <li class="breadcrumb-item">Entidades Requisitantes</li>
+                        <li class="breadcrumb-item"><a href="/unidade/requisicoes/entidades_requisitantes/depositos/">Depósito</a></li>
+                        <li class="breadcrumb-item">Material</li>
+                        <li class="breadcrumb-item active"><strong>Saídas</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>{% if adicionar_saida == 1 %}ADICIONAR SAÍDA <small class="m-l-sm">Adicionar saída do depósito</small>{% elif editar_saida == 1 %}EDITAR SAÍDA <small class="m-l-sm">Editar saída do depósito</small>{% else %}SAÍDAS <small class="m-l-sm">Saídas do depósito</small>{% endif %}
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+
+
+                        <form method="post">
+                            {% csrf_token %}
+                            <div class="row">
+                                <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                    <br>
+                                    <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                        {% csrf_token %}
+                                        <div class="row">
+                                            <div class="col-sm-12" style="font-size: 14px; text-transform: uppercase; background-color: #f8f1b8; vertical-align: middle; padding: 15px;">
+                                                
+                                                {% if adicionar_saida == 1 %}
+                                                <b>{{ material.designacao }} <small>({{ material.valor_com_iva }} €)</small></b>
+                                                {% elif editar_saida == 1 %}
+                                                <b>{{ saida.material.designacao }} <small>({{ saida.material.valor_com_iva }} €)</small></b>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                        <br>
+                                        <div class="row">
+                                            <div class="d-none">
+                                                {{ form.entidade_requisitante }}{{ form.material }}
+                                            </div>
+                                            <div class="col-sm-2">
+                                                {{ form.quantidade_saida|as_crispy_field }}
+                                            </div>
+                                            <div class="col-sm-2">
+                                                {{ form.data_saida|as_crispy_field }}
+                                            </div>
+                                            <div class="col-sm-8">
+                                                {{ form.observacoes|as_crispy_field }}
+                                            </div>
+                                        </div>
+                                        <br>
+                                        <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                        {% if adicionar_saida == 1 %}
+                                            <a href="{% url 'unidade_requisicoes_entidades_requisitantes_depositos' %}?entidade_requisitante={{ entidade_requisitante.id }}" class="btn btn-dark btn-outline btn-xs" type="button"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</a>
+                                        {% elif editar_saida == 1 %}
+                                            <a href="{% url 'unidade_requisicoes_depositos_saidas' %}?entidade_requisitante={{ saida.entidade_requisitante.id }}" class="btn btn-dark btn-outline btn-xs" type="button"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</a>
+                                        {% endif %}
+                                    </form>
+
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+{% endblock content %}

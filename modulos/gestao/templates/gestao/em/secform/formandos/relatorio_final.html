@@ -1,0 +1,602 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Relatório Final do {{ formacao.formacao_em_curso.pfa.so_numero }}º {{ formacao.formacao_em_curso.pfa.oferta_formativa.designacao }}</title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 21cm 29.7cm;
+            margin: 10mm 10mm 10mm 15mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-left: 5mm;
+            padding-bottom: 5mm;
+            padding-right: 5mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 280mm;
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 15mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            width: 280mm;
+        }
+
+        @media print {
+            div.landscapeX {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_titX {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                /* Ajustar a largura para caber numa página A4 */
+                width: 190mm; /* 210mm (largura da página A4) - margens */
+                margin: 10px auto;
+                /* Remover page-break-after */
+                page-break-after: avoid;
+            }
+
+            div.landscape {
+                /* Ajustar a largura para caber numa página A4 */
+                width: 190mm;
+                margin: 10px auto;
+                padding: 10mm;
+                /* Remover page-break-after */
+                page-break-after: avoid;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+
+            body::before {
+                content: "NÃO CLASSIFICADO";
+                display: block;
+                position: fixed;
+                top: 0;
+                width: 100%;
+                text-align: center;
+                font-size: 18px;
+                font-weight: bold;
+                color: red;
+            }
+
+            body::after {
+                content: "NÃO CLASSIFICADO";
+                display: block;
+                position: fixed;
+                bottom: 0;
+                width: 100%;
+                text-align: center;
+                font-size: 18px;
+                font-weight: bold;
+                color: red;
+            }
+        }
+
+    </style>
+
+    <style>
+        @media print {
+            /* Garante que cada página nova comece com o cabeçalho */
+            thead {
+                display: table-header-group;
+            }
+
+            tfoot {
+                display: table-footer-group;
+            }
+
+            /* Divide a tabela corretamente */
+            table {
+                page-break-inside: auto;
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+
+            div.landscape, div.landscape_tit {
+                /* Certificar que margens e padding estão ajustados para impressão */
+                margin: 0;
+                padding: 0;
+                border: none;
+                width: auto; /* Deixar o navegador ajustar a largura conforme a página */
+            }
+        }
+    </style>
+
+
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+
+    <div class="row">
+        <div class="col-sm-12">
+            <h2 class="text-danger">Relatório Final do {{ formacao.formacao_em_curso.pfa.so_numero }}º {{ formacao.formacao_em_curso.pfa.oferta_formativa.designacao }}</h2>
+            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+            <hr>
+        </div>
+    </div>
+
+
+    <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+        {% csrf_token %}
+        <div class="d-none">
+            {{ formacao_form.tipo }}
+            {{ formacao_form.codigo_curso }}
+            {{ formacao_form.ano }}
+            {{ formacao_form.oferta_formativa }}
+            {{ formacao_form.pfa }}
+            {{ formacao_form.p1_data_inicio }}
+            {{ formacao_form.p1_data_fim }}
+            {{ formacao_form.p1_modo }}
+            {{ formacao_form.p1_observacoes }}
+            {{ formacao_form.p2_data_inicio }}
+            {{ formacao_form.p2_data_fim }}
+            {{ formacao_form.p2_modo }}
+            {{ formacao_form.p2_observacoes }}
+            {{ formacao_form.p3_data_inicio }}
+            {{ formacao_form.p3_data_fim }}
+            {{ formacao_form.p3_modo }}
+            {{ formacao_form.p3_observacoes }}
+            {{ formacao_form.p4_data_inicio }}
+            {{ formacao_form.p4_data_fim }}
+            {{ formacao_form.p4_modo }}
+            {{ formacao_form.p4_observacoes }}
+            {{ formacao_form.p5_data_inicio }}
+            {{ formacao_form.p5_data_fim }}
+            {{ formacao_form.p5_modo }}
+            {{ formacao_form.p5_observacoes }}
+            {{ formacao_form.p6_data_inicio }}
+            {{ formacao_form.p6_data_fim }}
+            {{ formacao_form.p6_modo }}
+            {{ formacao_form.p6_observacoes }}
+            {{ formacao_form.p7_data_inicio }}
+            {{ formacao_form.p7_data_fim }}
+            {{ formacao_form.p7_modo }}
+            {{ formacao_form.p7_observacoes }}
+            {{ formacao_form.p8_data_inicio }}
+            {{ formacao_form.p8_data_fim }}
+            {{ formacao_form.p8_modo }}
+            {{ formacao_form.p8_observacoes }}
+            {{ formacao_form.p9_data_inicio }}
+            {{ formacao_form.p9_data_fim }}
+            {{ formacao_form.p9_modo }}
+            {{ formacao_form.p9_observacoes }}
+            {{ formacao_form.p10_data_inicio }}
+            {{ formacao_form.p10_data_fim }}
+            {{ formacao_form.p10_modo }}
+            {{ formacao_form.p10_observacoes }}
+            {{ formacao_form.proveniencia_aumentos }}
+            {{ formacao_form.numero_ordem_mci1 }}
+            {{ formacao_form.numero_ordem_mci1_ano }}
+            {{ formacao_form.diretor_curso }}
+        </div>
+        <div class="row">
+            <div class="col-sm-7">
+                Os objetivos de aprendizagem <b>foram/não foram</b> cumpridos?
+            </div>
+            <div class="col-sm-5">
+                {{ formacao_form.objetivos_aprendizagem }}
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-7">
+                Os objetivos finais e de habilitação <b>foram/não foram</b> foram conseguidos?
+            </div>
+            <div class="col-sm-5">
+                {{ formacao_form.objetivos_finais }}
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-12">
+                Propostas/Sugestões:
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-sm-12">
+                {{ formacao_form.proposta_sugestoes }}
+            </div>
+        </div>
+        <br>
+        <div class="row">
+            <div class="col-sm-12">
+                <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Atualizar</button>
+            </div>
+        </div>
+    </form>
+
+    <hr>
+
+    <div class="row">
+        <div class="col-sm-12">
+            <button class="btn btn-danger btn-xs float-right" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
+            <span class="float-right">&nbsp;&nbsp;</span>
+            <button class="btn btn-success btn-xs float-right" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+        </div>
+    </div>
+</div>
+
+
+<div class="landscape">
+    <div id="nao_imprimir">
+        <table style="width: 98%;">
+            <tr>
+                <td style="width: 98%; text-align: center; color: red; font-weight: bold; font-size: 20px;">NÃO CLASSIFICADO</td>
+            </tr>
+        </table>
+    </div>
+    <table style="width: 98%;">
+        <tr>
+            <td style="text-align: center; width: 27%; font-size: 16px;">
+                <br>
+                <br>
+                <img alt="SR" src="{% static "img/icones/sr_c.png" %}" width="120px" style="padding-bottom: 5px;">
+                <br>
+                MINISTÉRIO DA DEFESA NACIONAL
+                <br>
+                EXÉRCITO PORTUGUÊS
+                <br>
+                COMANDO DAS FORÇAS TERRESTRES
+                <br>
+                <b>REGIMENTO DE TRANSMISSÕES</b>
+                <br>
+                <br>
+                <br>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2;">
+                <span style="text-transform: uppercase; font-size: 18px; font-weight: bold;">RELATÓRIO FINAL DO {{ formacao.formacao_em_curso.pfa.so_numero }}º {{ formacao.formacao_em_curso.pfa.oferta_formativa.designacao }} NO ÂMBITO DO PFA {{ formacao.formacao_em_curso.pfa.pfa.ano }}</span>
+                <br>
+                <br>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2;">
+                <span style="text-transform: uppercase; font-size: 18px; font-weight: bold;">I. FINALIDADE</span>
+                <br>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 30px;">
+                O {{ formacao.formacao_em_curso.pfa.so_numero }}º {{ formacao.formacao_em_curso.pfa.oferta_formativa.designacao }} no âmbito do PFA {{ formacao.formacao_em_curso.pfa.pfa.ano }}, decorreu no período de {{ formacao.formacao_em_curso.pfa.data_inicio }} a {{ formacao.formacao_em_curso.pfa.data_fim }}, no Regimento de Transmissões (RTm), no âmbito do Plano de Formação Anual (PFA), de acordo com o respetivo referencial de curso. {{ formacao.formacao_em_curso.pfa.oferta_formativa.finalidade }}.
+                <br>
+                <br>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2;">
+                <span style="text-transform: uppercase; font-size: 18px; font-weight: bold;">II. CORPO DO RELATÓRIO</span>
+                <br>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 30px;">
+                <span style="text-transform: uppercase; font-size: 18px; font-weight: bold;">1.	<u>ANÁLISE DA INSTRUÇÃO</u></span>
+                <br>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 60px;">
+                <b>a.</b> O curso decorreu de acordo com o planeamento, programa e horário estabelecido pelo Diretor de Curso. A turma foi constituída por {{ nr_formandos_soma|default:"00" }} ({{ nr_formandos_soma_texto }}) {% if nr_formandos_soma > 1 %}formandos{% else %}formando{% endif %}.
+                <br>
+                <b>b.</b> Concluíram com aproveitamento {{ nr_total_formandos_com_aproveitamento|default:"00" }} ({{ nr_total_formandos_com_aproveitamento_texto }}) {% if nr_total_formandos_com_aproveitamento > 1 %}formandos{% else %}formando{% endif %}.
+                <br>
+                <b>c.</b> Os objetivos de aprendizagem {% if formacao.formacao_em_curso.objetivos_aprendizagem %}{{ formacao.formacao_em_curso.objetivos_aprendizagem }}{% else %}<b style="background-color: #f8f1b8">foram/ não foram</b>{% endif %} cumpridos .
+                <br>
+                <b>d.</b> O RTm facultou aos formandos e formadores as instalações adequadas, tais como secretárias para estudo e sala de aulas equipada com computadores individuais, tela e projetor multimédia.
+                <br>
+                <b>e.</b> O curso teve uma carga horário de {{ total_horas }} ({{ total_horas_texto }}) Tempos de Formação (TF) distribuídos ao longo dos {{ formacao.formacao_em_curso.pfa.oferta_formativa.duf_por_extenso }} Dias Úteis de Formação (DUF).
+                <br>
+                <b>f.</b> Os métodos empregues no ensino estão em conformidade com o Curso de Formação Pedagógica Inicial de Formadores (CFPIF) e os resultados foram positivos.
+                <br>
+                <b>g.</b> O curso foi previamente programado, tendo o Diretor de Curso diligenciado contactos com os formadores, de forma a definir os procedimentos e objetivos das matérias ministradas.
+                <br>
+                <b>h.</b> Os objetivos finais e de habilitação {% if formacao.formacao_em_curso.objetivos_finais %}{{ formacao.formacao_em_curso.objetivos_finais }}{% else %}<b style="background-color: #f8f1b8">foram/ não foram</b>{% endif %} conseguidos .
+            </td>
+        </tr>
+    </table>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <table style="width: 98%; font-size: 11px; border-top: 2px solid black;">
+        <tr>
+            <td style="width: 10%"></td>
+            <td style="width: 20%;">
+                <b>Regimento de Transmissões</b><br>
+                <i class="fa-solid fa-envelope"></i> Rua 14 de Agosto 4250 - 120 Porto<br>
+                E-mail: <a href="#">rt@exercito.pt</a>
+            </td>
+            <td style="width: 5%">
+                <i class="fa-solid fa-phone-office"></i> Militar<br>
+                <i class="fa-solid fa-phone-office"></i> Civil
+            </td>
+            <td style="width: 10%">
+                432 000<br>
+                228 348 380
+            </td>
+            <td style="width: 5%">
+                <i class="fa-solid fa-fax"></i> Fax<br>
+                <i class="fa-solid fa-fax"></i> Fax
+            </td>
+            <td style="width: 10%;">
+                432 297<br>
+                228 348 397
+            </td>
+            <td style="width: 10%"></td>
+        </tr>
+    </table>
+    <br>
+    <br>
+    <div id="nao_imprimir">
+        <table style="width: 98%;">
+            <tr>
+                <td style="width: 98%; text-align: center; color: red; font-weight: bold; font-size: 19px;">
+                    <br>
+                    NÃO CLASSIFICADO
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+
+<div id="nao_imprimir">
+    <br>
+</div>
+
+<div class="pagebreak"></div>
+
+<div class="landscape">
+    <div id="nao_imprimir">
+        <table style="width: 98%;">
+            <tr>
+                <td style="width: 98%; text-align: center; color: red; font-weight: bold; font-size: 20px;">NÃO CLASSIFICADO</td>
+            </tr>
+        </table>
+    </div>
+    <table style="width: 98%;">
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 30px;">
+                <br>
+                <br>
+                <span style="text-transform: uppercase; font-size: 18px; font-weight: bold;">2.	MEIOS DE APOIO À INSTRUÇÃO</span>
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 60px;">
+                <b>a. Pessoal</b>
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 80px;">
+                {% if total_ministrar_instrucao > 1 %}
+                    <b>(1)</b> Para ministrar a formação foi nomeada uma equipa de formadores, constituída por {{ total_ministrar_instrucao }} ({{ total_ministrar_instrucao_texto }}) formadores, devidamente qualificados para ministrarem as matérias que fazem parte do programa de curso.
+                {% else %}
+                    <b>(1)</b> Para ministrar a formação foi nomeado 01 (um) formador, devidamente qualificado para ministrar as matérias que fazem parte do programa de curso.
+                {% endif %}
+                <br>
+                {% if total_ministrar_instrucao > 1 %}
+                    <b>(2)</b> A equipa de formadores foi adequada para a formação em causa.
+                {% else %}
+                    <b>(2)</b> O formador nomeado foi adequado para a formação em causa.
+                {% endif %}
+                <br>
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 60px;">
+                <b>b. Infraestruturas e áreas de instrução</b>
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 80px;">
+                São adequadas à formação em questão.
+                <br>
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 60px;">
+                <b>c. Meios auxiliares, material e equipamento para instrução</b>
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 80px;">
+                São adequados à formação em questão.
+                <br>
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 60px;">
+                <b>d. Meios financeiros</b>
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 80px;">
+                Nada a referir.
+                <br>
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 30px;">
+                <span style="text-transform: uppercase; font-size: 18px; font-weight: bold;">3. PROPOSTAS E SUGESTÕES</span>
+                <br>
+            </td>
+        </tr>
+        <tr>
+            <td style="font-size: 18px; text-align: justify; line-height: 2; padding-left: 50px;">
+                {% if formacao.formacao_em_curso.proposta_sugestoes %}
+                    {{ formacao.formacao_em_curso.proposta_sugestoes }}
+                    <br>
+                    <br>
+                    <br>
+                    <br>
+                    <br>
+                {% else %}
+                    Nada a referir.
+                    <br>
+                    <br>
+                    <br>
+                    <br>
+                    <br>
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+    <br>
+    <br>
+    <table style="width: 98%;">
+        <tr>
+            <td style="width: 50%"></td>
+            <td style="width: 40%; text-align: center;">
+                <b style="font-size: 18px;">O DIRETOR DE CURSO</b>
+            </td>
+            <td style="width: 8%"></td>
+        </tr>
+        <tr>
+            <td style="width: 55%"></td>
+            <td style="width: 35%; border: 1px solid black;">
+                <br>
+                <br>
+                <br>
+                <br>
+                <br>
+                <br>
+                <br>
+                <br>
+                <br>
+                <br>
+            </td>
+            <td style="width: 8%"></td>
+        </tr>
+        <tr>
+            <td colspan="3" style="font-size: 18px;">
+                <br>
+                <br>
+                INQUÉRITOS DE AVALIAÇÃO DA FORMAÇÃO NO PORTAL MOODLE DA FORMAÇÃO À DISTÂNCIA DO EXÉRCITO PORTUGUÊS
+                <br>
+                <br>
+                <br>
+            </td>
+        </tr>
+    </table>
+
+
+    <table style="width: 98%; font-size: 11px; border-top: 2px solid black;">
+        <tr>
+            <td style="width: 10%"></td>
+            <td style="width: 20%;">
+                <b>Regimento de Transmissões</b><br>
+                <i class="fa-solid fa-envelope"></i> Rua 14 de Agosto 4250 - 120 Porto<br>
+                E-mail: <a href="#">rt@exercito.pt</a>
+            </td>
+            <td style="width: 5%">
+                <i class="fa-solid fa-phone-office"></i> Militar<br>
+                <i class="fa-solid fa-phone-office"></i> Civil
+            </td>
+            <td style="width: 10%">
+                432 000<br>
+                228 348 380
+            </td>
+            <td style="width: 5%">
+                <i class="fa-solid fa-fax"></i> Fax<br>
+                <i class="fa-solid fa-fax"></i> Fax
+            </td>
+            <td style="width: 10%;">
+                432 297<br>
+                228 348 397
+            </td>
+            <td style="width: 10%"></td>
+        </tr>
+    </table>
+
+
+    <div id="nao_imprimir">
+        <br>
+        <br>
+        <table style="width: 98%;">
+            <tr>
+                <td style="width: 98%; text-align: center; color: red; font-weight: bold; font-size: 19px;">
+                    <br>
+                    NÃO CLASSIFICADO
+                </td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+{% include 'js.html' %}
+{% include 'js_datetimepickers.html' %}
+
+</body>
+</html>

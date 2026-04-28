@@ -1,0 +1,343 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Oferecimento -
+        {% if oferecimento == 1 %}
+            {% if curso_formacao.edicao %}{{ curso_formacao.edicao }}ª edição{% endif %} Curso {{ curso_formacao.curso }}{% if curso_formacao.local %} / {{ curso_formacao.local }}{% endif %}
+        {% elif individual == 1 %}
+            {{ oferecimento_individual.user.user.username }}
+            {{ oferecimento_individual.user.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+            {% if oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+            {% elif oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+            {% elif oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                {% if oferecimento_individual.user.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                    {{ oferecimento_individual.user.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                {% endif %}
+            {% endif %}
+            {{ oferecimento_individual.user.nome_apelido_em_uso }} -
+            {% if oferecimento_individual.curso.edicao %}{{ oferecimento_individual.curso.edicao }}ª Edição{% endif %} Curso {{ oferecimento_individual.curso.curso }}{% if cursoferecimento_individual.curso_formacao.local %} / {{ oferecimento_individual.curso.local }}{% endif %}
+        {% endif %}
+    </title>
+
+    {% include 'css.html' %}
+
+    <style>
+
+        @page {
+            size: 21cm 29.7cm;
+            margin: 10mm 10mm 10mm 10mm;
+        }
+
+        body {
+            background-color: rgba(0, 0, 0, 0.1);
+            color: rgba(68, 68, 68, 1);
+        }
+
+        div.landscape {
+            margin: 10px auto;
+            padding: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            background: white;
+            color: black;
+            width: 1100px;
+            height: 1500px;
+        }
+
+        div.landscape_tit {
+            background-color: rgba(0, 0, 0, 0.1);
+            margin: 10px auto;
+            padding-top: 5mm;
+            padding-bottom: 5mm;
+            padding-left: 10mm;
+            padding-right: 10mm;
+            border: solid 1px black;
+            overflow: hidden;
+            page-break-after: always;
+            width: 1100px;
+        }
+
+        input[type="text"] {
+            height: 28px;
+            width: 100%;
+            border-radius: 4px;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        .tit_h2 {
+            font-weight: 100;
+            font-size: 24px;
+        }
+
+        @media print {
+            div.landscape {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            div.landscape_tit {
+                margin: 0;
+                padding: 0;
+                border: none;
+                background: none;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+
+            #nao_imprimir {
+                display: none;
+            }
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <div class="row">
+        <div class="col-sm-12">
+            <h1 class="text-danger">Oferecimento </h1>
+            {% if oferecimento == 1 %}
+                {% if curso_formacao.edicao %}<b>{{ curso_formacao.edicao }}ª Edição</b>{% endif %} Curso {{ curso_formacao.curso }}{% if curso_formacao.local %} / {{ curso_formacao.local }}{% endif %}
+            {% elif individual == 1 %}
+                {% if oferecimento_individual.curso.edicao %}<b>{{ oferecimento_individual.curso.edicao }}ª edição</b>{% endif %} Curso {{ oferecimento_individual.curso.curso }}{% if cursoferecimento_individual.curso_formacao.local %} / {{ oferecimento_individual.curso.local }}{% endif %}
+                <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}<b><i class="fa fa-check"></i> {{ message }}</b>{% endfor %}{% endif %}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-sm-12">
+            <hr>
+            {% if oferecimento == 1 %}
+                <form method="post" action="" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="d-none">
+                            {{ form.curso }}{{ form.despacho }}{{ form.prioridade }}{{ form.observacoes }}
+                        </div>
+                        <div class="col-sm-12">
+                            {{ form.user|as_crispy_field }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-3">
+                            {{ form.data_oferecimento|as_crispy_field }}
+                        </div>
+                        <div class="col-sm-3">
+                            {{ form.nr_mod16|as_crispy_field }}
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-9">
+                            {{ form.preenche_pre_requisitos|as_crispy_field }}
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-sm-12">
+                            <button class="btn btn-primary btn-xs" type="submit"
+                                    onclick="this.disabled=true,this.form.submit();"><i
+                                    class="fa fa fa-save"></i>
+                                Adicionar
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            {% elif individual == 1 %}
+                <h3>
+                    {{ oferecimento_individual.user.user.username }}
+                    {% if oferecimento_individual.user.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                        {{ oferecimento_individual.user.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                    {% endif %}
+                    {% if oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+                    {% elif oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+                    {% elif oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                        {% if oferecimento_individual.user.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                            {{ oferecimento_individual.user.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                        {% endif %}
+                        {% if oferecimento_individual.user.user.pessoa_vinculada_identificacao.extensao_posto %}
+                            {{ oferecimento_individual.user.user.pessoa_vinculada_identificacao.extensao_posto.abreviatura }}
+                        {% endif %}
+                    {% endif %}
+                    {% if oferecimento_individual.user.nome %}
+                        {{ oferecimento_individual.user.nome }}
+                    {% endif %}
+                </h3>
+                Data: {{ oferecimento_individual.data_oferecimento|date:'d/m/Y' }}
+                <br>
+                {% if oferecimento_individual.preenche_pre_requisitos == True %}<i class="fa-solid fa-square-check text-navy"></i> Preenche os pré-requisitos{% else %}<i class="fa-solid fa-square-xmark text-danger"></i> Não preenche os pré-requisitos{% endif %}
+                <div class="row">
+                    <div class="col-sm-12" style="padding-top: 15px">
+                        <a title="Editar" class="btn btn-primary btn-xs"
+                           href="#"
+                           onclick="window.open('/gestao/ccs/secretaria/gestao_efetivos/cursos_formacoes/oferecimento/individual/{{ oferecimento_individual.id }}/editar/','_blank');">
+                            <span class="fa fa-edit"></span> Editar
+                        </a>
+                        <a title="Apagar" class="btn btn-danger btn-xs"
+                           onclick="return confirm('Tem a certeza que deseja apagar este oferecimento?');"
+                           href="/gestao/ccs/secretaria/gestao_efetivos/cursos_formacoes/oferecimento/individual/{{ oferecimento_individual.id }}/apagar/">
+                            <span class="fa fa-times"></span> Apagar
+                        </a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if individual == 1 %}
+        <hr>
+        <div class="row">
+            <div class="col-sm-6">
+            </div>
+            <div class="col-sm-6">
+                <button class="btn btn-success btn-xs float-right" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+
+{% if individual == 1 %}
+    <div class="landscape">
+        <table style="width: 100%; font-size: 20px;">
+            <tr>
+                <td style="text-align: center; font-weight: bold; font-size: 18px;">
+                    <br>
+                    <b style="padding: 5px; color: red; font-size: 22px;">NÃO CLASSIFICADO</b>
+                    <br>
+                    <br>
+                    S.<img src="{% static "img/icones/sr_cores.png" %}" width="8%">R.
+                    <br>
+                    MINISTÉRIO DA DEFESA NACIONAL
+                    <br>
+                    EXÉRCITO PORTUGUÊS
+                    <br>
+                    <br>
+                    <br>
+                    <br>
+                    <b style="font-weight: bold; font-size: 24px;">DECLARAÇÃO</b>
+                </td>
+            </tr>
+            <tr>
+                <td style="text-align: justify; line-height: 2; padding-left: 20mm; padding-right: 20mm;">
+                    <br>
+                    <br>
+                    <br>
+                    <span style="text-transform: uppercase;">
+                    {{ oferecimento_individual.user.user.username }}
+                        {% if oferecimento_individual.user.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                            {{ oferecimento_individual.user.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                        {% endif %}
+                        {% if oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+                        {% elif oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+                        {% elif oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                            {% if oferecimento_individual.user.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                {{ oferecimento_individual.user.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                            {% endif %}
+                            {% if oferecimento_individual.user.user.pessoa_vinculada_identificacao.extensao_posto %}
+                                {{ oferecimento_individual.user.user.pessoa_vinculada_identificacao.extensao_posto.abreviatura }}
+                            {% endif %}
+                        {% endif %}
+                        {% if oferecimento_individual.user.nome %}
+                            {{ oferecimento_individual.user.nome }}{% endif %}</span>, colocado no Regimento de Transmissões declara oferecer-se para frequentar o Curso
+                    <span style="text-transform: uppercase;">
+                    {% if oferecimento_individual.curso.edicao %} edição {{ oferecimento_individual.curso.edicao }} / {{ oferecimento_individual.curso.curso }}{% else %}{{ oferecimento_individual.curso.curso }}{% endif %}</span>,
+
+                    no âmbito do Plano de Formação Anual de 20{{ oferecimento_individual.curso.data_inicio|date:'y' }},
+
+                    {% if oferecimento_individual.curso.local %}que irá decorrer no <span style="text-transform: uppercase;">{{ oferecimento_individual.curso.local }}</span>{% endif %}
+
+                    no período de
+                    <span style="text-transform: uppercase;">{{ oferecimento_individual.curso.data_inicio|date:'d' }}{% if oferecimento_individual.curso.data_inicio.month == 12 %}Dec{% else %}{{ oferecimento_individual.curso.data_inicio|date:'M' }}{% endif %}{{ oferecimento_individual.curso.data_inicio|date:'y' }}
+                    a
+                        {{ oferecimento_individual.curso.data_fim|date:'d' }}{% if oferecimento_individual.curso.data_fim.month == 12 %}Dec{% else %}{{ oferecimento_individual.curso.data_fim|date:'M' }}{% endif %}{{ oferecimento_individual.curso.data_fim|date:'y' }}.</span>
+                    Mais declara reunir as condições exigidas para o curso e que aceita todas as condições impostas para a frequência do curso a que se candidata, patentes no Processo de Organização da Formação (PFA 20{{ oferecimento_individual.curso.data_inicio|date:'y' }}).
+                    <br>
+                    <br>
+                </td>
+            </tr>
+            <tr>
+                <td style="text-align: center;">
+                    <br>
+                    <br>
+                    <br>
+                    Quartel em Porto, {{ oferecimento_individual.data_oferecimento|date:'d' }} de <span class="text-lowercase">{{ oferecimento_individual.data_oferecimento|date:'F' }}</span> de {{ oferecimento_individual.data_oferecimento|date:'Y' }}
+                    <br>
+                    <br>
+                    <br>
+                    O Declarante,
+                    <br>
+                    <br>
+                    <br>
+                    _______________________________________
+                    <br>
+                    _______________________
+                    <br>
+                    <span style="font-size: 16px; text-transform: uppercase;">
+                {% if oferecimento_individual.user.nome %}
+                    {{ oferecimento_individual.user.nome }}
+                {% endif %}
+                        <br>
+                        {% if oferecimento_individual.user.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                            {{ oferecimento_individual.user.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                        {% endif %}
+                        {% if oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
+                        {% elif oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
+                        {% elif oferecimento_individual.user.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
+                            {% if oferecimento_individual.user.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                {{ oferecimento_individual.user.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+                            {% endif %}
+                            {% if oferecimento_individual.user.user.pessoa_vinculada_identificacao.extensao_posto %}
+                                {{ oferecimento_individual.user.user.pessoa_vinculada_identificacao.extensao_posto.abreviatura }}
+                            {% endif %}
+                        {% endif %}
+                </span>                </td>
+            </tr>
+        </table>
+    </div>
+{% else %}
+    <div class="landscape">
+
+    </div>
+{% endif %}
+
+<div id="nao_imprimir">
+    <br>
+    <br>
+    <br>
+</div>
+
+{% include 'js.html' %}
+{% include 'js_datetimepickers.html' %}
+
+</body>
+</html>
+

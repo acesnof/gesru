@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .tabela {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 11px;
+        }
+
+        .tabela thead tr {
+            background-color: #1ab394;
+            color: white;
+            text-align: left;
+            text-transform: uppercase;
+        }
+
+        .tabela thead th {
+            padding: 10px 10px;
+        }
+
+        .tabela tbody tr {
+            border-bottom: 1px solid #dbdbdb;
+        }
+
+        .tabela tbody td {
+            padding: 1px 10px;
+        }
+
+        .tabela tbody tr:hover {
+            background-color: #e0e0e0;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/seclog/reabastecimento/requisicoes/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>REABASTECIMENTO</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/">Secção Logística</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/">Reabastecimento</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/seclog/reabastecimento/requisicoes/">Requisições</a></li>
+                        <li class="breadcrumb-item">Administração</li>
+                        <li class="breadcrumb-item active">Material (Requisição)</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>{% if adicionar_material_requisicao == 1 %}ADICIONAR{% elif editar_material_requisicao == 1 %}EDITAR{% else %}MATERIAL REQUISIÇÃO{% endif %}
+                            <small class="m-l-sm"></small>
+                            <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
+                        </h4>
+                    </div>
+                    <div class="ibox-content" style="">
+                        <div class="row">
+                            <div class="col-sm-12">
+
+                                {% if adicionar_material_requisicao == 1 %}
+                                    <div class="row" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                        <div class="col-sm-12">
+                                            <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                                {% csrf_token %}
+                                                <div class="row">
+                                                    <div class="col-sm-2">
+                                                        {{ form.tipo|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-10">
+                                                        {{ form.designacao|as_crispy_field }}
+                                                    </div>
+                                                </div>
+
+                                                <div class="row">
+                                                    <div class="col-sm-2">
+                                                        {{ form.aviso_minimo|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.vpo|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-8" style="padding-top: 2em">
+                                                        <i class="fa-solid fa-circle-info text-success"></i> VPO - Volante de Prontidão Operacional
+                                                    </div>
+                                                </div>
+
+                                                <div class="row">
+                                                    <div class="col-sm-12" style="background-color: #c9f8ee; padding-top: 13px; vertical-align: middle;">
+                                                        {{ form.ativo|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                                <a href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/" class="btn btn-dark btn-outline btn-xs" type="button"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</a>
+                                            </form>
+                                        </div>
+                                    </div>
+                                {% elif editar_material_requisicao == 1 %}
+                                    <div class="row">
+                                        <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                            <form method="post" action="" enctype="multipart/form-data" onsubmit="return checkBeforeSubmit()">
+                                                {% csrf_token %}
+                                                <div class="row">
+                                                    <div class="col-sm-2">
+                                                        {{ form.tipo|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-10">
+                                                        {{ form.designacao|as_crispy_field }}
+                                                    </div>
+                                                </div>
+
+                                                <div class="row">
+                                                    <div class="col-sm-2">
+                                                        {{ form.aviso_minimo|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-2">
+                                                        {{ form.vpo|as_crispy_field }}
+                                                    </div>
+                                                    <div class="col-sm-8" style="padding-top: 2em">
+                                                        <i class="fa-solid fa-circle-info text-success"></i> VPO - Volante de Prontidão Operacional
+                                                    </div>
+                                                </div>
+
+                                                <div class="row">
+                                                    <div class="col-sm-12" style="{% if material.ativo == True %}background-color: #c9f8ee;{% else %}background-color: #fad1d6;{% endif %} padding-top: 13px; vertical-align: middle;">
+                                                        {{ form.ativo|as_crispy_field }}
+                                                    </div>
+                                                </div>
+                                                <br>
+                                                <button class="btn btn-primary btn-xs" type="submit"><i class="fas fa-save"></i> Gravar</button>
+                                                <a href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/" class="btn btn-dark btn-outline btn-xs" type="button"><i class="fa-sharp fa-solid fa-backward-step"></i> Cancelar</a>
+                                            </form>
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <div class="row">
+                                        <div class="col-sm-12" style="background-color: rgba(0, 0, 0, 0.05); border-radius: 10px; padding-top: 15px; padding-bottom: 15px;">
+                                            <div class="row">
+                                                <div class="col-sm-7">
+                                                    - Aqui é adicionado o material que aparece listado quando uma entidade efetua a requisição.<br>
+                                                    - Caso uma entidade necessite de um determinado material, deve adiconar o mesmo aqui.<br>
+                                                    - Caso o material tenha alguma requisição associada, <b>não é possivel apagar a mesma</b>.<br>
+                                                    - Pode desabilitar um material e o mesmo deixa de ser visível na lista de material para requisição.
+                                                    <br>
+                                                    <br>
+
+                                                    <a href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/adicionar/" class="btn btn-danger btn-xs" type="button"><i class="fa-solid fa-plus"></i> Adicionar</a>
+                                                </div>
+                                                <div class="col-sm-5">
+                                                    <div class="btn-group float-right">
+                                                        <a href="/gestao/em/seclog/reabastecimento/requisicoes/" class="btn btn-info btn-rounded btn-outline btn-xs"><i class="fa-light fa-file-invoice"></i> Requisições</a>
+                                                        <a href="/gestao/em/seclog/reabastecimento/deposito/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Depósito</a>
+                                                        <a href="/gestao/em/seclog/reabastecimento/deposito/subdepositos/" class="btn btn-primary btn-outline btn-xs"><i class="fa-light fa-warehouse"></i> Subdepósitos</a>
+                                                        <div class="btn-group">
+                                                            <button data-toggle="dropdown" class="btn btn-success btn-outline btn-xs dropdown-toggle"><i class="fa-solid fa-cart-flatbed-boxes"></i> Entrada Material</button>
+                                                            <ul class="dropdown-menu">
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/"><i class="fa-solid fa-list"></i> Lista de Entradas</a>
+                                                                </li>
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/deposito/entradas/adicionar/"><i class="fa-solid fa-cart-plus"></i> Adicionar Entrada</a>
+                                                                </li>
+                                                            </ul>
+                                                        </div>
+                                                        <div class="btn-group">
+                                                            <button data-toggle="dropdown" class="btn btn-danger btn-xs dropdown-toggle"><i class="fa-solid fa-user-gear"></i> Administração</button>
+                                                            <ul class="dropdown-menu">
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/"><i class="fas fa-box"></i> Material (Requisição)</a>
+                                                                </li>
+
+                                                                <li>
+                                                                    <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_deposito/"><i class="fas fa-warehouse"></i> Material (Depósito)</a>
+                                                                </li>
+
+                                                                {% if request.user|has_group:'UNIDADE - Requisições Administração Utilizadores' %}
+                                                                    <li class="dropdown-divider"></li>
+                                                                    <li>
+                                                                        <a class="dropdown-item" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/entidades_e_acessos/"><i class="fas fa-users"></i> Entidades e Acessos</a>
+                                                                    </li>
+                                                                {% endif %}
+                                                            </ul>
+                                                        </div>
+                                                        <a type="button" title="Ajuda" href="#" onclick="window.open('/mediafiles/files_unidade_requisicoes/sistema_requisicoes_internas_reabastecimento.pdf','_blank');" class="btn btn-success btn-rounded btn-xs"><i class="fa-solid fa-question"></i> Ajuda</a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endif %}
+                                <br>
+                                <table class="tabela" id="tabela_material_requisicao">
+                                    <thead>
+                                    <tr>
+                                        <th></th>
+                                        <th style="width: 5%;">Estado</th>
+                                        <th style="width: 5%;">Tipo</th>
+                                        <th style="width: 25%;">Designação</th>
+                                        <th style="width: 10%;">Aviso Mínimo</th>
+                                        <th style="width: 10%;">VPO</th>
+                                        <th></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for material in materiais %}
+                                        <tr style="{% if material.ativo == False %}background-color: #fad1d6;{% endif %}">
+                                            <td></td>
+                                            <td style="border-bottom: 1px solid #dbdbdb;">
+                                                {% if material.ativo == True %}
+                                                    <span class="label label-primary">Ativo</span>
+                                                {% else %}
+                                                    <span class="label label-danger">Inativo</span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="border-bottom: 1px solid #dbdbdb;">{{ material.tipo }}</td>
+                                            <td style="border-bottom: 1px solid #dbdbdb;">{{ material.designacao }}</td>
+                                            <td style="border-bottom: 1px solid #dbdbdb;">
+                                                {% if material.aviso_minimo %}
+                                                    {{ material.aviso_minimo }}
+                                                {% else %}
+                                                    <span class="label label-danger">Não definido</span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="border-bottom: 1px solid #dbdbdb;">
+                                                {% if material.vpo %}
+                                                    {{ material.vpo }}
+                                                {% else %}
+                                                    <span class="label label-danger">Não Aplicável</span>
+                                                {% endif %}
+                                            </td>
+                                            <td style="padding-left: 5px; padding-right: 5px; width: 1%; white-space: nowrap; border-bottom: 1px solid #dbdbdb;">
+                                                <a title="Editar Material" href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/{{ material.id }}/editar/">
+                                                    <i class="fa-solid fa-square-pen text-navy fa-2x"></i>
+                                                </a>
+
+                                                {% if material.tem_requisicoes or material.tem_entradas or material.tem_materiais %}
+                                                    <a disabled="disabled"
+                                                       title="Apagar Material"
+                                                       href="#"
+                                                       onclick="return confirm('Não pode apagar porque {% if material.tem_requisicoes %}tem requisições associadas a este material!{% elif material.tem_entradas %}tem entradas associadas a este material!{% elif material.tem_materiais %}tem material em depósito associado a este material!{% endif %}');">
+                                                        <i class="fa-solid fa-square-xmark fa-2x" style="color: grey;"></i>
+                                                    </a>
+                                                {% else %}
+                                                    <a title="Apagar Material"
+                                                       href="/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/{{ material.id }}/apagar/"
+                                                       onclick="return confirm('Tem a certeza que deseja apagar este material: {{ material.tipo }}/{{ material.designacao }}?');">
+                                                        <i class="fa-solid fa-square-xmark text-danger fa-2x"></i>
+                                                    </a>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            $('#tabela_material_requisicao').DataTable({
+                pageLength: 5000,
+                responsive: true,
+                dom: 'fit',
+                "order": [[0, 'desc']],
+                "language": {
+                    "decimal": "",
+                    "emptyTable": "Sem registos para mostrar",
+                    "info": "A mostrar _START_ até _END_ de _TOTAL_ registos",
+                    "infoEmpty": "A mostrar de 0 até 0 de 0 registos",
+                    "infoFiltered": "(filtrado de _MAX_ registos no total)",
+                    "infoPostFix": "",
+                    "thousands": ",",
+                    "lengthMenu": "Mostrar _MENU_ registos",
+                    "loadingRecords": "A carregar...",
+                    "processing": "A processar...",
+                    "search": "Procurar:",
+                    "zeroRecords": "Não foram encontrados registos",
+                    "paginate": {
+                        "first": "Primeiro",
+                        "last": "Último",
+                        "next": "Seguinte",
+                        "previous": "Anterior"
+                    },
+                    "aria": {
+                        "sortAscending": ": Ordenar colunas de forma ascendente",
+                        "sortDescending": ": Ordenar colunas de forma descendente"
+                    }
+                },
+                "searching": true,
+                "info": true,
+                columnDefs: [
+                    {
+                        targets: [0, 1, 2, 3, 4, 5, 6],
+                        orderable: false,
+                    },
+                    {
+                        targets: [0],
+                        visible: false,
+                    },
+                ]
+            });
+        });
+    </script>
+    <script>
+        function confirmDeletion(tipo, designacao) {
+            if (confirm(`Tem a certeza que deseja apagar este material: ${tipo} / ${designacao}?`)) {
+                const materialId = $(this).data('id'); // Captura o ID do material
+                $.ajax({
+                    url: `/gestao/em/seclog/reabastecimento/requisicoes/administracao/material_requisicao/${materialId}/apagar/`,
+                    type: 'DELETE',
+                    success: function (response) {
+                        if (response.success) {
+                            window.location.reload(); // Atualiza a página após a exclusão
+                        }
+                    },
+                    error: function (xhr) {
+                        const errorResponse = JSON.parse(xhr.responseText);
+                        Toastify({
+                            text: errorResponse.error,
+                            duration: 3000, // Duração em milissegundos
+                            close: true,
+                            gravity: "top", // "top" ou "bottom"
+                            position: 'right', // "left", "center" ou "right"
+                            backgroundColor: "linear-gradient(to right, #FF5F6D, #FFC371)", // Cor de fundo do toast
+                        }).showToast();
+                    }
+                });
+            }
+            return false; // Impede o redirecionamento padrão
+        }
+    </script>
+{% endblock content %}

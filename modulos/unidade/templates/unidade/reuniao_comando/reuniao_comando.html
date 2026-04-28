@@ -1,0 +1,481 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load relatorio_extras %}
+{% load custom_filters %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'unidade/reuniao_comando/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>INFORMAÇÃO DA UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item active"><strong>Reuniões do Comando</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox ">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2);">
+                                <h5>REUNIÕES DO COMANDO / ATAS
+                                    <small>Lista/Atas de Reuniões do Comando.</small>
+                                    {% if messages %}
+                                        {% for message in messages %}
+                                            <h4 class="text-navy fade_erro float-right"><i class="fas fa-check"></i> {{ message }}</h4>
+                                        {% endfor %}
+                                    {% endif %}
+                                </h5>
+                            </div>
+                            <div class="ibox-content">
+
+                                <div class="row mb-3">
+
+                                    <div class="col-md-2">
+                                        <form method="get">
+
+                                            <select name="ano" class="form-control" onchange="this.form.submit()">
+
+                                                {% for a in anos %}
+                                                    <option value="{{ a }}"
+                                                            {% if a == ano %}selected{% endif %}>
+                                                        {{ a }}
+                                                    </option>
+                                                {% endfor %}
+
+                                            </select>
+
+                                        </form>
+                                    </div>
+
+                                    <div class="col-md-10 text-right">
+
+                                        {% if request.user|has_group:"UNIDADE - Reunião do Comando - Ata - Administração" %}
+
+                                            <a href="/unidade/reuniao_comando/adicionar/"
+                                               class="btn btn-primary">
+                                                <i class="fa-solid fa-plus"></i> Reunião Comando
+                                            </a>
+
+                                        {% endif %}
+
+                                        {% if request.user|has_group:"UNIDADE - Reunião do Comando - Administração" %}
+
+                                            <a href="/unidade/reuniao_comando/administracao/"
+                                               class="btn btn-danger btn-outline">
+                                                <i class="fa-solid fa-user-gear"></i> Administração Grupos/Pessoas
+                                            </a>
+
+                                        {% endif %}
+
+                                    </div>
+
+                                </div>
+
+                                <style>
+                                    table.tabela_reunioes {
+                                        width: 100%;
+                                        border-collapse: collapse;
+                                        font-size: 12px;
+                                    }
+
+                                    table.tabela_reunioes th,
+                                    table.tabela_reunioes td {
+                                        border: 1px solid rgba(0, 0, 0, 0.12);
+                                        padding: 6px 6px;
+                                        vertical-align: middle;
+                                    }
+
+                                    table.tabela_reunioes thead th {
+                                        background: #1ab394;
+                                        color: #fff;
+                                        font-size: 12px;
+                                        text-transform: uppercase;
+                                        letter-spacing: .3px;
+                                        border-color: rgba(0, 0, 0, 0.18);
+                                    }
+
+                                    table.tabela_reunioes tbody tr:hover {
+                                        background: rgba(200, 200, 200, 0.5);
+                                    }
+                                </style>
+
+                                <table class="tabela_reunioes">
+
+                                    <thead>
+
+                                    <tr>
+
+                                        <th style="text-align: center; white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px;">Ata Número</th>
+                                        <th style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px;">Data/Hora Início</th>
+
+                                        <th>Agenda</th>
+
+                                        {% if admin_ata %}
+                                            <th style="text-align: center; white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px;">Atividades Pendentes</th>
+                                        {% endif %}
+
+                                        <th style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">Ata</th>
+
+                                        {% if botoes_grupo %}
+                                            <th style="text-align: center;">Itens Ata</th>
+                                        {% endif %}
+
+                                        {% if pode_ver_acoes %}
+                                            <th style="text-align: center;">Ações Reunião</th>
+                                        {% endif %}
+
+                                    </tr>
+
+                                    </thead>
+
+                                    <tbody>
+
+                                    {% for r in reunioes %}
+
+                                        <tr>
+
+                                            <td style="text-align: center; font-weight: bold;">{{ r.numero|stringformat:"02d" }}/{{ r.data_hora_inicio|date:'Y' }}</td>
+
+                                            <td style="text-align: center;">{{ r.data_hora_inicio|grupo_data_hora|upper }}</td>
+
+                                            <td>
+                                                {% if r.ata %}
+                                                    <ul>
+                                                        {% for a in r.reuniaocomandoagenda_set.all %}
+                                                            <li>{{ a.item }}</li>
+                                                        {% endfor %}
+                                                    </ul>
+                                                {% else %}
+                                                    {% if request.user|has_group:"UNIDADE - Reunião do Comando - Ata - Administração" %}
+                                                        <button class="btn btn-xs btn-success"
+                                                                onclick="abrirAgenda({{ r.id }})">
+                                                            + Item Agenda
+                                                        </button>
+                                                        <br>
+                                                        {% for a in r.reuniaocomandoagenda_set.all %}
+                                                            <a href="#" style="font-size: 18px;"
+                                                               onclick="abrirAgenda({{ r.id }})">
+                                                                <i class="fa-solid fa-square-pen text-navy"></i>
+                                                            </a>
+                                                            <a href="#" style="font-size: 18px;"
+                                                               onclick="if(confirm('Apagar item da agenda?')) apagarAgendaLista({{ a.id }})">
+                                                                <i class="fa-solid fa-square-xmark text-danger"></i>
+                                                            </a>
+                                                            {{ a.item }}
+                                                            <br>
+                                                        {% endfor %}
+                                                    {% else %}
+                                                        <ul>
+                                                            {% for a in r.reuniaocomandoagenda_set.all %}
+                                                                <li>{{ a.item }}</li>
+                                                            {% endfor %}
+                                                        </ul>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </td>
+
+                                            {% if admin_ata %}
+                                                <td style="white-space: nowrap; width: 1%; text-align: center;">
+                                                    {% if r.ata %}
+                                                        <span class="text-muted" style="font-style: italic;">Ata já assinada.</span>
+                                                    {% else %}
+                                                        <button class="btn btn-xs btn-success"
+                                                                onclick="abrirAtividadesPendentes({{ r.id }})">
+                                                            + Atividades Pendentes
+                                                        </button>
+                                                        <br>
+                                                        <small id="contador-aps-{{ r.id }}">
+                                                            {{ aps_por_reuniao|get_item:r.id }} AP(s)
+                                                        </small>
+                                                    {% endif %}
+                                                </td>
+                                            {% endif %}
+
+                                            <td style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
+                                                {% if r.ata %}
+                                                    {% if request.user|has_group:"UNIDADE - Reunião do Comando - Ata - Administração" %}
+                                                        <a style="font-size: 18px;" title="Editar" href="#" onclick="modalAta({{ r.id }})">
+                                                            <i class="fa-solid fa-square-pen text-navy"></i>
+                                                        </a>
+                                                    {% endif %}
+                                                    <a href="{{ r.ata.url }}" target="_blank">
+                                                        <u>Ata {{ r.numero }} / {{ r.data_hora_inicio|date:"Y" }}</u>
+                                                    </a>
+                                                {% else %}
+                                                    {% if request.user|has_group:"UNIDADE - Reunião do Comando - Ata - Administração" %}
+                                                        <button class="btn btn-xs btn-success"
+                                                                onclick="modalAta({{ r.id }})">
+                                                            Carregar
+                                                        </button>
+                                                    {% else %}
+                                                        <span class="text-muted" style="font-style: italic;">Ata não assinada.</span>
+                                                    {% endif %}
+                                                {% endif %}
+                                            </td>
+
+                                            {% if botoes_grupo|get_item:r.id %}
+
+                                                <td style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
+
+                                                    {% if r.ata %}
+
+                                                        <span class="text-muted" style="font-style: italic;">Ata já assinada.</span>
+
+                                                    {% else %}
+
+                                                        {% for g in botoes_grupo|get_item:r.id %}
+
+                                                            <a href="{% url 'unidade_reuniao_comando_ata_itens' %}?reuniao={{ r.id }}&grupo={{ g.id }}"
+                                                               class="btn btn-xs btn-warning">
+                                                                {{ g.abreviatura }} - Itens
+                                                            </a>
+
+                                                            {% if g.cmdt_consideracoes_finais %}
+                                                                <a href="{% url 'unidade_reuniao_comando_ata_itens' %}?reuniao={{ r.id }}&tipo=cmdt_cf"
+                                                                   class="btn btn-xs btn-danger">
+                                                                    Cmdt - Considerações Finais
+                                                                </a>
+                                                            {% endif %}
+
+                                                            {% if g.consideracoes_finais %}
+                                                                <a href="{% url 'unidade_reuniao_comando_ata_itens' %}?reuniao={{ r.id }}&tipo=cf"
+                                                                   class="btn btn-xs btn-info">
+                                                                    Considerações Finais
+                                                                </a>
+                                                            {% endif %}
+
+                                                        {% endfor %}
+
+                                                    {% endif %}
+
+                                                </td>
+
+                                            {% endif %}
+
+                                            {% if pode_ver_acoes %}
+
+                                                <td style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
+                                                    {% if r.ata %}
+                                                    {% else %}
+                                                        {% if admin_ata %}
+                                                            <a href="{% url 'unidade_reuniao_comando_editar' r.id %}"
+                                                               class="btn btn-primary btn-xs">
+                                                                Editar
+                                                            </a>
+
+                                                            <a href="{% url 'unidade_reuniao_comando_apagar' r.id %}"
+                                                               class="btn btn-danger btn-xs"
+                                                               onclick="return confirm('Apagar reunião?');">
+                                                                Apagar
+                                                            </a>
+                                                        {% endif %}
+                                                    {% endif %}
+                                                    {% if admin_ata or botoes_grupo|get_item:r.id %}
+                                                        <a href="{% url 'unidade_reuniao_comando_ata_impressao' r.id %}"
+                                                           target="_blank"
+                                                           class="btn btn-success btn-xs">
+                                                            <i class="fa-solid fa-eye"></i> Pré-visualizar
+                                                        </a>
+                                                    {% endif %}
+
+                                                </td>
+
+                                            {% endif %}
+
+                                        </tr>
+
+                                    {% endfor %}
+
+                                    </tbody>
+
+                                </table>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalAgenda">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalAta">
+        <div class="modal-dialog">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalAtividadesPendentes">
+        <div class="modal-dialog modal-xl" style="max-width: 96%;">
+            <div class="modal-content"></div>
+        </div>
+    </div>
+
+    <script>
+        function abrirAgenda(reuniao_id) {
+            $.ajax({
+                url: "/unidade/reuniao_comando/agenda/modal/" + reuniao_id + "/",
+                success: function (data) {
+                    $("#modalAgenda .modal-content").html(data)
+                    $("#modalAgenda").modal("show")
+                }
+            })
+        }
+    </script>
+
+    <script>
+        function apagarAgendaLista(id) {
+            $.post(
+                "/unidade/reuniao_comando/agenda/apagar/" + id + "/",
+                {
+                    csrfmiddlewaretoken: "{{ csrf_token }}"
+                },
+                function () {
+                    location.reload();
+                }
+            );
+        }
+    </script>
+
+    <script>
+        function modalAta(id) {
+            $.get(
+                "/unidade/reuniao_comando/ata/upload_modal/" + id + "/",
+                function (data) {
+                    $("#modalAta .modal-content").html(data)
+                    $("#modalAta").modal("show")
+                }
+            )
+        }
+    </script>
+
+    <script>
+        function abrirAtividadesPendentes(reuniao_id, mostrar = 'abertas', ano = null) {
+            if (ano === null) {
+                ano = new Date().getFullYear();
+            }
+
+            $.get(
+                "/unidade/reuniao_comando/atividades_pendentes/modal/" + reuniao_id + "/",
+                {
+                    mostrar: mostrar,
+                    ano: ano
+                },
+                function (data) {
+                    $("#modalAtividadesPendentes .modal-content").html(data);
+                    $("#modalAtividadesPendentes").modal("show");
+                }
+            );
+        }
+
+        function carregarListaAtividadesPendentes(reuniao_id, mostrar = null, ano = null) {
+            if (mostrar === null) {
+                mostrar = $("#modalAtividadesPendentes").data("mostrar") || "abertas";
+            }
+
+            if (ano === null) {
+                ano = $("#filtroAnoAtividadesPendentes").val();
+            }
+
+            $("#modalAtividadesPendentes").data("mostrar", mostrar);
+            $("#modalAtividadesPendentes").data("ano", ano);
+
+            $.get(
+                "/unidade/reuniao_comando/atividades_pendentes/modal/" + reuniao_id + "/",
+                {
+                    mostrar: mostrar,
+                    ano: ano,
+                    apenas_lista: 1
+                },
+                function (data) {
+                    $("#containerTabelaAtividadesPendentes").html(data);
+                }
+            );
+        }
+
+        function filtrarAtividadesPendentesAno(reuniao_id) {
+            const ano = $("#filtroAnoAtividadesPendentes").val();
+            const mostrar = $("#modalAtividadesPendentes").data("mostrar") || "abertas";
+
+            carregarListaAtividadesPendentes(reuniao_id, mostrar, ano);
+        }
+
+        function alternarListaAtividadesPendentes(reuniao_id, mostrar) {
+            const ano = $("#filtroAnoAtividadesPendentes").val();
+
+            $.get(
+                "/unidade/reuniao_comando/atividades_pendentes/modal/" + reuniao_id + "/",
+                {
+                    mostrar: mostrar,
+                    ano: ano
+                },
+                function (data) {
+                    $("#modalAtividadesPendentes .modal-content").html(data);
+                    $("#modalAtividadesPendentes").data("mostrar", mostrar);
+                    $("#modalAtividadesPendentes").data("ano", ano);
+                }
+            );
+        }
+
+        function adicionarAtividadePendenteReuniao(reuniao_id, atividade_id) {
+            $.post(
+                "/unidade/reuniao_comando/atividades_pendentes/adicionar/",
+                {
+                    csrfmiddlewaretoken: "{{ csrf_token }}",
+                    reuniao_id: reuniao_id,
+                    atividade_id: atividade_id
+                },
+                function (response) {
+                    if (response.success) {
+                        $("#contador-aps-" + reuniao_id).text(response.total + " AP(s)");
+
+                        const mostrar = $("#modalAtividadesPendentes").data("mostrar") || "abertas";
+                        const ano = $("#modalAtividadesPendentes").data("ano") || $("#filtroAnoAtividadesPendentes").val();
+
+                        carregarListaAtividadesPendentes(reuniao_id, mostrar, ano);
+                    }
+                }
+            );
+        }
+
+        function retirarAtividadePendenteReuniao(reuniao_id, atividade_id) {
+            $.post(
+                "/unidade/reuniao_comando/atividades_pendentes/remover/",
+                {
+                    csrfmiddlewaretoken: "{{ csrf_token }}",
+                    reuniao_id: reuniao_id,
+                    atividade_id: atividade_id
+                },
+                function (response) {
+                    if (response.success) {
+                        $("#contador-aps-" + reuniao_id).text(response.total + " AP(s)");
+
+                        const mostrar = $("#modalAtividadesPendentes").data("mostrar") || "abertas";
+                        const ano = $("#modalAtividadesPendentes").data("ano") || $("#filtroAnoAtividadesPendentes").val();
+
+                        carregarListaAtividadesPendentes(reuniao_id, mostrar, ano);
+                    }
+                }
+            );
+        }
+    </script>
+
+{% endblock content %}

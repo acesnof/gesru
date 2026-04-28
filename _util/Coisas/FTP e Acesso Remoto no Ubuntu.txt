@@ -1,0 +1,74 @@
+----- FTP -----
+
+sudo apt-get install vsftpd
+
+sudo mv /etc/vsftpd.conf /etc/vsftpd.conf_orig
+
+sudo nano /etc/vsftpd.conf
+_______________________________________________________________________________________
+listen=NO
+listen_ipv6=YES
+anonymous_enable=NO
+local_enable=YES
+write_enable=YES
+local_umask=022
+dirmessage_enable=YES
+use_localtime=YES
+xferlog_enable=YES
+connect_from_port_20=YES
+chroot_local_user=YES
+secure_chroot_dir=/var/run/vsftpd/empty
+pam_service_name=vsftpd
+rsa_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
+rsa_private_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+ssl_enable=NO
+pasv_enable=Yes
+pasv_min_port=10000
+pasv_max_port=10100
+allow_writeable_chroot=YES
+user_sub_token=rtm
+local_root=/home/rtm
+_______________________________________________________________________________________
+
+sudo ufw allow from any to any port 20,21,10000:10100 proto tcp
+
+sudo service vsftpd restart
+
+sudo chown rtm:rtm /home/rtm/gesru
+
+
+----- ACESSO REMOTO -----
+
+sudo apt-get update
+
+sudo apt install xrdp
+
+sudo apt-get install xserver-xorg-core
+
+sudo apt-get install xorgxrdp
+
+sudo nano /etc/polkit-1/localauthority.conf.d/02-allow-colord.conf
+
+_______________________________________________________________________________________
+
+polkit.addRule(function(action, subject) {
+if ((action.id == “org.freedesktop.color-manager.create-device” || action.id == “org.freedesktop.color-manager.create-profile” || action.id == “org.freedesktop.color-manager.delete-device” || action.id == “org.freedesktop.color-manager.delete-profile” || action.id == “org.freedesktop.color-manager.modify-device” || action.id == “org.freedesktop.color-manager.modify-profile”) && subject.isInGroup(“{group}”))
+{
+return polkit.Result.YES;
+}
+});
+_______________________________________________________________________________________
+
+sudo ufw allow 3389/tcp
+
+sudo /etc/init.d/xrdp restart
+
+sudo systemctl status xrdp
+
+sudo systemctl enable xrdp
+
+Log out do Ubuntu
+
+_______________________________________________________________________________________
+
+Aceder do Windows com o Windows Remote Desktop Connection

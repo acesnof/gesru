@@ -1,0 +1,140 @@
+<div class="modal-header">
+    <h4 class="modal-title">
+        {% if editar %}Editar Item{% else %}Novo Item{% endif %}
+    </h4>
+    <button type="button" class="close" data-dismiss="modal">×</button>
+</div>
+
+<div class="modal-body">
+
+    <input type="hidden" id="item_id" value="{{ item_id|default:'' }}">
+    <input type="hidden" id="editar" value="{{ editar|default:'' }}">
+
+    <div class="form-group">
+        <label><b>Item</b></label> <small>Máx: 1000 caracteres (<span id="contador">0</span>)</small>
+        <textarea id="item" class="form-control" rows="4">{{ texto|default:'' }}</textarea>
+    </div>
+
+</div>
+
+<div class="modal-footer">
+    <button class="btn btn-default" data-dismiss="modal">Cancelar</button>
+    <button class="btn btn-primary" onclick="guardarItem()">Guardar</button>
+</div>
+
+<script>
+    function guardarItem() {
+
+        let item = $("#item").val().trim();
+        let item_id = $("#item_id").val();
+        let editar = $("#editar").val();
+
+        if (!item) {
+            alert("Introduza o item.");
+            return;
+        }
+
+        let url;
+        let data;
+
+        if (editar) {
+            url = "/unidade/reuniao_comando/ata/item/editar/";
+            data = {
+                item_id: item_id,
+                item: item,
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            };
+        } else {
+            url = "/unidade/reuniao_comando/ata/item/guardar/";
+            data = {
+                reuniao: "{{ reuniao_id }}",
+                grupo: "{{ grupo_id }}",
+                tipo: "{{ tipo }}",
+                item: item,
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            };
+        }
+
+        $.post(url, data, function (response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert(response.erro || "Erro ao guardar item.");
+            }
+        });
+    }
+</script>
+
+<script>
+    function atualizarContador() {
+        let texto = $("#item").val() || "";
+        let total = texto.length;
+
+        let contador = $("#contador");
+        contador.text(total);
+
+        if (total > 1000) {
+            contador.css({
+                "color": "red",
+                "font-weight": "bold"
+            });
+        } else {
+            contador.css({
+                "color": "",
+                "font-weight": ""
+            });
+        }
+    }
+
+    $(document).ready(function () {
+
+        $("#item").on("input", function () {
+            atualizarContador();
+        });
+
+        // Atualiza logo ao abrir (modo edição)
+        atualizarContador();
+    });
+
+
+    function guardarItem() {
+
+        let item = $("#item").val().trim();
+        let item_id = $("#item_id").val();
+        let editar = $("#editar").val();
+
+        if (!item) {
+            alert("Introduza o item.");
+            return;
+        }
+
+        let url;
+        let data;
+
+        if (editar) {
+            url = "/unidade/reuniao_comando/ata/item/editar/";
+            data = {
+                item_id: item_id,
+                item: item,
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            };
+        } else {
+            url = "/unidade/reuniao_comando/ata/item/guardar/";
+            data = {
+                reuniao: "{{ reuniao_id }}",
+                grupo: "{{ grupo_id }}",
+                tipo: "{{ tipo }}",
+                item: item,
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            };
+        }
+
+        $.post(url, data, function (response) {
+            if (response.success) {
+                location.reload();
+            } else {
+                alert(response.erro || "Erro ao guardar item.");
+            }
+        });
+    }
+</script>
