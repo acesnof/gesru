@@ -420,7 +420,7 @@ urlpatterns = [
     path('btm/ctmap/secretaria/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/condecoracoes/<int:pkk>/apagar/',
          views_btm_ctmap.btm_ctmap_carreira_jd_condecoracoes_apagar, name='btm_ctmap_carreira_jd_condecoracoes_apagar'),
 
-    path('btm/ctmap/secretaria/controlo/justica_disciplina/', views_btm_ctmap.btm_ctmap_secretaria_controlo_justica_disciplina, name='btm_ctmap_secretaria_controlo_justica_disciplina'),
+    path('btm/ctmap/secretaria/controlo/justica_disciplina/', views_btm_ctmap.btm_ctmap_secretaria_controlo_justica_disciplina_condecoracoes_louvores, name='btm_ctmap_secretaria_controlo_justica_disciplina_condecoracoes_louvores'),
 
     # Secretaria - Gestão de Efetivos
     path('btm/ctmap/secretaria/gestao_efetivos/', views_btm_ctmap.btm_ctmap_secretaria_gestao_efetivos,

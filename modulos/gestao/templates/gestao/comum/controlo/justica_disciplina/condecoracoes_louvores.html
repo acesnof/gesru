@@ -1,0 +1,1253 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8">
+    <title>Controlo de Condecorações e Louvores</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    {% include 'css.html' %}
+
+    <style>
+        :root {
+            --jd-verde: #1ab394;
+            --jd-cinza: #676a6c;
+            --jd-borda: #d9dee3;
+            --jd-fundo: #f3f3f4;
+            --jd-cond-header: rgba(246, 155, 153, 1);
+            --jd-cond-cell: rgba(255, 213, 217, 0.28);
+            --jd-louv-header: rgba(116, 188, 248, 1);
+            --jd-louv-cell: rgba(189, 224, 251, 0.28);
+        }
+
+        html,
+        body {
+            height: 100%;
+            background: var(--jd-fundo);
+            color: #2f4050;
+            overflow: hidden;
+        }
+
+        body {
+            margin: 0;
+            font-size: 12px;
+        }
+
+        .jd-page {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+            gap: 8px;
+        }
+
+        .jd-toolbar {
+            background: #fff;
+            border: 1px solid var(--jd-borda);
+            border-radius: 4px;
+            padding: 8px;
+            flex: 0 0 auto;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+        }
+
+        .jd-topline {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .jd-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            color: #2f4050;
+        }
+
+        .jd-subtitle {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .jd-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .jd-filter-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 260px;
+            gap: 8px;
+        }
+
+        .jd-filter-grid.com-subunidades {
+            grid-template-columns: 1.5fr 1fr 260px;
+        }
+
+        .jd-filter-box {
+            border: 1px solid var(--jd-borda);
+            background: #fbfbfb;
+            border-radius: 4px;
+            padding: 7px;
+        }
+
+        .jd-filter-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 5px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #676a6c;
+        }
+
+        .jd-filter-body {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 10px;
+            align-items: center;
+        }
+
+        .jd-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 7px;
+            border-radius: 4px;
+            background: #fff;
+            border: 1px solid #edf0f2;
+        }
+
+        .jd-group-name {
+            font-weight: 700;
+            margin-right: 4px;
+        }
+
+        .jd-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin: 0;
+            font-weight: 400;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .jd-check input {
+            margin: 0;
+        }
+
+        .jd-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            background: #fff;
+            border: 1px solid var(--jd-borda);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+            width: 100%;
+            max-width: 1920px;
+            margin: 0 auto;
+        }
+
+        .jd-report-header {
+            flex: 0 0 auto;
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--jd-borda);
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: center;
+            background: #fff;
+        }
+
+        .jd-report-title {
+            text-align: left;
+        }
+
+        .jd-report-title h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: #2f4050;
+        }
+
+        .jd-report-title small {
+            color: #888;
+            font-size: 10px;
+        }
+
+        .jd-legenda {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            font-size: 10px;
+            flex-wrap: wrap;
+        }
+
+        .jd-legenda span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .jd-square {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+        }
+
+        .jd-square.menos-2 {
+            background: #1ab394;
+        }
+
+        .jd-square.entre-2-3 {
+            background: #f8ac59;
+        }
+
+        .jd-square.mais-3 {
+            background: #ed5565;
+        }
+
+        .jd-square.sem-data {
+            background: rgba(150, 150, 150, 0.35);
+        }
+
+        .jd-table-wrap {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            text-align: center;
+        }
+
+        .tabela_jd th:first-child,
+        .tabela_jd td:first-child {
+            border-left: 1px solid rgba(100, 100, 100, 1);
+        }
+
+        .tabela_jd thead tr:first-child th {
+            border-top: 1px solid rgba(100, 100, 100, 1);
+        }
+
+        table.tabela_jd {
+            width: auto;
+            min-width: 1850px;
+            max-width: 100%;
+            table-layout: auto;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 8px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .tabela_jd th,
+        .tabela_jd td {
+            border-right: 1px solid rgba(100, 100, 100, 1);
+            border-bottom: 1px solid rgba(100, 100, 100, 1);
+            padding: 2px 2px;
+            text-align: center;
+            vertical-align: middle;
+            line-height: 1.15;
+        }
+
+        .tabela_jd thead th {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            background: #fff;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .tabela_jd thead tr:nth-child(1) th {
+            top: 0;
+            z-index: 7;
+            height: 24px;
+        }
+
+        .tabela_jd thead tr:nth-child(2) th {
+            top: 24px;
+            z-index: 6;
+        }
+
+        .tabela_jd .sticky-col {
+            position: sticky;
+            left: 0;
+            z-index: 4;
+        }
+
+        .tabela_jd thead .sticky-col {
+            z-index: 9;
+        }
+
+        .tabela_jd tbody .sticky-col {
+            background: #fff;
+        }
+
+        .tabela_jd tbody tr:hover td {
+            background-color: rgba(220, 220, 220, 0.55);
+        }
+
+        .tabela_jd tbody tr:hover .sticky-col {
+            background-color: rgba(220, 220, 220, 0.55);
+        }
+
+        .jd-th-base {
+            color: #fff;
+            background: rgba(100, 100, 100, 1) !important;
+            border-top: 1px solid rgba(100, 100, 100, 1);
+        }
+
+        .jd-th-cond {
+            color: #fff;
+            background: var(--jd-cond-header) !important;
+            font-size: 11px !important;
+        }
+
+        .jd-th-cond-light {
+            background: rgba(255, 213, 217, 1) !important;
+        }
+
+        .jd-th-louv {
+            color: #fff;
+            background: var(--jd-louv-header) !important;
+            font-size: 11px !important;
+        }
+
+        .jd-th-louv-light {
+            background: rgba(189, 224, 251, 1) !important;
+        }
+
+        .jd-th-cond-light img {
+            width: 24px;
+            max-width: 24px;
+        }
+
+        .jd-identificacao {
+            white-space: nowrap; /* 1 linha */
+            width: 1%; /* ajusta ao maior conteúdo */
+            text-align: left !important;
+            background: #fff;
+        }
+
+        .jd-identificacao a {
+            white-space: nowrap;
+            display: inline-block;
+        }
+
+        .jd-identificacao a:hover {
+            color: var(--jd-verde);
+        }
+
+        .jd-col-data {
+            width: 52px;
+            min-width: 52px;
+            max-width: 52px;
+            white-space: nowrap;
+        }
+
+        .jd-col-mini {
+            width: 42px;
+            min-width: 42px;
+            max-width: 42px;
+        }
+
+        .jd-cell-cond {
+            background: var(--jd-cond-cell);
+        }
+
+        .jd-cell-louv {
+            background: var(--jd-louv-cell);
+        }
+
+        .jd-data-badge {
+            display: block;
+            line-height: 1.2;
+            white-space: nowrap;
+            font-size: 8px;
+        }
+
+        .jd-status {
+            color: #fff;
+            font-weight: 700;
+            font-size: 8px;
+            white-space: nowrap;
+        }
+
+        .jd-status.menos-2 {
+            background: #1ab394 !important;
+        }
+
+        .jd-status.entre-2-3 {
+            background: #f8ac59 !important;
+        }
+
+        .jd-status.mais-3 {
+            background: #ed5565 !important;
+        }
+
+        .jd-status.sem-data {
+            background: rgba(150, 150, 150, 0.2) !important;
+            color: #676a6c;
+        }
+
+        .jd-empty {
+            padding: 60px 20px;
+            text-align: center;
+            color: #ed5565;
+            font-weight: 700;
+        }
+
+        .jd-search {
+            height: 30px;
+            border: 1px solid #e5e6e7;
+            border-radius: 0;
+            padding: 5px 8px;
+            min-width: 260px;
+            font-size: 12px;
+        }
+
+        .jd-search:focus {
+            border-color: var(--jd-verde);
+            outline: none;
+        }
+
+        .jd-mmm-alert {
+            color: #ed5565;
+            font-size: 11px;
+        }
+
+        @media (max-width: 1919px) {
+            .jd-content {
+                max-width: none;
+            }
+
+            .jd-table-wrap {
+                overflow-x: auto;
+            }
+
+            table.tabela_jd {
+                width: 1850px;
+                min-width: 1850px;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .jd-filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            body {
+                overflow: auto;
+            }
+
+            .jd-page {
+                min-height: 100vh;
+                height: auto;
+            }
+
+            .jd-content {
+                min-height: 600px;
+            }
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 5mm;
+        }
+
+        @media print {
+            html,
+            body {
+                overflow: visible !important;
+                background: #fff !important;
+                height: auto !important;
+            }
+
+            .jd-page {
+                height: auto !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+
+            .jd-toolbar,
+            .jd-actions,
+            .jd-search,
+            .jd-legenda {
+                display: none !important;
+            }
+
+            .jd-content {
+                border: none !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+                display: block !important;
+                max-width: none !important;
+                width: 100% !important;
+            }
+
+            .jd-report-header {
+                border: none !important;
+                display: block !important;
+                text-align: center !important;
+                padding: 4px 0 6px 0 !important;
+            }
+
+            .jd-report-title {
+                text-align: center !important;
+            }
+
+            .jd-report-title h2 {
+                font-size: 14px !important;
+            }
+
+            .jd-report-title small {
+                display: none !important;
+            }
+
+            .jd-table-wrap {
+                overflow: visible !important;
+            }
+
+            table.tabela_jd {
+                width: 100% !important;
+                min-width: 0 !important;
+                font-size: 5.5px !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+            }
+
+            .tabela_jd th,
+            .tabela_jd td {
+                padding: 1px 2px !important;
+                position: static !important;
+                line-height: 1.05 !important;
+                border-right: 0.4px solid #666 !important;
+                border-bottom: 0.4px solid #666 !important;
+            }
+
+            .tabela_jd th:first-child,
+            .tabela_jd td:first-child {
+                border-left: 0.4px solid #666 !important;
+            }
+
+            .tabela_jd thead tr:first-child th {
+                border-top: 0.4px solid #666 !important;
+            }
+
+            .tabela_jd .sticky-col,
+            .tabela_jd thead .sticky-col,
+            .tabela_jd tbody .sticky-col {
+                position: static !important;
+                left: auto !important;
+                z-index: auto !important;
+            }
+
+            .jd-identificacao {
+                width: 34mm !important;
+                min-width: 34mm !important;
+                max-width: 34mm !important;
+                white-space: nowrap !important;
+                overflow: hidden !important;
+                font-size: 5.5px !important;
+                text-align: left !important;
+            }
+
+            .jd-identificacao a {
+                white-space: nowrap !important;
+                display: inline !important;
+                font-size: 5.5px !important;
+            }
+
+            .jd-col-data {
+                width: 42px !important;
+                min-width: 42px !important;
+                max-width: 42px !important;
+            }
+
+            .jd-col-mini {
+                width: 30px !important;
+                min-width: 30px !important;
+                max-width: 30px !important;
+            }
+
+            .jd-data-badge,
+            .jd-status {
+                font-size: 6px !important;
+            }
+
+            .jd-th-cond,
+            .jd-th-louv {
+                font-size: 8px !important;
+            }
+
+            .jd-th-cond-light img {
+                width: 18px !important;
+                max-width: 18px !important;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="jd-page">
+
+    <form method="get" class="jd-toolbar" id="formFiltrosJD">
+
+        <div class="jd-topline">
+            <div>
+                <h1 class="jd-title">Controlo de Condecorações e Louvores</h1>
+                <div class="jd-subtitle">
+                    Registos encontrados: <b>{{ total_pessoas }}</b> · Data: {{ hoje|date:"d/m/Y" }}
+                </div>
+            </div>
+
+            <div class="jd-actions">
+                <input type="text" id="pesquisaRapidaJD" class="jd-search" placeholder="Pesquisa rápida...">
+
+                <button type="submit" class="btn btn-success btn-xs">
+                    <i class="fa fa-arrow-alt-right"></i> Filtrar
+                </button>
+                <a href="{% if subun_ccs == 1 %}{% url 'ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores' %}{% elif subun_compge == 1 %}{% url 'compge_secretaria_controlo_justica_disciplina_condecoracoes_louvores' %}{% elif subun_btm == 1 %}{% url 'btm_secretaria_controlo_justica_disciplina_condecoracoes_louvores' %}{% elif subun_btm_ccs == 1 %}{% url 'btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores' %}{% elif subun_btm_ctm == 1 %}{% url 'btm_ctm_secretaria_controlo_justica_disciplina_condecoracoes_louvores' %}{% elif subun_btm_ctmap == 1 %}{% url 'btm_ctmap_secretaria_controlo_justica_disciplina_condecoracoes_louvores' %}{% elif em_secpes_pessoal == 1 %}{% url 'em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores' %}{% endif %}" class="btn btn-default btn-xs">
+                    <i class="fa fa-times"></i> Limpar
+                </a>
+
+                <button type="button" class="btn btn-primary btn-xs" onclick="window.print();">
+                    <i class="fa fa-print"></i> Imprimir
+                </button>
+
+                <button type="button" class="btn btn-info btn-xs" onclick="exportarTabelaJDExcel();">
+                    <i class="fa fa-file-excel"></i> Excel
+                </button>
+            </div>
+        </div>
+
+        <div class="jd-filter-grid {% if mostrar_filtro_subunidades %}com-subunidades{% endif %}">
+
+            <div class="jd-filter-box">
+                <div class="jd-filter-title">
+                    <span>Postos / Categorias</span>
+                    <label class="jd-check">
+                        <input type="checkbox" data-check-all=".jd-posto-check">
+                        Todos
+                    </label>
+                </div>
+
+                <div class="jd-filter-body">
+                    {% for grupo in grupos_postos %}
+                        <div class="jd-group">
+                            <label class="jd-check jd-group-name {{ grupo.classe }}">
+                                <input type="checkbox" data-check-all=".jd-posto-{{ grupo.key }}">
+                                {{ grupo.titulo }}
+                            </label>
+
+                            {% for posto in grupo.postos %}
+                                <label class="jd-check">
+                                    <input
+                                            type="checkbox"
+                                            name="{{ posto.param }}"
+                                            value="{{ posto.abreviatura }}"
+                                            class="jd-posto-check jd-posto-{{ grupo.key }}"
+                                            {% if posto.selecionado %}checked{% endif %}
+                                    >
+                                    {{ posto.abreviatura }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% if mostrar_filtro_subunidades %}
+                <div class="jd-filter-box">
+                    <div class="jd-filter-title">
+                        <span>Subunidades</span>
+                        <label class="jd-check">
+                            <input type="checkbox" data-check-all=".jd-subunidade-check">
+                            Todas
+                        </label>
+                    </div>
+
+                    <div class="jd-filter-body">
+                        {% for sub in subunidades %}
+                            <label class="jd-check">
+                                <input
+                                        type="checkbox"
+                                        name="{{ sub.param }}"
+                                        value="{{ sub.valor }}"
+                                        class="jd-subunidade-check"
+                                        {% if sub.selecionado %}checked{% endif %}
+                                >
+                                {{ sub.label }}
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+
+            <div class="jd-filter-box">
+                <div class="jd-filter-title">
+                    <span>Mapa</span>
+                    <label class="jd-check">
+                        <input type="checkbox" data-check-all=".jd-mapa-check">
+                        Ambos
+                    </label>
+                </div>
+
+                <div class="jd-filter-body">
+                    <label class="jd-check">
+                        <input
+                                type="checkbox"
+                                name="get_cond"
+                                value="1"
+                                class="jd-mapa-check"
+                                {% if mostrar_condecoracoes %}checked{% endif %}
+                        >
+                        Condecorações
+                    </label>
+
+                    <label class="jd-check">
+                        <input
+                                type="checkbox"
+                                name="get_louv"
+                                value="1"
+                                class="jd-mapa-check"
+                                {% if mostrar_louvores %}checked{% endif %}
+                        >
+                        Louvores
+                    </label>
+                </div>
+            </div>
+
+        </div>
+    </form>
+
+    <div class="jd-content">
+
+        <div class="jd-report-header">
+            <div class="jd-report-title">
+                <h2>
+                    CONTROLO DE
+                    {% if mostrar_condecoracoes and not mostrar_louvores %}
+                        CONDECORAÇÕES
+                    {% elif not mostrar_condecoracoes and mostrar_louvores %}
+                        LOUVORES
+                    {% else %}
+                        CONDECORAÇÕES E LOUVORES
+                    {% endif %}
+                    EM {{ hoje|date:"d/m/Y" }}
+                </h2>
+            </div>
+
+            <div class="jd-legenda">
+                <span><i class="jd-square menos-2"></i> Menos de 2 anos</span>
+                <span><i class="jd-square entre-2-3"></i> Entre 2 e 3 anos</span>
+                <span><i class="jd-square mais-3"></i> Mais de 3 anos</span>
+                <span><i class="jd-square sem-data"></i> Sem registo</span>
+            </div>
+        </div>
+
+        {% if tem_resultado_visivel %}
+
+            <div class="jd-table-wrap">
+                <table class="tabela_jd" id="tabelaJD">
+                    <thead>
+                    <tr>
+                        <th colspan="3" class="jd-th-base sticky-col"></th>
+
+                        {% if mostrar_condecoracoes %}
+                            <th colspan="{{ tipos_condecoracoes|length|add:1 }}" class="jd-th-cond">
+                                Condecorações
+                            </th>
+                        {% endif %}
+
+                        {% if mostrar_louvores %}
+                            <th colspan="{{ entidades_louvores|length|add:3 }}" class="jd-th-louv">
+                                Louvores
+                            </th>
+                        {% endif %}
+                    </tr>
+
+                    <tr>
+                        <th class="jd-th-base sticky-col">Identificação</th>
+                        <th class="jd-th-base jd-col-data">Colocação<br>RTm</th>
+                        <th class="jd-th-base jd-col-data">Colocação<br>BTm</th>
+
+                        {% if mostrar_condecoracoes %}
+                            {% for tipo in tipos_condecoracoes %}
+                                <th class="jd-th-cond-light jd-col-mini">
+                                    {{ tipo.abreviatura }}<br>
+                                    {% if tipo.passadeira %}
+                                        <img src="{{ tipo.passadeira.url }}" width="30" alt="{{ tipo.abreviatura }}">
+                                    {% endif %}
+                                </th>
+                            {% endfor %}
+
+                            <th class="jd-th-cond jd-col-data">Última</th>
+                        {% endif %}
+
+                        {% if mostrar_louvores %}
+                            {% for entidade in entidades_louvores %}
+                                <th class="jd-th-louv-light jd-col-mini">
+                                    {{ entidade.abreviatura }}
+                                </th>
+                            {% endfor %}
+
+                            <th class="jd-th-louv jd-col-data">Último<br>RTm</th>
+                            <th class="jd-th-louv jd-col-data">Último<br>Geral</th>
+                            <th class="jd-th-base jd-col-mini">Análise<br>MMM</th>
+                        {% endif %}
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    {% for pessoa in dados %}
+                        <tr>
+                            <td class="jd-identificacao sticky-col">
+                                <a href="#"
+                                   onclick="window.open('/gestao/{% if subun_ccs == 1 %}ccs/secretaria{% elif subun_compge == 1 %}compge/secretaria{% elif subun_btm == 1 %}btm/secretaria{% elif subun_btm_ccs == 1 %}btm/ccs/secretaria{% elif subun_btm_ctm == 1 %}btm/ctm/secretaria{% elif subun_btm_ctmap == 1 %}btm/ctmap/secretaria{% elif em_secpes_pessoal == 1 %}em/secpes/pessoal{% endif %}/pessoas_vinculadas/{{ pessoa.id }}/carreira/justica_disciplina/', '_blank'); return false;">
+                                    <b>{{ pessoa.posto|upper }}</b> {{ pessoa.nome }}
+                                </a>
+                            </td>
+
+                            <td class="jd-col-data">{{ pessoa.data_colocacao|date:"d/m/Y" }}</td>
+                            <td class="jd-col-data">{{ pessoa.data_colocacao_btm|date:"d/m/Y" }}</td>
+
+                            {% if mostrar_condecoracoes %}
+                                {% for coluna in pessoa.condecoracoes_colunas %}
+                                    <td class="jd-cell-cond">
+                                        {% for condecoracao in coluna %}
+                                            <span
+                                                    class="jd-data-badge"
+                                                    title="{% for louvor in condecoracao.louvores_cativos %}* {{ louvor.entidade }}: {{ louvor.data_fmt }} {% endfor %}">
+                                                {{ condecoracao.data_fmt }}
+                                            </span>
+                                        {% endfor %}
+                                    </td>
+                                {% endfor %}
+
+                                <td class="jd-status {{ pessoa.cor_ultima_condecoracao }}">
+                                    {{ pessoa.ultima_condecoracao|date:"d/m/Y" }}
+                                </td>
+                            {% endif %}
+
+                            {% if mostrar_louvores %}
+                                {% for coluna in pessoa.louvores_colunas %}
+                                    <td class="jd-cell-louv">
+                                        {% for louvor in coluna %}
+                                            <span
+                                                    class="jd-data-badge"
+                                                    title="{% if louvor.elegivel_para %}Elegível: {{ louvor.elegivel_para }}{% endif %}{% if louvor.cativo_para %} | Cativo: {{ louvor.cativo_para|join:', ' }}{% endif %}">
+                                                {{ louvor.data_fmt }}
+                                            </span>
+                                        {% endfor %}
+                                    </td>
+                                {% endfor %}
+
+                                <td class="jd-status {{ pessoa.cor_ultimo_louvor_unidade }}">
+                                    {{ pessoa.ultimo_louvor_unidade|date:"d/m/Y" }}
+                                </td>
+
+                                <td class="jd-status {{ pessoa.cor_ultimo_louvor }}">
+                                    {{ pessoa.ultimo_louvor|date:"d/m/Y" }}
+                                </td>
+
+                                <td>
+                                    {% if pessoa.louvores_mmm %}
+                                        <i class="fa-solid fa-circle jd-mmm-alert" title="Tem 3 ou mais louvores MMM não cativos"></i>
+                                    {% endif %}
+
+                                    {% if pessoa.louvores_mmm_nao_cativos_count > 0 %}
+                                        [{{ pessoa.louvores_mmm_nao_cativos_count }}]
+                                    {% endif %}
+                                </td>
+                            {% endif %}
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="999" class="jd-empty">
+                                Não existem militares/civis para os filtros selecionados.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+            <div class="jd-empty">
+                Selecione postos/categorias, subunidades e pelo menos uma opção: Condecorações ou Louvores.
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+
+{% include 'js_v2.html' %}
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        inicializarCheckAllJD();
+        inicializarPesquisaRapidaJD();
+    });
+
+    function inicializarCheckAllJD() {
+        document.querySelectorAll("[data-check-all]").forEach(function (checkAll) {
+            const seletor = checkAll.getAttribute("data-check-all");
+            const checks = Array.from(document.querySelectorAll(seletor));
+
+            function atualizarEstadoPai() {
+                if (!checks.length) {
+                    checkAll.checked = false;
+                    checkAll.indeterminate = false;
+                    return;
+                }
+
+                const totalSelecionados = checks.filter(function (c) {
+                    return c.checked;
+                }).length;
+
+                checkAll.checked = totalSelecionados === checks.length;
+                checkAll.indeterminate = totalSelecionados > 0 && totalSelecionados < checks.length;
+            }
+
+            checkAll.addEventListener("change", function () {
+                checks.forEach(function (check) {
+                    check.checked = checkAll.checked;
+                });
+                atualizarEstadoPai();
+            });
+
+            checks.forEach(function (check) {
+                check.addEventListener("change", atualizarEstadoPai);
+            });
+
+            atualizarEstadoPai();
+        });
+    }
+
+    function inicializarPesquisaRapidaJD() {
+        const input = document.getElementById("pesquisaRapidaJD");
+        const tabela = document.getElementById("tabelaJD");
+
+        if (!input || !tabela) {
+            return;
+        }
+
+        input.addEventListener("keyup", function () {
+            const termo = normalizarTextoJD(input.value);
+
+            tabela.querySelectorAll("tbody tr").forEach(function (linha) {
+                const textoLinha = normalizarTextoJD(linha.innerText);
+                linha.style.display = textoLinha.includes(termo) ? "" : "none";
+            });
+        });
+    }
+
+    function normalizarTextoJD(texto) {
+        return (texto || "")
+            .toString()
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+    }
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        inicializarCheckAllJD();
+        inicializarPesquisaRapidaJD();
+    });
+
+    function inicializarCheckAllJD() {
+        document.querySelectorAll("[data-check-all]").forEach(function (checkAll) {
+            const seletor = checkAll.getAttribute("data-check-all");
+            const checks = Array.from(document.querySelectorAll(seletor));
+
+            function atualizarEstadoPai() {
+                if (!checks.length) {
+                    checkAll.checked = false;
+                    checkAll.indeterminate = false;
+                    return;
+                }
+
+                const totalSelecionados = checks.filter(function (c) {
+                    return c.checked;
+                }).length;
+
+                checkAll.checked = totalSelecionados === checks.length;
+                checkAll.indeterminate = totalSelecionados > 0 && totalSelecionados < checks.length;
+            }
+
+            checkAll.addEventListener("change", function () {
+                checks.forEach(function (check) {
+                    check.checked = checkAll.checked;
+                });
+                atualizarEstadoPai();
+            });
+
+            checks.forEach(function (check) {
+                check.addEventListener("change", atualizarEstadoPai);
+            });
+
+            atualizarEstadoPai();
+        });
+    }
+
+    function inicializarPesquisaRapidaJD() {
+        const input = document.getElementById("pesquisaRapidaJD");
+        const tabela = document.getElementById("tabelaJD");
+
+        if (!input || !tabela) {
+            return;
+        }
+
+        input.addEventListener("keyup", function () {
+            const termo = normalizarTextoJD(input.value);
+
+            tabela.querySelectorAll("tbody tr").forEach(function (linha) {
+                const textoLinha = normalizarTextoJD(linha.innerText);
+                linha.style.display = textoLinha.includes(termo) ? "" : "none";
+            });
+        });
+    }
+
+    function normalizarTextoJD(texto) {
+        return (texto || "")
+            .toString()
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function exportarTabelaJDExcel() {
+        const tabelaOriginal = document.getElementById("tabelaJD");
+
+        if (!tabelaOriginal) {
+            alert("Não existe tabela para exportar.");
+            return;
+        }
+
+        const tabelaExportacao = document.createElement("table");
+
+        const theadClone = tabelaOriginal.querySelector("thead").cloneNode(true);
+        tabelaExportacao.appendChild(theadClone);
+
+        const tbodyExportacao = document.createElement("tbody");
+
+        tabelaOriginal.querySelectorAll("tbody tr").forEach(function (linhaOriginal) {
+            if (linhaOriginal.style.display === "none") {
+                return;
+            }
+
+            const celulasOriginais = Array.from(linhaOriginal.children);
+
+            if (!celulasOriginais.length) {
+                return;
+            }
+
+            const celulasFixas = celulasOriginais.slice(0, 3);
+            const celulasDados = celulasOriginais.slice(3);
+
+            const dadosPorCelula = celulasDados.map(function (celula) {
+                const datas = Array.from(celula.querySelectorAll(".jd-data-badge"))
+                    .map(function (span) {
+                        return span.innerText.trim();
+                    })
+                    .filter(function (texto) {
+                        return texto !== "";
+                    });
+
+                if (datas.length > 0) {
+                    return {
+                        tipo: "lista_datas",
+                        valores: datas
+                    };
+                }
+
+                return {
+                    tipo: "valor_unico",
+                    valores: [celula.innerText.trim()]
+                };
+            });
+
+            const maxLinhasPessoa = Math.max(
+                1,
+                ...dadosPorCelula.map(function (item) {
+                    return item.tipo === "lista_datas" ? item.valores.length : 1;
+                })
+            );
+
+            for (let i = 0; i < maxLinhasPessoa; i++) {
+                const novaLinha = document.createElement("tr");
+
+                /*
+                    Colunas fixas:
+                    0 - Identificação
+                    1 - Colocação RTm
+                    2 - Colocação BTm
+
+                    Todas ficam unidas verticalmente.
+                */
+                celulasFixas.forEach(function (celulaFixa) {
+                    if (i === 0) {
+                        const novaCelula = document.createElement("td");
+                        novaCelula.innerText = celulaFixa.innerText.trim();
+                        novaCelula.setAttribute("rowspan", maxLinhasPessoa);
+                        novaCelula.style.verticalAlign = "middle";
+                        novaLinha.appendChild(novaCelula);
+                    }
+                });
+
+                /*
+                    Colunas dinâmicas:
+                    - Datas de condecorações/louvores ficam uma por linha.
+                    - Valores únicos ficam unidos verticalmente:
+                        Última condecoração
+                        Último RTm
+                        Último Geral
+                        Análise MMM
+                */
+                dadosPorCelula.forEach(function (item) {
+                    const novaCelula = document.createElement("td");
+
+                    if (item.tipo === "lista_datas") {
+                        novaCelula.innerText = item.valores[i] || "";
+                        novaLinha.appendChild(novaCelula);
+                        return;
+                    }
+
+                    if (i === 0) {
+                        novaCelula.innerText = item.valores[0] || "";
+                        novaCelula.setAttribute("rowspan", maxLinhasPessoa);
+                        novaCelula.style.verticalAlign = "middle";
+                        novaLinha.appendChild(novaCelula);
+                    }
+                });
+
+                tbodyExportacao.appendChild(novaLinha);
+            }
+        });
+
+        tabelaExportacao.appendChild(tbodyExportacao);
+
+        tabelaExportacao.querySelectorAll("a").forEach(function (link) {
+            link.replaceWith(document.createTextNode(link.innerText));
+        });
+
+        tabelaExportacao.querySelectorAll("img").forEach(function (img) {
+            img.remove();
+        });
+
+        tabelaExportacao.querySelectorAll("*").forEach(function (el) {
+            el.removeAttribute("class");
+            el.removeAttribute("style");
+            el.removeAttribute("title");
+            el.removeAttribute("onclick");
+        });
+
+        const titulo = document.querySelector(".jd-report-title h2")
+            ? document.querySelector(".jd-report-title h2").innerText.trim()
+            : "Controlo de Condecorações e Louvores";
+
+        const htmlExcel = `
+            <html xmlns:o="urn:schemas-microsoft-com:office:office"
+                  xmlns:x="urn:schemas-microsoft-com:office:excel"
+                  xmlns="http://www.w3.org/TR/REC-html40">
+            <head>
+                <meta charset="utf-8">
+                <style>
+                    body {
+                        font-family: Arial, sans-serif;
+                    }
+
+                    .titulo-exportacao {
+                        font-size: 14px;
+                        font-weight: bold;
+                        text-align: center;
+                        margin-bottom: 10px;
+                    }
+
+                    table {
+                        border-collapse: collapse;
+                        font-family: Arial, sans-serif;
+                        font-size: 10px;
+                    }
+
+                    th, td {
+                        border: 1px solid #666;
+                        padding: 3px;
+                        text-align: center;
+                        vertical-align: middle;
+                        white-space: nowrap;
+                    }
+
+                    th {
+                        font-weight: bold;
+                        background: #eeeeee;
+                    }
+                </style>
+            </head>
+            <body>
+                <div class="titulo-exportacao">${escapeHtmlJD(titulo)}</div>
+                <br>
+                ${tabelaExportacao.outerHTML}
+            </body>
+            </html>
+        `;
+
+        const blob = new Blob([htmlExcel], {
+            type: "application/vnd.ms-excel;charset=utf-8;"
+        });
+
+        const dataAtual = new Date();
+        const dia = String(dataAtual.getDate()).padStart(2, "0");
+        const mes = String(dataAtual.getMonth() + 1).padStart(2, "0");
+        const ano = dataAtual.getFullYear();
+
+        const nomeFicheiro = `Controlo_Condecoracoes_Louvores_${dia}_${mes}_${ano}.xls`;
+
+        const linkDownload = document.createElement("a");
+        linkDownload.href = URL.createObjectURL(blob);
+        linkDownload.download = nomeFicheiro;
+
+        document.body.appendChild(linkDownload);
+        linkDownload.click();
+        document.body.removeChild(linkDownload);
+
+        URL.revokeObjectURL(linkDownload.href);
+    }
+
+    function escapeHtmlJD(texto) {
+        return String(texto)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+</script>
+
+</body>
+</html>

@@ -1,5 +1,7 @@
 from datetime import datetime
 from modulos.pessoas.vinculadas.models import SinopsesManuais, GuiasMarchaInternasSinopses, GuiasMarchaExternasSinopses
+from django.shortcuts import get_object_or_404
+from django.contrib.auth.models import User
 
 
 def obter_ultimo_numero_sinopse():
@@ -349,4 +351,162 @@ def build_stats_ferias(dias_de_ferias_qs, base_qs, agora):
             "por_planear": max(direitos["fout_total"] - fout_planeadas, 0),
             "overplanned": (fout_planeadas > direitos["fout_total"]),
         },
+    }
+
+
+def construir_contexto_carreira_jd(pk):
+    hoje = timezone.now().date()
+
+    user = get_object_or_404(User, id=pk)
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+
+    # ===============================
+    # LOUVORES (1 query)
+    # ===============================
+    louvores = list(
+        PessoaVinculadaCarreiraJDLouvores.objects
+        .filter(user_id=pk)
+        .select_related("entidade")
+        .order_by("-data")
+    )
+
+    nr_louvores = len(louvores)
+    louvor_recente = louvores[0] if louvores else None
+
+    # ===============================
+    # CONDECORAÇÕES (1 query)
+    # ===============================
+    condecoracoes = list(
+        PessoaVinculadaCarreiraJDCondecoracoes.objects
+        .filter(user_id=pk)
+        .select_related("condecoracao")
+        .prefetch_related("louvores_cativos")
+        .order_by("-data")
+    )
+
+    nr_condecoracoes = len(condecoracoes)
+    condecoracao_recente = condecoracoes[0] if condecoracoes else None
+
+    # ===============================
+    # FUNÇÃO DURAÇÃO
+    # ===============================
+    def calc(data):
+        if not data:
+            return 0, 0, 0, 0
+
+        total = (hoje - data).days
+        anos = total // 365
+        meses = (total % 365) // 30
+        dias = (total % 365) % 30
+        return total, anos, meses, dias
+
+    l_total, l_anos, l_meses, l_dias = calc(louvor_recente.data if louvor_recente else None)
+    c_total, c_anos, c_meses, c_dias = calc(condecoracao_recente.data if condecoracao_recente else None)
+
+    # ===============================
+    # LOUVORES CATIVOS
+    # ===============================
+    louvores_cativos_ids = list({
+        l.id
+        for c in condecoracoes
+        for l in c.louvores_cativos.all()
+    })
+
+    # ===============================
+    # CLASSIFICAÇÃO (em memória)
+    # ===============================
+    def contem(texto, termos):
+        texto = (texto or "").lower()
+        return any(t.lower() in texto for t in termos)
+
+    grupos = {
+        "louvor_msd_p1": [],
+        "louvor_msd_p2": [],
+        "louvor_msd_p3": [],
+
+        "louvor_mmm_p1": [],
+        "louvor_mmm_p2": [],
+        "louvor_mmm_p3": [],
+        "louvor_mmm_p4": [],
+        "louvor_mmm_p5": [],
+        "louvor_mmm_p6": [],
+        "louvor_mmm_p7": [],
+
+        "louvor_mah_p1": [],
+        "louvor_mah_p2": [],
+        "louvor_mah_p3": [],
+        "louvor_mah_p4": [],
+    }
+
+    for l in louvores:
+        t = l.texto or ""
+
+        if contem(t, ["Relevantes"]):
+            grupos["louvor_msd_p1"].append(l)
+
+        if contem(t, ["Extraordinários", "Extraordinarios"]):
+            grupos["louvor_msd_p2"].append(l)
+
+        if contem(t, ["Honra e lustre"]):
+            grupos["louvor_msd_p3"].append(l)
+
+        if contem(t, ["Excecionais qualidades e virtudes militares"]):
+            grupos["louvor_mmm_p1"].append(l)
+
+        if contem(t, ["Elevados dotes de carácter", "caracter"]):
+            grupos["louvor_mmm_p2"].append(l)
+
+        if contem(t, ["Lealdade"]):
+            grupos["louvor_mmm_p3"].append(l)
+
+        if contem(t, ["Abnega"]):
+            grupos["louvor_mmm_p4"].append(l)
+
+        if contem(t, ["Espírito de sacrifício", "sacrificio"]):
+            grupos["louvor_mmm_p5"].append(l)
+
+        if contem(t, ["Obediência", "Obediencia"]):
+            grupos["louvor_mmm_p6"].append(l)
+
+        if contem(t, ["Competência Profissional"]):
+            grupos["louvor_mmm_p7"].append(l)
+
+        if contem(t, ["Elevada competência"]):
+            grupos["louvor_mah_p1"].append(l)
+
+        if contem(t, ["Extraordinário desempenho"]):
+            grupos["louvor_mah_p2"].append(l)
+
+        if contem(t, ["Relevantes qualidades pessoais"]):
+            grupos["louvor_mah_p3"].append(l)
+
+        if contem(t, ["Contribuindo significativamente"]) and contem(t, ["Exército", "Exercito"]):
+            grupos["louvor_mah_p4"].append(l)
+
+    return {
+        **grupos,
+
+        "user": user,
+        "pessoa_vinculada": pessoa_vinculada,
+
+        "carreira_jd_louvores": louvores,
+        "nr_carreira_jd_louvores": nr_louvores,
+        "carreira_jd_louvores_recente": louvor_recente,
+        "l_dias_diferenca": l_total,
+        "l_total_dias": l_total,
+        "l_anos": l_anos,
+        "l_meses": l_meses,
+        "l_dias": l_dias,
+
+        "carreira_jd_condecoracoes": condecoracoes,
+        "nr_carreira_jd_condecoracoes": nr_condecoracoes,
+        "carreira_jd_condecoracoes_recente": condecoracao_recente,
+        "c_dias_diferenca": c_total,
+        "c_total_dias": c_total,
+        "c_anos": c_anos,
+        "c_meses": c_meses,
+        "c_dias": c_dias,
+
+        "condecoracoes": condecoracoes,
+        "louvores_cativos_ids": louvores_cativos_ids,
     }

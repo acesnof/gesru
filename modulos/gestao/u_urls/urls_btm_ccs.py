@@ -420,7 +420,7 @@ urlpatterns = [
     path('btm/ccs/secretaria/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/condecoracoes/<int:pkk>/apagar/',
          views_btm_ccs.btm_ccs_carreira_jd_condecoracoes_apagar, name='btm_ccs_carreira_jd_condecoracoes_apagar'),
 
-    path('btm/ccs/secretaria/controlo/justica_disciplina/', views_btm_ccs.btm_ccs_secretaria_controlo_justica_disciplina, name='btm_ccs_secretaria_controlo_justica_disciplina'),
+    path('btm/ccs/secretaria/controlo/justica_disciplina/', views_btm_ccs.btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores, name='btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores'),
     
 
 

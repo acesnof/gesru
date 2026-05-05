@@ -5,21 +5,16 @@ from modulos.gestao.filters import *
 from modulos.gestao.decorators import *
 from modulos.qop.models import QOPCargoPostoPessoal
 from django.db.models import Max
-from django.contrib.auth.models import User
 from datetime import timedelta
-from django.utils import timezone
 from django.utils.html import format_html
 from django.db.models import Value, CharField
 from django.db.models.functions import Concat
 from django.utils.html import strip_tags
 from datetime import time
 from modulos.gestao.models import PessoaVinculada
-from django.template.loader import render_to_string
 from collections import defaultdict
-from django.shortcuts import render, get_object_or_404
-from django.http import JsonResponse
 from django.contrib.auth.decorators import login_required, user_passes_test
-
+from modulos.gestao.utils import *
 from modulos.gestao.models import (PessoaVinculadaFormacaoAcademica, EstatutoTrabalhadorEstudante, EstatutoTrabalhadorEstudanteAtribuicaoDias)
 from modulos.gestao.forms import EstatutoDisciplinaForm, EstatutoDiaForm
 
@@ -1834,137 +1829,31 @@ def em_secpes_carreira_certificacoes_apagar(request, pk=None, pkk=None):
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina
 
 
+def calcular_duracao(data, hoje):
+    if not data:
+        return 0, 0, 0, 0
+
+    diff = hoje - data
+    dias_total = diff.days
+
+    anos = dias_total // 365
+    meses = (dias_total % 365) // 30
+    dias = (dias_total % 365) % 30
+
+    return dias_total, anos, meses, dias
+
+
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def em_secpes_carreira_justica_disciplina(request, pk=None):
-    hoje = timezone.now().date()
-    user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
 
-    carreira_jd_louvores = PessoaVinculadaCarreiraJDLouvores.objects.filter(user_id=pk)
-    nr_carreira_jd_louvores = PessoaVinculadaCarreiraJDLouvores.objects.filter(user_id=pk).count()
-    if nr_carreira_jd_louvores > 0:
-        carreira_jd_louvores_recente = PessoaVinculadaCarreiraJDLouvores.objects.filter(user_id=pk).order_by('-data')[0]
-        l_diferenca = hoje - carreira_jd_louvores_recente.data
-        l_dias_diferenca = l_diferenca.days
-        l_int_dias_diferenca = int(l_dias_diferenca)
-        l_total_dias = l_int_dias_diferenca
+    context = construir_contexto_carreira_jd(pk)
 
-        l_duracao = timedelta(days=l_total_dias)
-        l_anos = l_duracao.days // 365
-        l_meses = (l_duracao.days % 365) // 30
-        l_dias = (l_duracao.days % 365) % 30
-
-    else:
-        carreira_jd_louvores_recente = 0
-        l_dias_diferenca = 0
-        l_total_dias = 0
-
-        l_duracao = 0
-        l_anos = 0
-        l_meses = 0
-        l_dias = 0
-
-    carreira_jd_condecoracoes = PessoaVinculadaCarreiraJDCondecoracoes.objects.filter(user_id=pk)
-    nr_carreira_jd_condecoracoes = PessoaVinculadaCarreiraJDCondecoracoes.objects.filter(user_id=pk).count()
-    if nr_carreira_jd_condecoracoes > 0:
-        carreira_jd_condecoracoes_recente = PessoaVinculadaCarreiraJDCondecoracoes.objects.filter(user_id=pk).order_by('-data')[0]
-        c_diferenca = hoje - carreira_jd_condecoracoes_recente.data
-        c_dias_diferenca = c_diferenca.days
-        c_int_dias_diferenca = int(c_dias_diferenca)
-        c_total_dias = c_int_dias_diferenca
-
-        c_duracao = timedelta(days=c_total_dias)
-        c_anos = c_duracao.days // 365
-        c_meses = (c_duracao.days % 365) // 30
-        c_dias = (c_duracao.days % 365) % 30
-
-    else:
-        carreira_jd_condecoracoes_recente = 0
-        c_dias_diferenca = 0
-        c_total_dias = 0
-
-        c_duracao = 0
-        c_anos = 0
-        c_meses = 0
-        c_dias = 0
-
-    condecoracoes = PessoaVinculadaCarreiraJDCondecoracoes.objects.all()
-
-    louvores_cativos_ids = []
-    for condecoracao in condecoracoes:
-        louvores_cativos_ids.extend(condecoracao.louvores_cativos.values_list('id', flat=True))
-
-    louvores_cativos_ids = list(set(louvores_cativos_ids))
-
-    louvor_msd_p1 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Relevantes")).filter(user_id=pk)
-    louvor_msd_p2 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Extraordinários") | Q(texto__icontains="Extraordinarios")).filter(user_id=pk)
-    louvor_msd_p3 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Honra e lustre")).filter(user_id=pk)
-
-    louvor_mmm_p1 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Excecionais qualidades e virtudes militares") | Q(texto__icontains="Excepcionais qualidades e virtudes militares")).filter(user_id=pk)
-    louvor_mmm_p2 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Elevados dotes de carácter") | Q(texto__icontains="Elevados dotes de caracter") | Q(texto__icontains="Elevados dotes de caráter") | Q(texto__icontains="Elevados dotes de carater")).filter(user_id=pk)
-    louvor_mmm_p3 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Lealdade")).filter(user_id=pk)
-    louvor_mmm_p4 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Abnegação") | Q(texto__icontains="Abnegacão") | Q(texto__icontains="Abnegaçao") | Q(texto__icontains="Abnegacao")).filter(user_id=pk)
-    louvor_mmm_p5 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Espírito de sacrifício") | Q(texto__icontains="Espirito de sacrifício") | Q(texto__icontains="Espirito de sacrificio") | Q(texto__icontains="Espírito de sacrificio")).filter(user_id=pk)
-    louvor_mmm_p6 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Obediência") | Q(texto__icontains="Obediencia")).filter(user_id=pk)
-    louvor_mmm_p7 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Competência Profissional") | Q(texto__icontains="Competencia Profissional")).filter(user_id=pk)
-
-    louvor_mah_p1 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Elevada competência") | Q(texto__icontains="Elevada competencia") | Q(texto__icontains="Elevadas competências") | Q(texto__icontains="Elevadas competencias")).filter(user_id=pk)
-    louvor_mah_p2 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Extraordinário desempenho") | Q(texto__icontains="Extraordinario desempenho") | Q(texto__icontains="Extraordinario desempenho") | Q(texto__icontains="Extraordinarios desempenhos")).filter(user_id=pk)
-    louvor_mah_p3 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Relevantes qualidades pessoais")).filter(user_id=pk)
-    louvor_mah_p4 = PessoaVinculadaCarreiraJDLouvores.objects.filter((Q(texto__icontains="Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiencia, prestígio e cumprimento da missão") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiencia, prestigio e cumprimento da missão") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiencia, prestigio e cumprimento da missao") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiência, prestigio e cumprimento da missão") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiência, prestigio e cumprimento da missao") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiência, prestígio e cumprimento da missao")) &
-                                                                     (Q(texto__icontains="Exército") |
-                                                                      Q(texto__icontains="Exercito"))).filter(user_id=pk)
-
-    context = {
-        'louvor_msd_p1': louvor_msd_p1,
-        'louvor_msd_p2': louvor_msd_p2,
-        'louvor_msd_p3': louvor_msd_p3,
-
-        "louvor_mmm_p1": louvor_mmm_p1,
-        "louvor_mmm_p2": louvor_mmm_p2,
-        "louvor_mmm_p3": louvor_mmm_p3,
-        "louvor_mmm_p4": louvor_mmm_p4,
-        "louvor_mmm_p5": louvor_mmm_p5,
-        "louvor_mmm_p6": louvor_mmm_p6,
-        "louvor_mmm_p7": louvor_mmm_p7,
-
-        "louvor_mah_p1": louvor_mah_p1,
-        "louvor_mah_p2": louvor_mah_p2,
-        "louvor_mah_p3": louvor_mah_p3,
-        "louvor_mah_p4": louvor_mah_p4,
-
-        'user': user,
-        'pessoa_vinculada': pessoa_vinculada,
-        'carreira_jd_louvores': carreira_jd_louvores,
-        'nr_carreira_jd_louvores': nr_carreira_jd_louvores,
-        'carreira_jd_louvores_recente': carreira_jd_louvores_recente,
-        'l_dias_diferenca': l_dias_diferenca,
-        'l_total_dias': l_total_dias,
-        'l_anos': l_anos,
-        'l_meses': l_meses,
-        'l_dias': l_dias,
-        'carreira_jd_condecoracoes': carreira_jd_condecoracoes,
-        'nr_carreira_jd_condecoracoes': nr_carreira_jd_condecoracoes,
-        'carreira_jd_condecoracoes_recente': carreira_jd_condecoracoes_recente,
-        'c_dias_diferenca': c_dias_diferenca,
-        'c_total_dias': c_total_dias,
-        'c_anos': c_anos,
-        'c_meses': c_meses,
-        'c_dias': c_dias,
-        'condecoracoes': condecoracoes,
-        'louvores_cativos_ids': louvores_cativos_ids,
-    }
-
-    return render(request,
-                  'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/justica_disciplina/lista.html',
-                  context)
+    return render(
+        request,
+        'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/justica_disciplina/lista.html',
+        context
+    )
 
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina - Louvores - Adicionar
@@ -2111,9 +2000,6 @@ def em_secpes_carreira_jd_condecoracoes_apagar(request, pk=None, pkk=None):
         'condecoracao': condecoracao,
     }
     return HttpResponseRedirect(reverse("em_secpes_carreira_justica_disciplina", kwargs={'pk': pk}))
-
-
-
 
 
 # Formação Académica

@@ -421,7 +421,7 @@ urlpatterns = [
     path('compge/secretaria/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/condecoracoes/<int:pkk>/apagar/',
          views_compge.compge_carreira_jd_condecoracoes_apagar, name='compge_carreira_jd_condecoracoes_apagar'),
 
-    path('compge/secretaria/controlo/justica_disciplina/', views_compge.compge_secretaria_controlo_justica_disciplina, name='compge_secretaria_controlo_justica_disciplina'),
+    path('compge/secretaria/controlo/justica_disciplina/', views_compge.compge_secretaria_controlo_justica_disciplina_condecoracoes_louvores, name='compge_secretaria_controlo_justica_disciplina_condecoracoes_louvores'),
 
 
     # Secretaria - Gestão de Efetivos

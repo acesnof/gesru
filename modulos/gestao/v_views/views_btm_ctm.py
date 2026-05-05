@@ -1,23 +1,17 @@
 from django.contrib import messages
 from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404, render
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
 from modulos.gestao.decorators import *
 from modulos.qop.models import QOPCargoPostoPessoal
-from django.db.models import Max
-from django.contrib.auth.models import User
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from datetime import datetime, timedelta
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.utils import timezone
-from django.db.models import Q
-from django.utils.html import format_html
-from datetime import date
 from django.db.models import Value, CharField
 from django.db.models.functions import Concat
 from django.utils.html import strip_tags
-from datetime import datetime, time
+from datetime import time
+from django.db.models import Prefetch
+from modulos.gestao.utils import *
 
 
 # INÍCIO
@@ -1172,136 +1166,16 @@ def btm_ctm_carreira_certificacoes_apagar(request, pk=None, pkk=None):
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_btm_ctm_adj_cmdt, login_url='/acesso_negado/')
+@user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_ctm_carreira_justica_disciplina(request, pk=None):
-    hoje = timezone.now().date()
-    user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
 
-    carreira_jd_louvores = PessoaVinculadaCarreiraJDLouvores.objects.filter(user_id=pk)
-    nr_carreira_jd_louvores = PessoaVinculadaCarreiraJDLouvores.objects.filter(user_id=pk).count()
-    if nr_carreira_jd_louvores > 0:
-        carreira_jd_louvores_recente = PessoaVinculadaCarreiraJDLouvores.objects.filter(user_id=pk).order_by('-data')[0]
-        l_diferenca = hoje - carreira_jd_louvores_recente.data
-        l_dias_diferenca = l_diferenca.days
-        l_int_dias_diferenca = int(l_dias_diferenca)
-        l_total_dias = l_int_dias_diferenca
+    context = construir_contexto_carreira_jd(pk)
 
-        l_duracao = timedelta(days=l_total_dias)
-        l_anos = l_duracao.days // 365
-        l_meses = (l_duracao.days % 365) // 30
-        l_dias = (l_duracao.days % 365) % 30
-
-    else:
-        carreira_jd_louvores_recente = 0
-        l_dias_diferenca = 0
-        l_total_dias = 0
-
-        l_duracao = 0
-        l_anos = 0
-        l_meses = 0
-        l_dias = 0
-
-    carreira_jd_condecoracoes = PessoaVinculadaCarreiraJDCondecoracoes.objects.filter(user_id=pk)
-    nr_carreira_jd_condecoracoes = PessoaVinculadaCarreiraJDCondecoracoes.objects.filter(user_id=pk).count()
-    if nr_carreira_jd_condecoracoes > 0:
-        carreira_jd_condecoracoes_recente = PessoaVinculadaCarreiraJDCondecoracoes.objects.filter(user_id=pk).order_by('-data')[0]
-        c_diferenca = hoje - carreira_jd_condecoracoes_recente.data
-        c_dias_diferenca = c_diferenca.days
-        c_int_dias_diferenca = int(c_dias_diferenca)
-        c_total_dias = c_int_dias_diferenca
-
-        c_duracao = timedelta(days=c_total_dias)
-        c_anos = c_duracao.days // 365
-        c_meses = (c_duracao.days % 365) // 30
-        c_dias = (c_duracao.days % 365) % 30
-
-    else:
-        carreira_jd_condecoracoes_recente = 0
-        c_dias_diferenca = 0
-        c_total_dias = 0
-
-        c_duracao = 0
-        c_anos = 0
-        c_meses = 0
-        c_dias = 0
-
-    condecoracoes = PessoaVinculadaCarreiraJDCondecoracoes.objects.all()
-
-    louvores_cativos_ids = []
-    for condecoracao in condecoracoes:
-        louvores_cativos_ids.extend(condecoracao.louvores_cativos.values_list('id', flat=True))
-
-    louvores_cativos_ids = list(set(louvores_cativos_ids))
-
-    louvor_msd_p1 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Relevantes")).filter(user_id=pk)
-    louvor_msd_p2 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Extraordinários") | Q(texto__icontains="Extraordinarios")).filter(user_id=pk)
-    louvor_msd_p3 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Honra e lustre")).filter(user_id=pk)
-
-    louvor_mmm_p1 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Excecionais qualidades e virtudes militares") | Q(texto__icontains="Excepcionais qualidades e virtudes militares")).filter(user_id=pk)
-    louvor_mmm_p2 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Elevados dotes de carácter") | Q(texto__icontains="Elevados dotes de caracter") | Q(texto__icontains="Elevados dotes de caráter") | Q(texto__icontains="Elevados dotes de carater")).filter(user_id=pk)
-    louvor_mmm_p3 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Lealdade")).filter(user_id=pk)
-    louvor_mmm_p4 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Abnegação") | Q(texto__icontains="Abnegacão") | Q(texto__icontains="Abnegaçao") | Q(texto__icontains="Abnegacao")).filter(user_id=pk)
-    louvor_mmm_p5 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Espírito de sacrifício") | Q(texto__icontains="Espirito de sacrifício") | Q(texto__icontains="Espirito de sacrificio") | Q(texto__icontains="Espírito de sacrificio")).filter(user_id=pk)
-    louvor_mmm_p6 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Obediência") | Q(texto__icontains="Obediencia")).filter(user_id=pk)
-    louvor_mmm_p7 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Competência Profissional") | Q(texto__icontains="Competencia Profissional")).filter(user_id=pk)
-
-    louvor_mah_p1 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Elevada competência") | Q(texto__icontains="Elevada competencia") | Q(texto__icontains="Elevadas competências") | Q(texto__icontains="Elevadas competencias")).filter(user_id=pk)
-    louvor_mah_p2 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Extraordinário desempenho") | Q(texto__icontains="Extraordinario desempenho") | Q(texto__icontains="Extraordinario desempenho") | Q(texto__icontains="Extraordinarios desempenhos")).filter(user_id=pk)
-    louvor_mah_p3 = PessoaVinculadaCarreiraJDLouvores.objects.filter(Q(texto__icontains="Relevantes qualidades pessoais")).filter(user_id=pk)
-    louvor_mah_p4 = PessoaVinculadaCarreiraJDLouvores.objects.filter((Q(texto__icontains="Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiencia, prestígio e cumprimento da missão") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiencia, prestigio e cumprimento da missão") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiencia, prestigio e cumprimento da missao") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiência, prestigio e cumprimento da missão") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiência, prestigio e cumprimento da missao") |
-                                                                      Q(texto__icontains="Contribuindo significativamente para a eficiência, prestígio e cumprimento da missao")) &
-                                                                     (Q(texto__icontains="Exército") |
-                                                                      Q(texto__icontains="Exercito"))).filter(user_id=pk)
-
-    context = {
-        'louvor_msd_p1': louvor_msd_p1,
-        'louvor_msd_p2': louvor_msd_p2,
-        'louvor_msd_p3': louvor_msd_p3,
-
-        "louvor_mmm_p1": louvor_mmm_p1,
-        "louvor_mmm_p2": louvor_mmm_p2,
-        "louvor_mmm_p3": louvor_mmm_p3,
-        "louvor_mmm_p4": louvor_mmm_p4,
-        "louvor_mmm_p5": louvor_mmm_p5,
-        "louvor_mmm_p6": louvor_mmm_p6,
-        "louvor_mmm_p7": louvor_mmm_p7,
-
-        "louvor_mah_p1": louvor_mah_p1,
-        "louvor_mah_p2": louvor_mah_p2,
-        "louvor_mah_p3": louvor_mah_p3,
-        "louvor_mah_p4": louvor_mah_p4,
-
-        'user': user,
-        'pessoa_vinculada': pessoa_vinculada,
-        'carreira_jd_louvores': carreira_jd_louvores,
-        'nr_carreira_jd_louvores': nr_carreira_jd_louvores,
-        'carreira_jd_louvores_recente': carreira_jd_louvores_recente,
-        'l_dias_diferenca': l_dias_diferenca,
-        'l_total_dias': l_total_dias,
-        'l_anos': l_anos,
-        'l_meses': l_meses,
-        'l_dias': l_dias,
-        'carreira_jd_condecoracoes': carreira_jd_condecoracoes,
-        'nr_carreira_jd_condecoracoes': nr_carreira_jd_condecoracoes,
-        'carreira_jd_condecoracoes_recente': carreira_jd_condecoracoes_recente,
-        'c_dias_diferenca': c_dias_diferenca,
-        'c_total_dias': c_total_dias,
-        'c_anos': c_anos,
-        'c_meses': c_meses,
-        'c_dias': c_dias,
-        'condecoracoes': condecoracoes,
-        'louvores_cativos_ids': louvores_cativos_ids,
-    }
-
-    return render(request,
-                  'gestao/btm/ctm/secretaria/pessoas_vinculadas/carreira/justica_disciplina/lista.html',
-                  context)
+    return render(
+        request,
+        'gestao/btm/ctm/secretaria/pessoas_vinculadas/carreira/justica_disciplina/lista.html',
+        context
+    )
 
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina - Louvores - Adicionar
@@ -3387,6 +3261,7 @@ from django.db.models import Q
 
 from modulos.gestao.utils import (ferias_base_qs, build_stats_ferias, _build_leave_map, _build_year_calendar, CODIGOS_TODOS, C_FAAM, C_FACM, C_FTSM, C_FOUT)
 
+
 def _ferias_urls_btm_ctm(licenca):
     """
     URLs BTm/CTm para editar/apagar/imprimir (ajusta se as tuas rotas forem diferentes).
@@ -4225,466 +4100,319 @@ def btm_ctm_secretaria_controlo_cursos_formacoes_oferecimento_individual_apagar(
     return HttpResponseRedirect(reverse("btm_ctm_secretaria_controlo_cursos_formacoes_oferecimentos_lista"))
 
 
+POSTOS_GRUPOS_JD = {
+    "oficiais": {
+        "titulo": "Oficiais",
+        "classe": "text-danger",
+        "postos": [
+            ("get_cor", "Cor"),
+            ("get_tcor", "TCor"),
+            ("get_maj", "Maj"),
+            ("get_cap", "Cap"),
+            ("get_ten", "Ten"),
+            ("get_alf", "Alf"),
+            ("get_aspof", "AspOf"),
+        ],
+    },
+    "sargentos": {
+        "titulo": "Sargentos",
+        "classe": "text-navy",
+        "postos": [
+            ("get_smor", "SMor"),
+            ("get_sch", "SCh"),
+            ("get_saj", "SAj"),
+            ("get_prsarg", "1Sarg"),
+            ("get_sesarg", "2Sarg"),
+            ("get_furr", "Furr"),
+            ("get_sefurr", "2Furr"),
+        ],
+    },
+    "pracas": {
+        "titulo": "Praças",
+        "classe": "text-warning",
+        "postos": [
+            ("get_cbmor", "CbMor"),
+            ("get_cbsec", "CbSec"),
+            ("get_cbadj", "CbAdj"),
+            ("get_prcb", "1Cb"),
+            ("get_secb", "2Cb"),
+            ("get_sold", "Sold"),
+        ],
+    },
+    "civis": {
+        "titulo": "Civis",
+        "classe": "text-success",
+        "postos": [
+            ("get_asstec", "AssTec"),
+            ("get_assop", "AssOp"),
+        ],
+    },
+}
+
+SUBUNIDADES_JD = [
+    ("get_ccs", "CCS", "CCS"),
+    ("get_compge", "CompGE", "CompGE"),
+    ("get_ccs_btm", "BTm/CCS", "CCS/BTm"),
+    ("get_ctm", "BTm/CTm", "CTm"),
+    ("get_ctmap", "BTm/CTmAp", "CTmAp"),
+]
+
+
+def _param_ativo(request, nome):
+    valor = request.GET.get(nome)
+    return valor is not None and valor != ""
+
+
+def _cor_por_data(data):
+    if not data:
+        return "sem-data"
+
+    hoje = timezone.now().date()
+    diff = hoje - data
+
+    if diff < timedelta(days=730):
+        return "menos-2"
+    if timedelta(days=730) < diff < timedelta(days=1095):
+        return "entre-2-3"
+    if diff > timedelta(days=1095):
+        return "mais-3"
+
+    return "menos-2"
+
+
+def _data_pt(data):
+    if not data:
+        return ""
+    return data.strftime("%d/%m/%Y")
+
+
 @login_required(login_url="/login/")
-@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
-def btm_ctm_secretaria_controlo_justica_disciplina(request):
-    # Obter todas as pessoas vinculadas
-    get_cond = request.GET.get('get_cond')
+@user_passes_test(admin_btm_ccs_secretaria, login_url="/acesso_negado/")
+def btm_ctm_secretaria_controlo_justica_disciplina_condecoracoes_louvores(request):
+    btm_ctm_secretaria = 1
+
+    mostrar_condecoracoes = _param_ativo(request, "get_cond")
+    mostrar_louvores = _param_ativo(request, "get_louv")
+
+    postos_selecionados = []
+    grupos_postos = []
+
+    for grupo_key, grupo in POSTOS_GRUPOS_JD.items():
+        postos_do_grupo = []
+
+        for param, abreviatura in grupo["postos"]:
+            selecionado = _param_ativo(request, param)
+
+            postos_do_grupo.append({
+                "param": param,
+                "abreviatura": abreviatura,
+                "selecionado": selecionado,
+            })
+
+            if selecionado:
+                postos_selecionados.append(abreviatura)
+
+        grupos_postos.append({
+            "key": grupo_key,
+            "titulo": grupo["titulo"],
+            "classe": grupo["classe"],
+            "postos": postos_do_grupo,
+            "algum": any(p["selecionado"] for p in postos_do_grupo),
+            "todos": all(p["selecionado"] for p in postos_do_grupo),
+        })
+
+    subunidades = [
+        {
+            "param": "get_ctm",
+            "valor": "BTm/CTm",
+            "label": "CTm",
+            "selecionado": True,
+        }
+    ]
+
+    tem_filtros_base = bool(postos_selecionados)
+
+    tipos_condecoracoes = list(
+        TiposCondecoracoes.objects.all().order_by("ordem", "abreviatura")
+    )
+
+    entidades_louvores = list(
+        EntidadesLouvores.objects.all().order_by("ordem", "abreviatura")
+    )
 
-    if get_cond != '' and get_cond is not None:
-        show_cond = 1
-    else:
-        show_cond = 0
-
-    get_louv = request.GET.get('get_louv')
-
-    if get_louv != '' and get_louv is not None:
-        show_louv = 1
-    else:
-        show_louv = 0
-
-    get_cor = request.GET.get('get_cor')
-
-    if get_cor != '' and get_cor is not None:
-        cor = 'Cor'
-    else:
-        cor = 'NCor'
-
-    get_tcor = request.GET.get('get_tcor')
-
-    if get_tcor != '' and get_tcor is not None:
-        tcor = 'TCor'
-    else:
-        tcor = 'NTCor'
-
-    get_maj = request.GET.get('get_maj')
-
-    if get_maj != '' and get_maj is not None:
-        maj = 'Maj'
-    else:
-        maj = 'NMaj'
-
-    get_cap = request.GET.get('get_cap')
-
-    if get_cap != '' and get_cap is not None:
-        cap = 'Cap'
-    else:
-        cap = 'NCap'
-
-    get_ten = request.GET.get('get_ten')
-
-    if get_ten != '' and get_ten is not None:
-        ten = 'Ten'
-    else:
-        ten = 'NTen'
-
-    get_alf = request.GET.get('get_alf')
-
-    if get_alf != '' and get_alf is not None:
-        alf = 'Alf'
-    else:
-        alf = 'NAlf'
-
-    get_aspof = request.GET.get('get_aspof')
-
-    if get_aspof != '' and get_aspof is not None:
-        aspof = 'AspOf'
-    else:
-        aspof = 'NAspOf'
-
-    get_smor = request.GET.get('get_smor')
-
-    if get_smor != '' and get_smor is not None:
-        smor = 'SMor'
-    else:
-        smor = 'NSMor'
-
-    get_sch = request.GET.get('get_sch')
-
-    if get_sch != '' and get_sch is not None:
-        sch = 'SCh'
-    else:
-        sch = 'NSCh'
-
-    get_saj = request.GET.get('get_saj')
-
-    if get_saj != '' and get_saj is not None:
-        saj = 'SAj'
-    else:
-        saj = 'NSAj'
-
-    get_prsarg = request.GET.get('get_prsarg')
-
-    if get_prsarg != '' and get_prsarg is not None:
-        prsarg = '1Sarg'
-    else:
-        prsarg = 'N1Sarg'
-
-    get_sesarg = request.GET.get('get_sesarg')
-
-    if get_sesarg != '' and get_sesarg is not None:
-        sesarg = '2Sarg'
-    else:
-        sesarg = 'N2Sarg'
-
-    get_furr = request.GET.get('get_furr')
-
-    if get_furr != '' and get_furr is not None:
-        furr = 'Furr'
-    else:
-        furr = 'NFurr'
-
-    get_sefurr = request.GET.get('get_sefurr')
-
-    if get_sefurr != '' and get_sefurr is not None:
-        sefurr = '2Furr'
-    else:
-        sefurr = 'N2Furr'
-
-    get_cbmor = request.GET.get('get_cbmor')
-
-    if get_cbmor != '' and get_cbmor is not None:
-        cbmor = 'CbMor'
-    else:
-        cbmor = 'NCbMor'
-
-    get_cbsec = request.GET.get('get_cbsec')
-
-    if get_cbsec != '' and get_cbsec is not None:
-        cbsec = 'CbSec'
-    else:
-        cbsec = 'NCbSec'
-
-    get_cbadj = request.GET.get('get_cbadj')
-
-    if get_cbadj != '' and get_cbadj is not None:
-        cbadj = 'CbAdj'
-    else:
-        cbadj = 'NCbAdj'
-
-    get_prcb = request.GET.get('get_prcb')
-
-    if get_prcb != '' and get_prcb is not None:
-        prcb = '1Cb'
-    else:
-        prcb = 'N1Cb'
-
-    get_secb = request.GET.get('get_secb')
-
-    if get_secb != '' and get_secb is not None:
-        secb = '2Cb'
-    else:
-        secb = 'N2Cb'
-
-    get_sold = request.GET.get('get_sold')
-
-    if get_sold != '' and get_sold is not None:
-        sold = 'Sold'
-    else:
-        sold = 'NSold'
-
-    get_asstec = request.GET.get('get_asstec')
-
-    if get_asstec != '' and get_asstec is not None:
-        asstec = 'AssTec'
-    else:
-        asstec = 'NAssTec'
-
-    get_assop = request.GET.get('get_assop')
-
-    if get_assop != '' and get_assop is not None:
-        assop = 'AssOp'
-    else:
-        assop = 'NAssOp'
-
-    get_ccs = request.GET.get('get_ccs')
-
-    if get_ccs != '' and get_ccs is not None:
-        ccs = 'CCS'
-    else:
-        ccs = 'NCCS'
-
-    get_compge = request.GET.get('get_compge')
-
-    if get_compge != '' and get_compge is not None:
-        compge = 'CompGE'
-    else:
-        compge = 'NCompGE'
-
-    get_ccs_btm = request.GET.get('get_ccs_btm')
-
-    if get_ccs_btm != '' and get_ccs_btm is not None:
-        ccs_btm = 'BTm/CCS'
-    else:
-        ccs_btm = 'NBTm/CCS'
-
-    get_ctm = request.GET.get('get_ctm')
-
-    if get_ctm != '' and get_ctm is not None:
-        ctm = 'BTm/CTm'
-    else:
-        ctm = 'NBTm/CTm'
-
-    get_ctmap = request.GET.get('get_ctmap')
-
-    if get_ctmap != '' and get_ctmap is not None:
-        ctmap = 'BTm/CTmAp'
-    else:
-        ctmap = 'NBTm/CTmAp'
-
-    if cor == 'Cor' or tcor == 'TCor' or maj == 'Maj' or cap == 'Cap' or ten == 'Ten' or alf == 'Alf' or aspof == 'AspOf':
-        oficiais_ou = 1
-    else:
-        oficiais_ou = 0
-
-    if cor == 'Cor' and tcor == 'TCor' and maj == 'Maj' and cap == 'Cap' and ten == 'Ten' and alf == 'Alf' and aspof == 'AspOf':
-        oficiais_e = 1
-    else:
-        oficiais_e = 0
-
-    if smor == 'SMor' or sch == 'SCh' or saj == 'SAj' or prsarg == '1Sarg' or sesarg == '2Sarg' or furr == 'Furr' or sefurr == '2Fur':
-        sargentos_ou = 1
-    else:
-        sargentos_ou = 0
-
-    if smor == 'SMor' and sch == 'SCh' and saj == 'SAj' and prsarg == '1Sarg' and sesarg == '2Sarg' and furr == 'Furr' and sefurr == '2Furr':
-        sargentos_e = 1
-    else:
-        sargentos_e = 0
-
-    if cbmor == 'CbMor' or cbsec == 'CbSec' or cbadj == 'CbAdj' or prcb == '1Cb' or secb == '2Cb' or sold == 'Sold':
-        pracas_ou = 1
-    else:
-        pracas_ou = 0
-
-    if cbadj == 'CbAdj' and prcb == '1Cb' and secb == '2Cb' and sold == 'Sold':
-        pracas_e = 1
-    else:
-        pracas_e = 0
-
-    if asstec == 'AssTec' or assop == 'AssOp':
-        civis_ou = 1
-    else:
-        civis_ou = 0
-
-    if asstec == 'AssTec' and assop == 'AssOp':
-        civis_e = 1
-    else:
-        civis_e = 0
-
-    if ccs == "CCS" or compge == "CompGE" or ccs_btm == "BTm/CCS" or ctm == "BTm/CTm" or ctmap == "CTmAp" or cor == "Cor" or tcor == "TCor" or maj == "Maj" or cap == "Cap" or ten == "Ten" or alf == "Alf" or aspof == "AspOf" or smor == "SMor" or sch == "SCh" or saj == "SAj" or prsarg == "1Sarg" or sesarg == "2Sarg" or furr == "Furr" or sefurr == "2Furr" or cbadj == "CbAdj" or prcb == "1Cb" or secb == "2Cb" or sold == "Sold" or asstec == "AssTec" or assop == "AssOp":
-        pessoas = PessoaVinculada.objects.filter(
-            Q(conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") &
-            Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-            (Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=cor) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=tcor) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=maj) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=cap) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=ten) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=alf) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=aspof) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=smor) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=sch) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=saj) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=prsarg) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=sesarg) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=furr) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=sefurr) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=cbmor) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=cbsec) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=cbadj) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=prcb) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=secb) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=sold) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=asstec) |
-             Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura=assop)) &
-            (Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) |
-             Q(user__pessoa_vinculada_identificacao__em_formacao=False))
-        ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-    else:
-        pessoas = PessoaVinculada.objects.filter(user=0)
-
-    # Obter todos os tipos de condecorações e entidades de louvores
-    tipos_condecoracoes = TiposCondecoracoes.objects.all()
-    entidades_louvores = EntidadesLouvores.objects.all()
-    nr_tipos_condecoracoes = tipos_condecoracoes.count() + 1
-    nr_entidades_louvores = entidades_louvores.count() + 2
-
-    # Estrutura para armazenar os dados por pessoa
     dados = []
 
-    for pessoa in pessoas:
-        pessoa_data = {
-            'id': pessoa.user.id,
-            'nome': pessoa.nome_apelido_em_uso,
-            'posto': pessoa.user.pessoa_vinculada_identificacao.posto_categoria_civil,
-            'data_colocacao': None,
-            'data_colocacao_subun': None,
-            'condecoracoes': {tipo.id: [] for tipo in tipos_condecoracoes},
-            'ultima_condecoracao': None,
-            'louvores': {entidade.id: [] for entidade in entidades_louvores},
-            'ultimo_louvor': None,
-            'ultimo_louvor_unidade': None,
-            'cores': {  # Cores para células com base em datas
-                'ultima_condecoracao': '',
-                'ultimo_louvor': '',
-                'ultimo_louvor_unidade': ''
-            },
-            'louvores_mmm': False,  # Variável para indicar se tem louvores elegíveis para "MMM"
-            'louvores_mmm_nao_cativos_count': 0  # Variável para contar louvores elegíveis para "MMM" não cativos
-        }
+    if tem_filtros_base:
+        pessoas = (
+            PessoaVinculada.objects
+            .filter(
+                conta_administrativa=False,
+                user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+                user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm",
+                user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+                user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura__in=postos_selecionados,
+            )
+            .filter(
+                Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) |
+                Q(user__pessoa_vinculada_identificacao__em_formacao=False)
+            )
+            .select_related(
+                "user",
+                "user__pessoa_vinculada_identificacao",
+                "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+                "user__pessoa_vinculada_colocacao",
+                "user__pessoa_vinculada_colocacao__subunidade",
+            )
+            .prefetch_related(
+                Prefetch(
+                    "user__pessoa_vinculada_jd_condecoracoes",
+                    queryset=PessoaVinculadaCarreiraJDCondecoracoes.objects
+                    .select_related("condecoracao")
+                    .prefetch_related(
+                        Prefetch(
+                            "louvores_cativos",
+                            queryset=PessoaVinculadaCarreiraJDLouvores.objects.select_related("entidade"),
+                        )
+                    )
+                    .order_by("-data"),
+                    to_attr="jd_condecoracoes_prefetch",
+                ),
+                Prefetch(
+                    "user__pessoa_vinculada_jd_louvores",
+                    queryset=PessoaVinculadaCarreiraJDLouvores.objects
+                    .select_related("entidade")
+                    .filter(verificacao=True)
+                    .order_by("-data"),
+                    to_attr="jd_louvores_prefetch",
+                ),
+            )
+            .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+        )
 
-        # Verificar data de colocação
-        colocacao = PessoaVinculadaColocacaoGeral.objects.filter(user=pessoa.user).first()
-        if colocacao:
-            pessoa_data['data_colocacao'] = colocacao.data_colocacao_unidade_estabelecimento_orgao
-            pessoa_data['data_colocacao_subun'] = colocacao.data_colocacao_subunidade
+        for pessoa in pessoas:
+            user = pessoa.user
+            identificacao = getattr(user, "pessoa_vinculada_identificacao", None)
+            colocacao = getattr(user, "pessoa_vinculada_colocacao", None)
 
-        # Verificar condecorações e louvores cativos associados
-        condecoracoes = PessoaVinculadaCarreiraJDCondecoracoes.objects.filter(user=pessoa.user)
-        for condecoracao in condecoracoes:
-            if condecoracao.condecoracao:
-                # Agora, vamos acessar os louvores cativos da condecoração
-                louvores_cativos = condecoracao.louvores_cativos.all()
+            condecoracoes_user = getattr(user, "jd_condecoracoes_prefetch", [])
+            louvores_user = getattr(user, "jd_louvores_prefetch", [])
+
+            condecoracoes_por_tipo = {tipo.id: [] for tipo in tipos_condecoracoes}
+            louvores_por_entidade = {ent.id: [] for ent in entidades_louvores}
+
+            louvores_cativos_ids = set()
+
+            # CONDECORAÇÕES
+            for condecoracao in condecoracoes_user:
+                if not condecoracao.condecoracao:
+                    continue
+
                 louvores_cativos_info = []
-                for louvor in louvores_cativos:
+
+                for louvor_cativo in condecoracao.louvores_cativos.all():
+                    louvores_cativos_ids.add(louvor_cativo.id)
+
                     louvores_cativos_info.append({
-                        'data': louvor.data,
-                        'elegivel_para': louvor.elegivel_para,
-                        'entidade': louvor.entidade.abreviatura if louvor.entidade else 'Desconhecida'
+                        "data": louvor_cativo.data,
+                        "data_fmt": _data_pt(louvor_cativo.data),
+                        "elegivel_para": louvor_cativo.elegivel_para,
+                        "entidade": louvor_cativo.entidade.abreviatura if louvor_cativo.entidade else "Desconhecida",
                     })
 
-                condecoracao_detalhada = {
-                    'data': condecoracao.data,
-                    'louvores_cativos': louvores_cativos_info  # Agora com as informações dos louvores cativos
-                }
-                pessoa_data['condecoracoes'][condecoracao.condecoracao.id].append(condecoracao_detalhada)
+                condecoracoes_por_tipo[condecoracao.condecoracao.id].append({
+                    "data": condecoracao.data,
+                    "data_fmt": _data_pt(condecoracao.data),
+                    "louvores_cativos": louvores_cativos_info,
+                })
 
-        pessoa_data['ultima_condecoracao'] = condecoracoes.aggregate(ultima=Max('data'))['ultima']
+            # LOUVORES
+            for louvor in louvores_user:
+                if not louvor.entidade:
+                    continue
 
-        # Adicionar cor para a última condecoração
-        if pessoa_data['ultima_condecoracao']:
-            hoje = timezone.now().date()
-            diff = hoje - pessoa_data['ultima_condecoracao']
-            if timedelta(days=730) < diff < timedelta(days=1095):  # Entre 2 e 3 anos
-                pessoa_data['cores']['ultima_condecoracao'] = 'background-color: #f8ac59; color: white; font-weight: bold;'
-            elif diff > timedelta(days=1095):  # Mais de 3 anos
-                pessoa_data['cores']['ultima_condecoracao'] = 'background-color: #ed5565; color: white; font-weight: bold;'
-            elif diff < timedelta(days=730):  # Menos de 2 anos
-                pessoa_data['cores']['ultima_condecoracao'] = 'background-color: #1ab394; color: white; font-weight: bold;'
-        else:
-            # Caso não tenha condecoração, definir cor cinza translúcida
-            pessoa_data['cores']['ultima_condecoracao'] = 'background-color: rgba(150, 150, 150, 0.2);'
-
-        # Verificar louvores elegíveis para "MMM" que não estão cativos para nenhuma condecoração
-        louvores_mmm = PessoaVinculadaCarreiraJDLouvores.objects.filter(user=pessoa.user, elegivel_para="MMM")
-        louvores_mmm_nao_cativos = [louvor for louvor in louvores_mmm if not PessoaVinculadaCarreiraJDCondecoracoes.objects.filter(louvores_cativos=louvor).exists()]
-
-        # Atualizar o número de louvores elegíveis para "MMM" não cativos
-        pessoa_data['louvores_mmm_nao_cativos_count'] = len(louvores_mmm_nao_cativos)
-
-        # Marcar se a pessoa tem louvores elegíveis para "MMM"
-        if pessoa_data['louvores_mmm_nao_cativos_count'] >= 3:  # Se tiver 3 ou mais louvores elegíveis para "MMM" que não estejam cativos
-            pessoa_data['louvores_mmm'] = True
-
-        # Verificar louvores
-        louvores = PessoaVinculadaCarreiraJDLouvores.objects.filter(user=pessoa.user, verificacao=True)
-        for louvor in louvores:
-            louvor_detalhado = {
-                'data': louvor.data,
-                'elegivel_para': louvor.elegivel_para,
-                'cativo_para': [
+                cativo_para = [
                     c.condecoracao.abreviatura
-                    for c in PessoaVinculadaCarreiraJDCondecoracoes.objects.filter(louvores_cativos=louvor)
+                    for c in condecoracoes_user
+                    if c.condecoracao and louvor in list(c.louvores_cativos.all())
                 ]
-            }
-            if louvor.entidade:
-                pessoa_data['louvores'][louvor.entidade.id].append(louvor_detalhado)
 
-        pessoa_data['ultimo_louvor'] = louvores.aggregate(ultimo=Max('data'))['ultimo']
+                louvores_por_entidade[louvor.entidade.id].append({
+                    "data": louvor.data,
+                    "data_fmt": _data_pt(louvor.data),
+                    "elegivel_para": louvor.elegivel_para,
+                    "cativo_para": cativo_para,
+                })
 
-        # Adicionar cor para o último louvor
-        if pessoa_data['ultimo_louvor']:
-            hoje = timezone.now().date()
-            diff = hoje - pessoa_data['ultimo_louvor']
-            if timedelta(days=730) < diff < timedelta(days=1095):  # Entre 2 e 3 anos
-                pessoa_data['cores']['ultimo_louvor'] = 'background-color: #f8ac59; color: white; font-weight: bold;'
-            elif diff > timedelta(days=1095):  # Mais de 3 anos
-                pessoa_data['cores']['ultimo_louvor'] = 'background-color: #ed5565; color: white; font-weight: bold;'
-            elif diff < timedelta(days=730):  # Menos de 2 anos
-                pessoa_data['cores']['ultimo_louvor'] = 'background-color: #1ab394; color: white; font-weight: bold;'
-        else:
-            # Caso não tenha condecoração, definir cor cinza translúcida
-            pessoa_data['cores']['ultimo_louvor'] = 'background-color: rgba(150, 150, 150, 0.2);'
+            datas_condecoracoes = [c.data for c in condecoracoes_user if c.data]
+            datas_louvores = [l.data for l in louvores_user if l.data]
+            datas_louvores_un = [
+                l.data for l in louvores_user
+                if l.data and (l.louvor_fora_un is False or l.louvor_fora_un is None)
+            ]
 
-        # Verificar o último louvor da unidade
-        louvores_unidade = louvores.filter(Q(louvor_fora_un=False) | Q(louvor_fora_un__isnull=True))
-        pessoa_data['ultimo_louvor_unidade'] = louvores_unidade.aggregate(ultimo=Max('data'))['ultimo']
+            ultima_condecoracao = max(datas_condecoracoes) if datas_condecoracoes else None
+            ultimo_louvor = max(datas_louvores) if datas_louvores else None
+            ultimo_louvor_un = max(datas_louvores_un) if datas_louvores_un else None
 
-        # Adicionar cor para o último louvor da unidade
-        if pessoa_data['ultimo_louvor_unidade']:
-            hoje = timezone.now().date()
-            diff = hoje - pessoa_data['ultimo_louvor_unidade']
-            if timedelta(days=730) < diff < timedelta(days=1095):  # Entre 2 e 3 anos
-                pessoa_data['cores']['ultimo_louvor_unidade'] = 'background-color: #f8ac59; color: white; font-weight: bold;'
-            elif diff > timedelta(days=1095):  # Mais de 3 anos
-                pessoa_data['cores']['ultimo_louvor_unidade'] = 'background-color: #ed5565; color: white; font-weight: bold;'
-            elif diff < timedelta(days=730):  # Menos de 2 anos
-                pessoa_data['cores']['ultimo_louvor_unidade'] = 'background-color: #1ab394; color: white; font-weight: bold;'
-        else:
-            # Caso não tenha condecoração, definir cor cinza translúcida
-            pessoa_data['cores']['ultimo_louvor_unidade'] = 'background-color: rgba(150, 150, 150, 0.2);'
+            louvores_mmm_nao_cativos = [
+                l for l in louvores_user
+                if l.elegivel_para == "MMM" and l.id not in louvores_cativos_ids
+            ]
 
-        dados.append(pessoa_data)
+            dados.append({
+                "id": user.id,
+                "nome": pessoa.nome_apelido_em_uso(),
+                "posto": identificacao.posto_categoria_civil if identificacao else "",
+                "subunidade": colocacao.subunidade.abreviatura if colocacao else "",
+
+                "data_colocacao": colocacao.data_colocacao_unidade_estabelecimento_orgao if colocacao else None,
+                "data_colocacao_btm": colocacao.data_colocacao_subunidade if colocacao else None,
+
+                "condecoracoes_colunas": [
+                    condecoracoes_por_tipo.get(tipo.id, [])
+                    for tipo in tipos_condecoracoes
+                ],
+
+                "louvores_colunas": [
+                    louvores_por_entidade.get(ent.id, [])
+                    for ent in entidades_louvores
+                ],
+
+                "ultima_condecoracao": ultima_condecoracao,
+                "ultimo_louvor": ultimo_louvor,
+                "ultimo_louvor_unidade": ultimo_louvor_un,
+
+                "cor_ultima_condecoracao": _cor_por_data(ultima_condecoracao),
+                "cor_ultimo_louvor": _cor_por_data(ultimo_louvor),
+                "cor_ultimo_louvor_unidade": _cor_por_data(ultimo_louvor_un),
+
+                "louvores_mmm": len(louvores_mmm_nao_cativos) >= 3,
+                "louvores_mmm_nao_cativos_count": len(louvores_mmm_nao_cativos),
+            })
 
     context = {
-        'dados': dados,
-        'tipos_condecoracoes': tipos_condecoracoes,
-        'entidades_louvores': entidades_louvores,
-        'nr_tipos_condecoracoes': nr_tipos_condecoracoes,
-        'nr_entidades_louvores': nr_entidades_louvores,
+        "btm_ctm_secretaria": 1,
+        "subun_btm_ctm": 1,
+        "mostrar_filtro_subunidades": False,
 
-        'oficiais_ou': oficiais_ou,
-        'oficiais_e': oficiais_e,
-        'sargentos_ou': sargentos_ou,
-        'sargentos_e': sargentos_e,
-        'pracas_ou': pracas_ou,
-        'pracas_e': pracas_e,
-        'civis_ou': civis_ou,
-        'civis_e': civis_e,
+        "dados": dados,
+        "tipos_condecoracoes": tipos_condecoracoes,
+        "entidades_louvores": entidades_louvores,
 
-        'cor': cor,
-        'tcor': tcor,
-        'maj': maj,
-        'cap': cap,
-        'ten': ten,
-        'alf': alf,
-        'aspof': aspof,
-        'smor': smor,
-        'sch': sch,
-        'saj': saj,
-        'prsarg': prsarg,
-        'sesarg': sesarg,
-        'furr': furr,
-        'sefurr': sefurr,
-        'cbmor': cbmor,
-        'cbsec': cbsec,
-        'cbadj': cbadj,
-        'prcb': prcb,
-        'secb': secb,
-        'sold': sold,
-        'asstec': asstec,
-        'assop': assop,
+        "grupos_postos": grupos_postos,
+        "subunidades": subunidades,
 
-        'ccs': ccs,
-        'compge': compge,
-        'ccs_btm': ccs_btm,
-        'ctm': ctm,
-        'ctmap': ctmap,
+        "mostrar_condecoracoes": mostrar_condecoracoes,
+        "mostrar_louvores": mostrar_louvores,
+        "tem_filtros_base": tem_filtros_base,
+        "tem_resultado_visivel": tem_filtros_base and (mostrar_condecoracoes or mostrar_louvores),
 
-        "show_cond": show_cond,
-        "show_louv": show_louv,
+        "total_pessoas": len(dados),
+        "hoje": timezone.now().date(),
     }
-    return render(request, 'gestao/btm/ctm/secretaria/controlo/justica_disciplina/lista.html', context)
+
+    return render(
+        request,
+        "gestao/comum/controlo/justica_disciplina/condecoracoes_louvores.html",
+        context
+    )

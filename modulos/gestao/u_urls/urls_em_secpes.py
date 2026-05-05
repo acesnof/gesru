@@ -1315,7 +1315,7 @@ urlpatterns = [
     path('em/secpes/pessoal/<int:pk>/controlo/medalhas/<int:pkk>/apagar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_apagar, name='em_secpes_pessoal_controlo_medalhas_apagar'),
     path('em/secpes/pessoal/controlo/medalhas/pesquisa/geral/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_pesquisa_geral, name='em_secpes_pessoal_controlo_medalhas_pesquisa_geral'),
 
-    path('em/secpes/pessoal/controlo/justica_disciplina/', views_em_secpes_controlo.em_secpes_pessoal_controlo_justica_disciplina, name='em_secpes_pessoal_controlo_justica_disciplina'),
+    path('em/secpes/pessoal/controlo/justica_disciplina/', views_em_secpes_controlo.em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores, name='em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores'),
 
     path('em/secpes/pessoal/controlo/outros/aniversarios_mensais/', views_em_secpes_controlo.em_secpes_pessoal_controlo_aniversarios_mensais, name='em_secpes_pessoal_controlo_aniversarios_mensais'),
 

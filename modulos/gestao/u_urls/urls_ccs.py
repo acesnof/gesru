@@ -422,7 +422,7 @@ urlpatterns = [
 
 
 
-    path('ccs/secretaria/controlo/justica_disciplina/', views_ccs.ccs_secretaria_controlo_justica_disciplina, name='ccs_secretaria_controlo_justica_disciplina'),
+    path('ccs/secretaria/controlo/justica_disciplina/', views_ccs.ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores, name='ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores'),
 
 
 
