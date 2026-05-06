@@ -1,0 +1,1007 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .rl-wrapper {
+            padding: 12px;
+        }
+
+        .rl-card {
+            background: #ffffff;
+            border: 1px solid #e5e6e7;
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+
+        .rl-titulo {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0;
+            color: #2f4050;
+        }
+
+        .rl-subtitulo {
+            font-size: 11px;
+            color: #676a6c;
+            margin-top: 4px;
+        }
+
+        .rl-filtros {
+            display: flex;
+            align-items: end;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .rl-filtros .form-group {
+            margin-bottom: 0;
+        }
+
+        .rl-filtros label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #2f4050;
+            margin-bottom: 3px;
+        }
+
+        .rl-filtros input {
+            height: 30px;
+            border-radius: 0;
+            border: 1px solid #e5e6e7;
+            font-size: 11px;
+            padding: 4px 7px;
+        }
+
+        .rl-filtros input:focus {
+            border-color: #1ab394;
+            outline: none;
+            box-shadow: none;
+        }
+
+        .rl-btn {
+            height: 30px;
+            border-radius: 0;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+        }
+
+        .rl-info {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .rl-info-box {
+            border: 1px solid #e5e6e7;
+            background: #f9f9f9;
+            padding: 6px 10px;
+            font-size: 11px;
+        }
+
+        .rl-info-box strong {
+            color: #2f4050;
+        }
+
+        .rl-table-wrap {
+            width: 100%;
+            overflow-x: hidden;
+            border: 1px solid #9ea7b3;
+            background: #ffffff;
+        }
+
+        table.rl-table {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            font-size: 9px;
+        }
+
+        .rl-table th,
+        .rl-table td {
+            border: 1px solid #aeb7c2;
+            text-align: center;
+            vertical-align: middle;
+            padding: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+
+        .rl-table thead th {
+            color: #ffffff;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .rl-th-entidade {
+            width: 72px;
+            min-width: 72px;
+            max-width: 72px;
+            background: #2f4050 !important;
+            color: #ffffff !important;
+        }
+
+        .rl-th-total {
+            width: 58px;
+            min-width: 58px;
+            max-width: 58px;
+            background: #2f4050 !important;
+            color: #ffffff !important;
+        }
+
+        .rl-th-classe.oficiais {
+            background: #e95766 !important;
+        }
+
+        .rl-th-classe.sargentos {
+            background: #2eb395 !important;
+        }
+
+        .rl-th-classe.pracas {
+            background: #f5ad61 !important;
+        }
+
+        .rl-th-classe.civis {
+            background: #2b83c3 !important;
+        }
+
+        .rl-th-posto.oficiais {
+            background: #f0848d !important;
+            color: #ffffff !important;
+        }
+
+        .rl-th-posto.sargentos {
+            background: #64cbb5 !important;
+            color: #ffffff !important;
+        }
+
+        .rl-th-posto.pracas {
+            background: #f8c58f !important;
+            color: #ffffff !important;
+        }
+
+        .rl-th-posto.civis {
+            background: #5fa4d6 !important;
+            color: #ffffff !important;
+        }
+
+        .rl-td-posto.oficiais {
+            background: #f9d2d6;
+        }
+
+        .rl-td-posto.sargentos {
+            background: #d7f1eb;
+        }
+
+        .rl-td-posto.pracas {
+            background: #fde7cd;
+        }
+
+        .rl-td-posto.civis {
+            background: #d8ecfa;
+        }
+
+        .rl-table tbody tr:hover td {
+            filter: brightness(92%);
+        }
+
+        .rl-table tbody tr:hover .rl-entidade {
+            background: #d9dde1 !important;
+        }
+
+        .rl-entidade {
+            font-weight: 700;
+            color: #2f4050;
+            background: #f3f3f4;
+        }
+
+        .rl-celula {
+            display: grid;
+            grid-template-columns: 18px 1fr;
+            width: 100%;
+            min-width: 0;
+        }
+
+        .rl-numero {
+            font-weight: 700;
+            color: #2f4050;
+            border-right: 1px solid rgba(0, 0, 0, 0.15);
+            padding: 1px;
+        }
+
+        .rl-percentagem {
+            color: #2f4050;
+            padding: 1px;
+            font-size: 8px;
+        }
+
+        .rl-vazio {
+            color: rgba(0, 0, 0, 0.25);
+        }
+
+        .rl-total-row td {
+            background: #f3f3f4;
+            font-weight: 700;
+        }
+
+        .rl-total-geral {
+            background: #2f4050 !important;
+            color: #ffffff !important;
+            font-weight: 700;
+        }
+
+        .rl-select,
+        .rl-filtros select.form-control {
+            height: 30px !important;
+            min-height: 30px !important;
+            line-height: 18px !important;
+            border-radius: 0 !important;
+            border: 1px solid #e5e6e7 !important;
+            font-size: 11px !important;
+            padding: 4px 28px 4px 7px !important;
+            box-shadow: none !important;
+        }
+
+        .rl-select {
+            width: 136px !important;
+        }
+
+        .rl-select:focus {
+            border-color: #1ab394;
+            outline: none;
+            box-shadow: none;
+        }
+
+        .rl-subunidades-box {
+            min-width: 330px;
+        }
+
+        .rl-checks {
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            border: 1px solid #e5e6e7;
+            padding: 4px 7px;
+            background: #ffffff;
+        }
+
+        .rl-check {
+            margin: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 11px;
+            font-weight: 400 !important;
+            color: #2f4050 !important;
+            white-space: nowrap;
+        }
+
+        .rl-check input {
+            margin: 0;
+        }
+
+        .rl-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .rl-info-left {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .rl-info-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .rl-print-title {
+            display: none;
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 1cm;
+        }
+
+        @media print {
+
+            html,
+            body {
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: hidden !important;
+                background: #ffffff !important;
+            }
+
+            body * {
+                display: none !important;
+            }
+
+            .rl-print-area,
+            .rl-print-area * {
+                display: block !important;
+                visibility: visible !important;
+            }
+
+            .rl-print-area {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+
+            .rl-print-title {
+                display: block !important;
+                text-align: center !important;
+                font-size: 16px !important;
+                font-weight: 800 !important;
+                margin: 0 0 8px 0 !important;
+                color: #2f4050 !important;
+            }
+
+            .rl-table-wrap {
+                display: block !important;
+                width: 100% !important;
+                overflow: hidden !important;
+                border: 1px solid #9ea7b3 !important;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+
+            table.rl-table {
+                display: table !important;
+                width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+                font-size: 6px !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .rl-table thead {
+                display: table-header-group !important;
+            }
+
+            .rl-table tbody {
+                display: table-row-group !important;
+            }
+
+            .rl-table tr {
+                display: table-row !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .rl-table th,
+            .rl-table td {
+                display: table-cell !important;
+                border: 1px solid #aeb7c2 !important;
+                padding: 1px !important;
+                text-align: center !important;
+                vertical-align: middle !important;
+                white-space: nowrap !important;
+                overflow: hidden !important;
+            }
+
+            .rl-celula {
+                display: grid !important;
+                grid-template-columns: 12px 1fr !important;
+            }
+
+            .rl-numero,
+            .rl-percentagem,
+            .rl-vazio {
+                display: block !important;
+            }
+
+            .rl-numero {
+                font-size: 6px !important;
+            }
+
+            .rl-percentagem {
+                font-size: 5px !important;
+            }
+
+            .rl-th-entidade {
+                width: 42px !important;
+                min-width: 42px !important;
+                max-width: 42px !important;
+            }
+
+            .rl-th-total {
+                width: 38px !important;
+                min-width: 38px !important;
+                max-width: 38px !important;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+
+    </style>
+
+    <div id="wrapper">
+
+        {% if subun_ccs %}
+            {% include 'gestao/ccs/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_compge %}
+            {% include 'gestao/compge/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm %}
+            {% include 'gestao/btm/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm_ccs %}
+            {% include 'gestao/btm/ccs/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm_ctm %}
+            {% include 'gestao/btm/ctm/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm_ctmap %}
+            {% include 'gestao/btm/ctmap/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif em_secpes_pessoal %}
+            {% include 'gestao/em/secpes/pessoal/controlo/barra_lateral.html' %}
+        {% endif %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+
+                    {% if subun_ccs %}
+                        <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
+                    {% elif subun_compge %}
+                        <h2>COMPANHIA DE GUERRA ELETRÓNICA</h2>
+                    {% elif subun_btm %}
+                        <h2>BATALHÃO DE TRANSMISSÕES</h2>
+                    {% elif subun_btm_ccs %}
+                        <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
+                    {% elif subun_btm_ctm %}
+                        <h2>COMPANHIA DE TRANSMISSÕES</h2>
+                    {% elif subun_btm_ctmap %}
+                        <h2>COMPANHIA DE TRANSMISSÕES DE APOIO</h2>
+                    {% elif em_secpes_pessoal %}
+                        <h2>SECÇÃO DE PESSOAL</h2>
+                    {% endif %}
+
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+
+
+                        {% if subun_ccs %}
+                            <li class="breadcrumb-item"><a href="/gestao/ccs/">CCS</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/ccs/secretaria/">Secretaria</a></li>
+                        {% elif subun_compge %}
+                            <li class="breadcrumb-item"><a href="/gestao/compge/">CompGE</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/compge/secretaria/">Secretaria</a></li>
+                        {% elif subun_btm %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/secretaria/">Secretaria</a></li>
+                        {% elif subun_btm_ccs %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/btm/ccs/">CCS</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ccs/secretaria/">Secretaria</a></li>
+                        {% elif subun_btm_ctm %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/btm/ctm/">CTm</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ctm/secretaria/">Secretaria</a></li>
+                        {% elif subun_btm_ctmap %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/btm/ctmap/">CTmAp</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ctmap/secretaria/">Secretaria</a></li>
+                        {% elif em_secpes_pessoal %}
+                            <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        {% endif %}
+                        <li class="breadcrumb-item">Controlo</li>
+                        <li class="breadcrumb-item">Justiça e Disciplina</li>
+                        <li class="breadcrumb-item active"><strong>Resumo Louvores</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2">
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight rl-wrapper">
+
+                <div class="rl-card">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h3 class="rl-titulo">Resumo dos Louvores</h3>
+                            <div class="rl-subtitulo">
+                                Distribuição por Entidade, Classe e Posto/Categoria Civil.
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <form method="get" class="rl-filtros pull-right">
+                                <div class="form-group">
+                                    <label>Data início</label>
+                                    <input type="date"
+                                           name="data_inicio"
+                                           value="{{ data_inicio|date:'Y-m-d' }}">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Data fim</label>
+                                    <input type="date"
+                                           name="data_fim"
+                                           value="{{ data_fim|date:'Y-m-d' }}">
+                                </div>
+
+                                <div class="form-group">
+                                    <label>Âmbito</label>
+                                    <select name="modo_louvores" class="form-control rl-select">
+                                        <option value="unidade" {% if modo_louvores == "unidade" %}selected{% endif %}>
+                                            Só nossa unidade
+                                        </option>
+                                        <option value="global" {% if modo_louvores == "global" %}selected{% endif %}>
+                                            Global
+                                        </option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group rl-subunidades-box">
+                                    <label>Subunidades</label>
+
+                                    <div class="rl-checks">
+                                        {% for sub in subunidades_opcoes %}
+                                            <label class="rl-check">
+                                                <input type="checkbox"
+                                                       name="subunidades"
+                                                       value="{{ sub.valor }}"
+                                                       {% if sub.selecionado %}checked{% endif %}>
+                                                {{ sub.label }}
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary rl-btn">
+                                    <i class="fa fa-search"></i> Filtrar
+                                </button>
+
+                                <a href="{% url 'em_secpes_pessoal_resumo_louvores' %}"
+                                   class="btn btn-default rl-btn">
+                                    <i class="fa fa-undo"></i> Limpar
+                                </a>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="rl-info">
+                        <div class="rl-info-left">
+                            <div class="rl-info-box">
+                                <strong>Período:</strong>
+                                {{ data_inicio|date:"d/m/Y" }} a {{ data_fim|date:"d/m/Y" }}
+                            </div>
+
+                            <div class="rl-info-box">
+                                <strong>Total de Louvores:</strong>
+                                {{ total_geral_louvores }}
+                            </div>
+                        </div>
+
+                        <div class="rl-info-actions">
+                            <button type="button" class="btn btn-primary rl-btn" onclick="imprimirResumoLouvores()">
+                                <i class="fa fa-print"></i> Imprimir
+                            </button>
+
+                            <button type="button" class="btn btn-success rl-btn" onclick="exportarResumoLouvoresExcel()">
+                                <i class="fa fa-file-excel"></i> Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="rl-print-area">
+                    <div class="rl-print-title">
+                        Resumo Louvores entre {{ data_inicio|date:"d/m/Y" }} e {{ data_fim|date:"d/m/Y" }}
+                    </div>
+                    <div class="rl-table-wrap">
+                        <table class="rl-table" id="tabelaResumoLouvores">
+                            <thead>
+                            <tr>
+                                <th rowspan="2" class="rl-th-entidade">Entidade</th>
+
+                                {% for grupo in classes_postos %}
+                                    <th colspan="{{ grupo.postos|length }}"
+                                        class="rl-th-classe {% if grupo.classe == 'OFICIAIS' %}oficiais{% elif grupo.classe == 'SARGENTOS' %}sargentos{% elif grupo.classe == 'PRAÇAS' %}pracas{% elif grupo.classe == 'CIVIS' %}civis{% endif %}">
+                                        {{ grupo.classe }}
+                                    </th>
+                                {% endfor %}
+
+                                <th rowspan="2" class="rl-th-total">Total</th>
+                            </tr>
+
+                            <tr>
+                                {% for grupo in classes_postos %}
+                                    {% for posto in grupo.postos %}
+                                        <th class="rl-th-posto {% if grupo.classe == 'OFICIAIS' %}oficiais{% elif grupo.classe == 'SARGENTOS' %}sargentos{% elif grupo.classe == 'PRAÇAS' %}pracas{% elif grupo.classe == 'CIVIS' %}civis{% endif %}">
+                                            {{ posto.abreviatura }}
+                                        </th>
+                                    {% endfor %}
+                                {% endfor %}
+                            </tr>
+                            </thead>
+
+                            <tbody>
+                            {% for linha in linhas %}
+                                <tr>
+                                    <td class="rl-entidade">
+                                        {{ linha.entidade.abreviatura }}
+                                    </td>
+
+                                    {% for celula in linha.celulas %}
+                                        <td class="rl-td-posto {% if celula.classe == 'OFICIAIS' %}oficiais{% elif celula.classe == 'SARGENTOS' %}sargentos{% elif celula.classe == 'PRAÇAS' %}pracas{% elif celula.classe == 'CIVIS' %}civis{% endif %}">
+                                            {% if celula.valor > 0 %}
+                                                <div class="rl-celula">
+                                                    <div class="rl-numero">{{ celula.valor }}</div>
+                                                    <div class="rl-percentagem">{{ celula.percentagem }}%</div>
+                                                </div>
+                                            {% else %}
+                                                <span class="rl-vazio">-</span>
+                                            {% endif %}
+                                        </td>
+                                    {% endfor %}
+
+                                    <td class="rl-total-geral">
+                                        {{ linha.total_entidade }}
+                                        <br>
+                                        {{ linha.percentagem_entidade }}%
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="999">
+                                        Não existem louvores registados para o período selecionado.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+
+                            {% if linhas %}
+                                <tr class="rl-total-row">
+                                    <td>Total</td>
+
+                                    {% for celula in totais_por_posto %}
+                                        <td>
+                                            {% if celula.valor > 0 %}
+                                                <div class="rl-celula">
+                                                    <div class="rl-numero">{{ celula.valor }}</div>
+                                                    <div class="rl-percentagem">{{ celula.percentagem }}%</div>
+                                                </div>
+                                            {% else %}
+                                                <span class="rl-vazio">-</span>
+                                            {% endif %}
+                                        </td>
+                                    {% endfor %}
+
+                                    <td class="rl-total-geral">
+                                        {{ total_geral_louvores }}
+                                        <br>
+                                        100,00%
+                                    </td>
+                                </tr>
+                            {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        function imprimirResumoLouvores() {
+            const area = document.querySelector(".rl-print-area");
+
+            if (!area) {
+                alert("Área de impressão não encontrada.");
+                return;
+            }
+
+            const htmlTabela = area.innerHTML;
+
+            const janela = window.open("", "_blank", "width=1200,height=800");
+
+            janela.document.open();
+            janela.document.write(`
+            <!DOCTYPE html>
+            <html lang="pt">
+            <head>
+                <meta charset="UTF-8">
+                <title>Resumo Louvores</title>
+
+                <style>
+                    @page {
+                        size: A4 landscape;
+                        margin: 1cm;
+                    }
+
+                    html,
+                    body {
+                        margin: 0;
+                        padding: 0;
+                        background: #ffffff;
+                        font-family: Arial, sans-serif;
+                    }
+
+                    .rl-print-area {
+                        width: 100%;
+                        margin: 0;
+                        padding: 0;
+                    }
+
+                    .rl-print-title {
+                        display: block;
+                        text-align: center;
+                        font-size: 16px;
+                        font-weight: 800;
+                        margin: 0 0 8px 0;
+                        color: #2f4050;
+                    }
+
+                    .rl-table-wrap {
+                        width: 100%;
+                        overflow: hidden;
+                        border: 1px solid #9ea7b3;
+                    }
+
+                    table.rl-table {
+                        width: 100%;
+                        table-layout: fixed;
+                        border-collapse: collapse;
+                        font-size: 6px;
+                    }
+
+                    .rl-table th,
+                    .rl-table td {
+                        border: 1px solid #aeb7c2;
+                        padding: 1px;
+                        text-align: center;
+                        vertical-align: middle;
+                        white-space: nowrap;
+                        overflow: hidden;
+                    }
+
+                    .rl-table thead th {
+                        color: #ffffff;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                    }
+
+                    .rl-th-entidade {
+                        width: 42px;
+                        min-width: 42px;
+                        max-width: 42px;
+                        background: #2f4050 !important;
+                        color: #ffffff !important;
+                    }
+
+                    .rl-th-total {
+                        width: 38px;
+                        min-width: 38px;
+                        max-width: 38px;
+                        background: #2f4050 !important;
+                        color: #ffffff !important;
+                    }
+
+                    .rl-th-classe.oficiais { background: #e95766 !important; }
+                    .rl-th-classe.sargentos { background: #2eb395 !important; }
+                    .rl-th-classe.pracas { background: #f5ad61 !important; }
+                    .rl-th-classe.civis { background: #2b83c3 !important; }
+
+                    .rl-th-posto.oficiais {
+                        background: #f0848d !important;
+                        color: #ffffff !important;
+                    }
+
+                    .rl-th-posto.sargentos {
+                        background: #64cbb5 !important;
+                        color: #ffffff !important;
+                    }
+
+                    .rl-th-posto.pracas {
+                        background: #f8c58f !important;
+                        color: #ffffff !important;
+                    }
+
+                    .rl-th-posto.civis {
+                        background: #5fa4d6 !important;
+                        color: #ffffff !important;
+                    }
+
+                    .rl-td-posto.oficiais { background: #f9d2d6 !important; }
+                    .rl-td-posto.sargentos { background: #d7f1eb !important; }
+                    .rl-td-posto.pracas { background: #fde7cd !important; }
+                    .rl-td-posto.civis { background: #d8ecfa !important; }
+
+                    .rl-entidade {
+                        font-weight: 700;
+                        color: #2f4050;
+                        background: #f3f3f4 !important;
+                    }
+
+                    .rl-celula {
+                        display: grid;
+                        grid-template-columns: 12px 1fr;
+                        width: 100%;
+                    }
+
+                    .rl-numero {
+                        font-weight: 700;
+                        font-size: 6px;
+                        color: #2f4050;
+                        border-right: 1px solid rgba(0, 0, 0, 0.15);
+                    }
+
+                    .rl-percentagem {
+                        color: #2f4050;
+                        font-size: 5px;
+                    }
+
+                    .rl-vazio {
+                        color: rgba(0, 0, 0, 0.25);
+                    }
+
+                    .rl-total-row td {
+                        background: #f3f3f4 !important;
+                        font-weight: 700;
+                    }
+
+                    .rl-total-geral {
+                        background: #2f4050 !important;
+                        color: #ffffff !important;
+                        font-weight: 700;
+                    }
+
+                    * {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                </style>
+            </head>
+
+            <body>
+                <div class="rl-print-area">
+                    ${htmlTabela}
+                </div>
+
+                <script>
+                    window.onload = function () {
+                        window.focus();
+                        window.print();
+                        window.onafterprint = function () {
+                            window.close();
+                        };
+                    };
+                <\/script>
+            </body>
+            </html>
+        `);
+            janela.document.close();
+        }
+    </script>
+
+    <script>
+        function exportarResumoLouvoresExcel() {
+            const tabela = document.getElementById("tabelaResumoLouvores");
+
+            if (!tabela) {
+                alert("Tabela não encontrada.");
+                return;
+            }
+
+            const titulo = `
+            <h2 style="text-align:center; font-family:Arial; color:#2f4050;">
+                Resumo Louvores entre {{ data_inicio|date:"d/m/Y" }} e {{ data_fim|date:"d/m/Y" }}
+            </h2>
+        `;
+
+            const estilos = `
+            <style>
+                table {
+                    border-collapse: collapse;
+                    width: 100%;
+                    font-family: Arial, sans-serif;
+                    font-size: 9px;
+                }
+
+                th, td {
+                    border: 1px solid #aeb7c2;
+                    text-align: center;
+                    vertical-align: middle;
+                    padding: 3px;
+                    white-space: nowrap;
+                }
+
+                .rl-th-entidade,
+                .rl-th-total,
+                .rl-total-geral {
+                    background: #2f4050;
+                    color: #ffffff;
+                    font-weight: bold;
+                }
+
+                .rl-th-classe.oficiais { background: #e95766; color: #ffffff; }
+                .rl-th-classe.sargentos { background: #2eb395; color: #ffffff; }
+                .rl-th-classe.pracas { background: #f5ad61; color: #ffffff; }
+                .rl-th-classe.civis { background: #2b83c3; color: #ffffff; }
+
+                .rl-th-posto.oficiais { background: #f0848d; color: #ffffff; }
+                .rl-th-posto.sargentos { background: #64cbb5; color: #ffffff; }
+                .rl-th-posto.pracas { background: #f8c58f; color: #ffffff; }
+                .rl-th-posto.civis { background: #5fa4d6; color: #ffffff; }
+
+                .rl-td-posto.oficiais { background: #f9d2d6; }
+                .rl-td-posto.sargentos { background: #d7f1eb; }
+                .rl-td-posto.pracas { background: #fde7cd; }
+                .rl-td-posto.civis { background: #d8ecfa; }
+
+                .rl-entidade,
+                .rl-total-row td {
+                    background: #f3f3f4;
+                    font-weight: bold;
+                }
+
+                .rl-numero {
+                    font-weight: bold;
+                    color: #2f4050;
+                }
+
+                .rl-percentagem {
+                    color: #2f4050;
+                    font-size: 8px;
+                }
+            </style>
+        `;
+
+            const html = `
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                ${estilos}
+            </head>
+            <body>
+                ${titulo}
+                ${tabela.outerHTML}
+            </body>
+            </html>
+        `;
+
+            const blob = new Blob(["\ufeff", html], {
+                type: "application/vnd.ms-excel;charset=utf-8;"
+            });
+
+            const dataInicio = "{{ data_inicio|date:'d_m_Y' }}";
+            const dataFim = "{{ data_fim|date:'d_m_Y' }}";
+            const nomeFicheiro = `Resumo_Louvores_${dataInicio}_a_${dataFim}.xls`;
+
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = nomeFicheiro;
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+
+{% endblock %}

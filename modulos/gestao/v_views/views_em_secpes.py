@@ -6705,3 +6705,281 @@ def em_secpes_pessoal_administracao_utilizadores_apagar_em_massa(request):
         'success': True,
         'mensagem': f'{total} utilizador(es) apagado(s) com sucesso.'
     })
+
+
+from datetime import date, datetime
+from django.db.models import Count, F
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.shortcuts import render
+
+from modulos.gestao.decorators import admin_em_secpes_pessoal
+from modulos.gestao.models import (
+    PessoaVinculadaCarreiraJDLouvores,
+    PostosCategoriasCivis,
+)
+
+
+def _parse_data_louvores(valor, data_default):
+    """
+    Converte uma data recebida por GET no formato YYYY-MM-DD.
+    Se vier vazia ou inválida, devolve a data_default.
+    """
+    if not valor:
+        return data_default
+
+    try:
+        return datetime.strptime(valor, "%Y-%m-%d").date()
+    except ValueError:
+        return data_default
+
+
+def _percentagem_louvores(valor, total):
+    """
+    Calcula a percentagem de uma célula face ao total geral de louvores.
+    """
+    if not total:
+        return "0,00"
+
+    percentagem = (valor / total) * 100
+    return f"{percentagem:.2f}".replace(".", ",")
+
+
+def _postos_por_classe_resumo_louvores():
+    """
+    Organiza os Postos/Categorias Civis por classe:
+    - Oficiais
+    - Sargentos
+    - Praças
+    - Civis
+
+    A ordenação respeita o campo ordem do modelo PostosCategoriasCivis.
+    """
+
+    oficiais = PostosCategoriasCivis.objects.filter(
+        categoriasmilitares__extenso__iexact="Oficial",
+        abreviatura__in=[
+            "AspOf",
+            "Alf",
+            "Ten",
+            "Cap",
+            "Maj",
+            "TCor",
+            "Cor",
+        ]
+    ).distinct().order_by("ordem", "abreviatura")
+
+    sargentos = PostosCategoriasCivis.objects.filter(
+        categoriasmilitares__extenso__iexact="Sargento"
+    ).distinct().order_by("ordem", "abreviatura")
+
+    pracas = PostosCategoriasCivis.objects.filter(
+        categoriasmilitares__extenso__iexact="Praça"
+    ).distinct().order_by("ordem", "abreviatura")
+
+    civis = PostosCategoriasCivis.objects.filter(
+        situacao_geral__situacao_geral__iexact="Civil"
+    ).distinct().order_by("ordem", "abreviatura")
+
+    return [
+        {
+            "classe": "OFICIAIS",
+            "postos": list(oficiais),
+        },
+        {
+            "classe": "SARGENTOS",
+            "postos": list(sargentos),
+        },
+        {
+            "classe": "PRAÇAS",
+            "postos": list(pracas),
+        },
+        {
+            "classe": "CIVIS",
+            "postos": list(civis),
+        },
+    ]
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_resumo_louvores(request):
+    """
+    Página resumo dos louvores dados.
+
+    Filtro:
+    - data_inicio
+    - data_fim
+
+    Por defeito:
+    - 1 de janeiro do ano corrente
+    - data atual
+
+    A tabela mostra:
+    - Entidade que deu o louvor
+    - Postos/Categorias agrupados por classe
+    - Total por célula
+    - Percentagem da célula face ao total geral de louvores no período
+    """
+
+    hoje = date.today()
+    data_inicio_default = date(hoje.year, 1, 1)
+    data_fim_default = hoje
+
+    data_inicio = _parse_data_louvores(
+        request.GET.get("data_inicio"),
+        data_inicio_default
+    )
+    data_fim = _parse_data_louvores(
+        request.GET.get("data_fim"),
+        data_fim_default
+    )
+
+    if data_inicio > data_fim:
+        data_inicio, data_fim = data_fim, data_inicio
+
+    modo_louvores = request.GET.get("modo_louvores", "unidade")
+
+    subunidades_opcoes = [
+        {"valor": "CCS", "label": "CCS"},
+        {"valor": "CompGE", "label": "CompGE"},
+        {"valor": "BTm/CCS", "label": "CCS/BTm"},
+        {"valor": "BTm/CTm", "label": "CTm"},
+        {"valor": "BTm/CTmAp", "label": "CTmAp"},
+    ]
+
+    subunidades_selecionadas = request.GET.getlist("subunidades")
+
+    if not subunidades_selecionadas:
+        subunidades_selecionadas = [item["valor"] for item in subunidades_opcoes]
+
+    for item in subunidades_opcoes:
+        item["selecionado"] = item["valor"] in subunidades_selecionadas
+
+    louvores_base = (
+        PessoaVinculadaCarreiraJDLouvores.objects
+        .filter(
+            data__gte=data_inicio,
+            data__lte=data_fim,
+            entidade__isnull=False,
+            user__pessoa_vinculada__conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_selecionadas,
+        )
+    )
+
+    if modo_louvores == "unidade":
+        louvores_base = louvores_base.exclude(louvor_fora_un=True)
+
+    louvores_base = louvores_base.select_related(
+        "entidade",
+        "user",
+        "user__pessoa_vinculada",
+        "user__pessoa_vinculada_identificacao",
+        "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+        "user__pessoa_vinculada_identificacao__categoria_militar",
+        "user__pessoa_vinculada_identificacao__situacao_geral",
+        "user__pessoa_vinculada_colocacao",
+        "user__pessoa_vinculada_colocacao__subunidade",
+    )
+
+    total_geral_louvores = louvores_base.count()
+
+    classes_postos = _postos_por_classe_resumo_louvores()
+
+    agregados = (
+        louvores_base
+        .values(
+            "entidade_id",
+            "entidade__abreviatura",
+            "entidade__ordem",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil_id",
+        )
+        .annotate(total=Count("id"))
+        .order_by("entidade__ordem", "entidade__abreviatura")
+    )
+
+    mapa_contagens = {}
+    entidades_mapa = {}
+
+    for item in agregados:
+        entidade_id = item["entidade_id"]
+        posto_id = item["user__pessoa_vinculada_identificacao__posto_categoria_civil_id"]
+        total = item["total"]
+
+        if entidade_id not in entidades_mapa:
+            entidades_mapa[entidade_id] = {
+                "id": entidade_id,
+                "abreviatura": item["entidade__abreviatura"] or "Sem entidade",
+                "ordem": item["entidade__ordem"] or 999999,
+            }
+
+        mapa_contagens[(entidade_id, posto_id)] = total
+
+    entidades = sorted(
+        entidades_mapa.values(),
+        key=lambda x: (x["ordem"], x["abreviatura"])
+    )
+
+    linhas = []
+
+    for entidade in entidades:
+        celulas = []
+        total_entidade = 0
+
+        for grupo in classes_postos:
+            for posto in grupo["postos"]:
+                valor = mapa_contagens.get((entidade["id"], posto.id), 0)
+                total_entidade += valor
+
+                celulas.append({
+                    "posto_id": posto.id,
+                    "posto": posto.abreviatura,
+                    "classe": grupo["classe"],
+                    "valor": valor,
+                    "percentagem": _percentagem_louvores(valor, total_geral_louvores),
+                })
+
+        linhas.append({
+            "entidade": entidade,
+            "celulas": celulas,
+            "total_entidade": total_entidade,
+            "percentagem_entidade": _percentagem_louvores(total_entidade, total_geral_louvores),
+        })
+
+    totais_por_posto = []
+
+    for grupo in classes_postos:
+        for posto in grupo["postos"]:
+            valor = sum(
+                mapa_contagens.get((entidade["id"], posto.id), 0)
+                for entidade in entidades
+            )
+
+            totais_por_posto.append({
+                "posto_id": posto.id,
+                "posto": posto.abreviatura,
+                "classe": grupo["classe"],
+                "valor": valor,
+                "percentagem": _percentagem_louvores(valor, total_geral_louvores),
+            })
+
+    em_secpes_pessoal = 1
+
+    context = {
+        "em_secpes_pessoal": em_secpes_pessoal,
+        "data_inicio": data_inicio,
+        "data_fim": data_fim,
+        "modo_louvores": modo_louvores,
+        "subunidades_opcoes": subunidades_opcoes,
+        "subunidades_selecionadas": subunidades_selecionadas,
+        "classes_postos": classes_postos,
+        "linhas": linhas,
+        "totais_por_posto": totais_por_posto,
+        "total_geral_louvores": total_geral_louvores,
+    }
+
+    return render(
+        request,
+        "gestao/comum/controlo/justica_disciplina/resumo_louvores.html",
+        context
+    )

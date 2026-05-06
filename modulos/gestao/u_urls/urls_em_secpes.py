@@ -1341,6 +1341,12 @@ urlpatterns = [
 
     path('em/secpes/pessoal/controlo/justica_disciplina/', views_em_secpes_controlo.em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores, name='em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores'),
 
+    path(
+        'em/secpes/pessoal/controlo/justica_disciplina/resumo_louvores/',
+        views_em_secpes.em_secpes_pessoal_resumo_louvores,
+        name='em_secpes_pessoal_resumo_louvores'
+    ),
+
     path('em/secpes/pessoal/controlo/outros/aniversarios_mensais/', views_em_secpes_controlo.em_secpes_pessoal_controlo_aniversarios_mensais, name='em_secpes_pessoal_controlo_aniversarios_mensais'),
 
     path('em/secpes/pessoal/administracao/utilizadores/controlo_licencas/para_ferias/sig/', views_em_secpes.em_secpes_administracao_controlo_licencas_para_ferias_sig, name='em_secpes_administracao_controlo_licencas_para_ferias_sig'),

@@ -638,8 +638,14 @@
                 </button>
 
                 <button type="button" class="btn btn-info btn-xs" onclick="exportarTabelaJDExcel();">
-                    <i class="fa fa-file-excel"></i> Excel
+                    <i class="fa fa-file-excel"></i> Exportar Excel
                 </button>
+
+
+                <a href="{% url 'em_secpes_pessoal_resumo_louvores' %}" type="button" class="btn btn-danger btn-xs">
+                    <i class="fa fa-percent"></i> Resumo Louvores
+                </a>
+
             </div>
         </div>
 
@@ -907,17 +913,21 @@
 {% include 'js_v2.html' %}
 
 <script>
+
     document.addEventListener("DOMContentLoaded", function () {
         inicializarCheckAllJD();
         inicializarPesquisaRapidaJD();
     });
 
     function inicializarCheckAllJD() {
+
         document.querySelectorAll("[data-check-all]").forEach(function (checkAll) {
+
             const seletor = checkAll.getAttribute("data-check-all");
             const checks = Array.from(document.querySelectorAll(seletor));
 
             function atualizarEstadoPai() {
+
                 if (!checks.length) {
                     checkAll.checked = false;
                     checkAll.indeterminate = false;
@@ -929,324 +939,92 @@
                 }).length;
 
                 checkAll.checked = totalSelecionados === checks.length;
-                checkAll.indeterminate = totalSelecionados > 0 && totalSelecionados < checks.length;
+
+                checkAll.indeterminate =
+                    totalSelecionados > 0
+                    && totalSelecionados < checks.length;
             }
 
+            /*
+                QUANDO CLICA NO "TODOS"
+            */
             checkAll.addEventListener("change", function () {
+
                 checks.forEach(function (check) {
                     check.checked = checkAll.checked;
                 });
-                atualizarEstadoPai();
-            });
-
-            checks.forEach(function (check) {
-                check.addEventListener("change", atualizarEstadoPai);
-            });
-
-            atualizarEstadoPai();
-        });
-    }
-
-    function inicializarPesquisaRapidaJD() {
-        const input = document.getElementById("pesquisaRapidaJD");
-        const tabela = document.getElementById("tabelaJD");
-
-        if (!input || !tabela) {
-            return;
-        }
-
-        input.addEventListener("keyup", function () {
-            const termo = normalizarTextoJD(input.value);
-
-            tabela.querySelectorAll("tbody tr").forEach(function (linha) {
-                const textoLinha = normalizarTextoJD(linha.innerText);
-                linha.style.display = textoLinha.includes(termo) ? "" : "none";
-            });
-        });
-    }
-
-    function normalizarTextoJD(texto) {
-        return (texto || "")
-            .toString()
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "");
-    }
-</script>
-
-<script>
-    document.addEventListener("DOMContentLoaded", function () {
-        inicializarCheckAllJD();
-        inicializarPesquisaRapidaJD();
-    });
-
-    function inicializarCheckAllJD() {
-        document.querySelectorAll("[data-check-all]").forEach(function (checkAll) {
-            const seletor = checkAll.getAttribute("data-check-all");
-            const checks = Array.from(document.querySelectorAll(seletor));
-
-            function atualizarEstadoPai() {
-                if (!checks.length) {
-                    checkAll.checked = false;
-                    checkAll.indeterminate = false;
-                    return;
-                }
-
-                const totalSelecionados = checks.filter(function (c) {
-                    return c.checked;
-                }).length;
-
-                checkAll.checked = totalSelecionados === checks.length;
-                checkAll.indeterminate = totalSelecionados > 0 && totalSelecionados < checks.length;
-            }
-
-            checkAll.addEventListener("change", function () {
-                checks.forEach(function (check) {
-                    check.checked = checkAll.checked;
-                });
-                atualizarEstadoPai();
-            });
-
-            checks.forEach(function (check) {
-                check.addEventListener("change", atualizarEstadoPai);
-            });
-
-            atualizarEstadoPai();
-        });
-    }
-
-    function inicializarPesquisaRapidaJD() {
-        const input = document.getElementById("pesquisaRapidaJD");
-        const tabela = document.getElementById("tabelaJD");
-
-        if (!input || !tabela) {
-            return;
-        }
-
-        input.addEventListener("keyup", function () {
-            const termo = normalizarTextoJD(input.value);
-
-            tabela.querySelectorAll("tbody tr").forEach(function (linha) {
-                const textoLinha = normalizarTextoJD(linha.innerText);
-                linha.style.display = textoLinha.includes(termo) ? "" : "none";
-            });
-        });
-    }
-
-    function normalizarTextoJD(texto) {
-        return (texto || "")
-            .toString()
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "");
-    }
-
-    function exportarTabelaJDExcel() {
-        const tabelaOriginal = document.getElementById("tabelaJD");
-
-        if (!tabelaOriginal) {
-            alert("Não existe tabela para exportar.");
-            return;
-        }
-
-        const tabelaExportacao = document.createElement("table");
-
-        const theadClone = tabelaOriginal.querySelector("thead").cloneNode(true);
-        tabelaExportacao.appendChild(theadClone);
-
-        const tbodyExportacao = document.createElement("tbody");
-
-        tabelaOriginal.querySelectorAll("tbody tr").forEach(function (linhaOriginal) {
-            if (linhaOriginal.style.display === "none") {
-                return;
-            }
-
-            const celulasOriginais = Array.from(linhaOriginal.children);
-
-            if (!celulasOriginais.length) {
-                return;
-            }
-
-            const celulasFixas = celulasOriginais.slice(0, 3);
-            const celulasDados = celulasOriginais.slice(3);
-
-            const dadosPorCelula = celulasDados.map(function (celula) {
-                const datas = Array.from(celula.querySelectorAll(".jd-data-badge"))
-                    .map(function (span) {
-                        return span.innerText.trim();
-                    })
-                    .filter(function (texto) {
-                        return texto !== "";
-                    });
-
-                if (datas.length > 0) {
-                    return {
-                        tipo: "lista_datas",
-                        valores: datas
-                    };
-                }
-
-                return {
-                    tipo: "valor_unico",
-                    valores: [celula.innerText.trim()]
-                };
-            });
-
-            const maxLinhasPessoa = Math.max(
-                1,
-                ...dadosPorCelula.map(function (item) {
-                    return item.tipo === "lista_datas" ? item.valores.length : 1;
-                })
-            );
-
-            for (let i = 0; i < maxLinhasPessoa; i++) {
-                const novaLinha = document.createElement("tr");
 
                 /*
-                    Colunas fixas:
-                    0 - Identificação
-                    1 - Colocação RTm
-                    2 - Colocação BTm
-
-                    Todas ficam unidas verticalmente.
+                    IMPORTANTE:
+                    força atualização visual
+                    dos grupos Oficiais/Sargentos/Praças/Civis
                 */
-                celulasFixas.forEach(function (celulaFixa) {
-                    if (i === 0) {
-                        const novaCelula = document.createElement("td");
-                        novaCelula.innerText = celulaFixa.innerText.trim();
-                        novaCelula.setAttribute("rowspan", maxLinhasPessoa);
-                        novaCelula.style.verticalAlign = "middle";
-                        novaLinha.appendChild(novaCelula);
-                    }
-                });
+                document.querySelectorAll("[data-check-all]").forEach(function (pai) {
 
-                /*
-                    Colunas dinâmicas:
-                    - Datas de condecorações/louvores ficam uma por linha.
-                    - Valores únicos ficam unidos verticalmente:
-                        Última condecoração
-                        Último RTm
-                        Último Geral
-                        Análise MMM
-                */
-                dadosPorCelula.forEach(function (item) {
-                    const novaCelula = document.createElement("td");
+                    const seletorPai = pai.getAttribute("data-check-all");
+                    const checksPai = Array.from(document.querySelectorAll(seletorPai));
 
-                    if (item.tipo === "lista_datas") {
-                        novaCelula.innerText = item.valores[i] || "";
-                        novaLinha.appendChild(novaCelula);
+                    if (!checksPai.length) {
+                        pai.checked = false;
+                        pai.indeterminate = false;
                         return;
                     }
 
-                    if (i === 0) {
-                        novaCelula.innerText = item.valores[0] || "";
-                        novaCelula.setAttribute("rowspan", maxLinhasPessoa);
-                        novaCelula.style.verticalAlign = "middle";
-                        novaLinha.appendChild(novaCelula);
-                    }
+                    const totalPai = checksPai.filter(function (c) {
+                        return c.checked;
+                    }).length;
+
+                    pai.checked = totalPai === checksPai.length;
+
+                    pai.indeterminate =
+                        totalPai > 0
+                        && totalPai < checksPai.length;
                 });
 
-                tbodyExportacao.appendChild(novaLinha);
-            }
+                atualizarEstadoPai();
+            });
+
+            /*
+                QUANDO CLICA NUM CHECKBOX INDIVIDUAL
+            */
+            checks.forEach(function (check) {
+
+                check.addEventListener("change", function () {
+
+                    atualizarEstadoPai();
+
+                    /*
+                        Atualiza também o TODOS GLOBAL
+                    */
+                    document.querySelectorAll("[data-check-all]").forEach(function (pai) {
+
+                        const seletorPai = pai.getAttribute("data-check-all");
+                        const checksPai = Array.from(document.querySelectorAll(seletorPai));
+
+                        if (!checksPai.length) {
+                            pai.checked = false;
+                            pai.indeterminate = false;
+                            return;
+                        }
+
+                        const totalPai = checksPai.filter(function (c) {
+                            return c.checked;
+                        }).length;
+
+                        pai.checked = totalPai === checksPai.length;
+
+                        pai.indeterminate =
+                            totalPai > 0
+                            && totalPai < checksPai.length;
+                    });
+                });
+
+            });
+
+            atualizarEstadoPai();
         });
-
-        tabelaExportacao.appendChild(tbodyExportacao);
-
-        tabelaExportacao.querySelectorAll("a").forEach(function (link) {
-            link.replaceWith(document.createTextNode(link.innerText));
-        });
-
-        tabelaExportacao.querySelectorAll("img").forEach(function (img) {
-            img.remove();
-        });
-
-        tabelaExportacao.querySelectorAll("*").forEach(function (el) {
-            el.removeAttribute("class");
-            el.removeAttribute("style");
-            el.removeAttribute("title");
-            el.removeAttribute("onclick");
-        });
-
-        const titulo = document.querySelector(".jd-report-title h2")
-            ? document.querySelector(".jd-report-title h2").innerText.trim()
-            : "Controlo de Condecorações e Louvores";
-
-        const htmlExcel = `
-            <html xmlns:o="urn:schemas-microsoft-com:office:office"
-                  xmlns:x="urn:schemas-microsoft-com:office:excel"
-                  xmlns="http://www.w3.org/TR/REC-html40">
-            <head>
-                <meta charset="utf-8">
-                <style>
-                    body {
-                        font-family: Arial, sans-serif;
-                    }
-
-                    .titulo-exportacao {
-                        font-size: 14px;
-                        font-weight: bold;
-                        text-align: center;
-                        margin-bottom: 10px;
-                    }
-
-                    table {
-                        border-collapse: collapse;
-                        font-family: Arial, sans-serif;
-                        font-size: 10px;
-                    }
-
-                    th, td {
-                        border: 1px solid #666;
-                        padding: 3px;
-                        text-align: center;
-                        vertical-align: middle;
-                        white-space: nowrap;
-                    }
-
-                    th {
-                        font-weight: bold;
-                        background: #eeeeee;
-                    }
-                </style>
-            </head>
-            <body>
-                <div class="titulo-exportacao">${escapeHtmlJD(titulo)}</div>
-                <br>
-                ${tabelaExportacao.outerHTML}
-            </body>
-            </html>
-        `;
-
-        const blob = new Blob([htmlExcel], {
-            type: "application/vnd.ms-excel;charset=utf-8;"
-        });
-
-        const dataAtual = new Date();
-        const dia = String(dataAtual.getDate()).padStart(2, "0");
-        const mes = String(dataAtual.getMonth() + 1).padStart(2, "0");
-        const ano = dataAtual.getFullYear();
-
-        const nomeFicheiro = `Controlo_Condecoracoes_Louvores_${dia}_${mes}_${ano}.xls`;
-
-        const linkDownload = document.createElement("a");
-        linkDownload.href = URL.createObjectURL(blob);
-        linkDownload.download = nomeFicheiro;
-
-        document.body.appendChild(linkDownload);
-        linkDownload.click();
-        document.body.removeChild(linkDownload);
-
-        URL.revokeObjectURL(linkDownload.href);
     }
 
-    function escapeHtmlJD(texto) {
-        return String(texto)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
-    }
 </script>
 
 </body>
