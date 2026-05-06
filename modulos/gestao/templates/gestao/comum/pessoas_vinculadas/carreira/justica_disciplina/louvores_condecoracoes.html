@@ -707,6 +707,30 @@
             return cookieValue;
         }
 
+        function inicializarDatepickerModalJD() {
+            const campoData = $("#modalJusticaDisciplina #id_data");
+
+            if (!campoData.length) {
+                return;
+            }
+
+            if (typeof $.datetimepicker === "undefined") {
+                return;
+            }
+
+            $.datetimepicker.setLocale("pt");
+
+            campoData.datetimepicker("destroy");
+
+            campoData.datetimepicker({
+                timepicker: false,
+                format: "d/m/Y",
+                dayOfWeekStart: 1,
+                scrollMonth: false,
+                scrollInput: false
+            });
+        }
+
         function abrirModalJusticaDisciplina(url) {
             fetch(url, {
                 method: "GET",
@@ -729,6 +753,8 @@
                     inicializarFormularioModalJusticaDisciplina();
                     normalizarTextareasJusticaDisciplina();
                     inicializarSelect2ModalJD();
+                    inicializarDatepickerModalJD();
+                    inicializarAnaliseLouvorEmModalJD();
                 })
                 .catch(function () {
                     alert("Erro ao abrir o formulário.");
@@ -776,6 +802,8 @@
                             inicializarFormularioModalJusticaDisciplina();
                             normalizarTextareasJusticaDisciplina();
                             inicializarSelect2ModalJD();
+                            inicializarDatepickerModalJD();
+                            inicializarAnaliseLouvorEmModalJD();
                         } else {
                             alert("Não foi possível gravar.");
                         }
@@ -910,6 +938,271 @@
             htmlFinal += escaparHtmlJD(textoOriginal.slice(posicaoAtual));
 
             container.innerHTML = htmlFinal;
+        }
+
+        function escaparHtmlJD(texto) {
+            return String(texto || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function escaparAtributoJD(texto) {
+            return String(texto || "")
+                .replace(/"/g, "")
+                .replace(/'/g, "")
+                .replace(/</g, "")
+                .replace(/>/g, "");
+        }
+    </script>
+
+    <script>
+        function inicializarAnaliseLouvorEmModalJD() {
+            const wrapper = document.getElementById("jdAnaliseLouvorModal");
+
+            if (!wrapper) {
+                return;
+            }
+
+            const textarea = document.querySelector("#modalJusticaDisciplina #id_texto");
+            const urlAnalise = wrapper.getAttribute("data-url-analise");
+            const estado = document.getElementById("jdAnaliseEstado");
+            const resultado = document.getElementById("jdResultadoAnaliseLouvor");
+
+            if (!textarea || !urlAnalise || !resultado) {
+                return;
+            }
+
+            prepararTextareaComHighlightsJD(textarea);
+
+            let timeoutAnalise = null;
+
+            function executarAnalise() {
+                clearTimeout(timeoutAnalise);
+
+                timeoutAnalise = setTimeout(function () {
+                    analisarTextoLouvorModalJD(textarea.value, urlAnalise, wrapper, estado, resultado, textarea);
+                }, 350);
+            }
+
+            textarea.addEventListener("input", executarAnalise);
+            textarea.addEventListener("paste", function () {
+                setTimeout(executarAnalise, 80);
+            });
+
+            textarea.addEventListener("scroll", function () {
+                sincronizarScrollHighlightJD(textarea);
+            });
+
+            executarAnalise();
+        }
+
+        function analisarTextoLouvorModalJD(texto, urlAnalise, wrapper, estado, resultado, textarea) {
+            texto = texto || "";
+
+            if (!texto.trim()) {
+                if (estado) {
+                    estado.innerText = "A aguardar texto...";
+                }
+
+                atualizarHighlightsTextareaJD(textarea, texto, []);
+                resultado.innerHTML = construirTabelaAnaliseLouvorModalJD({}, wrapper);
+                return;
+            }
+
+            if (estado) {
+                estado.innerText = "A analisar...";
+            }
+
+            const formData = new FormData();
+            formData.append("texto", texto);
+
+            fetch(urlAnalise, {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRFToken": getCookieJD("csrftoken")
+                }
+            })
+                .then(function (response) {
+                    return response.json();
+                })
+                .then(function (data) {
+                    if (!data.success) {
+                        if (estado) {
+                            estado.innerText = "Erro na análise";
+                        }
+                        return;
+                    }
+
+                    const ranges = data.ranges || [];
+                    const analise = data.analise || {};
+
+                    atualizarHighlightsTextareaJD(textarea, texto, ranges);
+                    resultado.innerHTML = construirTabelaAnaliseLouvorModalJD(analise, wrapper);
+
+                    if (estado) {
+                        estado.innerText = ranges.length + " ocorrência(s)";
+                    }
+                })
+                .catch(function () {
+                    if (estado) {
+                        estado.innerText = "Erro na análise";
+                    }
+                });
+        }
+
+        function prepararTextareaComHighlightsJD(textarea) {
+            if (!textarea || textarea.closest(".jd-textarea-highlight-wrap")) {
+                return;
+            }
+
+            const parent = textarea.parentNode;
+            const wrap = document.createElement("div");
+            wrap.className = "jd-textarea-highlight-wrap";
+
+            const layer = document.createElement("div");
+            layer.className = "jd-textarea-highlight-layer";
+            layer.setAttribute("data-jd-highlight-layer", "1");
+
+            parent.insertBefore(wrap, textarea);
+            wrap.appendChild(layer);
+            wrap.appendChild(textarea);
+        }
+
+        function atualizarHighlightsTextareaJD(textarea, texto, ranges) {
+            if (!textarea) {
+                return;
+            }
+
+            const wrap = textarea.closest(".jd-textarea-highlight-wrap");
+
+            if (!wrap) {
+                return;
+            }
+
+            const layer = wrap.querySelector("[data-jd-highlight-layer='1']");
+
+            if (!layer) {
+                return;
+            }
+
+            layer.innerHTML = construirHtmlTextoComHighlightsJD(texto, ranges);
+            sincronizarScrollHighlightJD(textarea);
+        }
+
+        function sincronizarScrollHighlightJD(textarea) {
+            const wrap = textarea.closest(".jd-textarea-highlight-wrap");
+
+            if (!wrap) {
+                return;
+            }
+
+            const layer = wrap.querySelector("[data-jd-highlight-layer='1']");
+
+            if (!layer) {
+                return;
+            }
+
+            layer.scrollTop = textarea.scrollTop;
+            layer.scrollLeft = textarea.scrollLeft;
+        }
+
+        function construirHtmlTextoComHighlightsJD(textoOriginal, ranges) {
+            ranges = (ranges || [])
+                .filter(function (r) {
+                    return typeof r.start === "number"
+                        && typeof r.end === "number"
+                        && r.end > r.start
+                        && r.start >= 0
+                        && r.end <= textoOriginal.length;
+                })
+                .sort(function (a, b) {
+                    return a.start - b.start;
+                });
+
+            let htmlFinal = "";
+            let posicaoAtual = 0;
+
+            ranges.forEach(function (range) {
+                if (range.start < posicaoAtual) {
+                    return;
+                }
+
+                htmlFinal += escaparHtmlJD(textoOriginal.slice(posicaoAtual, range.start));
+
+                htmlFinal += '<span class="' + escaparAtributoJD(range.classe || "") + '">';
+                htmlFinal += escaparHtmlJD(textoOriginal.slice(range.start, range.end));
+                htmlFinal += "</span>";
+
+                posicaoAtual = range.end;
+            });
+
+            htmlFinal += escaparHtmlJD(textoOriginal.slice(posicaoAtual));
+
+            return htmlFinal;
+        }
+
+        function construirTabelaAnaliseLouvorModalJD(analise, wrapper) {
+            const imgMsd = wrapper.getAttribute("data-img-msd") || "";
+            const imgMmm = wrapper.getAttribute("data-img-mmm") || "";
+            const imgMah = wrapper.getAttribute("data-img-mah") || "";
+
+            return `
+            <table class="jd-analise-table">
+                <tr>
+                    <td class="jd-analise-medalha" rowspan="3">
+                        <b class="highlight_msd">&nbsp;MSD&nbsp;</b>
+                        <img src="${escaparAtributoJD(imgMsd)}">
+                    </td>
+                    ${linhaAnaliseJD(analise, "msd_p1", "Relevantes")}
+                </tr>
+                <tr>${linhaAnaliseJD(analise, "msd_p2", "Extraordinários")}</tr>
+                <tr>${linhaAnaliseJD(analise, "msd_p3", "Honra e lustre")}</tr>
+
+                <tr>
+                    <td class="jd-analise-medalha" rowspan="7">
+                        <b class="highlight_mmm">&nbsp;MMM&nbsp;</b>
+                        <img src="${escaparAtributoJD(imgMmm)}">
+                    </td>
+                    ${linhaAnaliseJD(analise, "mmm_p1", "Excecionais qualidades e virtudes militares")}
+                </tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p2", "Elevados dotes de carácter")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p3", "Lealdade")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p4", "Abnegação")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p5", "Espírito de sacrifício")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p6", "Obediência")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p7", "Competência profissional")}</tr>
+
+                <tr>
+                    <td class="jd-analise-medalha" rowspan="5">
+                        <b class="highlight_mah">&nbsp;MDAH&nbsp;</b>
+                        <img src="${escaparAtributoJD(imgMah)}">
+                    </td>
+                    ${linhaAnaliseJD(analise, "mah_p1", "Elevada competência")}
+                </tr>
+                <tr>${linhaAnaliseJD(analise, "mah_p2", "Âmbito técnico-profissional")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mah_p3", "Extraordinário desempenho")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mah_p4", "Relevantes qualidades pessoais")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mah_p5", "Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Exército")}</tr>
+            </table>
+        `;
+        }
+
+        function linhaAnaliseJD(analise, chave, texto) {
+            const encontrado = analise
+                && analise[chave]
+                && analise[chave].encontrado === true;
+
+            const visto = encontrado
+                ? '<i class="fa-solid fa-square-check text-navy"></i>'
+                : '';
+
+            return `
+            <td class="jd-check-col">${visto}</td>
+            <td>${escaparHtmlJD(texto)}</td>
+        `;
         }
 
         function escaparHtmlJD(texto) {

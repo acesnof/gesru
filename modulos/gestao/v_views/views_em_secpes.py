@@ -1848,8 +1848,8 @@ from modulos.gestao.forms import (
     PessoaVinculadaCarreiraJDLouvoresForm,
     PessoaVinculadaCarreiraJDCondecoracoesForm,
 )
+from modulos.gestao.utils import construir_contexto_carreira_jd, analisar_texto_louvor_jd
 
-from modulos.gestao.utils import construir_contexto_carreira_jd
 
 def _is_ajax(request):
     return request.headers.get("x-requested-with") == "XMLHttpRequest"
@@ -1917,6 +1917,10 @@ def em_secpes_carreira_jd_louvores_adicionar(request, pk=None):
         "modo": "adicionar",
         "titulo_modal": "Adicionar Louvor",
         "form_action": reverse("em_secpes_carreira_jd_louvores_adicionar", kwargs={"pk": pk}),
+        "url_analise_louvor": reverse(
+            "em_secpes_carreira_jd_louvores_analisar_ajax",
+            kwargs={"pk": pk}
+        ),
         "feriados_anuais": FeriadosGlobal.objects.all(),
     }
 
@@ -1970,6 +1974,10 @@ def em_secpes_carreira_jd_louvores_editar(request, pk=None, pkk=None):
         "form_action": reverse(
             "em_secpes_carreira_jd_louvores_editar",
             kwargs={"pk": pk, "pkk": pkk}
+        ),
+        "url_analise_louvor": reverse(
+            "em_secpes_carreira_jd_louvores_analisar_ajax",
+            kwargs={"pk": pk}
         ),
         "feriados_anuais": FeriadosGlobal.objects.all(),
     }
@@ -2158,6 +2166,21 @@ def em_secpes_carreira_jd_condecoracoes_apagar(request, pk=None, pkk=None):
     return HttpResponseRedirect(
         reverse("em_secpes_carreira_justica_disciplina", kwargs={"pk": pk})
     )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_http_methods(["POST"])
+def em_secpes_carreira_jd_louvores_analisar_ajax(request, pk=None):
+    texto = request.POST.get("texto", "") or ""
+
+    analise = analisar_texto_louvor_jd(texto)
+
+    return JsonResponse({
+        "success": True,
+        "analise": analise,
+        "ranges": analise.get("_ranges", []),
+    })
 
 
 # Formação Académica
