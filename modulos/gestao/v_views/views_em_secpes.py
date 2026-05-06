@@ -1827,179 +1827,337 @@ def em_secpes_carreira_certificacoes_apagar(request, pk=None, pkk=None):
 
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.models import User
+from django.http import JsonResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
+from django.template.loader import render_to_string
+from django.views.decorators.http import require_http_methods
+from django.db.models import Q
+
+from modulos.gestao.models import (
+    PessoaVinculada,
+    PessoaVinculadaCarreiraJDLouvores,
+    PessoaVinculadaCarreiraJDCondecoracoes,
+    FeriadosGlobal,
+)
+
+from modulos.gestao.forms import (
+    PessoaVinculadaCarreiraJDLouvoresForm,
+    PessoaVinculadaCarreiraJDCondecoracoesForm,
+)
+
+from modulos.gestao.utils import construir_contexto_carreira_jd
+
+def _is_ajax(request):
+    return request.headers.get("x-requested-with") == "XMLHttpRequest"
 
 
-def calcular_duracao(data, hoje):
-    if not data:
-        return 0, 0, 0, 0
+def _render_modal_jd(request, template, context):
+    html = render_to_string(template, context, request=request)
+    return JsonResponse({
+        "success": False,
+        "html": html,
+    })
 
-    diff = hoje - data
-    dias_total = diff.days
 
-    anos = dias_total // 365
-    meses = (dias_total % 365) // 30
-    dias = (dias_total % 365) % 30
-
-    return dias_total, anos, meses, dias
+def _json_sucesso_jd(mensagem):
+    return JsonResponse({
+        "success": True,
+        "message": mensagem,
+    })
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
 def em_secpes_carreira_justica_disciplina(request, pk=None):
-
     context = construir_contexto_carreira_jd(pk)
 
     return render(
         request,
-        'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/justica_disciplina/lista.html',
+        "gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/louvores_condecoracoes.html",
         context
     )
 
 
-# Pessoas Vinculadas - Carreira - Justiça e Disciplina - Louvores - Adicionar
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_http_methods(["GET", "POST"])
 def em_secpes_carreira_jd_louvores_adicionar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    carreira_jd_louvores = PessoaVinculadaCarreiraJDLouvores.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    form = PessoaVinculadaCarreiraJDLouvoresForm(request.POST or None, request.FILES or None, initial={'user': pk})
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Louvor adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_carreira_justica_disciplina", kwargs={'pk': pk}))
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user=user)
+
+    form = PessoaVinculadaCarreiraJDLouvoresForm(
+        request.POST or None,
+        request.FILES or None,
+        initial={"user": pk}
+    )
+
+    if request.method == "POST":
+        if form.is_valid():
+            instance = form.save(commit=False)
+            instance.user = user
+            instance.save()
+
+            if _is_ajax(request):
+                return _json_sucesso_jd("Louvor adicionado com sucesso!")
+
+            messages.success(request, "Louvor adicionado com sucesso!")
+            return HttpResponseRedirect(
+                reverse("em_secpes_carreira_justica_disciplina", kwargs={"pk": pk})
+            )
 
     context = {
         "user": user,
-        'pessoa_vinculada': pessoa_vinculada,
+        "pessoa_vinculada": pessoa_vinculada,
         "form": form,
-        "carreira_jd_louvores": carreira_jd_louvores,
-        "feriados_anuais": feriados_anuais,
+        "tipo_form": "louvor",
+        "modo": "adicionar",
+        "titulo_modal": "Adicionar Louvor",
+        "form_action": reverse("em_secpes_carreira_jd_louvores_adicionar", kwargs={"pk": pk}),
+        "feriados_anuais": FeriadosGlobal.objects.all(),
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/justica_disciplina/louvor_adicionar.html', context)
+    return _render_modal_jd(
+        request,
+        "gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/modal_louvor_condecoracao_form.html",
+        context
+    )
 
 
-# Pessoas Vinculadas - Carreira - Justiça e Disciplina - Louvores - Editar
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_http_methods(["GET", "POST"])
 def em_secpes_carreira_jd_louvores_editar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    louvor = get_object_or_404(PessoaVinculadaCarreiraJDLouvores, user_id=pk, id=pkk)
-    form = PessoaVinculadaCarreiraJDLouvoresForm(request.POST or None, request.FILES or None, instance=louvor)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Louvor editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_carreira_justica_disciplina", kwargs={'pk': pk}))
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user=user)
+    louvor = get_object_or_404(
+        PessoaVinculadaCarreiraJDLouvores,
+        user=user,
+        id=pkk
+    )
+
+    form = PessoaVinculadaCarreiraJDLouvoresForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=louvor
+    )
+
+    if request.method == "POST":
+        if form.is_valid():
+            instance = form.save(commit=False)
+            instance.user = user
+            instance.save()
+
+            if _is_ajax(request):
+                return _json_sucesso_jd("Louvor editado com sucesso!")
+
+            messages.success(request, "Louvor editado com sucesso!")
+            return HttpResponseRedirect(
+                reverse("em_secpes_carreira_justica_disciplina", kwargs={"pk": pk})
+            )
 
     context = {
         "user": user,
-        'pessoa_vinculada': pessoa_vinculada,
+        "pessoa_vinculada": pessoa_vinculada,
+        "louvor": louvor,
         "form": form,
-        "feriados_anuais": feriados_anuais,
+        "tipo_form": "louvor",
+        "modo": "editar",
+        "titulo_modal": "Editar Louvor",
+        "form_action": reverse(
+            "em_secpes_carreira_jd_louvores_editar",
+            kwargs={"pk": pk, "pkk": pkk}
+        ),
+        "feriados_anuais": FeriadosGlobal.objects.all(),
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/justica_disciplina/louvor_editar.html', context)
+    return _render_modal_jd(
+        request,
+        "gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/modal_louvor_condecoracao_form.html",
+        context
+    )
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_http_methods(["POST"])
 def em_secpes_carreira_jd_louvores_apagar(request, pk=None, pkk=None):
-    louvor = get_object_or_404(PessoaVinculadaCarreiraJDLouvores, user_id=pk, id=pkk).delete()
-    context = {
-        'louvor': louvor,
-    }
-    return HttpResponseRedirect(reverse("em_secpes_carreira_justica_disciplina", kwargs={'pk': pk}))
+    louvor = get_object_or_404(
+        PessoaVinculadaCarreiraJDLouvores,
+        user_id=pk,
+        id=pkk
+    )
+    louvor.delete()
+
+    if _is_ajax(request):
+        return _json_sucesso_jd("Louvor apagado com sucesso!")
+
+    messages.success(request, "Louvor apagado com sucesso!")
+    return HttpResponseRedirect(
+        reverse("em_secpes_carreira_justica_disciplina", kwargs={"pk": pk})
+    )
 
 
-# Pessoas Vinculadas - Carreira - Justiça e Disciplina - Condecoracoes - Adicionar
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_http_methods(["GET", "POST"])
 def em_secpes_carreira_jd_condecoracoes_adicionar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    louvores = PessoaVinculadaCarreiraJDLouvores.objects.filter(user_id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    form = PessoaVinculadaCarreiraJDCondecoracoesForm(request.POST or None, request.FILES or None, initial={'user': pk})
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        form.save_m2m()
-        messages.success(request, 'Condecoração adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_carreira_justica_disciplina", kwargs={'pk': pk}))
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user=user)
 
-    condecoracoes = PessoaVinculadaCarreiraJDCondecoracoes.objects.all()
+    louvores = PessoaVinculadaCarreiraJDLouvores.objects.filter(
+        user=user
+    ).select_related("entidade").order_by("-data")
 
-    louvores_cativos_ids = []
-    for condecoracao in condecoracoes:
-        louvores_cativos_ids.extend(condecoracao.louvores_cativos.values_list('id', flat=True))
+    form = PessoaVinculadaCarreiraJDCondecoracoesForm(
+        request.POST or None,
+        request.FILES or None,
+        initial={"user": pk}
+    )
 
-    louvores_cativos_ids = list(set(louvores_cativos_ids))
+    if request.method == "POST":
+        if form.is_valid():
+            instance = form.save(commit=False)
+            instance.user = user
+            instance.save()
+            form.save_m2m()
+
+            if _is_ajax(request):
+                return _json_sucesso_jd("Condecoração adicionada com sucesso!")
+
+            messages.success(request, "Condecoração adicionada com sucesso!")
+            return HttpResponseRedirect(
+                reverse("em_secpes_carreira_justica_disciplina", kwargs={"pk": pk})
+            )
+
+    condecoracoes_totais = PessoaVinculadaCarreiraJDCondecoracoes.objects.all()
+
+    louvores_cativos_ids = list(
+        condecoracoes_totais.values_list("louvores_cativos__id", flat=True)
+        .exclude(louvores_cativos__id__isnull=True)
+        .distinct()
+    )
 
     context = {
         "user": user,
-        "louvores": louvores,
-        'pessoa_vinculada': pessoa_vinculada,
+        "pessoa_vinculada": pessoa_vinculada,
         "form": form,
-        "feriados_anuais": feriados_anuais,
+        "louvores": louvores,
         "louvores_cativos_ids": louvores_cativos_ids,
+        "louvores_cativos_selecionados_ids": [],
+        "tipo_form": "condecoracao",
+        "modo": "adicionar",
+        "titulo_modal": "Adicionar Condecoração",
+        "form_action": reverse("em_secpes_carreira_jd_condecoracoes_adicionar", kwargs={"pk": pk}),
+        "feriados_anuais": FeriadosGlobal.objects.all(),
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/justica_disciplina/condecoracao_adicionar.html', context)
+    return _render_modal_jd(
+        request,
+        "gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/modal_louvor_condecoracao_form.html",
+        context
+    )
 
 
-# Pessoas Vinculadas - Carreira - Justiça e Disciplina - Condecoracoes - Editar
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_http_methods(["GET", "POST"])
 def em_secpes_carreira_jd_condecoracoes_editar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
-    louvores = PessoaVinculadaCarreiraJDLouvores.objects.filter(user_id=pk)
-    condecoracoes = PessoaVinculadaCarreiraJDCondecoracoes.objects.filter(user_id=pk, id=pkk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    condecoracao = get_object_or_404(PessoaVinculadaCarreiraJDCondecoracoes, user_id=pk, id=pkk)
-    form = PessoaVinculadaCarreiraJDCondecoracoesForm(request.POST or None, request.FILES or None, instance=condecoracao)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        form.save_m2m()
-        messages.success(request, 'Condecoração editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_carreira_justica_disciplina", kwargs={'pk': pk}))
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, user=user)
 
-    condecoracoes_totais = PessoaVinculadaCarreiraJDCondecoracoes.objects.all().exclude(user_id=pk, id=pkk)
+    condecoracao = get_object_or_404(
+        PessoaVinculadaCarreiraJDCondecoracoes,
+        user=user,
+        id=pkk
+    )
 
-    louvores_cativos_ids = []
-    for condecoracao in condecoracoes_totais:
-        louvores_cativos_ids.extend(condecoracao.louvores_cativos.values_list('id', flat=True))
+    louvores = PessoaVinculadaCarreiraJDLouvores.objects.filter(
+        user=user
+    ).select_related("entidade").order_by("-data")
 
-    louvores_cativos_ids = list(set(louvores_cativos_ids))
+    form = PessoaVinculadaCarreiraJDCondecoracoesForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=condecoracao
+    )
+
+    if request.method == "POST":
+        if form.is_valid():
+            instance = form.save(commit=False)
+            instance.user = user
+            instance.save()
+            form.save_m2m()
+
+            if _is_ajax(request):
+                return _json_sucesso_jd("Condecoração editada com sucesso!")
+
+            messages.success(request, "Condecoração editada com sucesso!")
+            return HttpResponseRedirect(
+                reverse("em_secpes_carreira_justica_disciplina", kwargs={"pk": pk})
+            )
+
+    condecoracoes_totais = (
+        PessoaVinculadaCarreiraJDCondecoracoes.objects
+        .exclude(id=condecoracao.id)
+    )
+
+    louvores_cativos_ids = list(
+        condecoracoes_totais.values_list("louvores_cativos__id", flat=True)
+        .exclude(louvores_cativos__id__isnull=True)
+        .distinct()
+    )
+
+    louvores_cativos_selecionados_ids = list(
+        condecoracao.louvores_cativos.values_list("id", flat=True)
+    )
 
     context = {
         "user": user,
-        "louvores": louvores,
-        "condecoracoes": condecoracoes,
-        'pessoa_vinculada': pessoa_vinculada,
+        "pessoa_vinculada": pessoa_vinculada,
+        "condecoracao": condecoracao,
         "form": form,
-        "feriados_anuais": feriados_anuais,
+        "louvores": louvores,
         "louvores_cativos_ids": louvores_cativos_ids,
+        "louvores_cativos_selecionados_ids": louvores_cativos_selecionados_ids,
+        "tipo_form": "condecoracao",
+        "modo": "editar",
+        "titulo_modal": "Editar Condecoração",
+        "form_action": reverse(
+            "em_secpes_carreira_jd_condecoracoes_editar",
+            kwargs={"pk": pk, "pkk": pkk}
+        ),
+        "feriados_anuais": FeriadosGlobal.objects.all(),
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/pessoas_vinculadas/carreira/justica_disciplina/condecoracao_editar.html', context)
+    return _render_modal_jd(
+        request,
+        "gestao/comum/pessoas_vinculadas/carreira/justica_disciplina/modal_louvor_condecoracao_form.html",
+        context
+    )
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_http_methods(["POST"])
 def em_secpes_carreira_jd_condecoracoes_apagar(request, pk=None, pkk=None):
-    condecoracao = get_object_or_404(PessoaVinculadaCarreiraJDCondecoracoes, user_id=pk, id=pkk).delete()
-    context = {
-        'condecoracao': condecoracao,
-    }
-    return HttpResponseRedirect(reverse("em_secpes_carreira_justica_disciplina", kwargs={'pk': pk}))
+    condecoracao = get_object_or_404(
+        PessoaVinculadaCarreiraJDCondecoracoes,
+        user_id=pk,
+        id=pkk
+    )
+    condecoracao.delete()
+
+    if _is_ajax(request):
+        return _json_sucesso_jd("Condecoração apagada com sucesso!")
+
+    messages.success(request, "Condecoração apagada com sucesso!")
+    return HttpResponseRedirect(
+        reverse("em_secpes_carreira_justica_disciplina", kwargs={"pk": pk})
+    )
 
 
 # Formação Académica

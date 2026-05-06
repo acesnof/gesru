@@ -502,29 +502,47 @@ urlpatterns = [
     # Pessoas Vinculadas - Carreira - Certificacoes - Apagar
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/certificacoes/<int:pkk>/apagar/',
          views_em_secpes.em_secpes_carreira_certificacoes_apagar, name='em_secpes_carreira_certificacoes_apagar'),
+    path(
+        'em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/',
+        views_em_secpes.em_secpes_carreira_justica_disciplina,
+        name='em_secpes_carreira_justica_disciplina'
+    ),
 
-    # Pessoas Vinculadas - Carreira - Justiça e Disciplina
-    path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/',
-         views_em_secpes.em_secpes_carreira_justica_disciplina, name='em_secpes_carreira_justica_disciplina'),
+    path(
+        'em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/adicionar/',
+        views_em_secpes.em_secpes_carreira_jd_louvores_adicionar,
+        name='em_secpes_carreira_jd_louvores_adicionar'
+    ),
 
-    path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/adicionar/',
-         views_em_secpes.em_secpes_carreira_jd_louvores_adicionar, name='em_secpes_carreira_jd_louvores_adicionar'),
+    path(
+        'em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/<int:pkk>/editar/',
+        views_em_secpes.em_secpes_carreira_jd_louvores_editar,
+        name='em_secpes_carreira_jd_louvores_editar'
+    ),
 
-    path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/<int:pkk>/editar/',
-         views_em_secpes.em_secpes_carreira_jd_louvores_editar, name='em_secpes_carreira_jd_louvores_editar'),
+    path(
+        'em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/<int:pkk>/apagar/',
+        views_em_secpes.em_secpes_carreira_jd_louvores_apagar,
+        name='em_secpes_carreira_jd_louvores_apagar'
+    ),
 
-    path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/louvores/<int:pkk>/apagar/',
-         views_em_secpes.em_secpes_carreira_jd_louvores_apagar, name='em_secpes_carreira_jd_louvores_apagar'),
+    path(
+        'em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/condecoracoes/adicionar/',
+        views_em_secpes.em_secpes_carreira_jd_condecoracoes_adicionar,
+        name='em_secpes_carreira_jd_condecoracoes_adicionar'
+    ),
 
-    path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/condecoracoes/adicionar/',
-         views_em_secpes.em_secpes_carreira_jd_condecoracoes_adicionar, name='em_secpes_carreira_jd_condecoracoes_adicionar'),
+    path(
+        'em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/condecoracoes/<int:pkk>/editar/',
+        views_em_secpes.em_secpes_carreira_jd_condecoracoes_editar,
+        name='em_secpes_carreira_jd_condecoracoes_editar'
+    ),
 
-    path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/condecoracoes/<int:pkk>/editar/',
-         views_em_secpes.em_secpes_carreira_jd_condecoracoes_editar, name='em_secpes_carreira_jd_condecoracoes_editar'),
-
-    path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/condecoracoes/<int:pkk>/apagar/',
-         views_em_secpes.em_secpes_carreira_jd_condecoracoes_apagar, name='em_secpes_carreira_jd_condecoracoes_apagar'),
-
+    path(
+        'em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/condecoracoes/<int:pkk>/apagar/',
+        views_em_secpes.em_secpes_carreira_jd_condecoracoes_apagar,
+        name='em_secpes_carreira_jd_condecoracoes_apagar'
+    ),
     path('ajax/estatuto/disciplina/add/', views_em_secpes.ajax_add_disciplina, name='ajax_add_disciplina'),
     path('ajax/estatuto/disciplina/<int:pk>/edit/', views_em_secpes.ajax_edit_disciplina, name='ajax_edit_disciplina'),
     path('ajax/estatuto/disciplina/<int:pk>/delete/', views_em_secpes.ajax_delete_disciplina, name='ajax_delete_disciplina'),
