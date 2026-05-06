@@ -354,15 +354,247 @@ def build_stats_ferias(dias_de_ferias_qs, base_qs, agora):
     }
 
 
+import json
+import re
+import unicodedata
+
+CORES_ANALISE_JD = {
+    "msd": "#C62817",
+    "mmm": "#963B44",
+    "mah": "#354B8B",
+}
+
+FRASES_ANALISE_JD = {
+    "msd_p1": {"medalha": "msd", "texto": "Relevantes", "frases": ["Relevantes"]},
+    "msd_p2": {"medalha": "msd", "texto": "Extraordinários", "frases": ["Extraordinários", "Extraordinarios"]},
+    "msd_p3": {"medalha": "msd", "texto": "Honra e lustre", "frases": ["Honra e lustre"]},
+
+    "mmm_p1": {
+        "medalha": "mmm",
+        "texto": "Excecionais qualidades e virtudes militares",
+        "frases": [
+            "Excecionais qualidades e virtudes militares",
+            "Excepcionais qualidades e virtudes militares",
+        ],
+    },
+    "mmm_p2": {
+        "medalha": "mmm",
+        "texto": "Elevados dotes de carácter",
+        "frases": [
+            "Elevados dotes de carácter",
+            "Elevados dotes de caráter",
+        ],
+    },
+    "mmm_p3": {"medalha": "mmm", "texto": "Lealdade", "frases": ["Lealdade"]},
+    "mmm_p4": {"medalha": "mmm", "texto": "Abnegação", "frases": ["Abnegação"]},
+    "mmm_p5": {"medalha": "mmm", "texto": "Espírito de sacrifício", "frases": ["Espírito de sacrifício"]},
+    "mmm_p6": {"medalha": "mmm", "texto": "Obediência", "frases": ["Obediência", "Obediencia"]},
+    "mmm_p7": {"medalha": "mmm", "texto": "Competência profissional", "frases": ["Competência profissional"]},
+
+    "mah_p1": {"medalha": "mah", "texto": "Elevada competência", "frases": ["Elevada competência"]},
+    "mah_p2": {
+        "medalha": "mah",
+        "texto": "Âmbito técnico-profissional",
+        "frases": ["Âmbito técnico-profissional", "técnico-profissional"],
+    },
+    "mah_p3": {"medalha": "mah", "texto": "Extraordinário desempenho", "frases": ["Extraordinário desempenho"]},
+    "mah_p4": {"medalha": "mah", "texto": "Relevantes qualidades pessoais", "frases": ["Relevantes qualidades pessoais"]},
+    "mah_p5": {
+        "medalha": "mah",
+        "texto": "Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Exército",
+        "frases": [
+            "Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Exército",
+        ],
+    },
+}
+
+CASO_ESPECIAL_MISSAO_JD = (
+    "Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão",
+    "Exército",
+)
+
+
+def normalizar_texto_jd(texto):
+    texto = texto or ""
+    texto = texto.lower()
+    texto = unicodedata.normalize("NFD", texto)
+    texto = "".join(c for c in texto if unicodedata.category(c) != "Mn")
+    return texto
+
+
+def mapa_normalizado_para_real_jd(texto):
+    mapa = []
+    normalizado = []
+
+    for indice_real, caractere in enumerate(texto or ""):
+        caractere_norm = unicodedata.normalize("NFD", caractere.lower())
+        caractere_norm = "".join(c for c in caractere_norm if unicodedata.category(c) != "Mn")
+
+        for c in caractere_norm:
+            normalizado.append(c)
+            mapa.append(indice_real)
+
+    return "".join(normalizado), mapa
+
+
+def adicionar_ranges_jd(texto_original, termo_original):
+    texto_norm, mapa = mapa_normalizado_para_real_jd(texto_original)
+    termo_norm = normalizar_texto_jd(termo_original)
+
+    ranges = []
+
+    if not termo_norm:
+        return ranges
+
+    for match in re.finditer(re.escape(termo_norm), texto_norm):
+        inicio_norm = match.start()
+        fim_norm = match.end()
+
+        try:
+            inicio_real = mapa[inicio_norm]
+            fim_real = mapa[fim_norm - 1] + 1
+        except IndexError:
+            continue
+
+        ranges.append({
+            "start": inicio_real,
+            "end": fim_real,
+            "text": texto_original[inicio_real:fim_real],
+        })
+
+    return ranges
+
+
+def _ranges_sem_sobreposicao_jd(ranges):
+    """
+    Evita marcações sobrepostas.
+    Exemplo:
+    - 'Relevantes'
+    - 'Relevantes qualidades pessoais'
+
+    Fica a maior expressão.
+    """
+    ranges_ordenados = sorted(
+        ranges,
+        key=lambda r: ((r["end"] - r["start"]), -r["start"]),
+        reverse=True
+    )
+
+    finais = []
+
+    for r in ranges_ordenados:
+        sobrepoe = False
+
+        for existente in finais:
+            if r["start"] < existente["end"] and r["end"] > existente["start"]:
+                sobrepoe = True
+                break
+
+        if not sobrepoe:
+            finais.append(r)
+
+    return sorted(finais, key=lambda r: r["start"])
+
+
+def analisar_texto_louvor_jd(texto):
+    texto = texto or ""
+    texto_norm, mapa = mapa_normalizado_para_real_jd(texto)
+
+    resultado = {}
+    ranges_gerais = []
+
+    for chave, config in FRASES_ANALISE_JD.items():
+        medalha = config["medalha"]
+        cor = CORES_ANALISE_JD[medalha]
+
+        item = {
+            "encontrado": False,
+            "medalha": medalha,
+            "cor": cor,
+            "texto": config["texto"],
+            "ranges": [],
+        }
+
+        if chave == "mah_p2":
+            for termo in ["Âmbito técnico-profissional", "técnico-profissional"]:
+                ranges = adicionar_ranges_jd(texto, termo)
+                if ranges:
+                    item["encontrado"] = True
+                    item["ranges"].extend(ranges)
+                    break
+
+        elif chave == "mah_p5":
+            parte1_norm = normalizar_texto_jd(CASO_ESPECIAL_MISSAO_JD[0])
+            parte2_norm = normalizar_texto_jd(CASO_ESPECIAL_MISSAO_JD[1])
+
+            idx1 = texto_norm.find(parte1_norm)
+
+            if idx1 != -1:
+                idx_exercitos = [
+                    m.start()
+                    for m in re.finditer(re.escape(parte2_norm), texto_norm)
+                ]
+
+                idx2 = next(
+                    (
+                        i
+                        for i in idx_exercitos
+                        if i > idx1 + len(parte1_norm)
+                    ),
+                    -1
+                )
+
+                if idx2 != -1:
+                    try:
+                        inicio1 = mapa[idx1]
+                        fim1 = mapa[idx1 + len(parte1_norm) - 1] + 1
+
+                        inicio2 = mapa[idx2]
+                        fim2 = mapa[idx2 + len(parte2_norm) - 1] + 1
+
+                        item["encontrado"] = True
+                        item["ranges"].append({
+                            "start": inicio1,
+                            "end": fim1,
+                            "text": texto[inicio1:fim1],
+                        })
+                        item["ranges"].append({
+                            "start": inicio2,
+                            "end": fim2,
+                            "text": texto[inicio2:fim2],
+                        })
+                    except IndexError:
+                        pass
+
+        else:
+            for frase in config["frases"]:
+                ranges = adicionar_ranges_jd(texto, frase)
+                if ranges:
+                    item["encontrado"] = True
+                    item["ranges"].extend(ranges)
+                    break
+
+        resultado[chave] = item
+
+        for r in item["ranges"]:
+            ranges_gerais.append({
+                "start": r["start"],
+                "end": r["end"],
+                "classe": f"highlight_{medalha}",
+                "medalha": medalha,
+                "texto": r["text"],
+            })
+
+    resultado["_ranges"] = _ranges_sem_sobreposicao_jd(ranges_gerais)
+    return resultado
+
+
 def construir_contexto_carreira_jd(pk):
     hoje = timezone.now().date()
 
     user = get_object_or_404(User, id=pk)
     pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
 
-    # ===============================
-    # LOUVORES (1 query)
-    # ===============================
     louvores = list(
         PessoaVinculadaCarreiraJDLouvores.objects
         .filter(user_id=pk)
@@ -373,9 +605,6 @@ def construir_contexto_carreira_jd(pk):
     nr_louvores = len(louvores)
     louvor_recente = louvores[0] if louvores else None
 
-    # ===============================
-    # CONDECORAÇÕES (1 query)
-    # ===============================
     condecoracoes = list(
         PessoaVinculadaCarreiraJDCondecoracoes.objects
         .filter(user_id=pk)
@@ -387,9 +616,6 @@ def construir_contexto_carreira_jd(pk):
     nr_condecoracoes = len(condecoracoes)
     condecoracao_recente = condecoracoes[0] if condecoracoes else None
 
-    # ===============================
-    # FUNÇÃO DURAÇÃO
-    # ===============================
     def calc(data):
         if not data:
             return 0, 0, 0, 0
@@ -398,26 +624,22 @@ def construir_contexto_carreira_jd(pk):
         anos = total // 365
         meses = (total % 365) // 30
         dias = (total % 365) % 30
+
         return total, anos, meses, dias
 
-    l_total, l_anos, l_meses, l_dias = calc(louvor_recente.data if louvor_recente else None)
-    c_total, c_anos, c_meses, c_dias = calc(condecoracao_recente.data if condecoracao_recente else None)
+    l_total, l_anos, l_meses, l_dias = calc(
+        louvor_recente.data if louvor_recente else None
+    )
 
-    # ===============================
-    # LOUVORES CATIVOS
-    # ===============================
+    c_total, c_anos, c_meses, c_dias = calc(
+        condecoracao_recente.data if condecoracao_recente else None
+    )
+
     louvores_cativos_ids = list({
-        l.id
-        for c in condecoracoes
-        for l in c.louvores_cativos.all()
+        louvor.id
+        for condecoracao in condecoracoes
+        for louvor in condecoracao.louvores_cativos.all()
     })
-
-    # ===============================
-    # CLASSIFICAÇÃO (em memória)
-    # ===============================
-    def contem(texto, termos):
-        texto = (texto or "").lower()
-        return any(t.lower() in texto for t in termos)
 
     grupos = {
         "louvor_msd_p1": [],
@@ -436,77 +658,49 @@ def construir_contexto_carreira_jd(pk):
         "louvor_mah_p2": [],
         "louvor_mah_p3": [],
         "louvor_mah_p4": [],
+        "louvor_mah_p5": [],
     }
 
-    for l in louvores:
-        t = l.texto or ""
+    for louvor in louvores:
+        analise = analisar_texto_louvor_jd(louvor.texto)
 
-        if contem(t, ["Relevantes"]):
-            grupos["louvor_msd_p1"].append(l)
+        louvor.analise_jd = analise
+        louvor.analise_jd_json = json.dumps(
+            analise.get("_ranges", []),
+            ensure_ascii=False
+        )
 
-        if contem(t, ["Extraordinários", "Extraordinarios"]):
-            grupos["louvor_msd_p2"].append(l)
+        for chave in grupos.keys():
+            chave_sem_prefixo = chave.replace("louvor_", "")
 
-        if contem(t, ["Honra e lustre"]):
-            grupos["louvor_msd_p3"].append(l)
+            if analise.get(chave_sem_prefixo, {}).get("encontrado"):
+                grupos[chave].append(louvor)
 
-        if contem(t, ["Excecionais qualidades e virtudes militares"]):
-            grupos["louvor_mmm_p1"].append(l)
-
-        if contem(t, ["Elevados dotes de carácter", "caracter"]):
-            grupos["louvor_mmm_p2"].append(l)
-
-        if contem(t, ["Lealdade"]):
-            grupos["louvor_mmm_p3"].append(l)
-
-        if contem(t, ["Abnega"]):
-            grupos["louvor_mmm_p4"].append(l)
-
-        if contem(t, ["Espírito de sacrifício", "sacrificio"]):
-            grupos["louvor_mmm_p5"].append(l)
-
-        if contem(t, ["Obediência", "Obediencia"]):
-            grupos["louvor_mmm_p6"].append(l)
-
-        if contem(t, ["Competência Profissional"]):
-            grupos["louvor_mmm_p7"].append(l)
-
-        if contem(t, ["Elevada competência"]):
-            grupos["louvor_mah_p1"].append(l)
-
-        if contem(t, ["Extraordinário desempenho"]):
-            grupos["louvor_mah_p2"].append(l)
-
-        if contem(t, ["Relevantes qualidades pessoais"]):
-            grupos["louvor_mah_p3"].append(l)
-
-        if contem(t, ["Contribuindo significativamente"]) and contem(t, ["Exército", "Exercito"]):
-            grupos["louvor_mah_p4"].append(l)
-
-    return {
-        **grupos,
-
+    context = {
         "user": user,
         "pessoa_vinculada": pessoa_vinculada,
 
         "carreira_jd_louvores": louvores,
+        "carreira_jd_louvores_recente": louvor_recente if louvor_recente else 0,
         "nr_carreira_jd_louvores": nr_louvores,
-        "carreira_jd_louvores_recente": louvor_recente,
-        "l_dias_diferenca": l_total,
-        "l_total_dias": l_total,
+
+        "carreira_jd_condecoracoes": condecoracoes,
+        "carreira_jd_condecoracoes_recente": condecoracao_recente if condecoracao_recente else 0,
+        "nr_carreira_jd_condecoracoes": nr_condecoracoes,
+
+        "louvores_cativos_ids": louvores_cativos_ids,
+
+        "l_total": l_total,
         "l_anos": l_anos,
         "l_meses": l_meses,
         "l_dias": l_dias,
 
-        "carreira_jd_condecoracoes": condecoracoes,
-        "nr_carreira_jd_condecoracoes": nr_condecoracoes,
-        "carreira_jd_condecoracoes_recente": condecoracao_recente,
-        "c_dias_diferenca": c_total,
-        "c_total_dias": c_total,
+        "c_total": c_total,
         "c_anos": c_anos,
         "c_meses": c_meses,
         "c_dias": c_dias,
-
-        "condecoracoes": condecoracoes,
-        "louvores_cativos_ids": louvores_cativos_ids,
     }
+
+    context.update(grupos)
+
+    return context
