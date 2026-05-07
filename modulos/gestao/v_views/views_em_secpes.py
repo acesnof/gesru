@@ -6735,13 +6735,14 @@ def _parse_data_louvores(valor, data_default):
 
 def _percentagem_louvores(valor, total):
     """
-    Calcula a percentagem de uma célula face ao total geral de louvores.
+    Calcula a percentagem sem casas decimais.
+    Exemplo: 5 em 45 = 11%
     """
     if not total:
-        return "0,00"
+        return "0"
 
     percentagem = (valor / total) * 100
-    return f"{percentagem:.2f}".replace(".", ",")
+    return f"{percentagem:.0f}"
 
 
 def _postos_por_classe_resumo_louvores():
@@ -6946,6 +6947,24 @@ def em_secpes_pessoal_resumo_louvores(request):
             "percentagem_entidade": _percentagem_louvores(total_entidade, total_geral_louvores),
         })
 
+    totais_por_classe = []
+
+    for grupo in classes_postos:
+        valor_classe = 0
+
+        for posto in grupo["postos"]:
+            valor_classe += sum(
+                mapa_contagens.get((entidade["id"], posto.id), 0)
+                for entidade in entidades
+            )
+
+        totais_por_classe.append({
+            "classe": grupo["classe"],
+            "colspan": len(grupo["postos"]),
+            "valor": valor_classe,
+            "percentagem": _percentagem_louvores(valor_classe, total_geral_louvores),
+        })
+
     totais_por_posto = []
 
     for grupo in classes_postos:
@@ -6966,7 +6985,6 @@ def em_secpes_pessoal_resumo_louvores(request):
     em_secpes_pessoal = 1
 
     context = {
-        "em_secpes_pessoal": em_secpes_pessoal,
         "data_inicio": data_inicio,
         "data_fim": data_fim,
         "modo_louvores": modo_louvores,
@@ -6975,6 +6993,7 @@ def em_secpes_pessoal_resumo_louvores(request):
         "classes_postos": classes_postos,
         "linhas": linhas,
         "totais_por_posto": totais_por_posto,
+        "totais_por_classe": totais_por_classe,
         "total_geral_louvores": total_geral_louvores,
     }
 
