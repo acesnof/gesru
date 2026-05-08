@@ -6804,24 +6804,7 @@ def _postos_por_classe_resumo_louvores():
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
 def em_secpes_pessoal_resumo_louvores(request):
-    """
-    Página resumo dos louvores dados.
-
-    Filtro:
-    - data_inicio
-    - data_fim
-
-    Por defeito:
-    - 1 de janeiro do ano corrente
-    - data atual
-
-    A tabela mostra:
-    - Entidade que deu o louvor
-    - Postos/Categorias agrupados por classe
-    - Total por célula
-    - Percentagem da célula face ao total geral de louvores no período
-    """
-
+    em_secpes_pessoal = 1
     hoje = date.today()
     data_inicio_default = date(hoje.year, 1, 1)
     data_fim_default = hoje
@@ -6985,6 +6968,7 @@ def em_secpes_pessoal_resumo_louvores(request):
     em_secpes_pessoal = 1
 
     context = {
+        "em_secpes_pessoal": em_secpes_pessoal,
         "data_inicio": data_inicio,
         "data_fim": data_fim,
         "modo_louvores": modo_louvores,
