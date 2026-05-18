@@ -1423,11 +1423,18 @@ class GestaoEventosTarefas(models.Model):
         verbose_name='Entidade Apoiada'
     )
 
-    referencia_processo = models.CharField(
+    referencias = models.CharField(
         max_length=255,
         null=True,
         blank=True,
-        verbose_name='Referência do Processo'
+        verbose_name='Referência(s)'
+    )
+
+    referencia_externa = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Referência Externa'
     )
 
     link_fotos = models.TextField(

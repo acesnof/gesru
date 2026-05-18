@@ -13,6 +13,7 @@ from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Mm, Pt, Cm
+from docx.enum.section import WD_ORIENT
 
 from modulos.unidade.decorators import (
     admin_unidade_gestao_eventos_tarefas,
@@ -172,6 +173,33 @@ def _set_row_cant_split(row):
         tr_pr.append(cant_split)
 
 
+def _set_cell_designacao_referencias(cell, designacao, referencias=None):
+    cell.text = ""
+
+    p = cell.paragraphs[0]
+    p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+
+    run_designacao = p.add_run(str(designacao or ""))
+    run_designacao.bold = True
+    run_designacao.font.name = "Arial"
+    run_designacao.font.size = Pt(8)
+
+    if referencias:
+        p_ref = cell.add_paragraph()
+        p_ref.alignment = WD_ALIGN_PARAGRAPH.LEFT
+
+        run_label = p_ref.add_run("Referência(s): ")
+        run_label.bold = True
+        run_label.font.name = "Arial"
+        run_label.font.size = Pt(7)
+
+        run_ref = p_ref.add_run(str(referencias))
+        run_ref.font.name = "Arial"
+        run_ref.font.size = Pt(7)
+
+    cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+
+
 def _adicionar_tabela_eventos_tarefas_word(doc, eventos_info):
     for idx_bloco, info in enumerate(eventos_info):
         evento = info["obj"]
@@ -182,9 +210,9 @@ def _adicionar_tabela_eventos_tarefas_word(doc, eventos_info):
         tabela.autofit = False
 
         _set_table_fixed_layout(tabela)
-        _set_table_width(tabela, 18.0)
+        _set_table_width(tabela, 26.7)
 
-        larguras = [1.3, 1.6, 2.7, 3.5, 2.5, 2.0, 2.0, 1.5, 2.4, 1.5]
+        larguras = [1.4, 1.8, 3.4, 6.2, 3.6, 2.4, 2.4, 1.6, 2.4, 1.5]
 
         for row in tabela.rows:
             _set_row_cant_split(row)
@@ -228,7 +256,11 @@ def _adicionar_tabela_eventos_tarefas_word(doc, eventos_info):
         _set_cell_text(cells[0], info["numero_formatado"], align=WD_ALIGN_PARAGRAPH.CENTER, font_size=8)
         _set_cell_text(cells[1], evento.tipo or "", align=WD_ALIGN_PARAGRAPH.CENTER, font_size=8)
         _set_cell_text(cells[2], evento.grupo.nome if evento.grupo else "", font_size=8)
-        _set_cell_text(cells[3], evento.designacao or "", font_size=8)
+        _set_cell_designacao_referencias(
+            cells[3],
+            evento.designacao,
+            evento.referencias
+        )
         _set_cell_text(cells[4], evento.local or "", font_size=8)
         _set_cell_text(
             cells[5],
@@ -280,8 +312,8 @@ def _adicionar_tabela_eventos_tarefas_word(doc, eventos_info):
         if evento.entidade_apoiada:
             texto_sois.append(f"Entidade apoiada: {evento.entidade_apoiada}")
 
-        if evento.referencia_processo:
-            texto_sois.append(f"Ref. processo: {evento.referencia_processo}")
+        if evento.referencia_externa:
+            texto_sois.append(f"Ref. processo: {evento.referencia_externa}")
 
         if texto_sois:
             row_sois = tabela.add_row()
@@ -768,6 +800,7 @@ def unidade_gestao_eventos_tarefas_guardar_evento(request):
     tipo = request.POST.get("tipo")
     grupo_id = request.POST.get("grupo")
     designacao = (request.POST.get("designacao") or "").strip()
+    referencias = request.POST.get("referencias") or ""
     local = (request.POST.get("local") or "").strip()
 
     data_hora_inicio_raw = request.POST.get("data_hora_inicio")
@@ -829,6 +862,7 @@ def unidade_gestao_eventos_tarefas_guardar_evento(request):
     evento.tipo = tipo
     evento.grupo_id = grupo_id
     evento.designacao = designacao
+    evento.referencias = referencias
     evento.local = local
     evento.data_hora_inicio = data_hora_inicio
     evento.efetivo_oficiais = efetivo_oficiais
@@ -843,11 +877,11 @@ def unidade_gestao_eventos_tarefas_guardar_evento(request):
 
     if pode_ver_bloco_sois:
         evento.entidade_apoiada = request.POST.get("entidade_apoiada") or ""
-        evento.referencia_processo = request.POST.get("referencia_processo") or ""
+        evento.referencia_externa = request.POST.get("referencia_externa") or ""
     else:
         if not evento_id:
             evento.entidade_apoiada = ""
-            evento.referencia_processo = ""
+            evento.referencia_externa = ""
 
     if pode_ver_bloco_multimedia:
         evento.link_fotos = request.POST.get("link_fotos") or ""
@@ -939,7 +973,7 @@ def _adicionar_cabecalho_relatorio_eventos_word(doc):
     tabela_topo.alignment = WD_TABLE_ALIGNMENT.CENTER
     tabela_topo.autofit = False
     _set_table_fixed_layout(tabela_topo)
-    _set_table_width(tabela_topo, 18.0)
+    _set_table_width(tabela_topo, 26.7)
 
     cell = tabela_topo.cell(0, 0)
     cell.text = ""
@@ -975,6 +1009,11 @@ def unidade_gestao_eventos_tarefas_exportar_word(request):
     doc = Document()
 
     sec = doc.sections[0]
+    sec.orientation = WD_ORIENT.LANDSCAPE
+
+    sec.page_width = Mm(297)
+    sec.page_height = Mm(210)
+
     sec.top_margin = Mm(15)
     sec.bottom_margin = Mm(15)
     sec.left_margin = Mm(15)
