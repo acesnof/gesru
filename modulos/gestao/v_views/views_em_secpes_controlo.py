@@ -1115,3 +1115,57 @@ def em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores(request
         "gestao/comum/controlo/justica_disciplina/condecoracoes_louvores.html",
         context
     )
+
+
+from datetime import date, datetime
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+def em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores_lista(request):
+    em_secpes_pessoal = 1
+
+    hoje = date.today()
+    data_inicio_default = date(hoje.year, 1, 1)
+    data_fim_default = hoje
+
+    data_inicio_get = request.GET.get("data_inicio")
+    data_fim_get = request.GET.get("data_fim")
+
+    try:
+        data_inicio = datetime.strptime(data_inicio_get, "%Y-%m-%d").date() if data_inicio_get else data_inicio_default
+    except ValueError:
+        data_inicio = data_inicio_default
+
+    try:
+        data_fim = datetime.strptime(data_fim_get, "%Y-%m-%d").date() if data_fim_get else data_fim_default
+    except ValueError:
+        data_fim = data_fim_default
+
+    if data_inicio > data_fim:
+        data_inicio, data_fim = data_fim, data_inicio
+
+    louvores = (
+        PessoaVinculadaCarreiraJDLouvores.objects
+        .filter(data__gte=data_inicio, data__lte=data_fim)
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "entidade",
+        )
+        .order_by("-data", "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    )
+
+    context = {
+        "em_secpes_pessoal": em_secpes_pessoal,
+        "louvores": louvores,
+        "data_inicio": data_inicio,
+        "data_fim": data_fim,
+    }
+
+    return render(
+        request,
+        "gestao/comum/controlo/justica_disciplina/lista_louvores.html",
+        context
+    )

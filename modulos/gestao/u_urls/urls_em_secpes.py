@@ -502,6 +502,7 @@ urlpatterns = [
     # Pessoas Vinculadas - Carreira - Certificacoes - Apagar
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/certificacoes/<int:pkk>/apagar/',
          views_em_secpes.em_secpes_carreira_certificacoes_apagar, name='em_secpes_carreira_certificacoes_apagar'),
+
     path(
         'em/secpes/pessoal/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/',
         views_em_secpes.em_secpes_carreira_justica_disciplina,
@@ -1340,6 +1341,12 @@ urlpatterns = [
     path('em/secpes/pessoal/controlo/medalhas/pesquisa/geral/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_pesquisa_geral, name='em_secpes_pessoal_controlo_medalhas_pesquisa_geral'),
 
     path('em/secpes/pessoal/controlo/justica_disciplina/', views_em_secpes_controlo.em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores, name='em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores'),
+
+    path(
+        'em/secpes/pessoal/controlo/justica_disciplina/lista_louvores/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores_lista,
+        name='em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores_lista'
+    ),
 
     path(
         'em/secpes/pessoal/controlo/justica_disciplina/resumo_louvores/',

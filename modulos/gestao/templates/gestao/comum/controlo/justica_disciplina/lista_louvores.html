@@ -1,0 +1,1592 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .ljd-filtros-topo {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .ljd-filtros-topo .form-group {
+            margin-bottom: 0;
+        }
+
+        .ljd-filtros-topo label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #2f4050;
+            margin-bottom: 3px;
+        }
+
+        .ljd-filtros-topo input {
+            height: 33px;
+            border-radius: 0;
+            border: 1px solid #e5e6e7;
+            font-size: 11px;
+            padding: 4px 7px;
+            box-shadow: none;
+        }
+
+        .ljd-filtros-topo input:focus {
+            border-color: #1ab394;
+            box-shadow: none;
+            outline: none;
+        }
+
+        .ljd-btn {
+            height: 33px;
+            border-radius: 0;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 10px;
+        }
+
+        #pesquisaRapida {
+            height: 33px;
+            border-radius: 0;
+            border: 1px solid #e5e6e7;
+            font-size: 12px;
+            box-shadow: none;
+            margin-bottom: 10px;
+        }
+
+        #pesquisaRapida:focus {
+            border-color: #1ab394;
+            box-shadow: none;
+            outline: none;
+        }
+
+        .table-louvores-wrap {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid #babbc1;
+            background: #ffffff;
+        }
+
+        .table-louvores {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+        }
+
+        .table-louvores thead th {
+            color: #ffffff;
+            padding: 8px 6px;
+            text-transform: uppercase;
+            font-size: 10px;
+            border: 1px solid #babbc1;
+            vertical-align: middle;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        .table-louvores thead tr.ljd-filter-row th {
+            background: #f3f3f4 !important;
+            padding: 4px;
+        }
+
+        .ljd-th-verde {
+            background-color: #3db294 !important;
+        }
+
+        .ljd-th-azul {
+            background-color: #2b83c3 !important;
+        }
+
+        .table-louvores tbody td {
+            padding-left: 3px;
+            border: 1px solid #aeb7c2;
+            vertical-align: middle;
+            background-color: #ffffff;
+        }
+
+        .table-louvores tbody tr:hover td {
+            background-color: rgba(26, 179, 148, 0.10);
+        }
+
+        .table-louvores tbody tr.ljd-louvor-fora-un td {
+            background-color: #fcdebc !important;
+        }
+
+        .table-louvores tbody tr.ljd-louvor-fora-un:hover td {
+            background-color: #f8cf9e !important;
+        }
+
+        .ljd-col-identificacao {
+            width: 1%;
+            white-space: nowrap;
+            padding: 3px;
+            font-weight: 700;
+            color: #2f4050;
+        }
+
+        .ljd-col-subunidade {
+            min-width: 85px;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .ljd-col-data {
+            min-width: 85px;
+            text-align: center;
+        }
+
+        .ljd-col-entidade {
+            min-width: 170px;
+        }
+
+        .ljd-col-os {
+            min-width: 110px;
+        }
+
+        .ljd-col-center {
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .ljd-col-obs-fora {
+            min-width: 140px;
+        }
+
+        .ljd-filter-input,
+        .ljd-filter-select {
+            width: 100%;
+            height: 28px;
+            border-radius: 0;
+            border: 1px solid #d2d2d2;
+            font-size: 10px;
+            padding: 3px 5px;
+            color: #2f4050;
+            background: #ffffff;
+            box-shadow: none;
+        }
+
+        .ljd-filter-input:focus,
+        .ljd-filter-select:focus {
+            border-color: #1ab394;
+            outline: none;
+            box-shadow: none;
+        }
+
+        .ljd-label-sim {
+            background-color: #1ab394;
+            color: #ffffff;
+            padding: 4px 8px;
+            border-radius: 0;
+            font-size: 10px;
+            font-weight: 700;
+            display: inline-block;
+            min-width: 38px;
+        }
+
+        .ljd-label-nao {
+            background-color: #ed5565;
+            color: #ffffff;
+            padding: 4px 8px;
+            border-radius: 0;
+            font-size: 10px;
+            font-weight: 700;
+            display: inline-block;
+            min-width: 38px;
+        }
+
+        .ljd-btn-texto,
+        .ljd-btn-observacoes {
+            border-radius: 0;
+            padding: 3px 8px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .ljd-modal-texto {
+            width: 90%;
+            max-width: 1200px;
+        }
+
+        .ljd-modal-body-texto {
+            white-space: pre-line;
+            font-size: 13px;
+            line-height: 1.7;
+            text-align: justify;
+            color: #2f4050;
+        }
+
+        .ljd-info-periodo {
+            font-size: 11px;
+            color: #676a6c;
+            margin-bottom: 8px;
+        }
+
+        .ljd-info-periodo strong {
+            color: #2f4050;
+        }
+
+        .ljd-th-acoes {
+            width: 75px;
+            min-width: 75px;
+        }
+
+        .ljd-col-acoes {
+            white-space: nowrap;
+            width: 1%;
+            text-align: center;
+            padding: 3px;
+        }
+
+        #modalJusticaDisciplina .modal-dialog {
+            max-width: 85% !important;
+        }
+
+        #modalJusticaDisciplina .modal-body {
+            max-height: calc(100vh - 180px);
+            overflow-y: auto;
+        }
+
+        #modalJusticaDisciplina textarea {
+            min-height: 160px;
+        }
+
+        #modalJusticaDisciplina .select2-container {
+            width: 100% !important;
+        }
+
+        .ljd-sortable {
+            user-select: none;
+            transition: background-color 0.15s ease;
+        }
+
+        .ljd-sortable:hover {
+            filter: brightness(92%);
+        }
+
+        .ljd-sortable i {
+            margin-left: 4px;
+            opacity: 0.8;
+        }
+
+        .ljd-print-title {
+            display: none;
+        }
+
+        @media print {
+            .ljd-col-acoes,
+            .ljd-th-acoes,
+            .ljd-filter-row {
+                display: none !important;
+            }
+        }
+    </style>
+
+    <div id="wrapper">
+        {% if subun_ccs %}
+            {% include 'gestao/ccs/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_compge %}
+            {% include 'gestao/compge/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm %}
+            {% include 'gestao/btm/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm_ccs %}
+            {% include 'gestao/btm/ccs/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm_ctm %}
+            {% include 'gestao/btm/ctm/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm_ctmap %}
+            {% include 'gestao/btm/ctmap/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif em_secpes_pessoal %}
+            {% include 'gestao/em/secpes/pessoal/controlo/barra_lateral.html' %}
+        {% endif %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    {% if em_secpes_pessoal %}
+                        <h2>SECÇÃO DE PESSOAL</h2>
+                    {% endif %}
+
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item">Controlo</li>
+                        <li class="breadcrumb-item">Justiça e Disciplina</li>
+                        <li class="breadcrumb-item active"><strong>Lista Louvores</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>
+                                    LISTA LOUVORES
+                                    <small class="m-l-sm">Lista global de louvores do pessoal da unidade.</small>
+                                </h4>
+                            </div>
+
+                            <div class="ibox-content">
+
+                                <form method="get" class="ljd-filtros-topo">
+                                    <div class="form-group">
+                                        <label>Data início</label>
+                                        <input type="date"
+                                               name="data_inicio"
+                                               value="{{ data_inicio|date:'Y-m-d' }}">
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>Data fim</label>
+                                        <input type="date"
+                                               name="data_fim"
+                                               value="{{ data_fim|date:'Y-m-d' }}">
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary btn-xs">
+                                        <i class="fa fa-search"></i> Filtrar
+                                    </button>
+
+                                    <a href="{% url 'em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores_lista' %}"
+                                       class="btn btn-default btn-xs">
+                                        <i class="fa fa-undo"></i> Limpar
+                                    </a>
+                                </form>
+
+                                <div class="ljd-info-periodo">
+                                    <strong>Período:</strong>
+                                    {{ data_inicio|date:"d/m/Y" }} a {{ data_fim|date:"d/m/Y" }}
+                                    &nbsp;|&nbsp;
+                                    <strong>Total:</strong> {{ louvores|length }} louvores
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-sm-3">
+                                        <input type="text"
+                                               id="pesquisaRapida"
+                                               class="form-control"
+                                               placeholder="Pesquisa rápida...">
+                                    </div>
+
+                                    <div class="col-sm-9">
+                                        <a href="{% url 'ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores' %}"
+                                           class="btn btn-danger btn-outline btn-xs float-right">
+                                            <i class="fa-solid fa-scale-balanced"></i> Controlo de Condecorações e Louvores
+                                        </a>
+
+                                        <a href="{% url 'em_secpes_pessoal_resumo_louvores' %}" style="margin-right: 5px;"
+                                           class="btn btn-danger btn-outline btn-xs float-right">
+                                            <i class="fa fa-percent"></i> Resumo Louvores
+                                        </a>
+
+                                        <button type="button" class="btn btn-success btn-xs float-right" onclick="exportarListaLouvoresExcel()" style="margin-right: 5px;">
+                                            <i class="fa fa-file-excel"></i> Excel
+                                        </button>
+
+                                        <button type="button" class="btn btn-primary btn-xs float-right" onclick="imprimirListaLouvores()" style="margin-right: 5px;">
+                                            <i class="fa fa-print"></i> Imprimir
+                                        </button>
+                                    </div>
+
+                                </div>
+
+                                <div class="table-louvores-wrap">
+                                    <table class="table-louvores" id="tabelaLouvores">
+                                        <thead>
+                                        <tr>
+                                            <th class="ljd-th-verde ljd-sortable"
+                                                data-sort="identificacao"
+                                                data-order="asc"
+                                                style="cursor:pointer;">
+                                                Identificação
+                                                <i class="fa fa-sort m-l-xs"></i>
+                                            </th>
+                                            <th class="ljd-th-verde">Subunidade</th>
+                                            <th class="ljd-th-azul ljd-col-data ljd-sortable"
+                                                data-sort="data"
+                                                data-order="desc"
+                                                style="cursor:pointer;">
+                                                Data
+                                                <i class="fa fa-sort m-l-xs"></i>
+                                            </th>
+                                            <th class="ljd-th-azul">Entidade</th>
+                                            <th class="ljd-th-azul">Ordem Serviço</th>
+                                            <th class="ljd-th-azul">Texto</th>
+                                            <th class="ljd-th-azul">Observações</th>
+                                            <th class="ljd-th-azul">Elegível para</th>
+                                            <th class="ljd-th-azul" style="width: 5%;">Verificado</th>
+                                            <th class="ljd-th-azul" style="width: 5%;">RTm</th>
+                                            <th class="ljd-th-azul">Outro(a)</th>
+                                            <th class="ljd-th-azul ljd-th-acoes"></th>
+                                        </tr>
+
+                                        <tr class="ljd-filter-row">
+                                            <th>
+                                                <input type="text"
+                                                       class="ljd-filter-input"
+                                                       data-filter="identificacao"
+                                                       placeholder="Filtrar...">
+                                            </th>
+                                            <th>
+                                                <select class="ljd-filter-select" data-filter="subunidade">
+                                                    <option value="">Todos</option>
+                                                </select>
+                                            </th>
+                                            <th></th>
+                                            <th>
+                                                <select class="ljd-filter-select" data-filter="entidade">
+                                                    <option value="">Todos</option>
+                                                </select>
+                                            </th>
+                                            <th></th>
+                                            <th></th>
+                                            <th></th>
+                                            <th>
+                                                <select class="ljd-filter-select" data-filter="elegivel">
+                                                    <option value="">Todos</option>
+                                                </select>
+                                            </th>
+                                            <th>
+                                                <select class="ljd-filter-select" data-filter="verificado">
+                                                    <option value="">Todos</option>
+                                                </select>
+                                            </th>
+                                            <th>
+                                                <select class="ljd-filter-select" data-filter="rtm">
+                                                    <option value="">Todos</option>
+                                                </select>
+                                            </th>
+                                            <th></th>
+                                            <th></th>
+                                        </tr>
+                                        </thead>
+
+                                        <tbody>
+                                        {% for louvor in louvores %}
+                                            <tr class="{% if louvor.louvor_fora_un %}ljd-louvor-fora-un{% endif %}"
+                                                data-identificacao="{{ louvor.user.pessoa_vinculada.nim_posto_forma_arma_nome_completo|default:'' }}"
+                                                data-identificacao-sort="{{ louvor.user.pessoa_vinculada.nim_posto_forma_arma_nome_completo|default:'' }}"
+                                                data-subunidade="{{ louvor.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:'' }}"
+                                                data-entidade="{{ louvor.entidade.entidade|default:'' }}"
+                                                data-elegivel="{{ louvor.elegivel_para|default:'' }}"
+                                                data-verificado="{% if louvor.verificacao %}Sim{% else %}Não{% endif %}"
+                                                data-rtm="{% if louvor.louvor_fora_un %}Não{% else %}Sim{% endif %}"
+                                                data-data-sort="{{ louvor.data|date:'Ymd' }}">
+                                                <td class="ljd-col-identificacao">
+                                                    {{ louvor.user.pessoa_vinculada.nim_posto_forma_arma_nome_completo }}
+                                                </td>
+
+                                                <td class="ljd-col-subunidade">
+                                                    {{ louvor.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:"-" }}
+                                                </td>
+
+                                                <td class="ljd-col-data">
+                                                    {{ louvor.data|date:"d/m/Y" }}
+                                                </td>
+
+                                                <td class="ljd-col-entidade">
+                                                    {{ louvor.entidade.entidade|default:"-" }}
+                                                </td>
+
+                                                <td class="ljd-col-os">
+                                                    {{ louvor.ordem_servico|default:"-" }}
+                                                </td>
+
+                                                <td class="ljd-col-center">
+                                                    {% if louvor.texto %}
+                                                        <button type="button"
+                                                                class="btn btn-primary btn-xs"
+                                                                data-toggle="modal"
+                                                                data-target="#modalTexto{{ louvor.id }}">
+                                                            <i class="fa fa-file-text"></i> Ver
+                                                        </button>
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+
+                                                <td class="ljd-col-center">
+                                                    {% if louvor.observacoes %}
+                                                        <button type="button"
+                                                                class="btn btn-xs btn-success"
+                                                                data-toggle="modal"
+                                                                data-target="#modalObs{{ louvor.id }}">
+                                                            <i class="fa fa-info"></i>
+                                                        </button>
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+                                                </td>
+
+                                                <td>
+                                                    {{ louvor.elegivel_para|default:"-" }}
+                                                </td>
+
+                                                <td class="ljd-col-center">
+                                                    {% if louvor.verificacao %}
+                                                        <span class="label label-primary">Não</span>
+                                                    {% else %}
+                                                        <span class="label label-danger">Sim</span>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td class="ljd-col-center">
+                                                    {% if louvor.louvor_fora_un %}
+                                                        <span class="label label-danger">Não</span>
+                                                    {% else %}
+                                                        <span class="label label-primary">Sim</span>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td class="ljd-col-obs-fora">
+                                                    {{ louvor.observacoes_fora_un|default:"-" }}
+                                                </td>
+                                                <td class="ljd-col-acoes">
+                                                    <a title="Editar"
+                                                       type="button"
+                                                       style="font-size: 25px;"
+                                                       onclick="abrirModalJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_editar' louvor.user.id louvor.id %}')">
+                                                        <i class="fa-solid fa-square-pen text-navy"></i>
+                                                    </a>
+
+                                                    <a title="Apagar"
+                                                       type="button"
+                                                       style="font-size: 25px;"
+                                                       onclick="apagarJusticaDisciplina('{% url 'em_secpes_carreira_jd_louvores_apagar' louvor.user.id louvor.id %}', 'Tem a certeza que deseja apagar este louvor?')">
+                                                        <i class="fa-solid fa-square-xmark text-danger"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            {% empty %}
+                                            <tr>
+                                                <td colspan="12" class="text-center">
+                                                    Não existem louvores registados no período selecionado.
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                {% for louvor in louvores %}
+                                    {% if louvor.texto %}
+                                        <div class="modal fade" id="modalTexto{{ louvor.id }}" tabindex="-1" role="dialog">
+                                            <div class="modal-dialog ljd-modal-texto" role="document">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h4 class="modal-title">
+                                                            Texto do Louvor
+                                                        </h4>
+                                                    </div>
+
+                                                    <div class="modal-body ljd-modal-body-texto">
+                                                        {{ louvor.texto }}
+                                                    </div>
+
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-default" data-dismiss="modal">
+                                                            Fechar
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+
+                                    {% if louvor.observacoes %}
+                                        <div class="modal fade" id="modalObs{{ louvor.id }}" tabindex="-1" role="dialog">
+                                            <div class="modal-dialog" role="document">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h4 class="modal-title">
+                                                            Observações
+                                                        </h4>
+                                                    </div>
+
+                                                    <div class="modal-body ljd-modal-body-texto">
+                                                        {{ louvor.observacoes }}
+                                                    </div>
+
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-default" data-dismiss="modal">
+                                                            Fechar
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalJusticaDisciplina" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-jd-largo" role="document">
+            <div class="modal-content" id="modalJusticaDisciplinaContent">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function getCookieJD(name) {
+            let cookieValue = null;
+
+            if (document.cookie && document.cookie !== "") {
+                const cookies = document.cookie.split(";");
+
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+
+                    if (cookie.substring(0, name.length + 1) === (name + "=")) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+
+            return cookieValue;
+        }
+
+        function abrirModalJusticaDisciplina(url) {
+            fetch(url, {
+                method: "GET",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest"
+                }
+            })
+                .then(function (response) {
+                    return response.json();
+                })
+                .then(function (data) {
+                    if (!data.html) {
+                        alert("Não foi possível abrir o formulário.");
+                        return;
+                    }
+
+                    document.getElementById("modalJusticaDisciplinaContent").innerHTML = data.html;
+                    $("#modalJusticaDisciplina").modal("show");
+
+                    inicializarFormularioModalJusticaDisciplina();
+                    inicializarSelect2ModalJD();
+                    inicializarDatepickerModalJD();
+                    inicializarAnaliseLouvorEmModalJD();
+                })
+                .catch(function () {
+                    alert("Erro ao abrir o formulário.");
+                });
+        }
+
+        function inicializarFormularioModalJusticaDisciplina() {
+            const form = document.getElementById("formModalJusticaDisciplina");
+
+            if (!form) {
+                return;
+            }
+
+            form.addEventListener("submit", function (e) {
+                e.preventDefault();
+
+                const url = form.getAttribute("action");
+                const formData = new FormData(form);
+                const botaoSubmit = form.querySelector("button[type='submit']");
+
+                if (botaoSubmit) {
+                    botaoSubmit.disabled = true;
+                }
+
+                fetch(url, {
+                    method: "POST",
+                    body: formData,
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest",
+                        "X-CSRFToken": getCookieJD("csrftoken")
+                    }
+                })
+                    .then(function (response) {
+                        return response.json();
+                    })
+                    .then(function (data) {
+                        if (data.success) {
+                            $("#modalJusticaDisciplina").modal("hide");
+                            location.reload();
+                            return;
+                        }
+
+                        if (data.html) {
+                            document.getElementById("modalJusticaDisciplinaContent").innerHTML = data.html;
+
+                            inicializarFormularioModalJusticaDisciplina();
+                            inicializarSelect2ModalJD();
+                            inicializarDatepickerModalJD();
+                            inicializarAnaliseLouvorEmModalJD();
+                        } else {
+                            alert("Não foi possível gravar.");
+                        }
+                    })
+                    .catch(function () {
+                        alert("Erro ao gravar.");
+                    })
+                    .finally(function () {
+                        if (botaoSubmit) {
+                            botaoSubmit.disabled = false;
+                        }
+                    });
+            });
+        }
+
+        function apagarJusticaDisciplina(url, mensagem) {
+            if (!confirm(mensagem)) {
+                return;
+            }
+
+            fetch(url, {
+                method: "POST",
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRFToken": getCookieJD("csrftoken")
+                }
+            })
+                .then(function (response) {
+                    return response.json();
+                })
+                .then(function (data) {
+                    if (data.success) {
+                        location.reload();
+                        return;
+                    }
+
+                    alert("Não foi possível apagar.");
+                })
+                .catch(function () {
+                    alert("Erro ao apagar.");
+                });
+        }
+
+        function inicializarSelect2ModalJD() {
+            if (window.jQuery && $.fn.select2) {
+                $("#modalJusticaDisciplina .escolha_formadores_gabinetes").select2({
+                    width: "100%",
+                    dropdownParent: $("#modalJusticaDisciplina")
+                });
+            }
+        }
+
+        function inicializarDatepickerModalJD() {
+            const campoData = $("#modalJusticaDisciplina #id_data");
+
+            if (!campoData.length || typeof $.datetimepicker === "undefined") {
+                return;
+            }
+
+            $.datetimepicker.setLocale("pt");
+
+            campoData.datetimepicker("destroy");
+
+            campoData.datetimepicker({
+                timepicker: false,
+                format: "d/m/Y",
+                dayOfWeekStart: 1,
+                scrollMonth: false,
+                scrollInput: false
+            });
+        }
+
+        function inicializarAnaliseLouvorEmModalJD() {
+            const wrapper = document.getElementById("jdAnaliseLouvorModal");
+
+            if (!wrapper) {
+                return;
+            }
+
+            const textarea = document.querySelector("#modalJusticaDisciplina #id_texto");
+            const urlAnalise = wrapper.getAttribute("data-url-analise");
+            const estado = document.getElementById("jdAnaliseEstado");
+            const resultado = document.getElementById("jdResultadoAnaliseLouvor");
+
+            if (!textarea || !urlAnalise || !resultado) {
+                return;
+            }
+
+            prepararTextareaComHighlightsJD(textarea);
+
+            let timeoutAnalise = null;
+
+            function executarAnalise() {
+                clearTimeout(timeoutAnalise);
+
+                timeoutAnalise = setTimeout(function () {
+                    analisarTextoLouvorModalJD(
+                        textarea.value,
+                        urlAnalise,
+                        wrapper,
+                        estado,
+                        resultado,
+                        textarea
+                    );
+                }, 350);
+            }
+
+            textarea.addEventListener("input", executarAnalise);
+
+            textarea.addEventListener("paste", function () {
+                setTimeout(executarAnalise, 80);
+            });
+
+            textarea.addEventListener("scroll", function () {
+                sincronizarScrollHighlightJD(textarea);
+            });
+
+            executarAnalise();
+        }
+
+        function analisarTextoLouvorModalJD(texto, urlAnalise, wrapper, estado, resultado, textarea) {
+            texto = texto || "";
+
+            if (!texto.trim()) {
+                if (estado) {
+                    estado.innerText = "A aguardar texto...";
+                }
+
+                atualizarHighlightsTextareaJD(textarea, texto, []);
+                resultado.innerHTML = construirTabelaAnaliseLouvorModalJD({}, wrapper);
+                return;
+            }
+
+            if (estado) {
+                estado.innerText = "A analisar...";
+            }
+
+            const formData = new FormData();
+            formData.append("texto", texto);
+
+            fetch(urlAnalise, {
+                method: "POST",
+                body: formData,
+                headers: {
+                    "X-Requested-With": "XMLHttpRequest",
+                    "X-CSRFToken": getCookieJD("csrftoken")
+                }
+            })
+                .then(function (response) {
+                    return response.json();
+                })
+                .then(function (data) {
+                    if (!data.success) {
+                        if (estado) {
+                            estado.innerText = "Erro na análise";
+                        }
+                        return;
+                    }
+
+                    const ranges = data.ranges || [];
+                    const analise = data.analise || {};
+
+                    atualizarHighlightsTextareaJD(textarea, texto, ranges);
+                    resultado.innerHTML = construirTabelaAnaliseLouvorModalJD(analise, wrapper);
+
+                    if (estado) {
+                        estado.innerText = ranges.length + " ocorrência(s)";
+                    }
+                })
+                .catch(function () {
+                    if (estado) {
+                        estado.innerText = "Erro na análise";
+                    }
+                });
+        }
+
+        function prepararTextareaComHighlightsJD(textarea) {
+            if (!textarea || textarea.closest(".jd-textarea-highlight-wrap")) {
+                return;
+            }
+
+            const parent = textarea.parentNode;
+            const wrap = document.createElement("div");
+            wrap.className = "jd-textarea-highlight-wrap";
+
+            const layer = document.createElement("div");
+            layer.className = "jd-textarea-highlight-layer";
+            layer.setAttribute("data-jd-highlight-layer", "1");
+
+            parent.insertBefore(wrap, textarea);
+            wrap.appendChild(layer);
+            wrap.appendChild(textarea);
+        }
+
+        function atualizarHighlightsTextareaJD(textarea, texto, ranges) {
+            if (!textarea) {
+                return;
+            }
+
+            const wrap = textarea.closest(".jd-textarea-highlight-wrap");
+
+            if (!wrap) {
+                return;
+            }
+
+            const layer = wrap.querySelector("[data-jd-highlight-layer='1']");
+
+            if (!layer) {
+                return;
+            }
+
+            layer.innerHTML = construirHtmlTextoComHighlightsJD(texto, ranges);
+            sincronizarScrollHighlightJD(textarea);
+        }
+
+        function sincronizarScrollHighlightJD(textarea) {
+            const wrap = textarea.closest(".jd-textarea-highlight-wrap");
+
+            if (!wrap) {
+                return;
+            }
+
+            const layer = wrap.querySelector("[data-jd-highlight-layer='1']");
+
+            if (!layer) {
+                return;
+            }
+
+            layer.scrollTop = textarea.scrollTop;
+            layer.scrollLeft = textarea.scrollLeft;
+        }
+
+        function construirHtmlTextoComHighlightsJD(textoOriginal, ranges) {
+            ranges = (ranges || [])
+                .filter(function (r) {
+                    return typeof r.start === "number"
+                        && typeof r.end === "number"
+                        && r.end > r.start
+                        && r.start >= 0
+                        && r.end <= textoOriginal.length;
+                })
+                .sort(function (a, b) {
+                    return a.start - b.start;
+                });
+
+            let htmlFinal = "";
+            let posicaoAtual = 0;
+
+            ranges.forEach(function (range) {
+                if (range.start < posicaoAtual) {
+                    return;
+                }
+
+                htmlFinal += escaparHtmlJD(textoOriginal.slice(posicaoAtual, range.start));
+                htmlFinal += '<span class="' + escaparAtributoJD(range.classe || "") + '">';
+                htmlFinal += escaparHtmlJD(textoOriginal.slice(range.start, range.end));
+                htmlFinal += "</span>";
+
+                posicaoAtual = range.end;
+            });
+
+            htmlFinal += escaparHtmlJD(textoOriginal.slice(posicaoAtual));
+
+            return htmlFinal;
+        }
+
+        function construirTabelaAnaliseLouvorModalJD(analise, wrapper) {
+            const imgMsd = wrapper.getAttribute("data-img-msd") || "";
+            const imgMmm = wrapper.getAttribute("data-img-mmm") || "";
+            const imgMah = wrapper.getAttribute("data-img-mah") || "";
+
+            return `
+            <table class="jd-analise-table">
+                <tr>
+                    <td class="jd-analise-medalha" rowspan="3">
+                        <b class="highlight_msd">&nbsp;MSD&nbsp;</b>
+                        <img src="${escaparAtributoJD(imgMsd)}">
+                    </td>
+                    ${linhaAnaliseJD(analise, "msd_p1", "Relevantes")}
+                </tr>
+                <tr>${linhaAnaliseJD(analise, "msd_p2", "Extraordinários")}</tr>
+                <tr>${linhaAnaliseJD(analise, "msd_p3", "Honra e lustre")}</tr>
+
+                <tr>
+                    <td class="jd-analise-medalha" rowspan="7">
+                        <b class="highlight_mmm">&nbsp;MMM&nbsp;</b>
+                        <img src="${escaparAtributoJD(imgMmm)}">
+                    </td>
+                    ${linhaAnaliseJD(analise, "mmm_p1", "Excecionais qualidades e virtudes militares")}
+                </tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p2", "Elevados dotes de carácter")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p3", "Lealdade")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p4", "Abnegação")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p5", "Espírito de sacrifício")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p6", "Obediência")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mmm_p7", "Competência profissional")}</tr>
+
+                <tr>
+                    <td class="jd-analise-medalha" rowspan="5">
+                        <b class="highlight_mah">&nbsp;MDAH&nbsp;</b>
+                        <img src="${escaparAtributoJD(imgMah)}">
+                    </td>
+                    ${linhaAnaliseJD(analise, "mah_p1", "Elevada competência")}
+                </tr>
+                <tr>${linhaAnaliseJD(analise, "mah_p2", "Âmbito técnico-profissional")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mah_p3", "Extraordinário desempenho")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mah_p4", "Relevantes qualidades pessoais")}</tr>
+                <tr>${linhaAnaliseJD(analise, "mah_p5", "Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Exército")}</tr>
+            </table>
+        `;
+        }
+
+        function linhaAnaliseJD(analise, chave, texto) {
+            const encontrado = analise
+                && analise[chave]
+                && analise[chave].encontrado === true;
+
+            const visto = encontrado
+                ? '<i class="fa-solid fa-square-check text-navy"></i>'
+                : '';
+
+            return `
+            <td class="jd-check-col">${visto}</td>
+            <td>${escaparHtmlJD(texto)}</td>
+        `;
+        }
+
+        function escaparHtmlJD(texto) {
+            return String(texto || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function escaparAtributoJD(texto) {
+            return String(texto || "")
+                .replace(/"/g, "")
+                .replace(/'/g, "")
+                .replace(/</g, "")
+                .replace(/>/g, "");
+        }
+    </script>
+
+    <script>
+        function normalizarTexto(valor) {
+            return (valor || "")
+                .toString()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .trim();
+        }
+
+        function preencherSelectFiltro(nomeFiltro) {
+            const select = $('.ljd-filter-select[data-filter="' + nomeFiltro + '"]');
+            const valores = [];
+
+            $('#tabelaLouvores tbody tr').each(function () {
+                const valor = $(this).data(nomeFiltro);
+
+                if (valor !== undefined && valor !== null && valor.toString().trim() !== "") {
+                    if (!valores.includes(valor.toString())) {
+                        valores.push(valor.toString());
+                    }
+                }
+            });
+
+            valores.sort(function (a, b) {
+                return a.localeCompare(b, 'pt');
+            });
+
+            valores.forEach(function (valor) {
+                select.append(
+                    $('<option>', {
+                        value: valor,
+                        text: valor
+                    })
+                );
+            });
+        }
+
+        function aplicarFiltrosLouvores() {
+            const pesquisaRapida = normalizarTexto($('#pesquisaRapida').val());
+
+            const filtroIdentificacao = normalizarTexto($('.ljd-filter-input[data-filter="identificacao"]').val());
+            const filtroSubunidade = normalizarTexto($('.ljd-filter-select[data-filter="subunidade"]').val());
+            const filtroEntidade = normalizarTexto($('.ljd-filter-select[data-filter="entidade"]').val());
+            const filtroElegivel = normalizarTexto($('.ljd-filter-select[data-filter="elegivel"]').val());
+            const filtroVerificado = normalizarTexto($('.ljd-filter-select[data-filter="verificado"]').val());
+            const filtroRtm = normalizarTexto($('.ljd-filter-select[data-filter="rtm"]').val());
+
+            $('#tabelaLouvores tbody tr').each(function () {
+                const linha = $(this);
+
+                const textoLinha = normalizarTexto(linha.text());
+
+                const identificacao = normalizarTexto(linha.data('identificacao'));
+                const subunidade = normalizarTexto(linha.data('subunidade'));
+                const entidade = normalizarTexto(linha.data('entidade'));
+                const elegivel = normalizarTexto(linha.data('elegivel'));
+                const verificado = normalizarTexto(linha.data('verificado'));
+                const rtm = normalizarTexto(linha.data('rtm'));
+
+                const mostrar =
+                    (!pesquisaRapida || textoLinha.includes(pesquisaRapida)) &&
+                    (!filtroIdentificacao || identificacao.includes(filtroIdentificacao)) &&
+                    (!filtroSubunidade || subunidade === filtroSubunidade) &&
+                    (!filtroEntidade || entidade === filtroEntidade) &&
+                    (!filtroElegivel || elegivel === filtroElegivel) &&
+                    (!filtroVerificado || verificado === filtroVerificado) &&
+                    (!filtroRtm || rtm === filtroRtm);
+
+                linha.toggle(mostrar);
+            });
+        }
+
+        function ordenarTabelaLouvores(tipo, ordem) {
+            const tbody = $('#tabelaLouvores tbody');
+            const linhas = tbody.find('tr').get();
+
+            linhas.sort(function (a, b) {
+
+                if (tipo === 'data') {
+
+                    const valorA = parseInt($(a).attr('data-data-sort') || '0');
+                    const valorB = parseInt($(b).attr('data-data-sort') || '0');
+
+                    if (ordem === 'asc') {
+                        return valorA - valorB;
+                    }
+
+                    return valorB - valorA;
+                }
+
+                if (tipo === 'identificacao') {
+
+                    const valorA = normalizarTexto($(a).attr('data-identificacao-sort') || '');
+                    const valorB = normalizarTexto($(b).attr('data-identificacao-sort') || '');
+
+                    if (ordem === 'asc') {
+                        return valorA.localeCompare(valorB, 'pt', {
+                            numeric: true,
+                            sensitivity: 'base'
+                        });
+                    }
+
+                    return valorB.localeCompare(valorA, 'pt', {
+                        numeric: true,
+                        sensitivity: 'base'
+                    });
+                }
+
+                return 0;
+            });
+
+            $.each(linhas, function (_, linha) {
+                tbody.append(linha);
+            });
+        }
+
+        $(document).ready(function () {
+            preencherSelectFiltro('subunidade');
+            preencherSelectFiltro('entidade');
+            preencherSelectFiltro('elegivel');
+            preencherSelectFiltro('verificado');
+            preencherSelectFiltro('rtm');
+
+            $('#pesquisaRapida').on('keyup', aplicarFiltrosLouvores);
+            $('.ljd-filter-input').on('keyup', aplicarFiltrosLouvores);
+            $('.ljd-filter-select').on('change', aplicarFiltrosLouvores);
+
+            $('.ljd-sortable').on('click', function () {
+
+                const th = $(this);
+
+                const tipo = th.data('sort');
+                let ordem = th.attr('data-order');
+
+                ordem = ordem === 'asc' ? 'desc' : 'asc';
+
+                $('.ljd-sortable').attr('data-order', '');
+                $('.ljd-sortable i')
+                    .removeClass('fa-sort-up')
+                    .removeClass('fa-sort-down')
+                    .addClass('fa-sort');
+
+                th.attr('data-order', ordem);
+
+                const icon = th.find('i');
+
+                icon.removeClass('fa-sort');
+
+                if (ordem === 'asc') {
+                    icon.addClass('fa-sort-up');
+                } else {
+                    icon.addClass('fa-sort-down');
+                }
+
+                ordenarTabelaLouvores(tipo, ordem);
+            });
+        });
+    </script>
+
+    <script>
+        function clonarTabelaListaLouvoresApenasVisivel(removerTextoObs = false) {
+
+            const tabelaOriginal = document.getElementById("tabelaLouvores");
+
+            if (!tabelaOriginal) {
+                return null;
+            }
+
+            const tabela = tabelaOriginal.cloneNode(true);
+
+            tabela.querySelectorAll(".ljd-filter-row").forEach(function (linha) {
+                linha.remove();
+            });
+
+            tabela.querySelectorAll("thead th i").forEach(function (icone) {
+                icone.remove();
+            });
+
+            tabela.querySelectorAll("thead th").forEach(function (th) {
+                th.classList.remove("ljd-sortable");
+
+                if (th.classList.contains("ljd-th-verde")) {
+                    th.setAttribute(
+                        "style",
+                        "background:#3db294 !important; color:#ffffff !important; font-weight:bold; text-align:center;"
+                    );
+                }
+
+                if (th.classList.contains("ljd-th-azul")) {
+                    th.setAttribute(
+                        "style",
+                        "background:#2b83c3 !important; color:#ffffff !important; font-weight:bold; text-align:center;"
+                    );
+                }
+            });
+
+            tabela.querySelectorAll("tr").forEach(function (linha) {
+
+                if (linha.style.display === "none") {
+                    linha.remove();
+                    return;
+                }
+
+                const cells = linha.querySelectorAll("th, td");
+
+                /*
+                    0 Identificação
+                    1 Subunidade
+                    2 Data
+                    3 Entidade
+                    4 Ordem Serviço
+                    5 Texto
+                    6 Observações
+                    7 Elegível
+                    8 Verificado
+                    9 RTm
+                    10 Outro(a)
+                    11 Ações
+                */
+
+                if (cells[11]) {
+                    cells[11].remove();
+                }
+
+                if (removerTextoObs) {
+                    if (cells[6]) {
+                        cells[6].remove();
+                    }
+
+                    if (cells[5]) {
+                        cells[5].remove();
+                    }
+                }
+            });
+
+            return tabela;
+        }
+
+        function imprimirListaLouvores() {
+            const tabela = clonarTabelaListaLouvoresApenasVisivel(true);
+
+            if (!tabela) {
+                alert("Tabela não encontrada.");
+                return;
+            }
+
+            const titulo = `
+            <div class="ljd-print-title">
+                Lista de Louvores entre {{ data_inicio|date:"d/m/Y" }} e {{ data_fim|date:"d/m/Y" }}
+            </div>
+        `;
+
+            const janela = window.open("", "_blank", "width=1200,height=800");
+
+            janela.document.open();
+            janela.document.write(`
+            <!DOCTYPE html>
+            <html lang="pt">
+            <head>
+                <meta charset="UTF-8">
+                <title>Lista de Louvores</title>
+
+                <style>
+                    @page {
+                        size: A4 landscape;
+                        margin: 1cm;
+                    }
+
+                    html,
+                    body {
+                        margin: 0;
+                        padding: 0;
+                        background: #ffffff;
+                        font-family: Arial, sans-serif;
+                    }
+
+                    .ljd-print-title {
+                        display: block;
+                        text-align: center;
+                        font-size: 16px;
+                        font-weight: 800;
+                        margin: 0 0 8px 0;
+                        color: #2f4050;
+                    }
+
+                    table.table-louvores {
+                        width: 100%;
+                        border-collapse: collapse;
+                        font-size: 7px;
+                        table-layout: auto;
+                    }
+
+                    .table-louvores th,
+                    .table-louvores td {
+                        border: 1px solid #aeb7c2;
+                        padding: 3px;
+                        text-align: center;
+                        vertical-align: middle;
+                        white-space: nowrap;
+                    }
+
+                    .table-louvores thead th {
+                        color: #ffffff !important;
+                        -webkit-text-fill-color: #ffffff !important;
+                        font-weight: 700;
+                        text-transform: uppercase;
+                    }
+
+                    .ljd-th-verde {
+                        background: #3db294 !important;
+                        color: #ffffff !important;
+                        -webkit-text-fill-color: #ffffff !important;
+                    }
+
+                    .ljd-th-azul {
+                        background: #2b83c3 !important;
+                        color: #ffffff !important;
+                        -webkit-text-fill-color: #ffffff !important;
+                    }
+
+                    .ljd-col-data,
+                    th.ljd-col-data {
+                        background: #2b83c3 !important;
+                        color: #ffffff !important;
+                        font-weight: bold !important;
+                    }
+
+                    .ljd-th-verde,
+                    .ljd-th-azul,
+                    .ljd-col-data {
+                        color: #ffffff !important;
+                    }
+
+                    .ljd-col-data {
+                        background: #2b83c3 !important;
+                        color: #ffffff !important;
+                    }
+
+                    .ljd-col-identificacao {
+                        text-align: left !important;
+                        font-weight: 700;
+                        color: #2f4050;
+                    }
+
+                    .ljd-col-subunidade,
+                    .ljd-col-data,
+                    .ljd-col-center {
+                        text-align: center !important;
+                    }
+
+                    .ljd-louvor-fora-un td {
+                        background: #fcdebc !important;
+                    }
+
+                    .label,
+                    .label-primary,
+                    .label-danger {
+                        color: #ffffff !important;
+                        -webkit-text-fill-color: #ffffff !important;
+                        font-weight: 700;
+                        padding: 2px 5px;
+                    }
+
+                    .label-primary {
+                        background: #1ab394 !important;
+                    }
+
+                    .label-danger {
+                        background: #ed5565 !important;
+                    }
+
+                    .btn {
+                        display: none !important;
+                    }
+
+                    * {
+                        -webkit-print-color-adjust: exact !important;
+                        print-color-adjust: exact !important;
+                    }
+                </style>
+            </head>
+
+            <body>
+                ${titulo}
+                ${tabela.outerHTML}
+
+                <script>
+                    window.onload = function () {
+                        window.focus();
+                        window.print();
+                        window.onafterprint = function () {
+                            window.close();
+                        };
+                    };
+                <\/script>
+            </body>
+            </html>
+        `);
+
+            janela.document.close();
+        }
+
+        function exportarListaLouvoresExcel() {
+            const tabela = clonarTabelaListaLouvoresApenasVisivel(true);
+
+            if (!tabela) {
+                alert("Tabela não encontrada.");
+                return;
+            }
+
+            const titulo = `
+            <h2 style="text-align:center; font-family:Arial; color:#2f4050;">
+                Lista de Louvores entre {{ data_inicio|date:"d/m/Y" }} e {{ data_fim|date:"d/m/Y" }}
+            </h2>
+        `;
+
+            const estilos = `
+            <style>
+                table {
+                    border-collapse: collapse;
+                    width: 100%;
+                    font-family: Arial, sans-serif;
+                    font-size: 9px;
+                }
+
+                th, td {
+                    border: 1px solid #aeb7c2;
+                    text-align: center;
+                    vertical-align: middle;
+                    padding: 5px 3px;
+                    white-space: nowrap;
+                }
+
+                th {
+                    color: #ffffff;
+                    font-weight: bold;
+                    text-transform: uppercase;
+                }
+
+                .ljd-th-verde {
+                    background: #3db294;
+                    color: #ffffff;
+                }
+
+                .ljd-th-azul {
+                    background: #2b83c3;
+                    color: #ffffff;
+                }
+
+                .ljd-col-identificacao {
+                    text-align: left;
+                    font-weight: bold;
+                    color: #2f4050;
+                }
+
+                .ljd-louvor-fora-un td {
+                    background: #fcdebc;
+                }
+
+                .label-primary {
+                    background: #1ab394;
+                    color: #ffffff;
+                    font-weight: bold;
+                }
+
+                .label-danger {
+                    background: #ed5565;
+                    color: #ffffff;
+                    font-weight: bold;
+                }
+
+                .btn {
+                    display: none;
+                }
+            </style>
+        `;
+
+            const html = `
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                ${estilos}
+            </head>
+            <body>
+                ${titulo}
+                ${tabela.outerHTML}
+            </body>
+            </html>
+        `;
+
+            const blob = new Blob(["\ufeff", html], {
+                type: "application/vnd.ms-excel;charset=utf-8;"
+            });
+
+            const dataInicio = "{{ data_inicio|date:'d_m_Y' }}";
+            const dataFim = "{{ data_fim|date:'d_m_Y' }}";
+            const nomeFicheiro = `Lista_Louvores_${dataInicio}_a_${dataFim}.xls`;
+
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = nomeFicheiro;
+
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+
+{% endblock %}
