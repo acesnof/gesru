@@ -94,6 +94,11 @@ def ccs_controlo_horario_civis_lista(request):
         "linhas": linhas,
         "mostrar_todos": mostrar_todos,
         "hoje": hoje,
+
+        "url_lista": "ccs_controlo_horario_civis_lista",
+        "url_adicionar": "ccs_controlo_horario_civis_adicionar",
+        "url_editar": "ccs_controlo_horario_civis_editar",
+        "url_apagar": "ccs_controlo_horario_civis_apagar",
     }
 
     return render(

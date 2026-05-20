@@ -40,15 +40,15 @@ def grupo_data_hora(value):
 
     meses = {
         1: "JAN",
-        2: "FEB",
+        2: "FEV",
         3: "MAR",
-        4: "APR",
-        5: "MAY",
+        4: "ABR",
+        5: "MAI",
         6: "JUN",
         7: "JUL",
-        8: "AUG",
-        9: "SEP",
-        10: "OCT",
+        8: "AGO",
+        9: "SET",
+        10: "OUT",
         11: "NOV",
         12: "DEC",
     }

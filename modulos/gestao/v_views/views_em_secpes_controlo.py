@@ -1270,6 +1270,11 @@ def em_secpes_pessoal_controlo_horario_civis_lista(request):
         "linhas": linhas,
         "mostrar_todos": mostrar_todos,
         "hoje": hoje,
+
+        "url_lista": "em_secpes_pessoal_controlo_horario_civis_lista",
+        "url_adicionar": "em_secpes_pessoal_controlo_horario_civis_adicionar",
+        "url_editar": "em_secpes_pessoal_controlo_horario_civis_editar",
+        "url_apagar": "em_secpes_pessoal_controlo_horario_civis_apagar",
     }
 
     return render(
