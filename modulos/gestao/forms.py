@@ -7819,3 +7819,116 @@ class PessoaVinculadaColocacaoGeralModalForm(PessoaVinculadaColocacaoGeralForm):
                 classes = widget.attrs.get('class', '')
                 widget.attrs['class'] = f'{classes} form-control'.strip()
                 widget.attrs['autocomplete'] = 'off'
+
+
+from django import forms
+from django.forms import inlineformset_factory
+
+from modulos.pessoas.vinculadas.models import (
+    PessoaVinculadaHorarioCivis,
+    PessoaVinculadaHorarioCivisPeriodo,
+)
+
+
+class PessoaVinculadaHorarioCivisForm(forms.ModelForm):
+    class Meta:
+        model = PessoaVinculadaHorarioCivis
+        fields = [
+            'modalidade',
+            'data_inicio',
+            'data_fim',
+            'ordem_servico',
+        ]
+        widgets = {
+            'modalidade': forms.Select(attrs={
+                'class': 'form-control',
+            }),
+            'data_inicio': forms.DateInput(attrs={
+                'class': 'form-control campo-data-horario-civil',
+                'autocomplete': 'off',
+                'placeholder': 'dd/mm/aaaa',
+            }, format='%d/%m/%Y'),
+            'data_fim': forms.DateInput(attrs={
+                'class': 'form-control campo-data-horario-civil',
+                'autocomplete': 'off',
+                'placeholder': 'dd/mm/aaaa',
+            }, format='%d/%m/%Y'),
+            'ordem_servico': forms.TextInput(attrs={
+                'class': 'form-control',
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        self.user_civil = kwargs.pop('user_civil', None)
+        super().__init__(*args, **kwargs)
+
+        self.fields['data_inicio'].input_formats = ['%d/%m/%Y', '%Y-%m-%d']
+        self.fields['data_fim'].input_formats = ['%d/%m/%Y', '%Y-%m-%d']
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        data_inicio = cleaned_data.get('data_inicio')
+        data_fim = cleaned_data.get('data_fim')
+
+        if data_inicio and data_fim and data_inicio > data_fim:
+            raise forms.ValidationError("A Data de Início não pode ser maior que a Data de Fim.")
+
+        if self.user_civil and data_inicio and data_fim:
+            qs = PessoaVinculadaHorarioCivis.objects.exclude(id=self.instance.id).filter(
+                user=self.user_civil,
+                data_inicio__lte=data_fim,
+                data_fim__gte=data_inicio
+            )
+
+            if qs.exists():
+                raise forms.ValidationError("Já existe um horário registado para esta pessoa dentro deste período.")
+
+        return cleaned_data
+
+
+class PessoaVinculadaHorarioCivisPeriodoForm(forms.ModelForm):
+    class Meta:
+        model = PessoaVinculadaHorarioCivisPeriodo
+        fields = [
+            'hora_inicio',
+            'hora_fim',
+        ]
+        widgets = {
+            'hora_inicio': forms.TimeInput(attrs={
+                'class': 'form-control campo-hora-horario-civil',
+                'autocomplete': 'off',
+            }, format='%H:%M'),
+            'hora_fim': forms.TimeInput(attrs={
+                'class': 'form-control campo-hora-horario-civil',
+                'autocomplete': 'off',
+            }, format='%H:%M'),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['hora_inicio'].input_formats = ['%H:%M']
+        self.fields['hora_fim'].input_formats = ['%H:%M']
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        hora_inicio = cleaned_data.get('hora_inicio')
+        hora_fim = cleaned_data.get('hora_fim')
+
+        if hora_inicio and hora_fim and hora_inicio >= hora_fim:
+            raise forms.ValidationError("A Hora de Início tem de ser menor que a Hora de Fim.")
+
+        return cleaned_data
+
+
+PessoaVinculadaHorarioCivisPeriodoFormSet = inlineformset_factory(
+    PessoaVinculadaHorarioCivis,
+    PessoaVinculadaHorarioCivisPeriodo,
+    form=PessoaVinculadaHorarioCivisPeriodoForm,
+    extra=2,
+    can_delete=True,
+    min_num=1,
+    validate_min=True
+)

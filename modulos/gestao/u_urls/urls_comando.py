@@ -1,4 +1,4 @@
-from modulos.gestao.v_views import views_comando, views_comando_seccmd, views_comando_seccmd_guias_marcha_internas, views_comando_seccmd_guias_marcha_externas, views_comando_seccmd_escalas_servico, views_comando_seccmd_sinopses, views_comando_cmdt_dashboard
+from modulos.gestao.v_views import views_comando, views_comando_seccmd, views_comando_seccmd_guias_marcha_internas, views_comando_seccmd_guias_marcha_externas, views_comando_seccmd_escalas_servico, views_comando_seccmd_sinopses, views_comando_cmdt_dashboard, views_comando_2cmdt_dashboard
 from django.urls import path
 
 urlpatterns = [
@@ -10,6 +10,9 @@ urlpatterns = [
 
     # Comandante - Início
     path('comando/cmdt/dashboard/', views_comando_cmdt_dashboard.comando_cmdt_dashboard, name='comando_cmdt_dashboard'),
+
+    # 2º Comandante - Início
+    path('comando/2cmdt/dashboard/', views_comando_2cmdt_dashboard.comando_2cmdt_dashboard, name='comando_2cmdt_dashboard'),
 
     # Secretaria de Comando
 

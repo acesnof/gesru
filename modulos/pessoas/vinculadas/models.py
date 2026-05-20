@@ -14616,3 +14616,118 @@ class ContratoMilitarIntervalo(models.Model):
     @property
     def total_dias(self):
         return (self.data_fim - self.data_inicio).days + 1
+
+
+class PessoaVinculadaHorarioCivis(models.Model):
+    MODALIDADE_HORARIO = (
+        ("Horário flexível", "Horário flexível"),
+        ("Horário rígido", "Horário rígido"),
+        ("Horário desfasado", "Horário desfasado"),
+        ("Jornada contínua", "Jornada contínua"),
+        ("Meia jornada", "Meia jornada"),
+        ("Trabalho por turnos", "Trabalho por turnos"),
+        ("Outro", "Outro"),
+    )
+
+    class Meta:
+        ordering = [
+            'user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa',
+            '-data_inicio',
+            '-id'
+        ]
+        verbose_name = 'Horário Civil'
+        verbose_name_plural = 'Horários Civis'
+
+    user = models.ForeignKey(
+        User,
+        related_name='pessoa_vinculada_horario_civis',
+        on_delete=models.CASCADE
+    )
+    modalidade = models.CharField(
+        max_length=255,
+        choices=MODALIDADE_HORARIO,
+        null=False,
+        blank=False,
+        verbose_name='Modalidade'
+    )
+    data_inicio = models.DateField(
+        null=False,
+        blank=False,
+        verbose_name='Data de Início'
+    )
+    data_fim = models.DateField(
+        null=False,
+        blank=False,
+        verbose_name='Data de Fim'
+    )
+    ordem_servico = models.CharField(
+        max_length=50,
+        null=True,
+        blank=True,
+        verbose_name='O. S.'
+    )
+
+    def __str__(self):
+        return f'{self.user} - {self.modalidade} - {self.data_inicio} a {self.data_fim}'
+
+    def clean(self):
+        if self.data_inicio and self.data_fim and self.data_inicio > self.data_fim:
+            raise ValidationError("A Data de Início não pode ser maior que a Data de Fim.")
+
+        if self.user_id and self.data_inicio and self.data_fim:
+            sobreposicao = PessoaVinculadaHorarioCivis.objects.exclude(id=self.id).filter(
+                user_id=self.user_id,
+                data_inicio__lte=self.data_fim,
+                data_fim__gte=self.data_inicio
+            )
+
+            if sobreposicao.exists():
+                raise ValidationError("Já existe um horário registado para esta pessoa dentro deste período.")
+
+    @property
+    def esta_atual(self):
+        hoje = timezone.localdate()
+        return self.data_inicio <= hoje <= self.data_fim
+
+    @property
+    def aplicacao(self):
+        return f'{self.data_inicio.strftime("%d/%m/%Y")} a {self.data_fim.strftime("%d/%m/%Y")}'
+
+    @property
+    def horarios_formatados(self):
+        periodos = self.periodos.all().order_by('hora_inicio', 'hora_fim')
+        if not periodos:
+            return '-'
+
+        return ' / '.join([
+            f'{p.hora_inicio.strftime("%H:%M")} às {p.hora_fim.strftime("%H:%M")}'
+            for p in periodos
+        ])
+
+
+auditlog.register(PessoaVinculadaHorarioCivis)
+
+
+class PessoaVinculadaHorarioCivisPeriodo(models.Model):
+    horario_civil = models.ForeignKey(
+        PessoaVinculadaHorarioCivis,
+        related_name='periodos',
+        on_delete=models.CASCADE
+    )
+    hora_inicio = models.TimeField(verbose_name='Hora de Início')
+    hora_fim = models.TimeField(verbose_name='Hora de Fim')
+
+    class Meta:
+        ordering = ['hora_inicio', 'hora_fim']
+        verbose_name = 'Período Horário Civil'
+        verbose_name_plural = 'Períodos Horários Civis'
+
+    def __str__(self):
+        return f'{self.hora_inicio} - {self.hora_fim}'
+
+    def clean(self):
+        if self.hora_inicio and self.hora_fim and self.hora_inicio >= self.hora_fim:
+            raise ValidationError("A Hora de Início tem de ser menor que a Hora de Fim.")
+
+
+auditlog.register(PessoaVinculadaHorarioCivisPeriodo)

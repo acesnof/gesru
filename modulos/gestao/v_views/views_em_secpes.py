@@ -6839,15 +6839,23 @@ def em_secpes_pessoal_resumo_louvores(request):
     for item in subunidades_opcoes:
         item["selecionado"] = item["valor"] in subunidades_selecionadas
 
+    filtro_subunidades = Q(
+        user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_selecionadas
+    )
+
+    if "CCS" in subunidades_selecionadas:
+        filtro_subunidades = filtro_subunidades | Q(
+            user__pessoa_vinculada_colocacao__subunidade__isnull=True
+        )
+
     louvores_base = (
         PessoaVinculadaCarreiraJDLouvores.objects
         .filter(
+            filtro_subunidades,
             data__gte=data_inicio,
             data__lte=data_fim,
             entidade__isnull=False,
             user__pessoa_vinculada__conta_administrativa=False,
-            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_selecionadas,
         )
     )
 

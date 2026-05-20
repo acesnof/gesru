@@ -1670,4 +1670,27 @@ urlpatterns = [
         name="alteracoes_individuais_tipo_apagar_modal",
     ),
 
+    path(
+        'em/secpes/pessoal/controlo/horario_civis/lista/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_horario_civis_lista,
+        name='em_secpes_pessoal_controlo_horario_civis_lista'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/horario_civis/<int:user_id>/adicionar/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_horario_civis_adicionar,
+        name='em_secpes_pessoal_controlo_horario_civis_adicionar'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/horario_civis/<int:user_id>/<int:horario_id>/editar/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_horario_civis_editar,
+        name='em_secpes_pessoal_controlo_horario_civis_editar'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/horario_civis/<int:user_id>/<int:horario_id>/apagar/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_horario_civis_apagar,
+        name='em_secpes_pessoal_controlo_horario_civis_apagar'
+    ),
 ]

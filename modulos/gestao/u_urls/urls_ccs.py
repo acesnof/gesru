@@ -1,9 +1,10 @@
+from django.urls import path
+
 from modulos.gestao.v_views import views_ccs, views_ccs_gestao_ferias, views_ccs_dashboard, \
     views_ccs_gestao_dias_merito_dispensa, views_ccs_gestao_paf, views_ccs_gestao_contratual, \
     views_ccs_alimentacao, \
     views_ccs_pesquisas, views_ccs_previsao_semanal, views_ccs_mdu, views_ccs_mapa_diario, \
-    views_ccs_previsao_efetivo, views_ccs_prs, views_ccs_prs_seccao_alimentacao, views_ccs_controlo_faltas_civis, views_ccs_abono_diaria, views_ccs_guias_marcha
-from django.urls import path
+    views_ccs_previsao_efetivo, views_ccs_prs, views_ccs_prs_seccao_alimentacao, views_ccs_controlo_faltas_civis, views_ccs_abono_diaria, views_ccs_guias_marcha, views_ccs_controlo
 
 urlpatterns = [
 
@@ -420,11 +421,7 @@ urlpatterns = [
     path('ccs/secretaria/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/condecoracoes/<int:pkk>/apagar/',
          views_ccs.ccs_carreira_jd_condecoracoes_apagar, name='ccs_carreira_jd_condecoracoes_apagar'),
 
-
-
     path('ccs/secretaria/controlo/justica_disciplina/', views_ccs.ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores, name='ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores'),
-
-
 
     # Secretaria - Gestão de Efetivos
     path('ccs/secretaria/gestao_efetivos/', views_ccs.ccs_secretaria_gestao_efetivos,
@@ -1436,7 +1433,6 @@ urlpatterns = [
          views_ccs_gestao_contratual.ccs_gestao_contratual_individual_requerimento,
          name='ccs_gestao_contratual_individual_requerimento'),
 
-
     # ALIMENTAÇÃO - PEDIDO
 
     path('ccs/secretaria/alimentacao/pedido/',
@@ -1668,5 +1664,27 @@ urlpatterns = [
     path('ccs/secretaria/gestao/guia_marcha/<int:pk>/vap/imprimir/', views_ccs_guias_marcha.ccs_secretaria_gestao_guia_marcha_vap_imprimir, name='ccs_secretaria_gestao_guia_marcha_vap_imprimir'),
     path('ccs/secretaria/gestao/guia_marcha/<int:pk>/vap/autorizacao_proprietario/', views_ccs_guias_marcha.ccs_secretaria_gestao_guia_marcha_vap_autorizacao_proprietario, name='ccs_secretaria_gestao_guia_marcha_vap_autorizacao_proprietario'),
 
+    path(
+        'ccs/secretaria/controlo/horario_civis/lista/',
+        views_ccs_controlo.ccs_controlo_horario_civis_lista,
+        name='ccs_controlo_horario_civis_lista'
+    ),
 
+    path(
+        'ccs/secretaria/controlo/horario_civis/<int:user_id>/adicionar/',
+        views_ccs_controlo.ccs_controlo_horario_civis_adicionar,
+        name='ccs_controlo_horario_civis_adicionar'
+    ),
+
+    path(
+        'ccs/secretaria/controlo/horario_civis/<int:user_id>/<int:horario_id>/editar/',
+        views_ccs_controlo.ccs_controlo_horario_civis_editar,
+        name='ccs_controlo_horario_civis_editar'
+    ),
+
+    path(
+        'ccs/secretaria/controlo/horario_civis/<int:user_id>/<int:horario_id>/apagar/',
+        views_ccs_controlo.ccs_controlo_horario_civis_apagar,
+        name='ccs_controlo_horario_civis_apagar'
+    ),
 ]
