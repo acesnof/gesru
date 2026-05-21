@@ -1,26 +1,46 @@
-from modulos.qop.v_views import views, views_qop_admin
+from modulos.qop.v_views import views
 from django.urls import path
 
 urlpatterns = [
 
-    path('admin/', views_qop_admin.qop_admin, name='qop_admin'),
-    path('admin/cpp/', views_qop_admin.qop_admin_cpp, name='qop_admin_cpp'),
-    path('admin/cpp/adicionar/', views_qop_admin.qop_admin_cpp_adicionar, name='qop_admin_cpp_adicionar'),
-    path('admin/cpp/<int:pk>/editar/', views_qop_admin.qop_admin_cpp_editar, name='qop_admin_cpp_editar'),
-    path('admin/cpp/<int:pk>/apagar/', views_qop_admin.qop_admin_cpp_apagar, name='qop_admin_cpp_apagar'),
+    path("administracao/", views.qop_administracao, name="qop_administracao"),
 
+    path("administracao/ajax/qop/form/", views.ajax_qop_form, name="ajax_qop_form"),
+    path("administracao/ajax/qop/<int:pk>/edit/", views.ajax_qop_form, name="ajax_qop_edit"),
+    path("administracao/ajax/qop/<int:pk>/delete/", views.ajax_qop_delete, name="ajax_qop_delete"),
 
+    path("administracao/ajax/qop/<int:qop_id>/nota/form/", views.ajax_qop_nota_form, name="ajax_qop_nota_form"),
+    path("administracao/ajax/qop/<int:qop_id>/nota/<int:pk>/edit/", views.ajax_qop_nota_form, name="ajax_qop_nota_edit"),
+    path("administracao/ajax/qop/<int:qop_id>/nota/<int:pk>/delete/", views.ajax_qop_nota_delete, name="ajax_qop_nota_delete"),
+
+    path("administracao/ajax/qop/<int:qop_id>/referencia/form/", views.ajax_qop_referencia_form, name="ajax_qop_referencia_form"),
+    path("administracao/ajax/qop/<int:qop_id>/referencia/<int:pk>/edit/", views.ajax_qop_referencia_form, name="ajax_qop_referencia_edit"),
+    path("administracao/ajax/qop/<int:qop_id>/referencia/<int:pk>/delete/", views.ajax_qop_referencia_delete, name="ajax_qop_referencia_delete"),
+
+    path("administracao/ajax/qop/<int:qop_id>/referencia/<int:referencia_id>/cargo/form/", views.ajax_qop_cargo_form, name="ajax_qop_cargo_form"),
+    path("administracao/ajax/qop/<int:qop_id>/referencia/<int:referencia_id>/cargo/<int:pk>/edit/", views.ajax_qop_cargo_form, name="ajax_qop_cargo_edit"),
+    path("administracao/ajax/qop/<int:qop_id>/cargo/<int:pk>/delete/", views.ajax_qop_cargo_delete, name="ajax_qop_cargo_delete"),
 
     path('resumo/', views.qop_resumo, name='qop_resumo'),
 
+    path('dashboard/', views.qop_dashboard, name='qop_dashboard'),
 
-    path('rtm/', views.qop_rtm, name='qop_rtm'),
-    path('rtm/<int:pk>/editar/', views.qop_rtm_editar, name='qop_rtm_editar'),
+    path(
+        "dashboard/ajax/qop/<int:qop_id>/tabela/",
+        views.ajax_qop_atribuicao_tabela,
+        name="ajax_qop_atribuicao_tabela"
+    ),
 
-    path('btm/', views.qop_btm, name='qop_btm'),
-    path('btm/<int:pk>/editar/', views.qop_btm_editar, name='qop_btm_editar'),
+    path(
+        "dashboard/ajax/atribuicao/<int:pk>/editar/",
+        views.ajax_qop_atribuicao_editar,
+        name="ajax_qop_atribuicao_editar"
+    ),
 
-    path('compge/', views.qop_compge, name='qop_compge'),
-    path('compge/<int:pk>/editar/', views.qop_compge_editar, name='qop_compge_editar'),
+    path(
+        "dashboard/ajax/competencia/<int:pk>/editar/",
+        views.ajax_qop_competencia_editar,
+        name="ajax_qop_competencia_editar"
+    ),
 
 ]

@@ -1,0 +1,502 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load qop_tags %}
+
+{% block content %}
+
+    <style>
+        .qop-dashboard-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .qop-dashboard-buttons .btn {
+            border-radius: 0;
+        }
+
+        .qop-dashboard-buttons .btn.active {
+            background-color: #1ab394;
+            color: #fff;
+            border-color: #1ab394;
+        }
+
+        #qop-tabela-container {
+            margin-top: 10px;
+        }
+
+        table.tabela_qop_compge {
+            width: 100%;
+            font-size: 10px;
+            border-collapse: collapse;
+        }
+
+        table.tabela_qop_compge thead {
+            background-color: rgba(95, 184, 154, 0.3);
+            text-transform: uppercase;
+        }
+
+        table.tabela_qop_compge th,
+        table.tabela_qop_compge td {
+            border: 1px solid rgba(0, 0, 0, 0.12);
+            padding: 4px 6px;
+            vertical-align: middle;
+        }
+
+        table.tabela_qop_compge th.th-red {
+            background-color: #ed5565;
+            color: white;
+            vertical-align: middle;
+        }
+
+        table.tabela_qop_compge th.th-green {
+            background-color: #19c0a0;
+            color: white;
+            vertical-align: middle;
+        }
+
+        td.td-ref {
+            height: 50px;
+            vertical-align: middle;
+        }
+
+        td.td-subun {
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        td.td-nowrap {
+            width: 1%;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        td.td-actions {
+            width: 1%;
+            white-space: nowrap;
+            padding-left: 5px;
+            vertical-align: middle;
+        }
+
+        td.bg-verde {
+            background-color: rgba(132, 255, 0, 0.2);
+        }
+
+        td.bg-amarelo {
+            background-color: rgba(255, 238, 0, 0.2);
+        }
+
+        table.tabela_qop_compge tbody tr:hover {
+            background: rgba(200, 200, 200, 0.35);
+        }
+
+        .qop-tools {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .qop-tools .left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .qop-tools .right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: flex-end;
+            width: 100%;
+        }
+
+        #pesquisa-rapida-qop {
+            width: 260px;
+            display: inline-block;
+        }
+
+        .zzz:hover {
+            transform: scale(200%);
+        }
+
+        .qop-modal .modal-dialog {
+            width: 90%;
+            max-width: 1200px;
+        }
+
+        .qop-modal .modal-content {
+            border-radius: 0;
+        }
+
+        .qop-modal .modal-header {
+            background: #1ab394;
+            color: #fff;
+            border-radius: 0;
+        }
+
+        .qop-modal .modal-title {
+            font-weight: bold;
+        }
+
+        .qop-modal .close {
+            color: #fff;
+            opacity: 1;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'qop/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>QUADROS ORGÂNICOS DE PESSOAL</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/qop/resumo/">QOP</a></li>
+                        <li class="breadcrumb-item active"><strong>Atribuição</strong></li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="ibox">
+                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                        <h4>
+                            ATRIBUIÇÃO DE FUNÇÕES ORGÂNICAS
+                            <small class="m-l-sm">Escolha o quadro orgânico a consultar/atribuir.</small>
+                            <span id="qop-dashboard-msg" class="text-navy float-right"></span>
+                        </h4>
+                    </div>
+
+                    <div class="ibox-content">
+
+                        <div class="qop-dashboard-buttons">
+                            {% for qop in qops %}
+                                <button type="button"
+                                        class="btn btn-primary btn-outline btn-sm btn-qop-carregar"
+                                        data-url="{% url 'ajax_qop_atribuicao_tabela' qop.id %}"
+                                        data-qop-id="{{ qop.id }}">
+                                    {% if qop.referencia %}
+                                        [{{ qop.referencia }}]
+                                    {% endif %}
+                                    {{ qop.nome }}
+                                </button>
+                                {% empty %}
+                                <div class="alert alert-warning">
+                                    Não existem QOP ativos configurados.
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <div id="qop-tabela-container">
+                            <div class="alert alert-info" style="border-radius: 0;">
+                                Selecione um QOP para visualizar a tabela.
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade qop-modal" id="modal-qop-editar" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" id="modal-qop-editar-content">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let qopAtualId = null;
+        let qopAtualUrl = null;
+
+        function carregarTabelaQop(url, qopId) {
+            qopAtualId = qopId;
+            qopAtualUrl = url;
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                beforeSend: function () {
+                    $("#qop-tabela-container").html(
+                        '<div class="text-center" style="padding: 40px;">' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        'A carregar QOP...' +
+                        '</div>'
+                    );
+                },
+                success: function (data) {
+                    if (data.success) {
+                        $("#qop-tabela-container").html(data.html);
+                        $("#qop-dashboard-msg").html("");
+                    } else {
+                        $("#qop-tabela-container").html(
+                            '<div class="alert alert-danger">Não foi possível carregar o QOP.</div>'
+                        );
+                    }
+                },
+                error: function () {
+                    $("#qop-tabela-container").html(
+                        '<div class="alert alert-danger">Erro ao carregar a tabela do QOP.</div>'
+                    );
+                }
+            });
+        }
+
+        $(document).on("click", ".btn-qop-carregar", function () {
+            $(".btn-qop-carregar").removeClass("active");
+            $(this).addClass("active");
+
+            carregarTabelaQop(
+                $(this).data("url"),
+                $(this).data("qop-id")
+            );
+        });
+
+        function aplicarPesquisaRapidaQop() {
+            const q = ($("#pesquisa-rapida-qop").val() || "").toLowerCase().trim();
+            const rows = $("#tabela-qop-atribuicao tbody tr");
+
+            if (!q) {
+                rows.show();
+                return;
+            }
+
+            rows.each(function () {
+                const txt = $(this).text().toLowerCase();
+                $(this).toggle(txt.indexOf(q) !== -1);
+            });
+        }
+
+        $(document).on("keyup", "#pesquisa-rapida-qop", function () {
+            aplicarPesquisaRapidaQop();
+        });
+
+        $(document).on("click", "#limpar-pesquisa-qop", function () {
+            $("#pesquisa-rapida-qop").val("");
+            aplicarPesquisaRapidaQop();
+        });
+
+        function inicializarCamposModalQop() {
+            const modal = $("#modal-qop-editar");
+
+            modal.find("#id_pessoa_vinculada").select2({
+                width: "100%",
+                dropdownParent: modal
+            });
+
+            const campoData = modal.find("#id_data_inicio_funcoes");
+
+            if (campoData.length) {
+                campoData.datetimepicker({
+                    format: "d/m/Y",
+                    timepicker: false,
+                    scrollMonth: false,
+                    scrollInput: false,
+                    dayOfWeekStart: 1,
+                    lang: "pt"
+                });
+            }
+        }
+
+        function limparCamposQopModal() {
+            $("#modal-qop-editar #id_pessoa_vinculada").val(null).trigger("change");
+            $("#modal-qop-editar #id_data_inicio_funcoes").val("");
+            $("#modal-qop-editar #id_os_data_inicio_funcoes").val("");
+            $("#modal-qop-editar #id_tipo_funcao_organica").val("");
+        }
+
+        function copyClipboardQop(elementId) {
+            const elm = document.getElementById(elementId);
+
+            if (!elm) {
+                return;
+            }
+
+            if (document.body.createTextRange) {
+                const range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                const selection = window.getSelection();
+                const range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+
+        $(document).on("click", ".btn-abrir-modal-qop", function (e) {
+            e.preventDefault();
+
+            const url = $(this).attr("href");
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                beforeSend: function () {
+                    $("#modal-qop-editar-content").html(
+                        '<div class="modal-body text-center" style="padding: 40px;">' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        'A carregar...' +
+                        '</div>'
+                    );
+
+                    $("#modal-qop-editar").modal("show");
+                },
+                success: function (data) {
+                    $("#modal-qop-editar-content").html(data.html);
+                    inicializarCamposModalQop();
+                },
+                error: function () {
+                    $("#modal-qop-editar-content").html(
+                        '<div class="modal-header">' +
+                        '<button type="button" class="close" data-dismiss="modal">&times;</button>' +
+                        '<h4 class="modal-title">Erro</h4>' +
+                        '</div>' +
+                        '<div class="modal-body">' +
+                        '<div class="alert alert-danger">Não foi possível abrir o formulário de edição.</div>' +
+                        '</div>'
+                    );
+                }
+            });
+        });
+
+        $(document).on("submit", "#form-qop-editar", function (e) {
+            e.preventDefault();
+
+            const form = $(this);
+            const url = form.attr("action");
+            const formData = new FormData(this);
+
+            $.ajax({
+                url: url,
+                type: "POST",
+                data: formData,
+                processData: false,
+                contentType: false,
+                beforeSend: function () {
+                    form.find("button[type='submit']").prop("disabled", true).html(
+                        '<i class="fa fa-spinner fa-spin"></i> A atualizar...'
+                    );
+                },
+                success: function (data) {
+                    if (data.success) {
+                        $("#modal-qop-editar").modal("hide");
+                        $("#qop-dashboard-msg").html(data.message);
+
+                        if (qopAtualUrl && qopAtualId) {
+                            carregarTabelaQop(qopAtualUrl, qopAtualId);
+                        }
+                    } else {
+                        $("#modal-qop-editar-content").html(data.html);
+                        inicializarCamposModalQop();
+                    }
+                },
+                error: function () {
+                    form.find("button[type='submit']").prop("disabled", false).html(
+                        '<i class="fa fa-save"></i> Atualizar'
+                    );
+
+                    $("#qop-modal-alertas").html(
+                        '<div class="alert alert-danger">Erro ao atualizar a atribuição.</div>'
+                    );
+                }
+            });
+        });
+
+        $(document).on("click", ".btn-abrir-modal-competencia-qop", function (e) {
+            e.preventDefault();
+
+            const url = $(this).attr("href");
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                beforeSend: function () {
+                    $("#modal-qop-editar-content").html(
+                        '<div class="modal-body text-center" style="padding: 40px;">' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        'A carregar...' +
+                        '</div>'
+                    );
+
+                    $("#modal-qop-editar").modal("show");
+                },
+                success: function (data) {
+                    $("#modal-qop-editar-content").html(data.html);
+                },
+                error: function () {
+                    $("#modal-qop-editar-content").html(
+                        '<div class="modal-header">' +
+                        '<h4 class="modal-title">Erro</h4>' +
+                        '</div>' +
+                        '<div class="modal-body">' +
+                        '<div class="alert alert-danger">Não foi possível abrir a edição da competência.</div>' +
+                        '</div>'
+                    );
+                }
+            });
+        });
+
+        $(document).on("submit", "#form-qop-competencia", function (e) {
+            e.preventDefault();
+
+            const form = $(this);
+            const url = form.attr("action");
+            const formData = new FormData(this);
+
+            $.ajax({
+                url: url,
+                type: "POST",
+                data: formData,
+                processData: false,
+                contentType: false,
+                beforeSend: function () {
+                    form.find("button[type='submit']").prop("disabled", true).html(
+                        '<i class="fa fa-spinner fa-spin"></i> A guardar...'
+                    );
+                },
+                success: function (data) {
+                    if (data.success) {
+                        $("#modal-qop-editar").modal("hide");
+                        $("#qop-dashboard-msg").html(data.message);
+
+                        if (qopAtualUrl && qopAtualId) {
+                            carregarTabelaQop(qopAtualUrl, qopAtualId);
+                        }
+                    } else {
+                        $("#modal-qop-editar-content").html(data.html);
+                    }
+                },
+                error: function () {
+                    form.find("button[type='submit']").prop("disabled", false).html(
+                        '<i class="fa fa-save"></i> Guardar'
+                    );
+
+                    $("#qop-modal-alertas").html(
+                        '<div class="alert alert-danger">Erro ao guardar a competência.</div>'
+                    );
+                }
+            });
+        });
+    </script>
+
+{% endblock content %}

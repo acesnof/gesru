@@ -1,0 +1,66 @@
+{% load qop_tags %}
+
+{% with filhos=arvore_referencias|get_item:pai_id %}
+    {% for ref in filhos %}
+        {% with filhos_ref=arvore_referencias|get_item:ref.id %}
+            <li>
+                <div class="qop-tree-node">
+                    {% if filhos_ref %}
+                        <span class="qop-tree-toggle"
+                              onclick="toggleQOPNode('ref-{{ ref.id }}')">
+                            <i id="arrow-ref-{{ ref.id }}"
+                               class="fa fa-chevron-right icon-rotate"></i>
+                        </span>
+                    {% else %}
+                        <span class="qop-tree-toggle"></span>
+                    {% endif %}
+
+                    <i class="fa fa-folder text-warning qop-tree-icon"></i>&nbsp;
+
+                    <span class="qop-tree-label">
+                        <strong>[{{ ref.referencia }}]</strong>
+                        {{ ref.subunidade_orgao }}
+
+                        {% if ref.notas.all %}
+                            <small class="text-muted">
+                                — Notas:
+                                {% for nota in ref.notas.all %}
+                                    {{ nota.nota_label }}{% if not forloop.last %}, {% endif %}
+                                {% endfor %}
+                            </small>
+                        {% endif %}
+                    </span>
+
+                    <span class="qop-tree-actions">
+                        <button class="btn btn-xs btn-primary"
+                                onclick="openReferenciaForm({{ qop_selecionado.id }}, null, {{ ref.id }}); event.stopPropagation();">
+                            + Adicionar
+                        </button>
+
+                        <button class="btn btn-xs btn-warning"
+                                onclick="openReferenciaForm({{ qop_selecionado.id }}, {{ ref.id }}); event.stopPropagation();">
+                            Editar
+                        </button>
+
+                        <button class="btn btn-xs btn-danger"
+                                onclick="deleteReferencia({{ qop_selecionado.id }}, {{ ref.id }}); event.stopPropagation();">
+                            Apagar
+                        </button>
+                    </span>
+                </div>
+
+                {% if filhos_ref %}
+                    <ul class="qop-tree-children" id="children-ref-{{ ref.id }}">
+                        {% include 'qop/administracao/includes/tree_referencias.html' with pai_id=ref.id %}
+                    </ul>
+                {% endif %}
+            </li>
+        {% endwith %}
+    {% empty %}
+        {% if not pai_id %}
+            <li>
+                <em class="text-muted">Ainda não existe estrutura criada para este QOP.</em>
+            </li>
+        {% endif %}
+    {% endfor %}
+{% endwith %}

@@ -1,0 +1,96 @@
+{% load qop_tags %}
+
+{% with filhos=arvore_referencias|get_item:pai_id %}
+    {% for ref in filhos %}
+        {% with filhos_ref=arvore_referencias|get_item:ref.id cargos_ref=cargos_por_referencia|get_item:ref.id %}
+            <li>
+                <div class="qop-tree-node">
+                    {% if filhos_ref or cargos_ref %}
+                        <span class="qop-tree-toggle"
+                              onclick="toggleQOPNode('cargo-ref-{{ ref.id }}')">
+                            <i id="arrow-cargo-ref-{{ ref.id }}"
+                               class="fa fa-chevron-right icon-rotate"></i>
+                        </span>
+                    {% else %}
+                        <span class="qop-tree-toggle"></span>
+                    {% endif %}
+
+                    <i class="fa fa-folder-open text-warning qop-tree-icon"></i>&nbsp;
+
+                    <span class="qop-tree-label">
+                        <strong>[{{ ref.referencia }}]</strong>
+                        {{ ref.subunidade_orgao }}
+                    </span>
+
+                    <span class="qop-tree-actions">
+                        <button class="btn btn-xs btn-primary"
+                                onclick="openCargoForm({{ qop_selecionado.id }}, {{ ref.id }}); event.stopPropagation();">
+                            + Adicionar
+                        </button>
+                    </span>
+                </div>
+
+                {% if filhos_ref or cargos_ref %}
+                    <ul class="qop-tree-children" id="children-cargo-ref-{{ ref.id }}">
+
+                        {% for cargo in cargos_ref %}
+                            <li>
+                                <div class="qop-cargo-row">
+                                    <span class="qop-cargo-label">
+                                        <strong>
+                                            {% if cargo.numero_ordem %}
+                                                Nº {{ cargo.numero_ordem }}
+                                            {% else %}
+                                                S/Nº
+                                            {% endif %}
+                                        </strong>
+
+                                        —
+
+                                        {{ cargo.cargo|default:"Sem cargo" }}
+
+                                        {% if cargo.posto.all %}
+                                            <small class="text-muted">
+                                                |
+                                                {% for posto in cargo.posto.all %}
+                                                    {{ posto.abreviatura }}{% if not forloop.last %}, {% endif %}
+                                                {% endfor %}
+                                            </small>
+                                        {% endif %}
+
+                                        {% if cargo.qe_af_esp_cat_car %}
+                                            <small class="text-muted">
+                                                | {{ cargo.qe_af_esp_cat_car }}
+                                            </small>
+                                        {% endif %}
+                                    </span>
+
+                                    <span class="qop-cargo-actions">
+                                        <button class="btn btn-xs btn-warning"
+                                                onclick="openCargoForm({{ qop_selecionado.id }}, {{ ref.id }}, {{ cargo.id }}); event.stopPropagation();">
+                                            Editar
+                                        </button>
+
+                                        <button class="btn btn-xs btn-danger"
+                                                onclick="deleteCargo({{ qop_selecionado.id }}, {{ cargo.id }}); event.stopPropagation();">
+                                            Apagar
+                                        </button>
+                                    </span>
+                                </div>
+                            </li>
+                        {% endfor %}
+
+                        {% include 'qop/administracao/includes/tree_cargos.html' with pai_id=ref.id %}
+
+                    </ul>
+                {% endif %}
+            </li>
+        {% endwith %}
+    {% empty %}
+        {% if not pai_id %}
+            <li>
+                <em class="text-muted">Ainda não existe estrutura criada para este QOP.</em>
+            </li>
+        {% endif %}
+    {% endfor %}
+{% endwith %}

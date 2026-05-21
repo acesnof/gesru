@@ -4,12 +4,589 @@ from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.filters import *
 from django.db.models import Q, F, Prefetch
-from modulos.qop.models import *
-from modulos.qop.decorators import admin_qop_consultas, admin_qop_editar
-from modulos.qop.forms import QOPCargoPostoPessoalForm
+from modulos.qop.decorators import admin_qop_consultas, admin_qop_editar, admin_qop_administracao
+from django.urls import reverse
 from django.http import JsonResponse
 from django.template.loader import render_to_string
-from django.urls import reverse
+from django.views.decorators.http import require_POST
+from modulos.qop.forms import *
+from modulos.qop.models import *
+
+
+def _qop_referencias_arvore(qop):
+    referencias = (
+        QOPReferenciaOrgao.objects
+        .filter(qop=qop)
+        .prefetch_related("notas", "qop_cargo_posto_pessoal_referencia")
+        .order_by("referencia")
+    )
+
+    por_pai = {}
+
+    for ref in referencias:
+        pai_id = ref.referencia_superior_id
+        por_pai.setdefault(pai_id, []).append(ref)
+
+    return por_pai
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_administracao, login_url="/acesso_negado/")
+def qop_administracao(request):
+    qops = QOP.objects.all().order_by("referencia")
+
+    qop_selecionado_id = request.GET.get("qop")
+    painel = request.GET.get("painel")
+
+    qop_selecionado = None
+    notas = None
+    arvore_referencias = {}
+    cargos_por_referencia = {}
+
+    if qop_selecionado_id:
+        qop_selecionado = get_object_or_404(QOP, pk=qop_selecionado_id)
+
+        if painel == "notas":
+            notas = QOPNotas.objects.filter(qop=qop_selecionado).order_by("nota_label")
+
+        if painel in ["referencias", "cargos"]:
+            arvore_referencias = _qop_referencias_arvore(qop_selecionado)
+
+        if painel == "cargos":
+            cargos = (
+                QOPCargoPostoPessoal.objects
+                .filter(qop=qop_selecionado)
+                .select_related("referencia")
+                .prefetch_related("posto", "notas", "acumulacao")
+                .order_by("numero_ordem", "cargo")
+            )
+
+            for cargo in cargos:
+                cargos_por_referencia.setdefault(cargo.referencia_id, []).append(cargo)
+
+    context = {
+        "qops": qops,
+        "qop_selecionado": qop_selecionado,
+        "painel": painel,
+        "notas": notas,
+        "arvore_referencias": arvore_referencias,
+        "cargos_por_referencia": cargos_por_referencia,
+    }
+
+    return render(request, "qop/administracao/index.html", context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_administracao, login_url="/acesso_negado/")
+def ajax_qop_form(request, pk=None):
+    obj = get_object_or_404(QOP, pk=pk) if pk else None
+
+    if request.method == "POST":
+        form = QOPForm(request.POST, instance=obj)
+
+        if form.is_valid():
+            qop = form.save()
+            return JsonResponse({"success": True, "qop_id": qop.id})
+
+        html = render_to_string(
+            "qop/administracao/includes/form_qop.html",
+            {"form": form, "obj": obj},
+            request=request,
+        )
+        return JsonResponse({"success": False, "html": html})
+
+    form = QOPForm(instance=obj)
+
+    html = render_to_string(
+        "qop/administracao/includes/form_qop.html",
+        {"form": form, "obj": obj},
+        request=request,
+    )
+
+    return JsonResponse({"success": True, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_administracao, login_url="/acesso_negado/")
+@require_POST
+def ajax_qop_delete(request, pk):
+    obj = get_object_or_404(QOP, pk=pk)
+    obj.delete()
+    return JsonResponse({"success": True})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_administracao, login_url="/acesso_negado/")
+def ajax_qop_nota_form(request, qop_id, pk=None):
+    qop = get_object_or_404(QOP, pk=qop_id)
+    obj = get_object_or_404(QOPNotas, pk=pk, qop=qop) if pk else None
+
+    if request.method == "POST":
+        form = QOPNotasForm(request.POST, instance=obj)
+
+        if form.is_valid():
+            nota = form.save(commit=False)
+            nota.qop = qop
+            nota.save()
+            form.save_m2m()
+            return JsonResponse({"success": True})
+
+        html = render_to_string(
+            "qop/administracao/includes/form_nota.html",
+            {"form": form, "qop": qop, "obj": obj},
+            request=request,
+        )
+        return JsonResponse({"success": False, "html": html})
+
+    form = QOPNotasForm(instance=obj)
+
+    html = render_to_string(
+        "qop/administracao/includes/form_nota.html",
+        {"form": form, "qop": qop, "obj": obj},
+        request=request,
+    )
+
+    return JsonResponse({"success": True, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_administracao, login_url="/acesso_negado/")
+@require_POST
+def ajax_qop_nota_delete(request, qop_id, pk):
+    qop = get_object_or_404(QOP, pk=qop_id)
+    obj = get_object_or_404(QOPNotas, pk=pk, qop=qop)
+    obj.delete()
+    return JsonResponse({"success": True})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_administracao, login_url="/acesso_negado/")
+def ajax_qop_referencia_form(request, qop_id, pk=None):
+    qop = get_object_or_404(QOP, pk=qop_id)
+    obj = get_object_or_404(QOPReferenciaOrgao, pk=pk, qop=qop) if pk else None
+
+    referencia_superior_id = request.GET.get("referencia_superior")
+    referencia_superior = None
+
+    if referencia_superior_id:
+        referencia_superior = get_object_or_404(QOPReferenciaOrgao, pk=referencia_superior_id, qop=qop)
+
+    if request.method == "POST":
+        form = QOPReferenciaOrgaoForm(request.POST, instance=obj, qop=qop)
+
+        if form.is_valid():
+            referencia = form.save(commit=False)
+            referencia.qop = qop
+            referencia.save()
+            form.save_m2m()
+            return JsonResponse({"success": True})
+
+        html = render_to_string(
+            "qop/administracao/includes/form_referencia.html",
+            {"form": form, "qop": qop, "obj": obj},
+            request=request,
+        )
+        return JsonResponse({"success": False, "html": html})
+
+    form = QOPReferenciaOrgaoForm(
+        instance=obj,
+        qop=qop,
+        referencia_superior=referencia_superior,
+    )
+
+    html = render_to_string(
+        "qop/administracao/includes/form_referencia.html",
+        {"form": form, "qop": qop, "obj": obj},
+        request=request,
+    )
+
+    return JsonResponse({"success": True, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_administracao, login_url="/acesso_negado/")
+@require_POST
+def ajax_qop_referencia_delete(request, qop_id, pk):
+    qop = get_object_or_404(QOP, pk=qop_id)
+    obj = get_object_or_404(QOPReferenciaOrgao, pk=pk, qop=qop)
+    obj.delete()
+    return JsonResponse({"success": True})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_administracao, login_url="/acesso_negado/")
+def ajax_qop_cargo_form(request, qop_id, referencia_id, pk=None):
+    qop = get_object_or_404(QOP, pk=qop_id)
+    referencia = get_object_or_404(QOPReferenciaOrgao, pk=referencia_id, qop=qop)
+    obj = get_object_or_404(QOPCargoPostoPessoal, pk=pk, qop=qop) if pk else None
+
+    if request.method == "POST":
+        form = QOPCargoPostoPessoalForm(request.POST, instance=obj, qop=qop, referencia=referencia)
+
+        if form.is_valid():
+            cargo = form.save(commit=False)
+            cargo.qop = qop
+            cargo.referencia = referencia
+            cargo.save()
+            form.save_m2m()
+            return JsonResponse({"success": True})
+
+        html = render_to_string(
+            "qop/administracao/includes/form_cargo.html",
+            {"form": form, "qop": qop, "referencia": referencia, "obj": obj},
+            request=request,
+        )
+        return JsonResponse({"success": False, "html": html})
+
+    form = QOPCargoPostoPessoalForm(instance=obj, qop=qop, referencia=referencia)
+
+    html = render_to_string(
+        "qop/administracao/includes/form_cargo.html",
+        {"form": form, "qop": qop, "referencia": referencia, "obj": obj},
+        request=request,
+    )
+
+    return JsonResponse({"success": True, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_administracao, login_url="/acesso_negado/")
+@require_POST
+def ajax_qop_cargo_delete(request, qop_id, pk):
+    qop = get_object_or_404(QOP, pk=qop_id)
+    obj = get_object_or_404(QOPCargoPostoPessoal, pk=pk, qop=qop)
+    obj.delete()
+    return JsonResponse({"success": True})
+
+
+def _qop_safe_attr(obj, attr_path, default=""):
+    try:
+        valor = obj
+        for attr in attr_path.split("."):
+            if valor is None:
+                return default
+            valor = getattr(valor, attr)
+        return valor if valor is not None else default
+    except Exception:
+        return default
+
+
+def _qop_pessoa_ativa(pessoa_vinculada):
+    return (
+            _qop_safe_attr(
+                pessoa_vinculada,
+                "user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual"
+            ) == "Ativo"
+    )
+
+
+def _qop_dados_pessoa(funcao_organica):
+    pessoa = funcao_organica.pessoa_vinculada
+
+    if not pessoa or not _qop_pessoa_ativa(pessoa):
+        return {
+            "ativo": False,
+            "foto": "",
+            "nim": "",
+            "posto": "",
+            "arma_servico": "",
+            "nome": "",
+            "data_inicio_funcoes": "",
+            "os_data_inicio_funcoes": "",
+            "tipo": "",
+        }
+
+    foto = _qop_safe_attr(pessoa, "user.pessoa_vinculada_foto.foto")
+
+    return {
+        "ativo": True,
+        "foto": foto,
+        "nim": _qop_safe_attr(pessoa, "user.username"),
+        "posto": _qop_safe_attr(
+            pessoa,
+            "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura"
+        ),
+        "arma_servico": _qop_safe_attr(
+            pessoa,
+            "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura"
+        ),
+        "nome": pessoa.nome or "",
+        "data_inicio_funcoes": funcao_organica.data_inicio_funcoes,
+        "os_data_inicio_funcoes": funcao_organica.os_data_inicio_funcoes or "",
+        "tipo": "Acumulação" if funcao_organica.tipo_funcao_organica == "Em Acumulação" else "Primária",
+    }
+
+
+def _qop_preparar_linha(funcao_organica):
+    postos = list(funcao_organica.posto.all())
+    notas = list(funcao_organica.notas.all())
+    acumulacoes = list(funcao_organica.acumulacao.all())
+
+    mostrar_acumulacao = (
+            len(acumulacoes) > 0
+            and funcao_organica.tipo_funcao_organica != "Primária"
+            and funcao_organica.tipo_funcao_organica != "Em Acumulação"
+    )
+
+    acumulacoes_dados = []
+
+    if mostrar_acumulacao:
+        for acumulada in acumulacoes:
+            dados_pessoa = _qop_dados_pessoa(acumulada)
+
+            if dados_pessoa["ativo"]:
+                acumulacoes_dados.append({
+                    "numero_ordem": acumulada.numero_ordem,
+                    "foto": dados_pessoa["foto"],
+                    "nim": dados_pessoa["nim"],
+                    "posto": dados_pessoa["posto"],
+                    "arma_servico": dados_pessoa["arma_servico"],
+                    "nome": dados_pessoa["nome"],
+                    "data_inicio_funcoes": acumulada.data_inicio_funcoes,
+                    "os_data_inicio_funcoes": acumulada.os_data_inicio_funcoes or "",
+                })
+
+    dados_pessoa_principal = _qop_dados_pessoa(funcao_organica)
+
+    if not mostrar_acumulacao:
+        if dados_pessoa_principal["ativo"] and funcao_organica.os_data_inicio_funcoes:
+            classe_data_inicio = "bg-verde"
+        elif dados_pessoa_principal["ativo"] and funcao_organica.pessoa_vinculada:
+            classe_data_inicio = "bg-amarelo"
+        else:
+            classe_data_inicio = ""
+    else:
+        classe_data_inicio = ""
+
+    return {
+        "id": funcao_organica.id,
+        "referencia": _qop_safe_attr(funcao_organica, "referencia.referencia"),
+        "subunidade_orgao": _qop_safe_attr(funcao_organica, "referencia.subunidade_orgao"),
+        "numero_ordem": funcao_organica.numero_ordem,
+        "cargo": funcao_organica.cargo or "",
+        "postos": postos,
+        "postos_titulo": " ".join([str(posto) for posto in postos]),
+        "qe_af_esp_cat_car": funcao_organica.qe_af_esp_cat_car or "",
+        "competencia": funcao_organica.competencia or "",
+        "tem_nota_eop": any(nota.id == 9 for nota in notas),
+        "mostrar_acumulacao": mostrar_acumulacao,
+        "acumulacoes": acumulacoes_dados,
+        "pessoa": dados_pessoa_principal,
+        "classe_data_inicio": classe_data_inicio,
+    }
+
+
+def pode_editar_competencia_qop(user):
+    return user.groups.filter(
+        name__in=[
+            "ADMIN Administradores",
+            "QOP Administração",
+            "EM SecPes Pessoal Sargento de Pessoal",
+        ]
+    ).exists()
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_consultas, login_url="/acesso_negado/")
+def qop_dashboard(request):
+    context = {
+    }
+
+    return render(request, "qop/index.html", context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_consultas, login_url="/acesso_negado/")
+def qop_dashboard(request):
+    qops = QOP.objects.filter(ativo=True).order_by("referencia", "nome")
+
+    context = {
+        "qops": qops,
+        "pode_editar_qop": admin_qop_editar(request.user),
+    }
+
+    return render(request, "qop/index.html", context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_consultas, login_url="/acesso_negado/")
+def ajax_qop_atribuicao_tabela(request, qop_id):
+    qop = get_object_or_404(QOP, pk=qop_id)
+
+    acumulacao_queryset = (
+        QOPCargoPostoPessoal.objects
+        .select_related(
+            "qop",
+            "referencia",
+            "pessoa_vinculada",
+            "pessoa_vinculada__user",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "pessoa_vinculada__user__pessoa_vinculada_foto",
+        )
+        .order_by(
+            "referencia__referencia",
+            F("numero_ordem").asc(nulls_first=True),
+            "id",
+        )
+    )
+
+    funcoes_organicas = (
+        QOPCargoPostoPessoal.objects
+        .filter(qop=qop)
+        .select_related(
+            "qop",
+            "referencia",
+            "pessoa_vinculada",
+            "pessoa_vinculada__user",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "pessoa_vinculada__user__pessoa_vinculada_foto",
+        )
+        .prefetch_related(
+            "posto",
+            "notas",
+            Prefetch("acumulacao", queryset=acumulacao_queryset),
+        )
+        .order_by(
+            "referencia__referencia",
+            F("numero_ordem").asc(nulls_first=True),
+            "id",
+        )
+    )
+
+    linhas_qop = [_qop_preparar_linha(funcao) for funcao in funcoes_organicas]
+
+    html = render_to_string(
+        "qop/includes/tabela_atribuicao_qop.html",
+        {
+            "qop": qop,
+            "linhas_qop": linhas_qop,
+            "pode_editar_qop": admin_qop_editar(request.user),
+            "pode_editar_competencia_qop": pode_editar_competencia_qop(request.user),
+        },
+        request=request,
+    )
+
+    return JsonResponse({
+        "success": True,
+        "html": html,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_editar, login_url="/acesso_negado/")
+def ajax_qop_atribuicao_editar(request, pk):
+    funcao_organica = get_object_or_404(
+        QOPCargoPostoPessoal.objects
+        .select_related(
+            "qop",
+            "referencia",
+            "pessoa_vinculada",
+            "pessoa_vinculada__user",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        )
+        .prefetch_related("posto", "notas", "acumulacao"),
+        pk=pk,
+    )
+
+    if request.method == "POST":
+        form = QOPAtribuicaoForm(request.POST, instance=funcao_organica)
+
+        if form.is_valid():
+            form.save()
+
+            return JsonResponse({
+                "success": True,
+                "message": "Atribuição atualizada com sucesso!",
+                "qop_id": funcao_organica.qop_id,
+            })
+
+        html = render_to_string(
+            "qop/includes/modal_editar_atribuicao.html",
+            {
+                "form": form,
+                "funcao_organica": funcao_organica,
+            },
+            request=request,
+        )
+
+        return JsonResponse({
+            "success": False,
+            "html": html,
+        })
+
+    form = QOPAtribuicaoForm(instance=funcao_organica)
+
+    html = render_to_string(
+        "qop/includes/modal_editar_atribuicao.html",
+        {
+            "form": form,
+            "funcao_organica": funcao_organica,
+        },
+        request=request,
+    )
+
+    return JsonResponse({
+        "success": True,
+        "html": html,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(pode_editar_competencia_qop, login_url="/acesso_negado/")
+def ajax_qop_competencia_editar(request, pk):
+    funcao_organica = get_object_or_404(QOPCargoPostoPessoal, pk=pk)
+
+    if request.method == "POST":
+        form = QOPCompetenciaForm(request.POST, instance=funcao_organica)
+
+        if form.is_valid():
+            form.save()
+
+            return JsonResponse({
+                "success": True,
+                "message": "Competência atualizada com sucesso!",
+                "qop_id": funcao_organica.qop_id,
+            })
+
+        html = render_to_string(
+            "qop/includes/modal_editar_competencia.html",
+            {
+                "form": form,
+                "funcao_organica": funcao_organica,
+            },
+            request=request,
+        )
+
+        return JsonResponse({
+            "success": False,
+            "html": html,
+        })
+
+    form = QOPCompetenciaForm(instance=funcao_organica)
+
+    html = render_to_string(
+        "qop/includes/modal_editar_competencia.html",
+        {
+            "form": form,
+            "funcao_organica": funcao_organica,
+        },
+        request=request,
+    )
+
+    return JsonResponse({
+        "success": True,
+        "html": html,
+    })
 
 
 # QOP - Resumo
@@ -6103,327 +6680,3 @@ def qop_resumo(request):
     }
 
     return render(request, 'qop/resumo.html', context)
-
-
-# QOP - RTm
-@login_required(login_url="/login/")
-@user_passes_test(admin_qop_consultas, login_url='/acesso_negado/')
-def qop_rtm(request):
-    funcoes_organicas = QOPCargoPostoPessoal.objects.filter(Q(qop__nome="REGIMENTO DE TRANSMISSÕES"))
-
-    context = {
-        'funcoes_organicas': funcoes_organicas,
-    }
-
-    return render(request, 'qop/rtm/lista.html', context)
-
-
-# QOP - RTm - Editar
-@login_required(login_url="/login/")
-@user_passes_test(admin_qop_editar, login_url='/acesso_negado/')
-def qop_rtm_editar(request, pk=None):
-    funcao_organica = get_object_or_404(QOPCargoPostoPessoal, id=pk)
-    form = QOPCargoPostoPessoalForm(request.POST or None, request.FILES or None, instance=funcao_organica)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Função Orgânica atualizada com sucesso!')
-        return HttpResponseRedirect(reverse("qop_rtm_editar", kwargs={'pk': pk}))
-    context = {
-        "funcao_organica": funcao_organica,
-        "form": form,
-    }
-
-    return render(request, 'qop/rtm/editar.html', context)
-
-
-# QOP - BTm
-@login_required(login_url="/login/")
-@user_passes_test(admin_qop_consultas, login_url='/acesso_negado/')
-def qop_btm(request):
-    funcoes_organicas = QOPCargoPostoPessoal.objects.filter(Q(qop__nome="BATALHÃO DE TRANSMISSÕES"))
-
-    context = {
-        'funcoes_organicas': funcoes_organicas,
-    }
-
-    return render(request, 'qop/btm/lista.html', context)
-
-
-# QOP - BTm - Editar
-@login_required(login_url="/login/")
-@user_passes_test(admin_qop_editar, login_url='/acesso_negado/')
-def qop_btm_editar(request, pk=None):
-    funcao_organica = get_object_or_404(QOPCargoPostoPessoal, id=pk)
-    form = QOPCargoPostoPessoalForm(request.POST or None, request.FILES or None, instance=funcao_organica)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Função Orgânica atualizada com sucesso!')
-        return HttpResponseRedirect(reverse("qop_btm_editar", kwargs={'pk': pk}))
-    context = {
-        "funcao_organica": funcao_organica,
-        "form": form,
-    }
-
-    return render(request, 'qop/btm/editar.html', context)
-
-
-def _qop_safe_attr(obj, attr_path, default=""):
-    """
-    Vai buscar atributos encadeados com segurança.
-    Exemplo:
-    _qop_safe_attr(pessoa, "user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual")
-    """
-    try:
-        valor = obj
-        for attr in attr_path.split("."):
-            if valor is None:
-                return default
-            valor = getattr(valor, attr)
-        return valor if valor is not None else default
-    except Exception:
-        return default
-
-
-def _qop_pessoa_ativa(pessoa_vinculada):
-    """
-    Mantém exatamente a mesma regra que tinhas no template:
-    só mostra dados da pessoa se a situação atual for 'Ativo'.
-    """
-    return (
-            _qop_safe_attr(
-                pessoa_vinculada,
-                "user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual"
-            ) == "Ativo"
-    )
-
-
-def _qop_dados_pessoa(funcao_organica):
-    """
-    Prepara os dados da pessoa na view para o template não andar a fazer
-    vários acessos encadeados dentro da tabela.
-    """
-    pessoa = funcao_organica.pessoa_vinculada
-
-    if not pessoa or not _qop_pessoa_ativa(pessoa):
-        return {
-            "ativo": False,
-            "foto": "",
-            "nim": "",
-            "posto": "",
-            "arma_servico": "",
-            "nome": "",
-            "data_inicio_funcoes": "",
-            "os_data_inicio_funcoes": "",
-            "tipo": "",
-        }
-
-    foto = _qop_safe_attr(pessoa, "user.pessoa_vinculada_foto.foto")
-
-    return {
-        "ativo": True,
-        "foto": foto,
-        "nim": _qop_safe_attr(pessoa, "user.username"),
-        "posto": _qop_safe_attr(
-            pessoa,
-            "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura"
-        ),
-        "arma_servico": _qop_safe_attr(
-            pessoa,
-            "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura"
-        ),
-        "nome": pessoa.nome or "",
-        "data_inicio_funcoes": funcao_organica.data_inicio_funcoes,
-        "os_data_inicio_funcoes": funcao_organica.os_data_inicio_funcoes or "",
-        "tipo": "Acumulação" if funcao_organica.tipo_funcao_organica == "Em Acumulação" else "Primária",
-    }
-
-
-def _qop_preparar_linha(funcao_organica):
-    postos = list(funcao_organica.posto.all())
-    notas = list(funcao_organica.notas.all())
-    acumulacoes = list(funcao_organica.acumulacao.all())
-
-    mostrar_acumulacao = (
-            len(acumulacoes) > 0
-            and funcao_organica.tipo_funcao_organica != "Primária"
-            and funcao_organica.tipo_funcao_organica != "Em Acumulação"
-    )
-
-    acumulacoes_dados = []
-
-    if mostrar_acumulacao:
-        for acumulada in acumulacoes:
-            dados_pessoa = _qop_dados_pessoa(acumulada)
-
-            if dados_pessoa["ativo"]:
-                acumulacoes_dados.append({
-                    "numero_ordem": acumulada.numero_ordem,
-                    "foto": dados_pessoa["foto"],
-                    "nim": dados_pessoa["nim"],
-                    "posto": dados_pessoa["posto"],
-                    "arma_servico": dados_pessoa["arma_servico"],
-                    "nome": dados_pessoa["nome"],
-                    "data_inicio_funcoes": acumulada.data_inicio_funcoes,
-                    "os_data_inicio_funcoes": acumulada.os_data_inicio_funcoes or "",
-                })
-
-    dados_pessoa_principal = _qop_dados_pessoa(funcao_organica)
-
-    if not mostrar_acumulacao:
-        if dados_pessoa_principal["ativo"] and funcao_organica.os_data_inicio_funcoes:
-            classe_data_inicio = "bg-verde"
-        elif dados_pessoa_principal["ativo"] and funcao_organica.pessoa_vinculada:
-            classe_data_inicio = "bg-amarelo"
-        else:
-            classe_data_inicio = ""
-    else:
-        classe_data_inicio = ""
-
-    return {
-        "id": funcao_organica.id,
-        "referencia": _qop_safe_attr(funcao_organica, "referencia.referencia"),
-        "subunidade_orgao": _qop_safe_attr(funcao_organica, "referencia.subunidade_orgao"),
-        "numero_ordem": funcao_organica.numero_ordem,
-        "cargo": funcao_organica.cargo or "",
-        "postos": postos,
-        "postos_titulo": " ".join([str(posto) for posto in postos]),
-        "qe_af_esp_cat_car": funcao_organica.qe_af_esp_cat_car or "",
-        "competencia": funcao_organica.competencia or "",
-        "tem_nota_eop": any(nota.id == 9 for nota in notas),
-        "mostrar_acumulacao": mostrar_acumulacao,
-        "acumulacoes": acumulacoes_dados,
-        "pessoa": dados_pessoa_principal,
-        "classe_data_inicio": classe_data_inicio,
-    }
-
-
-# QOP - CompGE
-@login_required(login_url="/login/")
-@user_passes_test(admin_qop_consultas, login_url='/acesso_negado/')
-def qop_compge(request):
-    acumulacao_queryset = (
-        QOPCargoPostoPessoal.objects
-        .select_related(
-            "qop",
-            "referencia",
-            "pessoa_vinculada",
-            "pessoa_vinculada__user",
-            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
-            "pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual",
-            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
-            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao",
-            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
-            "pessoa_vinculada__user__pessoa_vinculada_foto",
-        )
-        .order_by(
-            "referencia__referencia",
-            F("numero_ordem").asc(nulls_first=True),
-            "id",
-        )
-    )
-
-    funcoes_organicas = (
-        QOPCargoPostoPessoal.objects
-        .filter(qop__nome="COMPANHIA DE GUERRA ELETRÓNICA")
-        .select_related(
-            "qop",
-            "referencia",
-            "pessoa_vinculada",
-            "pessoa_vinculada__user",
-            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
-            "pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual",
-            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
-            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao",
-            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
-            "pessoa_vinculada__user__pessoa_vinculada_foto",
-        )
-        .prefetch_related(
-            "posto",
-            "notas",
-            Prefetch("acumulacao", queryset=acumulacao_queryset),
-        )
-        .order_by(
-            "referencia__referencia",
-            F("numero_ordem").asc(nulls_first=True),
-            "id",
-        )
-    )
-
-    linhas_qop = [_qop_preparar_linha(funcao) for funcao in funcoes_organicas]
-
-    context = {
-        "linhas_qop": linhas_qop,
-    }
-
-    return render(request, "qop/compge/lista.html", context)
-
-
-# QOP - CompGE - Editar
-# QOP - CompGE - Editar por Modal/AJAX
-@login_required(login_url="/login/")
-@user_passes_test(admin_qop_editar, login_url='/acesso_negado/')
-def qop_compge_editar(request, pk=None):
-    funcao_organica = get_object_or_404(
-        QOPCargoPostoPessoal.objects
-        .select_related(
-            "qop",
-            "referencia",
-            "pessoa_vinculada",
-            "pessoa_vinculada__user",
-            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
-            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
-            "pessoa_vinculada__user__pessoa_vinculada_identificacao__forma_prestacao_servico",
-        )
-        .prefetch_related("posto", "notas", "acumulacao"),
-        id=pk
-    )
-
-    if request.method == "POST":
-        form = QOPCargoPostoPessoalForm(
-            request.POST,
-            request.FILES,
-            instance=funcao_organica
-        )
-
-        if form.is_valid():
-            form.save()
-
-            return JsonResponse({
-                "success": True,
-                "message": "Função Orgânica atualizada com sucesso!",
-                "redirect_url": reverse("qop_compge"),
-            })
-
-        html_form = render_to_string(
-            "qop/compge/modal_editar.html",
-            {
-                "form": form,
-                "funcao_organica": funcao_organica,
-            },
-            request=request
-        )
-
-        return JsonResponse({
-            "success": False,
-            "html_form": html_form,
-        })
-
-    form = QOPCargoPostoPessoalForm(instance=funcao_organica)
-
-    html_form = render_to_string(
-        "qop/compge/modal_editar.html",
-        {
-            "form": form,
-            "funcao_organica": funcao_organica,
-        },
-        request=request
-    )
-
-    return JsonResponse({
-        "success": False,
-        "html_form": html_form,
-    })
