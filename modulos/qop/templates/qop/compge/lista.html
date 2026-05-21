@@ -114,7 +114,7 @@
             transform: scale(200%);
         }
     </style>
-    
+
     <div id="wrapper">
         {% include 'qop/compge/barra_lateral.html' %}
         <div id="page-wrapper" class="gray-bg dashbard-1">
@@ -152,12 +152,6 @@
                                                type="text"
                                                class="form-control input-sm"
                                                placeholder="Pesquisa rápida...">
-                                        <button id="limpar-pesquisa-compge"
-                                                type="button"
-                                                class="btn btn-outline btn-primary btn-sm"
-                                                title="Limpar pesquisa">
-                                            <i class="fa fa-times"></i>
-                                        </button>
                                     </div>
 
                                     <div class="right">
@@ -193,92 +187,83 @@
                                             <th class="th-green"></th>
                                         </tr>
                                         </thead>
-
                                         <tbody>
-                                        {% for funcao_organica in funcoes_organicas %}
+                                        {% for linha in linhas_qop %}
                                             <tr>
                                                 <td class="td-ref">
-                                                    {% if funcao_organica.numero_ordem %}
-                                                        {{ funcao_organica.referencia.referencia }}
+                                                    {% if linha.numero_ordem %}
+                                                        {{ linha.referencia }}
                                                     {% else %}
-                                                        <strong>{{ funcao_organica.referencia.referencia }}</strong>
+                                                        <strong>{{ linha.referencia }}</strong>
                                                     {% endif %}
                                                 </td>
 
                                                 <td class="td-subun">
-                                                    {% if funcao_organica.numero_ordem %}
-                                                        {{ funcao_organica.referencia.subunidade_orgao }}
+                                                    {% if linha.numero_ordem %}
+                                                        {{ linha.subunidade_orgao }}
                                                     {% else %}
-                                                        <strong>{{ funcao_organica.referencia.subunidade_orgao }}</strong>
+                                                        <strong>{{ linha.subunidade_orgao }}</strong>
                                                     {% endif %}
                                                 </td>
 
                                                 <td class="td-nowrap">
-                                                    {% if funcao_organica.numero_ordem %}
-                                                        {{ funcao_organica.numero_ordem }}
+                                                    {% if linha.numero_ordem %}
+                                                        {{ linha.numero_ordem }}
                                                     {% endif %}
 
-                                                    {% if funcao_organica.acumulacao and not funcao_organica.tipo_funcao_organica == "Primária" and not funcao_organica.tipo_funcao_organica == "Em Acumulação" %}
-                                                        {% for funcao_organica in funcao_organica.acumulacao.all %}
-                                                            <small class="text-danger"><b>(Acum. {{ funcao_organica.numero_ordem }})</b></small>
+                                                    {% if linha.mostrar_acumulacao %}
+                                                        {% for acumulada in linha.acumulacoes %}
+                                                            <small class="text-danger"><b>(Acum. {{ acumulada.numero_ordem }})</b></small>
                                                         {% endfor %}
                                                     {% endif %}
 
-                                                    {% for nota in funcao_organica.notas.all %}
-                                                        {% if nota.id == 9 %}
-                                                            <small class="text-navy"><b>(EOp)</b></small>
-                                                        {% endif %}
-                                                        {% empty %}
-                                                    {% endfor %}
+                                                    {% if linha.tem_nota_eop %}
+                                                        <small class="text-navy"><b>(EOp)</b></small>
+                                                    {% endif %}
                                                 </td>
 
                                                 <td>
-                                                    {% if funcao_organica.cargo %}
-                                                        <a title="{% for posto in funcao_organica.posto.all %}{{ posto }}{% empty %}{% endfor %} / {{ funcao_organica.qe_af_esp_cat_car }}">
-                                                            {{ funcao_organica.cargo }}
+                                                    {% if linha.cargo %}
+                                                        <a title="{{ linha.postos_titulo }} / {{ linha.qe_af_esp_cat_car }}">
+                                                            {{ linha.cargo }}
                                                         </a>
                                                     {% endif %}
                                                 </td>
 
                                                 <td>
-                                                    {% for posto in funcao_organica.posto.all %}
+                                                    {% for posto in linha.postos %}
                                                         {{ posto }}
-                                                        {% empty %}
                                                     {% endfor %}
                                                 </td>
 
                                                 <td>
-                                                    {% if funcao_organica.qe_af_esp_cat_car %}{{ funcao_organica.qe_af_esp_cat_car }}{% endif %}
+                                                    {{ linha.qe_af_esp_cat_car }}
                                                 </td>
 
                                                 <td>
-                                                    {% if funcao_organica.competencia %}
-                                                        {{ funcao_organica.competencia }}
-                                                    {% endif %}
+                                                    {{ linha.competencia }}
                                                 </td>
 
                                                 <td class="td-nowrap" style="font-size: 11px;">
-                                                    {% if funcao_organica.acumulacao and not funcao_organica.tipo_funcao_organica == "Primária" and not funcao_organica.tipo_funcao_organica == "Em Acumulação" %}
-                                                        {% for funcao_organica in funcao_organica.acumulacao.all %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                                {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
-                                                                    <img style="border-radius: 5px;"
-                                                                         src="/mediafiles/{{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
-                                                                         class="zzz" width="35px" height="35px"
-                                                                         alt="Utilizador">
-                                                                {% else %}
-                                                                    <img style="border-radius: 5px"
-                                                                         src="{% static "img/fotos/user.png" %}"
-                                                                         width="35px" height="35px"
-                                                                         alt="Utilizador">
-                                                                {% endif %}
+                                                    {% if linha.mostrar_acumulacao %}
+                                                        {% for acumulada in linha.acumulacoes %}
+                                                            {% if acumulada.foto %}
+                                                                <img style="border-radius: 5px;"
+                                                                     src="/mediafiles/{{ acumulada.foto }}"
+                                                                     class="zzz" width="35px" height="35px"
+                                                                     alt="Utilizador">
+                                                            {% else %}
+                                                                <img style="border-radius: 5px"
+                                                                     src="{% static "img/fotos/user.png" %}"
+                                                                     width="35px" height="35px"
+                                                                     alt="Utilizador">
                                                             {% endif %}
                                                         {% endfor %}
                                                     {% else %}
-                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                                                        {% if linha.pessoa.ativo %}
+                                                            {% if linha.pessoa.foto %}
                                                                 <img style="border-radius: 5px"
-                                                                     src="/mediafiles/{{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
+                                                                     src="/mediafiles/{{ linha.pessoa.foto }}"
                                                                      class="zzz" width="35px" height="35px"
                                                                      alt="Utilizador">
                                                             {% else %}
@@ -292,137 +277,88 @@
                                                 </td>
 
                                                 <td style="vertical-align: middle; font-size: 11px;">
-                                                    {% if funcao_organica.acumulacao and not funcao_organica.tipo_funcao_organica == "Primária" and not funcao_organica.tipo_funcao_organica == "Em Acumulação" %}
-                                                        {% for funcao_organica in funcao_organica.acumulacao.all %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                                {{ funcao_organica.pessoa_vinculada.user.username }}
+                                                    {% if linha.mostrar_acumulacao %}
+                                                        {% for acumulada in linha.acumulacoes %}
+                                                            {{ acumulada.nim }}
+                                                        {% endfor %}
+                                                    {% else %}
+                                                        {{ linha.pessoa.nim }}
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="vertical-align: middle; font-size: 11px;">
+                                                    {% if linha.mostrar_acumulacao %}
+                                                        {% for acumulada in linha.acumulacoes %}
+                                                            {% if acumulada.posto %}
+                                                                <b>{{ acumulada.posto }}</b>
                                                             {% endif %}
                                                         {% endfor %}
                                                     {% else %}
-                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            {{ funcao_organica.pessoa_vinculada.user.username }}
+                                                        {% if linha.pessoa.posto %}
+                                                            <b>{{ linha.pessoa.posto }}</b>
                                                         {% endif %}
                                                     {% endif %}
                                                 </td>
 
                                                 <td style="vertical-align: middle; font-size: 11px;">
-                                                    {% if funcao_organica.acumulacao and not funcao_organica.tipo_funcao_organica == "Primária" and not funcao_organica.tipo_funcao_organica == "Em Acumulação" %}
-                                                        {% for funcao_organica in funcao_organica.acumulacao.all %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                                {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
-                                                                    <b>{{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>
-                                                                {% endif %}
-                                                            {% endif %}
+                                                    {% if linha.mostrar_acumulacao %}
+                                                        {% for acumulada in linha.acumulacoes %}
+                                                            {{ acumulada.arma_servico }}
                                                         {% endfor %}
                                                     {% else %}
-                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
-                                                                <b>{{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>
-                                                            {% endif %}
-                                                        {% endif %}
+                                                        {{ linha.pessoa.arma_servico }}
                                                     {% endif %}
                                                 </td>
 
                                                 <td style="vertical-align: middle; font-size: 11px;">
-                                                    {% if funcao_organica.acumulacao and not funcao_organica.tipo_funcao_organica == "Primária" and not funcao_organica.tipo_funcao_organica == "Em Acumulação" %}
-                                                        {% for funcao_organica in funcao_organica.acumulacao.all %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                                {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura %}
-                                                                    {{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
-                                                                {% endif %}
-                                                            {% endif %}
+                                                    {% if linha.mostrar_acumulacao %}
+                                                        {% for acumulada in linha.acumulacoes %}
+                                                            {{ acumulada.nome }}
                                                         {% endfor %}
                                                     {% else %}
-                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura %}
-                                                                {{ funcao_organica.pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
-                                                            {% endif %}
-                                                        {% endif %}
+                                                        {{ linha.pessoa.nome }}
                                                     {% endif %}
                                                 </td>
 
-                                                <td style="vertical-align: middle; font-size: 11px;">
-                                                    {% if funcao_organica.acumulacao and not funcao_organica.tipo_funcao_organica == "Primária" and not funcao_organica.tipo_funcao_organica == "Em Acumulação" %}
-                                                        {% for funcao_organica in funcao_organica.acumulacao.all %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                                {% if funcao_organica.pessoa_vinculada.nome %}
-                                                                    {{ funcao_organica.pessoa_vinculada.nome }}
-                                                                {% endif %}
-                                                            {% endif %}
-                                                        {% endfor %}
-                                                    {% else %}
-                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            {% if funcao_organica.pessoa_vinculada.nome %}
-                                                                {{ funcao_organica.pessoa_vinculada.nome }}
-                                                            {% endif %}
-                                                        {% endif %}
-                                                    {% endif %}
-                                                </td>
-
-                                                {% if funcao_organica.acumulacao and not funcao_organica.tipo_funcao_organica == "Primária" and not funcao_organica.tipo_funcao_organica == "Em Acumulação" %}
+                                                {% if linha.mostrar_acumulacao %}
                                                     <td style="vertical-align: middle; font-size: 11px;">
-                                                        {% for funcao_organica in funcao_organica.acumulacao.all %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                                {{ funcao_organica.data_inicio_funcoes|date:'d/m/Y' }}
-                                                            {% endif %}
+                                                        {% for acumulada in linha.acumulacoes %}
+                                                            {{ acumulada.data_inicio_funcoes|date:'d/m/Y' }}
                                                         {% endfor %}
                                                     </td>
                                                 {% else %}
-                                                    {% if funcao_organica.pessoa_vinculada and funcao_organica.os_data_inicio_funcoes %}
-                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            <td class="bg-verde" style="vertical-align: middle; font-size: 11px;">
-                                                                {{ funcao_organica.data_inicio_funcoes|date:'d/m/Y' }}
-                                                            </td>
-                                                        {% else %}
-                                                            <td style="vertical-align: middle; font-size: 11px;"></td>
+                                                    <td class="{{ linha.classe_data_inicio }}" style="vertical-align: middle; font-size: 11px;">
+                                                        {% if linha.pessoa.ativo %}
+                                                            {{ linha.pessoa.data_inicio_funcoes|date:'d/m/Y' }}
                                                         {% endif %}
-                                                    {% elif funcao_organica.pessoa_vinculada %}
-                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            <td class="bg-amarelo" style="vertical-align: middle; font-size: 11px;">
-                                                                {{ funcao_organica.data_inicio_funcoes|date:'d/m/Y' }}
-                                                            </td>
-                                                        {% else %}
-                                                            <td style="vertical-align: middle; font-size: 11px;"></td>
-                                                        {% endif %}
-                                                    {% else %}
-                                                        <td style="vertical-align: middle; font-size: 11px;"></td>
-                                                    {% endif %}
+                                                    </td>
                                                 {% endif %}
 
                                                 <td style="vertical-align: middle; font-size: 11px;">
-                                                    {% if funcao_organica.acumulacao and not funcao_organica.tipo_funcao_organica == "Primária" and not funcao_organica.tipo_funcao_organica == "Em Acumulação" %}
-                                                        {% for funcao_organica in funcao_organica.acumulacao.all %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                                {% if funcao_organica.os_data_inicio_funcoes %}{{ funcao_organica.os_data_inicio_funcoes }}{% endif %}
-                                                            {% endif %}
+                                                    {% if linha.mostrar_acumulacao %}
+                                                        {% for acumulada in linha.acumulacoes %}
+                                                            {{ acumulada.os_data_inicio_funcoes }}
                                                         {% endfor %}
                                                     {% else %}
-                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            {% if funcao_organica.os_data_inicio_funcoes %}{{ funcao_organica.os_data_inicio_funcoes }}{% endif %}
+                                                        {% if linha.pessoa.ativo %}
+                                                            {{ linha.pessoa.os_data_inicio_funcoes }}
                                                         {% endif %}
                                                     {% endif %}
                                                 </td>
 
                                                 <td style="vertical-align: middle; font-size: 11px;">
-                                                    {% if funcao_organica.acumulacao and not funcao_organica.tipo_funcao_organica == "Primária" and not funcao_organica.tipo_funcao_organica == "Em Acumulação" %}
-                                                        {% for funcao_organica in funcao_organica.acumulacao.all %}
-                                                            {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            {% endif %}
-                                                        {% endfor %}
-                                                    {% else %}
-                                                        {% if funcao_organica.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
-                                                            {% if funcao_organica.tipo_funcao_organica == "Em Acumulação" %}
-                                                                Acumulação
-                                                            {% else %}
-                                                                Primária
-                                                            {% endif %}
+                                                    {% if not linha.mostrar_acumulacao %}
+                                                        {% if linha.pessoa.ativo %}
+                                                            {{ linha.pessoa.tipo }}
                                                         {% endif %}
                                                     {% endif %}
                                                 </td>
 
                                                 <td class="td-actions">
-                                                    {% if funcao_organica.numero_ordem %}
-                                                        <a title="Editar" href="/qop/compge/{{ funcao_organica.id }}/editar/">
+                                                    {% if linha.numero_ordem %}
+                                                        <a title="Editar"
+                                                           href="{% url 'qop_compge_editar' linha.id %}"
+                                                           class="btn-abrir-modal-qop">
                                                             <i class="fa-solid fa-square-pen text-navy fa-3x"></i>
                                                         </a>
                                                     {% endif %}
@@ -437,7 +373,7 @@
                     </div>
                 </div>
             </div>
-        {%  include "footer.html" %}
+            {% include "footer.html" %}
         </div>
     </div>
 
@@ -531,7 +467,144 @@
 
             XLSX.writeFile(wb, nome);
         }
+
+        function inicializarCamposModalQop() {
+            const modal = $("#modal-qop-editar");
+
+            modal.find("#id_pessoa_vinculada").select2({
+                width: "100%",
+                dropdownParent: modal
+            });
+
+            const campoData = modal.find("#id_data_inicio_funcoes");
+
+            if (campoData.length) {
+                campoData.datetimepicker({
+                    format: "d/m/Y",
+                    timepicker: false,
+                    scrollMonth: false,
+                    scrollInput: false,
+                    dayOfWeekStart: 1,
+                    lang: "pt"
+                });
+            }
+        }
+
+        function limparCamposQopModal() {
+            $("#modal-qop-editar #id_pessoa_vinculada").val(null).trigger("change");
+            $("#modal-qop-editar #id_data_inicio_funcoes").val("");
+            $("#modal-qop-editar #id_os_data_inicio_funcoes").val("");
+            $("#modal-qop-editar #id_tipo_funcao_organica").val("");
+        }
+
+        function copyClipboardQop(elementId) {
+            const elm = document.getElementById(elementId);
+
+            if (!elm) {
+                return;
+            }
+
+            if (document.body.createTextRange) {
+                const range = document.body.createTextRange();
+                range.moveToElementText(elm);
+                range.select();
+                document.execCommand("copy");
+                window.getSelection().removeAllRanges();
+            } else if (window.getSelection) {
+                const selection = window.getSelection();
+                const range = document.createRange();
+                range.selectNodeContents(elm);
+                selection.removeAllRanges();
+                selection.addRange(range);
+                document.execCommand("copy");
+                window.getSelection().removeAllRanges();
+            }
+        }
+
+        $(document).on("click", ".btn-abrir-modal-qop", function (e) {
+            e.preventDefault();
+
+            const url = $(this).attr("href");
+
+            $.ajax({
+                url: url,
+                type: "GET",
+                beforeSend: function () {
+                    $("#modal-qop-editar-content").html(
+                        '<div class="modal-body text-center" style="padding: 40px;">' +
+                        '<i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>' +
+                        'A carregar...' +
+                        '</div>'
+                    );
+
+                    $("#modal-qop-editar").modal("show");
+                },
+                success: function (data) {
+                    $("#modal-qop-editar-content").html(data.html_form);
+                    inicializarCamposModalQop();
+                },
+                error: function () {
+                    $("#modal-qop-editar-content").html(
+                        '<div class="modal-header">' +
+                        '<button type="button" class="close" data-dismiss="modal">&times;</button>' +
+                        '<h4 class="modal-title">Erro</h4>' +
+                        '</div>' +
+                        '<div class="modal-body">' +
+                        '<div class="alert alert-danger">Não foi possível abrir o formulário de edição.</div>' +
+                        '</div>'
+                    );
+                }
+            });
+        });
+
+        $(document).on("submit", "#form-qop-editar", function (e) {
+            e.preventDefault();
+
+            const form = $(this);
+            const url = form.attr("action");
+            const formData = new FormData(this);
+
+            $.ajax({
+                url: url,
+                type: "POST",
+                data: formData,
+                processData: false,
+                contentType: false,
+                beforeSend: function () {
+                    form.find("button[type='submit']").prop("disabled", true).html(
+                        '<i class="fa fa-spinner fa-spin"></i> A atualizar...'
+                    );
+                },
+                success: function (data) {
+                    if (data.success) {
+                        $("#modal-qop-editar").modal("hide");
+                        window.location.href = data.redirect_url;
+                    } else {
+                        $("#modal-qop-editar-content").html(data.html_form);
+                        inicializarCamposModalQop();
+                    }
+                },
+                error: function () {
+                    form.find("button[type='submit']").prop("disabled", false).html(
+                        '<i class="fa fa-save"></i> Atualizar'
+                    );
+
+                    $("#qop-modal-alertas").html(
+                        '<div class="alert alert-danger">' +
+                        'Erro ao atualizar a função orgânica.' +
+                        '</div>'
+                    );
+                }
+            });
+        });
     </script>
+
+    <div class="modal fade qop-modal" id="modal-qop-editar" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" id="modal-qop-editar-content">
+            </div>
+        </div>
+    </div>
 
     <script src="{% static "assets/xlsx.full.min.js" %}"></script>
 

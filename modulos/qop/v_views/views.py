@@ -3,10 +3,13 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.filters import *
-from django.db.models import Q
+from django.db.models import Q, F, Prefetch
 from modulos.qop.models import *
 from modulos.qop.decorators import admin_qop_consultas, admin_qop_editar
 from modulos.qop.forms import QOPCargoPostoPessoalForm
+from django.http import JsonResponse
+from django.template.loader import render_to_string
+from django.urls import reverse
 
 
 # QOP - Resumo
@@ -6168,34 +6171,259 @@ def qop_btm_editar(request, pk=None):
     return render(request, 'qop/btm/editar.html', context)
 
 
+def _qop_safe_attr(obj, attr_path, default=""):
+    """
+    Vai buscar atributos encadeados com segurança.
+    Exemplo:
+    _qop_safe_attr(pessoa, "user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual")
+    """
+    try:
+        valor = obj
+        for attr in attr_path.split("."):
+            if valor is None:
+                return default
+            valor = getattr(valor, attr)
+        return valor if valor is not None else default
+    except Exception:
+        return default
+
+
+def _qop_pessoa_ativa(pessoa_vinculada):
+    """
+    Mantém exatamente a mesma regra que tinhas no template:
+    só mostra dados da pessoa se a situação atual for 'Ativo'.
+    """
+    return (
+            _qop_safe_attr(
+                pessoa_vinculada,
+                "user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual"
+            ) == "Ativo"
+    )
+
+
+def _qop_dados_pessoa(funcao_organica):
+    """
+    Prepara os dados da pessoa na view para o template não andar a fazer
+    vários acessos encadeados dentro da tabela.
+    """
+    pessoa = funcao_organica.pessoa_vinculada
+
+    if not pessoa or not _qop_pessoa_ativa(pessoa):
+        return {
+            "ativo": False,
+            "foto": "",
+            "nim": "",
+            "posto": "",
+            "arma_servico": "",
+            "nome": "",
+            "data_inicio_funcoes": "",
+            "os_data_inicio_funcoes": "",
+            "tipo": "",
+        }
+
+    foto = _qop_safe_attr(pessoa, "user.pessoa_vinculada_foto.foto")
+
+    return {
+        "ativo": True,
+        "foto": foto,
+        "nim": _qop_safe_attr(pessoa, "user.username"),
+        "posto": _qop_safe_attr(
+            pessoa,
+            "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura"
+        ),
+        "arma_servico": _qop_safe_attr(
+            pessoa,
+            "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura"
+        ),
+        "nome": pessoa.nome or "",
+        "data_inicio_funcoes": funcao_organica.data_inicio_funcoes,
+        "os_data_inicio_funcoes": funcao_organica.os_data_inicio_funcoes or "",
+        "tipo": "Acumulação" if funcao_organica.tipo_funcao_organica == "Em Acumulação" else "Primária",
+    }
+
+
+def _qop_preparar_linha(funcao_organica):
+    postos = list(funcao_organica.posto.all())
+    notas = list(funcao_organica.notas.all())
+    acumulacoes = list(funcao_organica.acumulacao.all())
+
+    mostrar_acumulacao = (
+            len(acumulacoes) > 0
+            and funcao_organica.tipo_funcao_organica != "Primária"
+            and funcao_organica.tipo_funcao_organica != "Em Acumulação"
+    )
+
+    acumulacoes_dados = []
+
+    if mostrar_acumulacao:
+        for acumulada in acumulacoes:
+            dados_pessoa = _qop_dados_pessoa(acumulada)
+
+            if dados_pessoa["ativo"]:
+                acumulacoes_dados.append({
+                    "numero_ordem": acumulada.numero_ordem,
+                    "foto": dados_pessoa["foto"],
+                    "nim": dados_pessoa["nim"],
+                    "posto": dados_pessoa["posto"],
+                    "arma_servico": dados_pessoa["arma_servico"],
+                    "nome": dados_pessoa["nome"],
+                    "data_inicio_funcoes": acumulada.data_inicio_funcoes,
+                    "os_data_inicio_funcoes": acumulada.os_data_inicio_funcoes or "",
+                })
+
+    dados_pessoa_principal = _qop_dados_pessoa(funcao_organica)
+
+    if not mostrar_acumulacao:
+        if dados_pessoa_principal["ativo"] and funcao_organica.os_data_inicio_funcoes:
+            classe_data_inicio = "bg-verde"
+        elif dados_pessoa_principal["ativo"] and funcao_organica.pessoa_vinculada:
+            classe_data_inicio = "bg-amarelo"
+        else:
+            classe_data_inicio = ""
+    else:
+        classe_data_inicio = ""
+
+    return {
+        "id": funcao_organica.id,
+        "referencia": _qop_safe_attr(funcao_organica, "referencia.referencia"),
+        "subunidade_orgao": _qop_safe_attr(funcao_organica, "referencia.subunidade_orgao"),
+        "numero_ordem": funcao_organica.numero_ordem,
+        "cargo": funcao_organica.cargo or "",
+        "postos": postos,
+        "postos_titulo": " ".join([str(posto) for posto in postos]),
+        "qe_af_esp_cat_car": funcao_organica.qe_af_esp_cat_car or "",
+        "competencia": funcao_organica.competencia or "",
+        "tem_nota_eop": any(nota.id == 9 for nota in notas),
+        "mostrar_acumulacao": mostrar_acumulacao,
+        "acumulacoes": acumulacoes_dados,
+        "pessoa": dados_pessoa_principal,
+        "classe_data_inicio": classe_data_inicio,
+    }
+
+
 # QOP - CompGE
 @login_required(login_url="/login/")
 @user_passes_test(admin_qop_consultas, login_url='/acesso_negado/')
 def qop_compge(request):
-    funcoes_organicas = QOPCargoPostoPessoal.objects.filter(Q(qop__nome="COMPANHIA DE GUERRA ELETRÓNICA"))
+    acumulacao_queryset = (
+        QOPCargoPostoPessoal.objects
+        .select_related(
+            "qop",
+            "referencia",
+            "pessoa_vinculada",
+            "pessoa_vinculada__user",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "pessoa_vinculada__user__pessoa_vinculada_foto",
+        )
+        .order_by(
+            "referencia__referencia",
+            F("numero_ordem").asc(nulls_first=True),
+            "id",
+        )
+    )
+
+    funcoes_organicas = (
+        QOPCargoPostoPessoal.objects
+        .filter(qop__nome="COMPANHIA DE GUERRA ELETRÓNICA")
+        .select_related(
+            "qop",
+            "referencia",
+            "pessoa_vinculada",
+            "pessoa_vinculada__user",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "pessoa_vinculada__user__pessoa_vinculada_foto",
+        )
+        .prefetch_related(
+            "posto",
+            "notas",
+            Prefetch("acumulacao", queryset=acumulacao_queryset),
+        )
+        .order_by(
+            "referencia__referencia",
+            F("numero_ordem").asc(nulls_first=True),
+            "id",
+        )
+    )
+
+    linhas_qop = [_qop_preparar_linha(funcao) for funcao in funcoes_organicas]
 
     context = {
-        'funcoes_organicas': funcoes_organicas,
+        "linhas_qop": linhas_qop,
     }
 
-    return render(request, 'qop/compge/lista.html', context)
+    return render(request, "qop/compge/lista.html", context)
 
 
 # QOP - CompGE - Editar
+# QOP - CompGE - Editar por Modal/AJAX
 @login_required(login_url="/login/")
 @user_passes_test(admin_qop_editar, login_url='/acesso_negado/')
 def qop_compge_editar(request, pk=None):
-    funcao_organica = get_object_or_404(QOPCargoPostoPessoal, id=pk)
-    form = QOPCargoPostoPessoalForm(request.POST or None, request.FILES or None, instance=funcao_organica)
+    funcao_organica = get_object_or_404(
+        QOPCargoPostoPessoal.objects
+        .select_related(
+            "qop",
+            "referencia",
+            "pessoa_vinculada",
+            "pessoa_vinculada__user",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        )
+        .prefetch_related("posto", "notas", "acumulacao"),
+        id=pk
+    )
 
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Função Orgânica atualizada com sucesso!')
-        return HttpResponseRedirect(reverse("qop_compge_editar", kwargs={'pk': pk}))
-    context = {
-        "funcao_organica": funcao_organica,
-        "form": form,
-    }
+    if request.method == "POST":
+        form = QOPCargoPostoPessoalForm(
+            request.POST,
+            request.FILES,
+            instance=funcao_organica
+        )
 
-    return render(request, 'qop/compge/editar.html', context)
+        if form.is_valid():
+            form.save()
+
+            return JsonResponse({
+                "success": True,
+                "message": "Função Orgânica atualizada com sucesso!",
+                "redirect_url": reverse("qop_compge"),
+            })
+
+        html_form = render_to_string(
+            "qop/compge/modal_editar.html",
+            {
+                "form": form,
+                "funcao_organica": funcao_organica,
+            },
+            request=request
+        )
+
+        return JsonResponse({
+            "success": False,
+            "html_form": html_form,
+        })
+
+    form = QOPCargoPostoPessoalForm(instance=funcao_organica)
+
+    html_form = render_to_string(
+        "qop/compge/modal_editar.html",
+        {
+            "form": form,
+            "funcao_organica": funcao_organica,
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        "success": False,
+        "html_form": html_form,
+    })
