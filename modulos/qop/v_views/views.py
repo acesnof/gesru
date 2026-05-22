@@ -389,20 +389,20 @@ def pode_editar_competencia_qop(user):
 @login_required(login_url="/login/")
 @user_passes_test(admin_qop_consultas, login_url="/acesso_negado/")
 def qop_dashboard(request):
-    context = {
-    }
 
-    return render(request, "qop/index.html", context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_qop_consultas, login_url="/acesso_negado/")
-def qop_dashboard(request):
     qops = QOP.objects.filter(ativo=True).order_by("referencia", "nome")
+    postos_qop_filtro = list(
+        PostosCategoriasCivis.objects
+        .exclude(abreviatura__isnull=True)
+        .exclude(abreviatura__exact="")
+        .order_by("ordem")
+        .values_list("abreviatura", flat=True)
+    )
 
     context = {
         "qops": qops,
         "pode_editar_qop": admin_qop_editar(request.user),
+        "postos_qop_filtro": postos_qop_filtro,
     }
 
     return render(request, "qop/index.html", context)

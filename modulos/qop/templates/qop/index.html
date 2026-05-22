@@ -219,13 +219,17 @@
         </div>
     </div>
 
+    {{ postos_qop_filtro|json_script:"postos-qop-ordenados" }}
+
     <script>
         let qopAtualId = null;
         let qopAtualUrl = null;
+        let mostrarApenasVagasQop = false;
 
         function carregarTabelaQop(url, qopId) {
             qopAtualId = qopId;
             qopAtualUrl = url;
+            mostrarApenasVagasQop = false;
 
             $.ajax({
                 url: url,
@@ -266,27 +270,274 @@
             );
         });
 
+        function normalizarTextoQop(valor) {
+            return (valor || "")
+                .toString()
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function textoCelulaSemFilhos(td) {
+            return normalizarTextoQop(
+                $(td).clone().children().remove().end().text()
+            );
+        }
+
+        function obterRefLinhaQop(tds) {
+            return normalizarTextoQop($(tds[0]).text()).replace(/\s+/g, "");
+        }
+
+        function obterNumeroOrdemLinhaQop(tds) {
+            const texto = textoCelulaSemFilhos(tds[2]);
+            const match = texto.match(/^\d+/);
+            return match ? match[0] : "";
+        }
+
+        function linhaQopSemNumeroOrdem(tds) {
+            return obterNumeroOrdemLinhaQop(tds) === "";
+        }
+
+        function linhaQopEstaVaga(tds) {
+            const numeroOrdem = obterNumeroOrdemLinhaQop(tds);
+
+            const nim = normalizarTextoQop($(tds[8]).text());
+            const postoPessoa = normalizarTextoQop($(tds[9]).text());
+            const armaServico = normalizarTextoQop($(tds[10]).text());
+            const nome = normalizarTextoQop($(tds[11]).text());
+
+            return (
+                numeroOrdem !== "" &&
+                nim === "" &&
+                postoPessoa === "" &&
+                armaServico === "" &&
+                nome === ""
+            );
+        }
+
+        function obterRefsSuperioresQop(ref) {
+            const refLimpa = (ref || "").replace(/\s+/g, "");
+            const partes = refLimpa.split(".");
+            const refs = [];
+
+            for (let i = 1; i < partes.length; i++) {
+                refs.push(partes.slice(0, i).join("."));
+            }
+
+            return refs;
+        }
+
+        function textoMilitarLinhaQop(tds) {
+            return [
+                normalizarTextoQop($(tds[8]).text()),
+                normalizarTextoQop($(tds[9]).text()),
+                normalizarTextoQop($(tds[10]).text()),
+                normalizarTextoQop($(tds[11]).text())
+            ].join(" ");
+        }
+
+
+        function preencherFiltrosVagasQop() {
+            const postosDisponiveis = new Set();
+            const especialidades = new Set();
+
+            $("#tabela-qop-atribuicao tbody tr").each(function () {
+                const tds = $(this).find("td");
+
+                if (!linhaQopEstaVaga(tds)) {
+                    return;
+                }
+
+                const postoTextoOriginal = ($(tds[4]).text() || "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+
+                const especialidadeOriginal = ($(tds[5]).text() || "")
+                    .replace(/\s+/g, " ")
+                    .trim();
+
+                if (postoTextoOriginal) {
+                    postoTextoOriginal.split(" ").forEach(function (posto) {
+                        posto = posto.trim();
+
+                        if (posto) {
+                            postosDisponiveis.add(posto);
+                        }
+                    });
+                }
+
+                if (especialidadeOriginal) {
+                    especialidades.add(especialidadeOriginal);
+                }
+            });
+
+            const ordemPostos = JSON.parse(
+                document.getElementById("postos-qop-ordenados").textContent
+            );
+
+            const postosOrdenados = ordemPostos.filter(function (posto) {
+                return postosDisponiveis.has(posto);
+            });
+
+            const selectPosto = $("#filtro-posto-vagas-qop");
+            const selectEspecialidade = $("#filtro-especialidade-vagas-qop");
+
+            selectPosto.html('<option value="">Filtro Posto...</option>');
+            selectEspecialidade.html('<option value="">Filtro Especialidade...</option>');
+
+            postosOrdenados.forEach(function (posto) {
+                selectPosto.append(
+                    '<option value="' + normalizarTextoQop(posto) + '">' + posto + '</option>'
+                );
+            });
+
+            Array.from(especialidades)
+                .sort()
+                .forEach(function (especialidade) {
+
+                    selectEspecialidade.append(
+                        '<option value="' + normalizarTextoQop(especialidade) + '">' +
+                        especialidade +
+                        '</option>'
+                    );
+                });
+        }
+
+        function atualizarVisibilidadeFiltrosVagasQop() {
+            if (mostrarApenasVagasQop) {
+                $(".filtro-vagas-qop").show();
+                $("#total-posicoes-vagas-qop").show();
+                preencherFiltrosVagasQop();
+            } else {
+                $(".filtro-vagas-qop").hide();
+                $("#total-posicoes-vagas-qop").hide().text("Total: 0");
+                $("#filtro-posto-vagas-qop").val("");
+                $("#filtro-especialidade-vagas-qop").val("");
+            }
+        }
+
         function aplicarPesquisaRapidaQop() {
-            const q = ($("#pesquisa-rapida-qop").val() || "").toLowerCase().trim();
+            const q = normalizarTextoQop($("#pesquisa-rapida-qop").val());
             const rows = $("#tabela-qop-atribuicao tbody tr");
 
-            if (!q) {
-                rows.show();
+            if (!rows.length) {
                 return;
             }
 
+            if (!q && !mostrarApenasVagasQop) {
+                rows.show();
+                $("#total-posicoes-vagas-qop").hide().text("Total: 0");
+                return;
+            }
+
+            const linhasParaMostrar = new Set();
+            const refsSuperioresParaMostrar = new Set();
+            let totalVagasVisiveis = 0;
+
             rows.each(function () {
-                const txt = $(this).text().toLowerCase();
-                $(this).toggle(txt.indexOf(q) !== -1);
+                const tr = $(this);
+                const tds = tr.find("td");
+
+                const ref = obterRefLinhaQop(tds);
+                const textoLinha = normalizarTextoQop(tr.text());
+                const textoMilitar = textoMilitarLinhaQop(tds);
+                const estaVaga = linhaQopEstaVaga(tds);
+
+                const filtroPosto = normalizarTextoQop($("#filtro-posto-vagas-qop").val());
+                const filtroEspecialidade = normalizarTextoQop($("#filtro-especialidade-vagas-qop").val());
+
+                const postoCargoLista = normalizarTextoQop($(tds[4]).text()).split(" ");
+                const especialidadeCargo = normalizarTextoQop($(tds[5]).text());
+
+                const correspondePosto = !filtroPosto || postoCargoLista.includes(filtroPosto);
+                const correspondeEspecialidade = !filtroEspecialidade || especialidadeCargo === filtroEspecialidade;
+
+                let correspondePesquisa = true;
+
+                if (q) {
+                    correspondePesquisa =
+                        textoLinha.indexOf(q) !== -1 ||
+                        textoMilitar.indexOf(q) !== -1;
+                }
+
+                let deveMostrar = false;
+
+                if (mostrarApenasVagasQop) {
+                    deveMostrar =
+                        estaVaga &&
+                        correspondePesquisa &&
+                        correspondePosto &&
+                        correspondeEspecialidade;
+                } else {
+                    deveMostrar = correspondePesquisa;
+                }
+
+                if (deveMostrar) {
+                    linhasParaMostrar.add(this);
+
+                    if (mostrarApenasVagasQop && estaVaga) {
+                        totalVagasVisiveis++;
+                    }
+
+                    obterRefsSuperioresQop(ref).forEach(function (refSuperior) {
+                        refsSuperioresParaMostrar.add(refSuperior);
+                    });
+                }
             });
+
+            rows.each(function () {
+                const tr = $(this);
+                const tds = tr.find("td");
+
+                const ref = obterRefLinhaQop(tds);
+                const semNumeroOrdem = linhaQopSemNumeroOrdem(tds);
+
+                const mostrarLinhaPrincipal = linhasParaMostrar.has(this);
+
+                const mostrarRefSuperior =
+                    semNumeroOrdem &&
+                    refsSuperioresParaMostrar.has(ref);
+
+                tr.toggle(mostrarLinhaPrincipal || mostrarRefSuperior);
+            });
+
+            if (mostrarApenasVagasQop) {
+                $("#total-posicoes-vagas-qop")
+                    .show()
+                    .text("Total: " + totalVagasVisiveis);
+            } else {
+                $("#total-posicoes-vagas-qop")
+                    .hide()
+                    .text("Total: 0");
+            }
         }
 
         $(document).on("keyup", "#pesquisa-rapida-qop", function () {
             aplicarPesquisaRapidaQop();
         });
 
-        $(document).on("click", "#limpar-pesquisa-qop", function () {
-            $("#pesquisa-rapida-qop").val("");
+        $(document).on("click", "#btn-posicoes-vagas-qop", function () {
+            mostrarApenasVagasQop = !mostrarApenasVagasQop;
+
+            if (mostrarApenasVagasQop) {
+                $(this)
+                    .removeClass("btn-outline")
+                    .addClass("active")
+                    .html('<i class="fa fa-user-times"></i> Mostrar tudo');
+            } else {
+                $(this)
+                    .addClass("btn-outline")
+                    .removeClass("active")
+                    .html('<i class="fa fa-user-times"></i> Posições não ocupadas');
+            }
+
+            atualizarVisibilidadeFiltrosVagasQop();
+            aplicarPesquisaRapidaQop();
+        });
+
+        $(document).on("change", "#filtro-posto-vagas-qop, #filtro-especialidade-vagas-qop", function () {
             aplicarPesquisaRapidaQop();
         });
 
@@ -326,21 +577,14 @@
                 return;
             }
 
-            if (document.body.createTextRange) {
-                const range = document.body.createTextRange();
-                range.moveToElementText(elm);
-                range.select();
-                document.execCommand("copy");
-                window.getSelection().removeAllRanges();
-            } else if (window.getSelection) {
-                const selection = window.getSelection();
-                const range = document.createRange();
-                range.selectNodeContents(elm);
-                selection.removeAllRanges();
-                selection.addRange(range);
-                document.execCommand("copy");
-                window.getSelection().removeAllRanges();
-            }
+            const selection = window.getSelection();
+            const range = document.createRange();
+
+            range.selectNodeContents(elm);
+            selection.removeAllRanges();
+            selection.addRange(range);
+            document.execCommand("copy");
+            selection.removeAllRanges();
         }
 
         $(document).on("click", ".btn-abrir-modal-qop", function (e) {
@@ -497,6 +741,83 @@
                 }
             });
         });
+
+        function exportarTabelaQopExcel() {
+            const tabela = document.querySelector("#tabela-qop-atribuicao");
+
+            if (!tabela) {
+                alert("Tabela não encontrada.");
+                return;
+            }
+
+            const colunasIgnorar = [7, 15]; // Foto e Editar
+            const dados = [];
+
+            const headers = [];
+
+            tabela.querySelectorAll("thead th").forEach(function (th, index) {
+                if (!colunasIgnorar.includes(index)) {
+                    headers.push((th.innerText || "").replace(/\s+/g, " ").trim());
+                }
+            });
+
+            dados.push(headers);
+
+            tabela.querySelectorAll("tbody tr").forEach(function (tr) {
+                if (window.getComputedStyle(tr).display === "none") {
+                    return;
+                }
+
+                const linha = [];
+
+                tr.querySelectorAll("td").forEach(function (td, index) {
+                    if (!colunasIgnorar.includes(index)) {
+                        linha.push((td.innerText || "").replace(/\s+/g, " ").trim());
+                    }
+                });
+
+                dados.push(linha);
+            });
+
+            if (dados.length <= 1) {
+                alert("Não existem dados visíveis para exportar.");
+                return;
+            }
+
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(dados);
+
+            ws["!cols"] = headers.map(function (h, idx) {
+                let maxLen = h.length;
+
+                dados.forEach(function (linha) {
+                    const valor = (linha[idx] || "").toString();
+                    if (valor.length > maxLen) {
+                        maxLen = valor.length;
+                    }
+                });
+
+                return {wch: Math.min(maxLen + 2, 60)};
+            });
+
+            XLSX.utils.book_append_sheet(wb, ws, "QOP");
+
+            const hoje = new Date();
+            const nome =
+                "QOP_Atribuicao_" +
+                String(hoje.getDate()).padStart(2, "0") + "_" +
+                String(hoje.getMonth() + 1).padStart(2, "0") + "_" +
+                hoje.getFullYear() +
+                ".xlsx";
+
+            XLSX.writeFile(wb, nome);
+        }
+
+        $(document).on("click", "#btn-exportar-qop-excel", function () {
+            exportarTabelaQopExcel();
+        });
     </script>
+
+    <script src="{% static 'assets/xlsx.full.min.js' %}"></script>
 
 {% endblock content %}
