@@ -1,0 +1,303 @@
+<style>
+    .qop-resumo-grid {
+        display: grid;
+        grid-template-columns: 42% 58%;
+        gap: 15px;
+        align-items: start;
+    }
+
+    .qop-resumo-card {
+        border: 1px solid #e5e6e7;
+        background: #ffffff;
+    }
+
+    .qop-resumo-card-title {
+        background: #1ab394;
+        color: #ffffff;
+        padding: 8px 10px;
+        font-weight: bold;
+        font-size: 13px;
+    }
+
+    .qop-resumo-card-title small {
+        color: #ffffff;
+        font-weight: normal;
+    }
+
+    .qop-resumo-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+        margin-bottom: 0;
+    }
+
+    .qop-resumo-table th {
+        background: #1ab394;
+        color: #ffffff !important;
+        padding: 6px 5px;
+        border: 1px solid #e5e6e7;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .qop-resumo-table td {
+        padding: 5px;
+        border: 1px solid #e5e6e7;
+        vertical-align: middle;
+    }
+
+    .qop-resumo-table .td-ref {
+        font-weight: bold;
+        text-align: left;
+        min-width: 180px;
+    }
+
+    .qop-resumo-table .td-num {
+        text-align: center;
+        font-weight: bold;
+        width: 70px;
+    }
+
+    .qop-resumo-table tfoot td {
+        background: #dff3ee;
+        color: #1f1f1f;
+        font-weight: bold;
+    }
+
+    .qop-resumo-total-col {
+        background-color: #f3f3f4;
+    }
+
+    .qop-ocupacao-numero {
+        font-size: 12px;
+        font-weight: bold;
+    }
+
+    .qop-ocupacao-total {
+        font-size: 10px;
+        font-weight: normal;
+    }
+
+    .qop-ocupacao-percentagem {
+        display: block;
+        font-size: 10px;
+        font-weight: normal;
+        margin-top: 1px;
+    }
+
+    @media (max-width: 1200px) {
+        .qop-resumo-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="row">
+    <div class="col-lg-12">
+        <div class="ibox border-left-right">
+
+            <div class="ibox-title">
+                <h5>
+                    Resumo do QOP
+                    {% if qop.referencia %}
+                        [{{ qop.referencia }}]
+                    {% endif %}
+                    {{ qop.nome }}
+                </h5>
+            </div>
+
+            <div class="ibox-content">
+
+                <div class="qop-resumo-grid">
+
+                    <div class="qop-resumo-card">
+                        <div class="qop-resumo-card-title">
+                            Quantitativos do QOP
+                            <small>Totais do tendo em conta as Classes / Subunidades/Orgãos</small>
+                        </div>
+
+                        <table class="qop-resumo-table">
+                            <thead>
+                            <tr>
+                                <th style="text-align: left;">Ref. - Subun/Orgão</th>
+                                <th>Of</th>
+                                <th>Sar</th>
+                                <th>Pra</th>
+                                <th>Civ</th>
+                                <th>Total</th>
+                            </tr>
+                            </thead>
+
+                            <tbody>
+                            {% for linha in linhas_resumo %}
+                                <tr>
+                                    <td class="td-ref">
+                                        {% if linha.referencia.referencia %}
+                                            {{ linha.referencia.referencia }}
+                                        {% endif %}
+                                        {% if linha.referencia.subunidade_orgao %}
+                                            - {{ linha.referencia.subunidade_orgao }}
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="td-num">{{ linha.oficiais }}</td>
+                                    <td class="td-num">{{ linha.sargentos }}</td>
+                                    <td class="td-num">{{ linha.pracas }}</td>
+                                    <td class="td-num">{{ linha.civis }}</td>
+                                    <td class="td-num qop-resumo-total-col">{{ linha.total }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="6" style="text-align: center;">
+                                        Não existem dados para apresentar.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+
+                            <tfoot>
+                            <tr>
+                                <td>TOTAL</td>
+                                <td class="td-num">{{ total_geral.oficiais }}</td>
+                                <td class="td-num">{{ total_geral.sargentos }}</td>
+                                <td class="td-num">{{ total_geral.pracas }}</td>
+                                <td class="td-num">{{ total_geral.civis }}</td>
+                                <td class="td-num">{{ total_geral.total }}</td>
+                            </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="qop-resumo-card">
+                        <div class="qop-resumo-card-title">
+                            Posições preenchidas
+                            <small>Ocupadas / Total e percentagem</small>
+                        </div>
+
+                        <table class="qop-resumo-table">
+                            <thead>
+                            <tr>
+                                <th style="text-align: left;">Ref. - Subun/Orgão</th>
+                                <th>Of</th>
+                                <th>Sar</th>
+                                <th>Pra</th>
+                                <th>Civ</th>
+                                <th>Total</th>
+                            </tr>
+                            </thead>
+
+                            <tbody>
+                            {% for linha in linhas_ocupado %}
+                                <tr>
+                                    <td class="td-ref">
+                                        {% if linha.referencia.referencia %}
+                                            {{ linha.referencia.referencia }}
+                                        {% endif %}
+                                        {% if linha.referencia.subunidade_orgao %}
+                                            - {{ linha.referencia.subunidade_orgao }}
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="td-num"
+                                        style="{% if linha.total_oficiais > 0 and linha.cor_oficiais %}background-color: {{ linha.cor_oficiais }};{% endif %}">
+                                        <span class="qop-ocupacao-numero">{{ linha.oficiais }}</span><small class="qop-ocupacao-total">/{{ linha.total_oficiais }}</small>
+                                        {% if linha.total_oficiais > 0 %}
+                                            <span class="qop-ocupacao-percentagem">{{ linha.perc_oficiais }}</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="td-num"
+                                        style="{% if linha.total_sargentos > 0 and linha.cor_sargentos %}background-color: {{ linha.cor_sargentos }};{% endif %}">
+                                        <span class="qop-ocupacao-numero">{{ linha.sargentos }}</span><small class="qop-ocupacao-total">/{{ linha.total_sargentos }}</small>
+                                        {% if linha.total_sargentos > 0 %}
+                                            <span class="qop-ocupacao-percentagem">{{ linha.perc_sargentos }}</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="td-num"
+                                        style="{% if linha.total_pracas > 0 and linha.cor_pracas %}background-color: {{ linha.cor_pracas }};{% endif %}">
+                                        <span class="qop-ocupacao-numero">{{ linha.pracas }}</span><small class="qop-ocupacao-total">/{{ linha.total_pracas }}</small>
+                                        {% if linha.total_pracas > 0 %}
+                                            <span class="qop-ocupacao-percentagem">{{ linha.perc_pracas }}</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="td-num"
+                                        style="{% if linha.total_civis > 0 and linha.cor_civis %}background-color: {{ linha.cor_civis }};{% endif %}">
+                                        <span class="qop-ocupacao-numero">{{ linha.civis }}</span><small class="qop-ocupacao-total">/{{ linha.total_civis }}</small>
+                                        {% if linha.total_civis > 0 %}
+                                            <span class="qop-ocupacao-percentagem">{{ linha.perc_civis }}</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td class="td-num qop-resumo-total-col"
+                                        style="{% if linha.total_total > 0 and linha.cor_total %}background-color: {{ linha.cor_total }};{% endif %}">
+                                        <span class="qop-ocupacao-numero">{{ linha.total }}</span><small class="qop-ocupacao-total">/{{ linha.total_total }}</small>
+                                        {% if linha.total_total > 0 %}
+                                            <span class="qop-ocupacao-percentagem">{{ linha.perc_total }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% empty %}
+                                <tr>
+                                    <td colspan="6" style="text-align: center;">
+                                        Não existem dados para apresentar.
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+
+                            <tfoot>
+                            <tr>
+                                <td>TOTAL</td>
+
+                                <td class="td-num"
+                                    style="{% if total_geral.oficiais > 0 and total_ocupado.cor_oficiais %}background-color: {{ total_ocupado.cor_oficiais }};{% endif %}">
+                                    <span class="qop-ocupacao-numero">{{ total_ocupado.oficiais }}</span><small class="qop-ocupacao-total">/{{ total_geral.oficiais }}</small>
+                                    {% if total_geral.oficiais > 0 %}
+                                        <span class="qop-ocupacao-percentagem">{{ total_ocupado.perc_oficiais }}</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="td-num"
+                                    style="{% if total_geral.sargentos > 0 and total_ocupado.cor_sargentos %}background-color: {{ total_ocupado.cor_sargentos }};{% endif %}">
+                                    <span class="qop-ocupacao-numero">{{ total_ocupado.sargentos }}</span><small class="qop-ocupacao-total">/{{ total_geral.sargentos }}</small>
+                                    {% if total_geral.sargentos > 0 %}
+                                        <span class="qop-ocupacao-percentagem">{{ total_ocupado.perc_sargentos }}</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="td-num"
+                                    style="{% if total_geral.pracas > 0 and total_ocupado.cor_pracas %}background-color: {{ total_ocupado.cor_pracas }};{% endif %}">
+                                    <span class="qop-ocupacao-numero">{{ total_ocupado.pracas }}</span><small class="qop-ocupacao-total">/{{ total_geral.pracas }}</small>
+                                    {% if total_geral.pracas > 0 %}
+                                        <span class="qop-ocupacao-percentagem">{{ total_ocupado.perc_pracas }}</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="td-num"
+                                    style="{% if total_geral.civis > 0 and total_ocupado.cor_civis %}background-color: {{ total_ocupado.cor_civis }};{% endif %}">
+                                    <span class="qop-ocupacao-numero">{{ total_ocupado.civis }}</span><small class="qop-ocupacao-total">/{{ total_geral.civis }}</small>
+                                    {% if total_geral.civis > 0 %}
+                                        <span class="qop-ocupacao-percentagem">{{ total_ocupado.perc_civis }}</span>
+                                    {% endif %}
+                                </td>
+
+                                <td class="td-num"
+                                    style="{% if total_geral.total > 0 and total_ocupado.cor_total %}background-color: {{ total_ocupado.cor_total }};{% endif %}">
+                                    <span class="qop-ocupacao-numero">{{ total_ocupado.total }}</span><small class="qop-ocupacao-total">/{{ total_geral.total }}</small>
+                                    {% if total_geral.total > 0 %}
+                                        <span class="qop-ocupacao-percentagem">{{ total_ocupado.perc_total }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>

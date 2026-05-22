@@ -23,6 +23,18 @@ urlpatterns = [
 
     path('resumo/', views.qop_resumo, name='qop_resumo'),
 
+    path(
+        'resumo/ajax/qop/<int:qop_id>/',
+        views.ajax_qop_resumo,
+        name='ajax_qop_resumo'
+    ),
+
+    path(
+        "resumo/ajax/thresholds/",
+        views.ajax_qop_resumo_thresholds,
+        name="ajax_qop_resumo_thresholds"
+    ),
+
     path('dashboard/', views.qop_dashboard, name='qop_dashboard'),
 
     path(

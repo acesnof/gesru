@@ -1,0 +1,249 @@
+<style>
+    #modalThresholdsQOP .modal-dialog {
+        width: 1100px;
+        max-width: 95%;
+    }
+
+    #modalThresholdsQOP .modal-content,
+    #modalThresholdsQOP .modal-header,
+    #modalThresholdsQOP .modal-footer,
+    #modalThresholdsQOP .form-control,
+    #modalThresholdsQOP .btn,
+    #modalThresholdsQOP .alert,
+    #modalThresholdsQOP .table,
+    #modalThresholdsQOP .table-bordered,
+    #modalThresholdsQOP .table-bordered td,
+    #modalThresholdsQOP .table-bordered th {
+        border-radius: 0 !important;
+    }
+
+    #modalThresholdsQOP .modal-header {
+        background-color: #1ab394;
+        color: #ffffff;
+    }
+
+    #modalThresholdsQOP .modal-title {
+        color: #ffffff;
+        font-weight: bold;
+    }
+
+    #modalThresholdsQOP .close {
+        color: #ffffff;
+        opacity: 1;
+        font-size: 26px;
+        text-shadow: none;
+    }
+
+    #modalThresholdsQOP table th {
+        background-color: #1ab394;
+        color: #ffffff !important;
+        vertical-align: middle;
+    }
+
+    #modalThresholdsQOP table td {
+        vertical-align: middle;
+    }
+
+    #modalThresholdsQOP input[type="number"] {
+        height: 34px;
+        border-radius: 0 !important;
+    }
+
+    #modalThresholdsQOP input[type="radio"] {
+        display: none;
+    }
+
+    .qop-cor-opcoes {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 14px;
+        align-items: center;
+        white-space: nowrap;
+    }
+
+    .qop-cor-opcao {
+        display: inline-flex;
+        align-items: center;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .qop-cor-caixa {
+        display: inline-block;
+        width: 58px;
+        height: 30px;
+        border: 2px solid #999;
+        transition: all 0.15s ease;
+    }
+
+    #modalThresholdsQOP input[type="radio"]:checked + .qop-cor-caixa {
+        border: 3px solid #1ab394;
+        box-shadow: inset 0 0 0 2px #ffffff;
+    }
+
+    .qop-cor-vermelho {
+        background-color: #fad3d8;
+    }
+
+    .qop-cor-laranja {
+        background-color: #fccbab;
+    }
+
+    .qop-cor-amarelo {
+        background-color: #fbf8bf;
+    }
+
+    .qop-cor-verde-claro {
+        background-color: #dff9e8;
+    }
+
+    .qop-cor-verde {
+        background-color: #b4f1c8;
+    }
+</style>
+
+<div class="modal fade"
+     id="modalThresholdsQOP"
+     tabindex="-1"
+     role="dialog"
+     aria-labelledby="modalThresholdsQOPLabel">
+
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+
+            <form method="post"
+                  id="form-thresholds-qop"
+                  action="{% url 'ajax_qop_resumo_thresholds' %}">
+
+                {% csrf_token %}
+
+                <div class="modal-header">
+                    <h4 class="modal-title" id="modalThresholdsQOPLabel">
+                        Thresholds do Resumo QOP
+                    </h4>
+
+                    <button type="button"
+                            class="close"
+                            data-dismiss="modal"
+                            aria-label="Fechar">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+
+                    {% if formset.non_form_errors %}
+                        <div class="alert alert-danger">
+                            {{ formset.non_form_errors }}
+                        </div>
+                    {% endif %}
+
+                    {{ formset.management_form }}
+
+                    <table class="table table-bordered" style="font-size: 12px; margin-bottom: 15px;">
+                        <thead>
+                        <tr>
+                            <th style="width: 130px;">Mínimo (%)</th>
+                            <th style="width: 130px;">Máximo (%)</th>
+                            <th>Cor</th>
+                            <th style="width: 80px; text-align: center;">Ativo</th>
+                            <th style="width: 80px; text-align: center;">Apagar</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        {% for form in formset %}
+                            <tr>
+                                <td>
+                                    {{ form.id }}
+                                    {{ form.valor_minimo }}
+
+                                    {% if form.valor_minimo.errors %}
+                                        <small class="text-danger">{{ form.valor_minimo.errors }}</small>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {{ form.valor_maximo }}
+
+                                    {% if form.valor_maximo.errors %}
+                                        <small class="text-danger">{{ form.valor_maximo.errors }}</small>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <div class="qop-cor-opcoes">
+                                        {% for radio in form.cor %}
+                                            <label class="qop-cor-opcao">
+                                                {{ radio.tag }}
+
+                                                {% if radio.choice_label == "Vermelho" %}
+                                                    <span class="qop-cor-caixa qop-cor-vermelho"></span>
+                                                {% elif radio.choice_label == "Laranja" %}
+                                                    <span class="qop-cor-caixa qop-cor-laranja"></span>
+                                                {% elif radio.choice_label == "Amarelo" %}
+                                                    <span class="qop-cor-caixa qop-cor-amarelo"></span>
+                                                {% elif radio.choice_label == "Verde claro" %}
+                                                    <span class="qop-cor-caixa qop-cor-verde-claro"></span>
+                                                {% elif radio.choice_label == "Verde" %}
+                                                    <span class="qop-cor-caixa qop-cor-verde"></span>
+                                                {% endif %}
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+
+                                    {% if form.cor.errors %}
+                                        <small class="text-danger">{{ form.cor.errors }}</small>
+                                    {% endif %}
+                                </td>
+
+                                <td style="text-align: center;">
+                                    {{ form.ativo }}
+                                </td>
+
+                                <td style="text-align: center;">
+                                    {% if form.instance.pk %}
+                                        {{ form.DELETE }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                            </tr>
+
+                            {% if form.non_field_errors %}
+                                <tr>
+                                    <td colspan="5">
+                                        <div class="alert alert-danger">
+                                            {{ form.non_field_errors }}
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
+                        </tbody>
+                    </table>
+
+                    <div class="alert alert-info" style="margin-bottom: 0;">
+                        Podem ser criados até <strong>5 thresholds ativos</strong>.
+                        Não é obrigatório a preencher os 5. Os intervalos não se podem sobrepor.
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-white"
+                            data-dismiss="modal">
+                        Cancelar
+                    </button>
+
+                    <button type="submit"
+                            class="btn btn-primary">
+                        Guardar thresholds
+                    </button>
+                </div>
+
+            </form>
+        </div>
+    </div>
+</div>

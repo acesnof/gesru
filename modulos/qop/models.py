@@ -169,6 +169,8 @@ class QOPCargoPostoPessoal(models.Model):
                                    blank=True,
                                    verbose_name='Notas',
                                    related_name="notas2")
+
+    nomeacao = models.BooleanField(default=False, verbose_name='Nomeação (É nomeado para está posição)')
     acumulacao = ChainedManyToManyField("self",
                                         chained_field="qop",
                                         chained_model_field="qop",
@@ -202,3 +204,37 @@ class QOPCargoPostoPessoal(models.Model):
 
 
 auditlog.register(QOPCargoPostoPessoal)
+
+from django.core.exceptions import ValidationError
+from django.db import models
+
+
+class QOPResumoThreshold(models.Model):
+    CORES = (
+        ("#fad3d8", "Vermelho"),
+        ("#fccbab", "Laranja"),
+        ("#fbf8bf", "Amarelo"),
+        ("#dff9e8", "Verde claro"),
+        ("#b4f1c8", "Verde"),
+    )
+
+    class Meta:
+        ordering = ["valor_minimo"]
+        verbose_name = "QOP - Threshold Resumo"
+        verbose_name_plural = "QOP - Thresholds Resumo"
+
+    valor_minimo = models.DecimalField(max_digits=5, decimal_places=2, verbose_name="Valor mínimo (%)")
+    valor_maximo = models.DecimalField(max_digits=5, decimal_places=2, verbose_name="Valor máximo (%)")
+    cor = models.CharField(max_length=7, choices=CORES, verbose_name="Cor")
+    ativo = models.BooleanField(default=True, verbose_name="Ativo?")
+
+    def clean(self):
+        if self.valor_minimo is not None and self.valor_maximo is not None:
+            if self.valor_minimo < 0 or self.valor_maximo > 100:
+                raise ValidationError("Os valores têm de estar entre 0% e 100%.")
+
+            if self.valor_minimo > self.valor_maximo:
+                raise ValidationError("O valor mínimo não pode ser superior ao valor máximo.")
+
+    def __str__(self):
+        return f"{self.valor_minimo}% - {self.valor_maximo}%"

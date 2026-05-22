@@ -97,6 +97,7 @@ class QOPCargoPostoPessoalForm(forms.ModelForm):
             "descricao_completa",
             "descricao_abreviada",
             "competencia",
+            "nomeacao",
         ]
         widgets = {
             "numero_ordem": forms.NumberInput(attrs={"class": "form-control"}),
@@ -223,3 +224,108 @@ class QOPCompetenciaForm(forms.ModelForm):
         labels = {
             "competencia": "Competência",
         }
+
+
+from django import forms
+from django.forms import BaseModelFormSet
+from modulos.qop.models import QOPResumoThreshold
+
+
+class QOPResumoThresholdForm(forms.ModelForm):
+    class Meta:
+        model = QOPResumoThreshold
+        fields = ["valor_minimo", "valor_maximo", "cor", "ativo"]
+
+        widgets = {
+            "valor_minimo": forms.NumberInput(attrs={
+                "class": "form-control",
+                "step": "0.01",
+                "min": "0",
+                "max": "100",
+            }),
+            "valor_maximo": forms.NumberInput(attrs={
+                "class": "form-control",
+                "step": "0.01",
+                "min": "0",
+                "max": "100",
+            }),
+            "cor": forms.RadioSelect(),
+            "ativo": forms.CheckboxInput(),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields["valor_minimo"].required = False
+        self.fields["valor_maximo"].required = False
+        self.fields["cor"].required = False
+        self.fields["ativo"].required = False
+
+        if not self.instance.pk:
+            self.fields["ativo"].initial = False
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        ativo = cleaned_data.get("ativo")
+        valor_minimo = cleaned_data.get("valor_minimo")
+        valor_maximo = cleaned_data.get("valor_maximo")
+        cor = cleaned_data.get("cor")
+
+        if not ativo:
+            cleaned_data["valor_minimo"] = None
+            cleaned_data["valor_maximo"] = None
+            cleaned_data["cor"] = ""
+            return cleaned_data
+
+        if valor_minimo is None:
+            self.add_error("valor_minimo", "Este campo é obrigatório.")
+
+        if valor_maximo is None:
+            self.add_error("valor_maximo", "Este campo é obrigatório.")
+
+        if not cor:
+            self.add_error("cor", "Escolhe uma cor.")
+
+        if valor_minimo is not None and valor_maximo is not None:
+            if valor_minimo > valor_maximo:
+                raise forms.ValidationError("O mínimo não pode ser superior ao máximo.")
+
+        return cleaned_data
+
+
+class BaseQOPResumoThresholdFormSet(BaseModelFormSet):
+    def clean(self):
+        super().clean()
+
+        intervalos = []
+
+        for form in self.forms:
+            if not hasattr(form, "cleaned_data"):
+                continue
+
+            if form.cleaned_data.get("DELETE"):
+                continue
+
+            if not form.cleaned_data.get("ativo"):
+                continue
+
+            valor_minimo = form.cleaned_data.get("valor_minimo")
+            valor_maximo = form.cleaned_data.get("valor_maximo")
+
+            if valor_minimo is None or valor_maximo is None:
+                continue
+
+            intervalos.append((valor_minimo, valor_maximo))
+
+        intervalos = sorted(intervalos, key=lambda x: x[0])
+
+        for i in range(len(intervalos) - 1):
+            atual_min, atual_max = intervalos[i]
+            seguinte_min, seguinte_max = intervalos[i + 1]
+
+            if seguinte_min <= atual_max:
+                raise forms.ValidationError(
+                    f"Os thresholds não se podem sobrepor: "
+                    f"{atual_min}% - {atual_max}% cruza com {seguinte_min}% - {seguinte_max}%."
+                )
