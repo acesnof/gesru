@@ -730,7 +730,8 @@ def ajax_qop_resumo(request, qop_id):
 
             for outro_cargo in cargos:
                 acumulados_outro_ids = [
-                    acumulado.id for acumulado in outro_cargo.acumulacao.all()
+                    acumulado.id
+                    for acumulado in outro_cargo.acumulacao.all()
                 ]
 
                 if atual.id in acumulados_outro_ids and outro_cargo.id not in grupo_ids:
@@ -781,7 +782,6 @@ def ajax_qop_resumo(request, qop_id):
             return None
 
         ref_txt = referencia.referencia.strip()
-
         codigo_principal = ref_txt.split(".")[0]
 
         return referencias_por_codigo.get(codigo_principal)
@@ -821,6 +821,29 @@ def ajax_qop_resumo(request, qop_id):
 
         return situacao_atual == "Ativo"
 
+    def escolher_cargo_principal_do_grupo(grupo):
+        cargos_primarios = [
+            cargo for cargo in grupo
+            if cargo.posicao_primaria is True
+        ]
+
+        if cargos_primarios:
+            return sorted(
+                cargos_primarios,
+                key=lambda x: (
+                    x.numero_ordem if x.numero_ordem is not None else 999999,
+                    x.id,
+                )
+            )[0]
+
+        return sorted(
+            grupo,
+            key=lambda x: (
+                x.numero_ordem if x.numero_ordem is not None else 999999,
+                x.id,
+            )
+        )[0]
+
     def nova_linha(ref):
         return {
             "referencia": ref,
@@ -858,12 +881,11 @@ def ajax_qop_resumo(request, qop_id):
         if not grupo:
             continue
 
-        cargo_principal = grupo[0]
+        cargo_principal = escolher_cargo_principal_do_grupo(grupo)
 
         tem_eop = cargo_principal.notas.filter(id=9).exists()
-        tem_nomeacao = cargo_principal.nomeacao is True
 
-        if tem_eop or tem_nomeacao:
+        if tem_eop:
             continue
 
         categoria = obter_categoria_cargo(cargo_principal)
@@ -898,6 +920,7 @@ def ajax_qop_resumo(request, qop_id):
 
     for linha in linhas_resumo:
         ref_id = linha["referencia"].id
+
         ocupada = ocupado_por_referencia.get(
             ref_id,
             nova_linha(linha["referencia"])
@@ -941,18 +964,22 @@ def ajax_qop_resumo(request, qop_id):
         total_ocupado["oficiais"],
         total_geral["oficiais"]
     )
+
     total_ocupado["perc_sargentos"], total_ocupado["perc_num_sargentos"] = percentagem(
         total_ocupado["sargentos"],
         total_geral["sargentos"]
     )
+
     total_ocupado["perc_pracas"], total_ocupado["perc_num_pracas"] = percentagem(
         total_ocupado["pracas"],
         total_geral["pracas"]
     )
+
     total_ocupado["perc_civis"], total_ocupado["perc_num_civis"] = percentagem(
         total_ocupado["civis"],
         total_geral["civis"]
     )
+
     total_ocupado["perc_total"], total_ocupado["perc_num_total"] = percentagem(
         total_ocupado["total"],
         total_geral["total"]

@@ -94,11 +94,12 @@ class QOPCargoPostoPessoalForm(forms.ModelForm):
             "civis",
             "notas",
             "acumulacao",
+            "posicao_primaria",
             "descricao_completa",
             "descricao_abreviada",
             "competencia",
-            "nomeacao",
         ]
+
         widgets = {
             "numero_ordem": forms.NumberInput(attrs={"class": "form-control"}),
             "cargo": forms.TextInput(attrs={"class": "form-control"}),
@@ -110,6 +111,7 @@ class QOPCargoPostoPessoalForm(forms.ModelForm):
             "civis": forms.NumberInput(attrs={"class": "form-control"}),
             "notas": forms.SelectMultiple(attrs={"class": "form-control select2"}),
             "acumulacao": forms.SelectMultiple(attrs={"class": "form-control select2"}),
+            "posicao_primaria": forms.CheckboxInput(attrs={"class": "form-check-input"}),
             "descricao_completa": forms.TextInput(attrs={"class": "form-control"}),
             "descricao_abreviada": forms.TextInput(attrs={"class": "form-control"}),
             "competencia": forms.TextInput(attrs={"class": "form-control"}),
@@ -118,11 +120,17 @@ class QOPCargoPostoPessoalForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         qop = kwargs.pop("qop", None)
         referencia = kwargs.pop("referencia", None)
+
         super().__init__(*args, **kwargs)
 
         if qop:
             self.fields["notas"].queryset = QOPNotas.objects.filter(qop=qop)
-            self.fields["acumulacao"].queryset = QOPCargoPostoPessoal.objects.filter(qop=qop)
+            self.fields["acumulacao"].queryset = (
+                QOPCargoPostoPessoal.objects
+                .filter(qop=qop)
+                .exclude(pk=self.instance.pk if self.instance and self.instance.pk else None)
+                .order_by("numero_ordem")
+            )
 
         if referencia:
             self.referencia = referencia

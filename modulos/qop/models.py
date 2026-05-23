@@ -170,7 +170,7 @@ class QOPCargoPostoPessoal(models.Model):
                                    verbose_name='Notas',
                                    related_name="notas2")
 
-    nomeacao = models.BooleanField(default=False, verbose_name='Nomeação (É nomeado para está posição)')
+    posicao_primaria = models.BooleanField(default=False, verbose_name='Posição primária (Em caso de acumulação, está a a posição primária)')
     acumulacao = ChainedManyToManyField("self",
                                         chained_field="qop",
                                         chained_model_field="qop",
