@@ -60,7 +60,17 @@ def qop_administracao(request):
                 .order_by("numero_ordem", "cargo")
             )
 
+            cargos = list(cargos)
+
+            acumulacoes_origem_por_cargo_id = {}
+
             for cargo in cargos:
+                for acumulado in cargo.acumulacao.all():
+                    acumulacoes_origem_por_cargo_id.setdefault(acumulado.id, []).append(cargo.numero_ordem)
+
+            for cargo in cargos:
+                cargo.acumulacoes_origem = acumulacoes_origem_por_cargo_id.get(cargo.id, [])
+                cargo.tem_nota_eop = any(nota.id == 9 for nota in cargo.notas.all())
                 cargos_por_referencia.setdefault(cargo.referencia_id, []).append(cargo)
 
     context = {

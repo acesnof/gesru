@@ -19,6 +19,18 @@ urlpatterns = [
     # Secretaria de Comando - Gestão
     path('comando/secr_cmd/dashboard/', views_comando_seccmd.comando_secr_cmd_dashboard, name='comando_secr_cmd_dashboard'),
 
+    path(
+        'comando/secr_cmd/dashboard/guias_alertas/modal/',
+        views_comando_seccmd.ajax_comando_secr_cmd_guias_alertas_modal,
+        name='ajax_comando_secr_cmd_guias_alertas_modal'
+    ),
+
+    path(
+        'comando/secr_cmd/dashboard/guias_alertas/gravar/',
+        views_comando_seccmd.ajax_comando_secr_cmd_guias_alertas_gravar,
+        name='ajax_comando_secr_cmd_guias_alertas_gravar'
+    ),
+
     # Secretaria de Comando - Gestão
     path('comando/secr_cmd/gestao/', views_comando_seccmd.comando_secr_cmd_gestao, name='comando_secr_cmd_gestao'),
 

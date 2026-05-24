@@ -167,6 +167,10 @@ def comando_secr_cmd_gestao_guias_marcha_externas_seccao_formacao(request, pk=No
                 user__isnull=False,
                 secr_cmd_fecho=False
             )
+            .order_by(
+                '-formacao_em_curso__pfa__data_inicio',
+                '-data_apresentacao'
+            )
         )
 
     # 🔹 Construir linhas

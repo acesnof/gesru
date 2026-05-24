@@ -9,6 +9,9 @@ from django.db.models import Q
 from django.utils import timezone
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render
+from django.http import JsonResponse
+from django.db import transaction
+from django.db.models import Case, When, IntegerField
 
 
 @login_required(login_url="/login/")
@@ -77,6 +80,131 @@ def comando_secr_cmd_dashboard(request):
         'total_registros_inop': total_registros_inop,
     }
     return render(request, 'gestao/comando/secr_cmd/index.html', context)
+
+
+def _get_dashboard_guias_queryset(tipo):
+    hoje = timezone.now()
+
+    if tipo == "internas":
+        return (
+            GuiasMarcha.objects
+            .filter(Q(data_hora_fim__lt=hoje) | Q(data_hora_fim__lt=hoje.date()))
+            .filter(Q(ignorar_alertas=False) | Q(ignorar_alertas__isnull=True))
+            .filter(
+                Q(publicacao_regresso__isnull=True) |
+                Q(publicacao_regresso='') |
+                Q(data_publicacao_regresso__isnull=True)
+            )
+            .select_related("individual_pedido")
+        )
+
+    if tipo == "externas":
+        return (
+            GuiasMarchaExternas.objects
+            .filter(conclusao=False)
+            .filter(Q(ignorar_alertas=False) | Q(ignorar_alertas__isnull=True))
+        )
+
+    return GuiasMarcha.objects.none()
+
+
+def _ordenar_guias_pela_ordem_dos_ids(queryset, ids):
+    preserva_ordem = Case(
+        *[When(id=guia_id, then=posicao) for posicao, guia_id in enumerate(ids)],
+        output_field=IntegerField()
+    )
+    return queryset.order_by(preserva_ordem)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url="/acesso_negado/")
+def ajax_comando_secr_cmd_guias_alertas_modal(request):
+    if request.method != "POST":
+        return JsonResponse({"success": False, "error": "Método inválido."}, status=405)
+
+    tipo = request.POST.get("tipo")
+    guia_ids = request.POST.getlist("guia_ids[]") or request.POST.getlist("guia_ids")
+
+    if tipo not in ["internas", "externas"]:
+        return JsonResponse({"success": False, "error": "Tipo de guia inválido."}, status=400)
+
+    if not guia_ids:
+        return JsonResponse({"success": False, "error": "Não foi selecionada nenhuma guia."}, status=400)
+
+    try:
+        guia_ids = [int(x) for x in guia_ids]
+    except (TypeError, ValueError):
+        return JsonResponse({"success": False, "error": "IDs inválidos."}, status=400)
+
+    guias = _get_dashboard_guias_queryset(tipo).filter(id__in=guia_ids).distinct()
+    guias = _ordenar_guias_pela_ordem_dos_ids(guias, guia_ids)
+
+    if not guias.exists():
+        return JsonResponse({"success": False, "error": "Nenhuma guia válida foi encontrada."}, status=400)
+
+    html = render(
+        request,
+        "gestao/comando/secr_cmd/includes/modal_ignorar_alertas_guias.html",
+        {
+            "guias": guias,
+            "tipo": tipo,
+            "titulo": "Editar - GM Internas" if tipo == "internas" else "Editar - GM Externas",
+        }
+    ).content.decode("utf-8")
+
+    return JsonResponse({"success": True, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url="/acesso_negado/")
+@transaction.atomic
+def ajax_comando_secr_cmd_guias_alertas_gravar(request):
+    if request.method != "POST":
+        return JsonResponse({"success": False, "error": "Método inválido."}, status=405)
+
+    tipo = request.POST.get("tipo")
+    valor = request.POST.get("ignorar_alertas")
+    guia_ids = request.POST.getlist("guia_ids") or request.POST.getlist("guia_ids[]")
+
+    if tipo not in ["internas", "externas"]:
+        return JsonResponse({"success": False, "error": "Tipo de guia inválido."}, status=400)
+
+    if valor not in ["true", "false"]:
+        return JsonResponse({"success": False, "error": "Valor inválido."}, status=400)
+
+    if not guia_ids:
+        return JsonResponse({"success": False, "error": "Não foi selecionada nenhuma guia."}, status=400)
+
+    try:
+        guia_ids = [int(x) for x in guia_ids]
+    except (TypeError, ValueError):
+        return JsonResponse({"success": False, "error": "IDs inválidos."}, status=400)
+
+    novo_valor = valor == "true"
+
+    guias_validas_ids = list(
+        _get_dashboard_guias_queryset(tipo)
+        .filter(id__in=guia_ids)
+        .values_list("id", flat=True)
+        .distinct()
+    )
+
+    if not guias_validas_ids:
+        return JsonResponse({"success": False, "error": "Nenhuma guia válida foi encontrada."}, status=400)
+
+    if tipo == "internas":
+        total = GuiasMarcha.objects.filter(id__in=guias_validas_ids).update(
+            ignorar_alertas=novo_valor
+        )
+    else:
+        total = GuiasMarchaExternas.objects.filter(id__in=guias_validas_ids).update(
+            ignorar_alertas=novo_valor
+        )
+
+    return JsonResponse({
+        "success": True,
+        "message": f"Alertas atualizados com sucesso em {total} guia(s)."
+    })
 
 
 @login_required(login_url="/login/")

@@ -1,0 +1,170 @@
+<div class="modal-header" style="background-color: #feedda; border-bottom: 1px solid #d6a45d;">
+    <h4 class="modal-title" style="color: #9f5604; font-weight: bold;">
+        <i class="fa-solid fa-triangle-exclamation"></i> {{ titulo }}
+    </h4>
+    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
+</div>
+
+<div class="modal-body">
+    <form id="formIgnorarAlertasGuias">
+        {% csrf_token %}
+        <input type="hidden" name="tipo" value="{{ tipo }}">
+
+        {% for guia in guias %}
+            <input type="hidden" name="guia_ids" value="{{ guia.id }}">
+        {% endfor %}
+
+        <div class="row" style="margin-bottom: 12px;">
+            <div class="col-sm-12">
+                <div style="background-color: #f8f8f8; border-left: 4px solid #f8ac59; padding: 10px; font-size: 12px;">
+                    Esta alteração vai atualizar apenas o campo <b>Ignorar Alertas</b> nas guias selecionadas. Nenhum outro campo será alterado.
+                </div>
+            </div>
+        </div>
+    
+        <div class="row" style="margin-bottom: 12px;">
+            <div class="col-sm-2">
+                <label style="font-weight: 600;">Ignorar alertas?</label>
+                <select name="ignorar_alertas" id="id_ignorar_alertas_massa" class="form-control" required>
+                    <option value="">---------</option>
+                    <option value="true">Sim</option>
+                    <option value="false">Não</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <h5 style="margin: 0; font-weight: bold;">
+                Guias selecionadas
+                <span class="label label-warning">{{ guias|length }}</span>
+            </h5>
+        </div>
+
+        <div style="max-height: 520px; overflow-y: auto; border: 1px solid #e5e5e5;">
+            <table class="table table-condensed table-hover table-sm" style="margin-bottom: 0; font-size: 10px;">
+                <thead style="background-color: #f8ac59; color: white; position: sticky; top: 0; z-index: 2;">
+                <tr>
+                    <th style="width: 8%; text-align: center; text-transform: uppercase; font-size: 12px;">N.º</th>
+                    <th style="width: 28%; text-transform: uppercase; font-size: 12px;">Identificação</th>
+                    <th style="width: 28%; text-transform: uppercase; font-size: 12px;">
+                        {% if tipo == "internas" %}
+                            Destino
+                        {% else %}
+                            Origem
+                        {% endif %}
+                    </th>
+                    <th style="width: 15%; text-align: center; text-transform: uppercase; font-size: 12px;">
+                        {% if tipo == "internas" %}
+                            Data Regresso
+                        {% else %}
+                            Data Apresentação
+                        {% endif %}
+                    </th>
+                </tr>
+                </thead>
+
+                <tbody>
+                {% for guia in guias %}
+                    <tr>
+                        <td style="text-align: center; font-weight: bold;">
+                            {% if tipo == "internas" %}
+                                {{ guia.numero }}/{{ guia.ano }}
+                            {% else %}
+                                {{ guia.numero }}
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if tipo == "internas" %}
+                                {% if guia.individual_pedido %}
+                                    {{ guia.individual_pedido.nim_posto_forma_arma_nome_completo }}
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            {% else %}
+                                {{ guia.identificacao|default:"—" }}
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if tipo == "internas" %}
+                                {{ guia.para|default:"—" }}
+                            {% else %}
+                                {{ guia.origem|default:"—" }}
+                            {% endif %}
+                        </td>
+
+                        <td style="text-align: center;">
+                            {% if tipo == "internas" %}
+                                {{ guia.data_hora_fim|date:"d/m/Y H:i" }}
+                            {% else %}
+                                {% if guia.data_hora_apresentacao %}
+                                    {{ guia.data_hora_apresentacao|date:"d/m/Y H:i" }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </form>
+</div>
+
+<div class="modal-footer">
+    <button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button>
+    <button type="button" class="btn btn-primary" id="btnGravarIgnorarAlertasGuias">
+        <i class="fa-solid fa-floppy-disk"></i> Gravar
+    </button>
+</div>
+
+<script>
+    $('#btnGravarIgnorarAlertasGuias').off('click').on('click', function () {
+        const valor = $('#id_ignorar_alertas_massa').val();
+
+        if (!valor) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Atenção',
+                text: 'Tem de selecionar Sim ou Não.'
+            });
+            return;
+        }
+
+        $.ajax({
+            url: "{% url 'ajax_comando_secr_cmd_guias_alertas_gravar' %}",
+            type: "POST",
+            data: $('#formIgnorarAlertasGuias').serialize(),
+            success: function (response) {
+                if (response.success) {
+                    $('#modalIgnorarAlertasGuias').modal('hide');
+
+                    setTimeout(function () {
+                        window.location.href = window.location.pathname + window.location.search;
+                    }, 300);
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Erro',
+                        text: response.error || 'Ocorreu um erro ao gravar.'
+                    });
+                }
+            },
+            error: function (xhr) {
+                let msg = 'Ocorreu um erro ao gravar.';
+
+                if (xhr.responseJSON && xhr.responseJSON.error) {
+                    msg = xhr.responseJSON.error;
+                }
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Erro',
+                    text: msg
+                });
+            }
+        });
+    });
+</script>

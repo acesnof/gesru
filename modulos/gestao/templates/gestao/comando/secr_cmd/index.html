@@ -262,6 +262,27 @@
         .tabela-inopinados .linha-clicavel:hover {
             background-color: #ebf4fa; /* azul muito suave no hover */
         }
+
+        .tabela-guias-marcha tr.linha-guia-selecionavel {
+            cursor: pointer;
+        }
+
+        .tabela-guias-marcha tr.linha-guia-selecionada,
+        .tabela-guias-marcha tr.linha-guia-selecionada td {
+            background-color: rgba(248, 172, 89, 0.25) !important;
+        }
+
+        .btn-editar-alertas-massa {
+            height: 24px;
+            font-size: 10px;
+            padding: 2px 8px;
+        }
+
+        .btn-editar-alertas-massa:disabled,
+        .btn-editar-alertas-massa.disabled {
+            opacity: 0.45;
+            cursor: not-allowed !important;
+        }
     </style>
 
 </head>
@@ -397,7 +418,7 @@
                                         <div class="ibox-content">
                                             <div class="row">
                                                 <div class="col-sm-12">
-                                                    {% if guias_atrasadas or guias_externas_pendentes %}
+                                                    {% if guias_atrasadas or guias_externas_pendentes or guias_formacao_pendentes or registros_inop %}
                                                         <div class="tabs-container">
                                                             <ul class="nav nav-tabs" role="tablist">
                                                                 <li><a class="nav-link active" data-toggle="tab" href="#tab-1">
@@ -427,13 +448,30 @@
                                                             <div class="tab-content">
                                                                 <div role="tabpanel" id="tab-1" class="tab-pane active">
                                                                     <div class="panel-body">
-
                                                                         {% if guias_atrasadas %}
+                                                                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                                                <button type="button"
+                                                                                        class="btn btn-warning btn-xs btn-editar-alertas-massa"
+                                                                                        id="btnEditarAlertasInternas"
+                                                                                        disabled
+                                                                                        title="Deve selecionar pelo menos uma Guia de Marcha.">
+
+                                                                                <span id="nrGuiasInternasSelecionadas" class="label label-warning">
+                                                                                0 selecionada(s)
+                                                                            </span>
+                                                                            </div>
                                                                             <table class="tabela-guias-marcha">
                                                                                 <thead>
                                                                                 <tr>
                                                                                     <th colspan="5" class="cabecalho">
                                                                                         GUIAS DE MARCHA SEM PUBLICAÇÃO EM O.S. DEPOIS DO REGRESSO | TOTAL: {{ total_guias_atrasadas }}
+                                                                                        |
+                                                                                        <button type="button"
+                                                                                                class="btn btn-xs btn-warning btn-toggle-guias"
+                                                                                                data-tipo="internas"
+                                                                                                style="height: 17px; font-size: 9px; padding: 1px 6px;">
+                                                                                            Marcar tudo
+                                                                                        </button>
                                                                                     </th>
                                                                                 </tr>
                                                                                 <tr>
@@ -446,7 +484,7 @@
                                                                                 </thead>
                                                                                 <tbody>
                                                                                 {% for guia in guias_atrasadas %}
-                                                                                    <tr>
+                                                                                    <tr class="linha-guia-selecionavel linha-guia-interna" data-guia-id="{{ guia.id }}">
                                                                                         <td>{{ guia.numero }}/{{ guia.ano }}</td>
                                                                                         <td>
                                                                                             {% if guia.individual_pedido %}
@@ -457,11 +495,15 @@
                                                                                         </td>
                                                                                         <td>{{ guia.para|default:"—" }}</td>
                                                                                         <td>{{ guia.data_hora_fim|date:"d/m/Y H:i" }}</td>
-                                                                                        <td class="col-acao">
+                                                                                        <td class="col-acao" onclick="event.stopPropagation();">
                                                                                             <a title="Editar" target="_blank"
                                                                                                href="/gestao/comando/secr_cmd/gestao/guias_marcha/internas/{{ guia.id }}/editar/">
                                                                                                 <span class="fas fa-square-pen fa-2x text-navy"></span>
                                                                                             </a>
+
+                                                                                            <input type="checkbox"
+                                                                                                   class="check-guia-interna d-none"
+                                                                                                   value="{{ guia.id }}">
                                                                                         </td>
                                                                                     </tr>
                                                                                 {% endfor %}
@@ -475,11 +517,29 @@
                                                                 <div role="tabpanel" id="tab-2" class="tab-pane">
                                                                     <div class="panel-body">
                                                                         {% if guias_externas_pendentes %}
+                                                                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                                                                                <button type="button"
+                                                                                        class="btn btn-warning btn-xs btn-editar-alertas-massa"
+                                                                                        id="btnEditarAlertasExternas"
+                                                                                        disabled
+                                                                                        title="Deve selecionar pelo menos uma Guia de Marcha.">
+
+                                                                                <span id="nrGuiasExternasSelecionadas" class="label label-warning">
+                                                                                0 selecionada(s)
+                                                                            </span>
+                                                                            </div>
                                                                             <table class="tabela-guias-marcha">
                                                                                 <thead>
                                                                                 <tr>
                                                                                     <th colspan="5" class="cabecalho">
                                                                                         GUIAS DE MARCHA EXTERNAS NÃO CONCLUÍDAS | TOTAL: {{ total_guias_externas_pendentes }}
+                                                                                        |
+                                                                                        <button type="button"
+                                                                                                class="btn btn-xs btn-warning btn-toggle-guias"
+                                                                                                data-tipo="externas"
+                                                                                                style="height: 17px; font-size: 9px; padding: 1px 6px;">
+                                                                                            Marcar tudo
+                                                                                        </button>
                                                                                     </th>
                                                                                 </tr>
                                                                                 <tr>
@@ -492,7 +552,7 @@
                                                                                 </thead>
                                                                                 <tbody>
                                                                                 {% for guia in guias_externas_pendentes %}
-                                                                                    <tr>
+                                                                                    <tr class="linha-guia-selecionavel linha-guia-externa" data-guia-id="{{ guia.id }}">
                                                                                         <td>{{ guia.numero }}</td>
                                                                                         <td>{{ guia.identificacao|default:"—" }}</td>
                                                                                         <td>{{ guia.origem|default:"—" }}</td>
@@ -503,11 +563,15 @@
                                                                                                 <span class="text-muted">—</span>
                                                                                             {% endif %}
                                                                                         </td>
-                                                                                        <td class="col-acao">
+                                                                                        <td class="col-acao" onclick="event.stopPropagation();">
                                                                                             <a title="Editar" target="_blank"
                                                                                                href="/gestao/comando/secr_cmd/gestao/guias_marcha/externas/{{ guia.id }}/editar/">
                                                                                                 <span class="fas fa-square-pen fa-2x text-navy"></span>
                                                                                             </a>
+
+                                                                                            <input type="checkbox"
+                                                                                                   class="check-guia-externa d-none"
+                                                                                                   value="{{ guia.id }}">
                                                                                         </td>
                                                                                     </tr>
                                                                                 {% endfor %}
@@ -651,6 +715,12 @@
     </div>
 </div>
 
+<div class="modal fade" id="modalIgnorarAlertasGuias" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-xl" style="max-width: 75%;">
+        <div class="modal-content" id="modalIgnorarAlertasGuiasContent"></div>
+    </div>
+</div>
+
 <script>
     function toggleDropdown() {
         const menu = document.getElementById("dropdownMenu");
@@ -676,6 +746,187 @@
 <!-- Custom and plugin javascript -->
 <script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
 <script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
+
+<script>
+    function atualizarContadorGuiasInternas() {
+        const total = $('.check-guia-interna:checked').length;
+        $('#nrGuiasInternasSelecionadas').text(total + ' selecionada(s)');
+    }
+
+    function atualizarContadorGuiasExternas() {
+        const total = $('.check-guia-externa:checked').length;
+        $('#nrGuiasExternasSelecionadas').text(total + ' selecionada(s)');
+    }
+
+    function atualizarEstadoBotaoInternas() {
+        const total = $('.check-guia-interna:checked').length;
+        const btn = $('#btnEditarAlertasInternas');
+
+        btn.prop('disabled', total === 0);
+
+        if (total === 0) {
+            btn.attr('title', 'Deve selecionar pelo menos uma Guia de Marcha.');
+        } else {
+            btn.attr('title', 'Editar alertas das Guias de Marcha selecionadas.');
+        }
+    }
+
+    function atualizarEstadoBotaoExternas() {
+        const total = $('.check-guia-externa:checked').length;
+        const btn = $('#btnEditarAlertasExternas');
+
+        btn.prop('disabled', total === 0);
+
+        if (total === 0) {
+            btn.attr('title', 'Deve selecionar pelo menos uma Guia de Marcha.');
+        } else {
+            btn.attr('title', 'Editar alertas das Guias de Marcha selecionadas.');
+        }
+    }
+
+    function atualizarVisualGuiasInternas() {
+        $('.linha-guia-interna').each(function () {
+            const checkbox = $(this).find('.check-guia-interna');
+            $(this).toggleClass('linha-guia-selecionada', checkbox.is(':checked'));
+        });
+    }
+
+    function atualizarVisualGuiasExternas() {
+        $('.linha-guia-externa').each(function () {
+            const checkbox = $(this).find('.check-guia-externa');
+            $(this).toggleClass('linha-guia-selecionada', checkbox.is(':checked'));
+        });
+    }
+
+    function obterGuiasInternasSelecionadas() {
+        return $('.check-guia-interna:checked').map(function () {
+            return $(this).val();
+        }).get();
+    }
+
+    function obterGuiasExternasSelecionadas() {
+        return $('.check-guia-externa:checked').map(function () {
+            return $(this).val();
+        }).get();
+    }
+
+    function abrirModalGuiasAlertas(tipo, guiaIds) {
+        if (guiaIds.length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Atenção',
+                text: 'Tem de selecionar pelo menos uma guia.'
+            });
+            return;
+        }
+
+        $.ajax({
+            url: "{% url 'ajax_comando_secr_cmd_guias_alertas_modal' %}",
+            type: "POST",
+            traditional: true,
+            data: {
+                tipo: tipo,
+                guia_ids: guiaIds,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            },
+            success: function (response) {
+                if (response.success) {
+                    $('#modalIgnorarAlertasGuiasContent').html(response.html);
+                    $('#modalIgnorarAlertasGuias').modal('show');
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Erro',
+                        text: response.error || 'Não foi possível abrir o formulário.'
+                    });
+                }
+            },
+            error: function (xhr) {
+                let msg = 'Não foi possível abrir o formulário.';
+
+                if (xhr.responseJSON && xhr.responseJSON.error) {
+                    msg = xhr.responseJSON.error;
+                }
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Erro',
+                    text: msg
+                });
+            }
+        });
+    }
+
+    $(document).ready(function () {
+        $(document).on('click', '.linha-guia-interna', function (e) {
+            if ($(e.target).closest('a, button, input').length) {
+                return;
+            }
+
+            const checkbox = $(this).find('.check-guia-interna');
+            checkbox.prop('checked', !checkbox.prop('checked')).trigger('change');
+        });
+
+        $(document).on('click', '.linha-guia-externa', function (e) {
+            if ($(e.target).closest('a, button, input').length) {
+                return;
+            }
+
+            const checkbox = $(this).find('.check-guia-externa');
+            checkbox.prop('checked', !checkbox.prop('checked')).trigger('change');
+        });
+
+        $(document).on('change', '.check-guia-interna', function () {
+            atualizarContadorGuiasInternas();
+            atualizarVisualGuiasInternas();
+            atualizarEstadoBotaoInternas();
+        });
+
+        $(document).on('change', '.check-guia-externa', function () {
+            atualizarContadorGuiasExternas();
+            atualizarVisualGuiasExternas();
+            atualizarEstadoBotaoExternas();
+        });
+
+        $(document).on('click', '#btnEditarAlertasInternas', function () {
+            abrirModalGuiasAlertas('internas', obterGuiasInternasSelecionadas());
+        });
+
+        $(document).on('click', '#btnEditarAlertasExternas', function () {
+            abrirModalGuiasAlertas('externas', obterGuiasExternasSelecionadas());
+        });
+    });
+
+    $(document).on('click', '.btn-toggle-guias', function (e) {
+        e.stopPropagation();
+
+        const tipo = $(this).data('tipo');
+        const $btn = $(this);
+
+        let checks = null;
+
+        if (tipo === 'internas') {
+            checks = $('.check-guia-interna');
+        } else {
+            checks = $('.check-guia-externa');
+        }
+
+        const total = checks.length;
+        const marcadas = checks.filter(':checked').length;
+        const marcarTudo = marcadas < total;
+
+        checks.prop('checked', marcarTudo).trigger('change');
+
+        if (marcarTudo) {
+            $btn.text('Desmarcar tudo');
+        } else {
+            $btn.text('Marcar tudo');
+        }
+
+        atualizarEstadoBotaoInternas();
+        atualizarEstadoBotaoExternas();
+    });
+</script>
 
 </body>
 </html>
