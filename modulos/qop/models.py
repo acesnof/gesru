@@ -154,7 +154,7 @@ class QOPCargoPostoPessoal(models.Model):
                                    sort=True,
                                    verbose_name='Subunidade/Orgão',
                                    related_name="qop_cargo_posto_pessoal_referencia",
-                                   on_delete=models.SET_NULL)
+                                   on_delete=models.CASCADE)
     numero_ordem = models.IntegerField(null=True, blank=True, verbose_name='Nº de Ordem')
     cargo = models.CharField(max_length=255, null=True, blank=True, verbose_name='Cargo')
     posto = models.ManyToManyField(PostosCategoriasCivis, blank=True, verbose_name='Posto')
@@ -169,13 +169,13 @@ class QOPCargoPostoPessoal(models.Model):
                                    blank=True,
                                    verbose_name='Notas',
                                    related_name="notas2")
-
     posicao_primaria = models.BooleanField(default=False, verbose_name='Posição primária (Em caso de acumulação, está a a posição primária)')
     acumulacao = ChainedManyToManyField("self",
                                         chained_field="qop",
                                         chained_model_field="qop",
                                         blank=True,
                                         verbose_name='Acumulação')
+    desativado = models.BooleanField(default=False, verbose_name='Desativado. Cargos em Ordem de Batalha (OB) a activar quando em treino ou emprego operacional.')
     pessoa_vinculada = models.ForeignKey(PessoaVinculada, null=True, blank=True,
                                          related_name="qop_cargo_posto_pessoal_pessoa_vinculada",
                                          verbose_name="Pessoa Vinculada", on_delete=models.CASCADE)

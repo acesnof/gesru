@@ -813,6 +813,72 @@
             XLSX.writeFile(wb, nome);
         }
 
+        function getCookieQOP(name) {
+            let cookieValue = null;
+
+            if (document.cookie && document.cookie !== "") {
+                const cookies = document.cookie.split(";");
+
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+
+                    if (cookie.substring(0, name.length + 1) === (name + "=")) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+
+            return cookieValue;
+        }
+
+        function apagarPosicaoQOP(id) {
+
+            if (!confirm("Tem a certeza que pretende apagar esta posição do QOP?")) {
+                return;
+            }
+
+            $.ajax({
+                url: "/qop/dashboard/ajax/atribuicao/" + id + "/apagar/",
+                type: "POST",
+                data: {
+                    csrfmiddlewaretoken: getCookieQOP("csrftoken")
+                },
+
+                beforeSend: function () {
+                    $("#qop-dashboard-msg").html(
+                        '<span class="text-danger">' +
+                        '<i class="fa fa-spinner fa-spin"></i> A apagar posição...' +
+                        '</span>'
+                    );
+                },
+
+                success: function (data) {
+                    if (data.success) {
+                        $("#qop-dashboard-msg").html(
+                            '<span class="text-success">' + data.message + '</span>'
+                        );
+
+                        if (qopAtualUrl && qopAtualId) {
+                            carregarTabelaQop(qopAtualUrl, qopAtualId);
+                        }
+                    } else {
+                        $("#qop-dashboard-msg").html(
+                            '<span class="text-danger">Não foi possível apagar a posição.</span>'
+                        );
+                    }
+                },
+
+                error: function (xhr) {
+                    $("#qop-dashboard-msg").html(
+                        '<span class="text-danger">' +
+                        'Erro ao apagar a posição. Código: ' + xhr.status +
+                        '</span>'
+                    );
+                }
+            });
+        }
+
         $(document).on("click", "#btn-exportar-qop-excel", function () {
             exportarTabelaQopExcel();
         });

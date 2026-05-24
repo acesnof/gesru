@@ -372,6 +372,7 @@ def _qop_preparar_linha(funcao_organica):
         "acumulacoes": acumulacoes_dados,
         "pessoa": dados_pessoa_principal,
         "classe_data_inicio": classe_data_inicio,
+        "desativado": funcao_organica.desativado,
     }
 
 
@@ -536,6 +537,26 @@ def ajax_qop_atribuicao_editar(request, pk):
     return JsonResponse({
         "success": True,
         "html": html,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(
+    lambda u: u.groups.filter(name="ADMIN Administradores").exists(),
+    login_url="/acesso_negado/"
+)
+@require_POST
+def ajax_qop_atribuicao_apagar(request, pk):
+    funcao_organica = get_object_or_404(
+        QOPCargoPostoPessoal,
+        pk=pk
+    )
+
+    funcao_organica.delete()
+
+    return JsonResponse({
+        "success": True,
+        "message": "Posição apagada com sucesso!",
     })
 
 
@@ -882,6 +903,9 @@ def ajax_qop_resumo(request, qop_id):
             continue
 
         cargo_principal = escolher_cargo_principal_do_grupo(grupo)
+
+        if cargo_principal.desativado:
+            continue
 
         tem_eop = cargo_principal.notas.filter(id=9).exists()
 

@@ -50,6 +50,12 @@ urlpatterns = [
     ),
 
     path(
+        "dashboard/ajax/atribuicao/<int:pk>/apagar/",
+        views.ajax_qop_atribuicao_apagar,
+        name="ajax_qop_atribuicao_apagar"
+    ),
+
+    path(
         "dashboard/ajax/competencia/<int:pk>/editar/",
         views.ajax_qop_competencia_editar,
         name="ajax_qop_competencia_editar"
