@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
 from modulos.qop.forms import QOPResumoThresholdForm, BaseQOPResumoThresholdFormSet
 from modulos.gestao.models import CategoriasMilitares
+import re
 
 
 def _qop_referencias_arvore(qop):
@@ -398,7 +399,7 @@ def pode_editar_competencia_qop(user):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_qop_consultas, login_url="/acesso_negado/")
-def qop_dashboard(request):
+def qop_atribuicao(request):
     qops = QOP.objects.filter(ativo=True).order_by("referencia", "nome")
     postos_qop_filtro = list(
         PostosCategoriasCivis.objects
@@ -1035,6 +1036,303 @@ def ajax_qop_resumo(request, qop_id):
 
     html = render_to_string(
         "qop/partials/_resumo_qop.html",
+        context,
+        request=request,
+    )
+
+    return JsonResponse({
+        "success": True,
+        "html": html,
+    })
+
+
+def _qop_cargo_tem_eop(cargo):
+    return any(nota.id == 9 for nota in cargo.notas.all())
+
+
+def _qop_cargo_tem_pessoa_ativa(cargo):
+    if not cargo.pessoa_vinculada:
+        return False
+
+    return _qop_pessoa_ativa(cargo.pessoa_vinculada)
+
+
+def _qop_criar_grupos_acumulacao(cargos):
+    cargos_por_id = {cargo.id: cargo for cargo in cargos}
+    grupos = []
+    processados = set()
+
+    for cargo in cargos:
+        if cargo.id in processados:
+            continue
+
+        grupo_ids = set()
+        fila = [cargo]
+
+        while fila:
+            atual = fila.pop()
+
+            if atual.id in grupo_ids:
+                continue
+
+            grupo_ids.add(atual.id)
+
+            for acumulado in atual.acumulacao.all():
+                if acumulado.id in cargos_por_id and acumulado.id not in grupo_ids:
+                    fila.append(cargos_por_id[acumulado.id])
+
+            for outro in cargos:
+                for acumulado in outro.acumulacao.all():
+                    if acumulado.id == atual.id and outro.id not in grupo_ids:
+                        fila.append(outro)
+
+        processados.update(grupo_ids)
+
+        grupo = [
+            cargos_por_id[cargo_id]
+            for cargo_id in grupo_ids
+            if cargo_id in cargos_por_id
+        ]
+
+        if len(grupo) > 1:
+            grupos.append(grupo)
+
+    return grupos
+
+
+def _qop_escolher_principal_grupo_acumulacao(grupo):
+    primarias = [
+        cargo for cargo in grupo
+        if cargo.posicao_primaria
+    ]
+
+    if primarias:
+        return sorted(
+            primarias,
+            key=lambda x: (
+                x.numero_ordem if x.numero_ordem is not None else 999999,
+                x.id,
+            )
+        )[0]
+
+    return sorted(
+        grupo,
+        key=lambda x: (
+            x.numero_ordem if x.numero_ordem is not None else 999999,
+            x.id,
+        )
+    )[0]
+
+
+def _qop_linhas_para_tabela(cargos):
+    cargos = sorted(
+        cargos,
+        key=lambda x: (
+            x.referencia.referencia if x.referencia and x.referencia.referencia else "",
+            x.numero_ordem if x.numero_ordem is not None else 999999,
+            x.id,
+        )
+    )
+
+    return [
+        _qop_preparar_linha(cargo)
+        for cargo in cargos
+    ]
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_consultas, login_url='/acesso_negado/')
+def qop_atribuicao_detalhe(request):
+    qops = QOP.objects.filter(ativo=True).order_by("referencia", "nome")
+
+    context = {
+        "qops": qops,
+        "pode_editar_qop": admin_qop_editar(request.user),
+    }
+
+    return render(request, "qop/atribuicao_detalhe.html", context)
+
+
+def _qop_ordem_nota_label(nota_label):
+    """
+    Ordena notas do tipo:
+    (1), (2), ..., (13), (a), (b), ...
+    """
+    texto = (nota_label or "").strip()
+
+    match_numero = re.search(r"\((\d+)\)", texto)
+    if match_numero:
+        return 0, int(match_numero.group(1)), texto
+
+    match_letra = re.search(r"\(([a-zA-Z])\)", texto)
+    if match_letra:
+        return 1, match_letra.group(1).lower(), texto
+
+    return 2, texto
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_consultas, login_url="/acesso_negado/")
+def ajax_qop_atribuicao_detalhe(request, qop_id):
+    qop = get_object_or_404(QOP, pk=qop_id, ativo=True)
+
+    acumulacao_queryset = (
+        QOPCargoPostoPessoal.objects
+        .select_related(
+            "qop",
+            "referencia",
+            "pessoa_vinculada",
+            "pessoa_vinculada__user",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "pessoa_vinculada__user__pessoa_vinculada_foto",
+        )
+        .prefetch_related("posto", "notas")
+        .order_by(
+            "referencia__referencia",
+            F("numero_ordem").asc(nulls_first=True),
+            "id",
+        )
+    )
+
+    cargos = list(
+        QOPCargoPostoPessoal.objects
+        .filter(qop=qop, numero_ordem__isnull=False)
+        .select_related(
+            "qop",
+            "referencia",
+            "pessoa_vinculada",
+            "pessoa_vinculada__user",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "pessoa_vinculada__user__pessoa_vinculada_foto",
+        )
+        .prefetch_related(
+            "posto",
+            "notas",
+            Prefetch("acumulacao", queryset=acumulacao_queryset),
+        )
+        .order_by(
+            "referencia__referencia",
+            F("numero_ordem").asc(nulls_first=True),
+            "id",
+        )
+    )
+
+    grupos_acumulacao = _qop_criar_grupos_acumulacao(cargos)
+
+    ids_cargos_em_acumulacao = set()
+
+    for grupo in grupos_acumulacao:
+        for cargo in grupo:
+            ids_cargos_em_acumulacao.add(cargo.id)
+
+    notas_dict = {}
+
+    for cargo in cargos:
+        if cargo.id in ids_cargos_em_acumulacao:
+            continue
+
+        if _qop_cargo_tem_eop(cargo):
+            continue
+
+        for nota in cargo.notas.all():
+            if nota.id == 9:
+                continue
+
+            if nota.id not in notas_dict:
+                notas_dict[nota.id] = {
+                    "nota": nota,
+                    "linhas": [],
+                }
+
+            notas_dict[nota.id]["linhas"].append(
+                _qop_preparar_linha(cargo)
+            )
+
+    notas_seccoes = sorted(
+        notas_dict.values(),
+        key=lambda x: (
+            _qop_ordem_nota_label(x["nota"].nota_label),
+            x["nota"].id,
+        )
+    )
+
+    acumulacoes_seccoes = []
+
+    for grupo in grupos_acumulacao:
+        principal = _qop_escolher_principal_grupo_acumulacao(grupo)
+
+        grupo_ordenado = sorted(
+            grupo,
+            key=lambda x: (
+                0 if x.id == principal.id else 1,
+                x.numero_ordem if x.numero_ordem is not None else 999999,
+                x.id,
+            )
+        )
+
+        tem_atribuicao_manual = False
+
+        for cargo in grupo_ordenado:
+            if cargo.id != principal.id and _qop_cargo_tem_pessoa_ativa(cargo):
+                tem_atribuicao_manual = True
+
+        acumulacoes_seccoes.append({
+            "principal": principal,
+            "tem_atribuicao_manual": tem_atribuicao_manual,
+            "linhas": _qop_linhas_para_tabela(grupo_ordenado),
+        })
+
+    acumulacoes_seccoes = sorted(
+        acumulacoes_seccoes,
+        key=lambda x: (
+            x["principal"].numero_ordem if x["principal"].numero_ordem is not None else 999999,
+            x["principal"].id,
+        )
+    )
+
+    cargos_eop = [
+        cargo for cargo in cargos
+        if _qop_cargo_tem_eop(cargo)
+    ]
+
+    linhas_eop = _qop_linhas_para_tabela(cargos_eop)
+
+    alertas_acumulacoes = []
+
+    for index, seccao in enumerate(acumulacoes_seccoes, start=1):
+        seccao["html_id"] = f"acumulacao-alerta-{index}"
+
+        if seccao["tem_atribuicao_manual"]:
+            principal = seccao["principal"]
+
+            alertas_acumulacoes.append({
+                "html_id": seccao["html_id"],
+                "referencia": principal.referencia.referencia if principal.referencia else "",
+                "subunidade_orgao": principal.referencia.subunidade_orgao if principal.referencia else "",
+                "numero_ordem": principal.numero_ordem,
+                "cargo": principal.cargo,
+            })
+
+    context = {
+        "qop": qop,
+        "notas_seccoes": notas_seccoes,
+        "acumulacoes_seccoes": acumulacoes_seccoes,
+        "alertas_acumulacoes": alertas_acumulacoes,
+        "linhas_eop": linhas_eop,
+        "pode_editar_qop": admin_qop_editar(request.user),
+        "pode_editar_competencia_qop": pode_editar_competencia_qop(request.user),
+    }
+
+    html = render_to_string(
+        "qop/partials/_atribuicao_detalhe_qop.html",
         context,
         request=request,
     )

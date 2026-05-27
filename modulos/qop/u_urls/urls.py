@@ -35,28 +35,36 @@ urlpatterns = [
         name="ajax_qop_resumo_thresholds"
     ),
 
-    path('dashboard/', views.qop_dashboard, name='qop_dashboard'),
+    path('atribuicao/', views.qop_atribuicao, name='qop_atribuicao'),
+
+    path('atribuicao/detalhe/', views.qop_atribuicao_detalhe, name='qop_atribuicao_detalhe'),
 
     path(
-        "dashboard/ajax/qop/<int:qop_id>/tabela/",
+        "atribuicao/detalhe/ajax/qop/<int:qop_id>/",
+        views.ajax_qop_atribuicao_detalhe,
+        name="ajax_qop_atribuicao_detalhe"
+    ),
+
+    path(
+        "atribuicao/ajax/qop/<int:qop_id>/tabela/",
         views.ajax_qop_atribuicao_tabela,
         name="ajax_qop_atribuicao_tabela"
     ),
 
     path(
-        "dashboard/ajax/atribuicao/<int:pk>/editar/",
+        "atribuicao/ajax/atribuicao/<int:pk>/editar/",
         views.ajax_qop_atribuicao_editar,
         name="ajax_qop_atribuicao_editar"
     ),
 
     path(
-        "dashboard/ajax/atribuicao/<int:pk>/apagar/",
+        "atribuicao/ajax/atribuicao/<int:pk>/apagar/",
         views.ajax_qop_atribuicao_apagar,
         name="ajax_qop_atribuicao_apagar"
     ),
 
     path(
-        "dashboard/ajax/competencia/<int:pk>/editar/",
+        "atribuicao/ajax/competencia/<int:pk>/editar/",
         views.ajax_qop_competencia_editar,
         name="ajax_qop_competencia_editar"
     ),

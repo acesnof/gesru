@@ -1,0 +1,228 @@
+{% load static %}
+{% load admin_tags %}
+
+<div class="table-responsive">
+    <table class="tabela_qop_compge">
+        <thead>
+        <tr>
+            <th class="th-red">Ref.</th>
+            <th class="th-red">Subun/Orgãos</th>
+            <th class="th-red">Nº<br>Ordem</th>
+            <th class="th-red">Cargo</th>
+            <th class="th-red">Posto</th>
+            <th class="th-red">Especialidade</th>
+            <th class="th-red">Competência</th>
+
+            <th class="th-green"></th>
+            <th class="th-green">NIM</th>
+            <th class="th-green">Posto</th>
+            <th class="th-green">Arma/Svç</th>
+            <th class="th-green">Nome</th>
+            <th class="th-green">Início<br>Funções</th>
+            <th class="th-green">OS</th>
+            <th class="th-green">Tipo</th>
+
+            {% if pode_editar_qop %}
+                <th class="th-green"></th>
+            {% endif %}
+        </tr>
+        </thead>
+
+        <tbody>
+        {% for linha in linhas_qop %}
+            <tr {% if linha.desativado %}style="background-color: rgba(200, 200, 200, 0.5);"{% endif %}>
+                <td class="td-ref">{{ linha.referencia }}</td>
+                <td class="td-subun">{{ linha.subunidade_orgao }}</td>
+
+                <td class="td-nowrap">
+                    {{ linha.numero_ordem }}
+
+                    {% if linha.mostrar_acumulacao %}
+                        {% for acumulada in linha.acumulacoes %}
+                            <small class="text-danger">
+                                <b>(Acum. {{ acumulada.numero_ordem }})</b>
+                            </small>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if linha.tem_nota_eop %}
+                        <small class="text-navy"><b>(EOp)</b></small>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if linha.cargo %}
+                        <a title="{{ linha.postos_titulo }} / {{ linha.qe_af_esp_cat_car }}">
+                            {{ linha.cargo }}
+                        </a>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% for posto in linha.postos %}
+                        {{ posto }}
+                    {% endfor %}
+                </td>
+
+                <td>{{ linha.qe_af_esp_cat_car }}</td>
+
+                <td class="td-competencia">
+                    <div class="competencia-wrapper">
+                        <div class="competencia-texto">
+                            {% if linha.competencia %}
+                                {{ linha.competencia }}
+                            {% endif %}
+                        </div>
+
+                        {% if pode_editar_competencia_qop and linha.numero_ordem %}
+                            <div class="competencia-btn">
+                                <a href="{% url 'ajax_qop_competencia_editar' linha.id %}"
+                                   class="btn-abrir-modal-competencia-qop"
+                                   title="Editar competência">
+                                    <i class="fa-solid fa-square-pen text-navy fa-2x"></i>
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </td>
+
+                <td class="td-nowrap" style="font-size: 11px;">
+                    {% if linha.mostrar_acumulacao %}
+                        {% for acumulada in linha.acumulacoes %}
+                            {% if acumulada.foto %}
+                                <img style="border-radius: 5px;"
+                                     src="/mediafiles/{{ acumulada.foto }}"
+                                     class="zzz"
+                                     width="35px"
+                                     height="35px"
+                                     alt="Utilizador">
+                            {% else %}
+                                <img style="border-radius: 5px"
+                                     src="{% static 'img/fotos/user.png' %}"
+                                     width="35px"
+                                     height="35px"
+                                     alt="Utilizador">
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        {% if linha.pessoa.ativo %}
+                            {% if linha.pessoa.foto %}
+                                <img style="border-radius: 5px"
+                                     src="/mediafiles/{{ linha.pessoa.foto }}"
+                                     class="zzz"
+                                     width="35px"
+                                     height="35px"
+                                     alt="Utilizador">
+                            {% else %}
+                                <img style="border-radius: 5px"
+                                     src="{% static 'img/fotos/user.png' %}"
+                                     width="35px"
+                                     height="35px"
+                                     alt="Utilizador">
+                            {% endif %}
+                        {% endif %}
+                    {% endif %}
+                </td>
+
+                <td style="vertical-align: middle; font-size: 11px;">
+                    {% if linha.mostrar_acumulacao %}
+                        {% for acumulada in linha.acumulacoes %}
+                            {{ acumulada.nim }}
+                        {% endfor %}
+                    {% else %}
+                        {{ linha.pessoa.nim }}
+                    {% endif %}
+                </td>
+
+                <td style="vertical-align: middle; font-size: 11px;">
+                    {% if linha.mostrar_acumulacao %}
+                        {% for acumulada in linha.acumulacoes %}
+                            {% if acumulada.posto %}
+                                <b>{{ acumulada.posto }}</b>
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        {% if linha.pessoa.posto %}
+                            <b>{{ linha.pessoa.posto }}</b>
+                        {% endif %}
+                    {% endif %}
+                </td>
+
+                <td style="vertical-align: middle; font-size: 11px;">
+                    {% if linha.mostrar_acumulacao %}
+                        {% for acumulada in linha.acumulacoes %}
+                            {{ acumulada.arma_servico }}
+                        {% endfor %}
+                    {% else %}
+                        {{ linha.pessoa.arma_servico }}
+                    {% endif %}
+                </td>
+
+                <td style="vertical-align: middle; font-size: 11px;">
+                    {% if linha.mostrar_acumulacao %}
+                        {% for acumulada in linha.acumulacoes %}
+                            {{ acumulada.nome }}
+                        {% endfor %}
+                    {% else %}
+                        {{ linha.pessoa.nome }}
+                    {% endif %}
+                </td>
+
+                {% if linha.mostrar_acumulacao %}
+                    <td style="vertical-align: middle; font-size: 11px;">
+                        {% for acumulada in linha.acumulacoes %}
+                            {{ acumulada.data_inicio_funcoes|date:'d/m/Y' }}
+                        {% endfor %}
+                    </td>
+                {% else %}
+                    <td class="{{ linha.classe_data_inicio }}"
+                        style="vertical-align: middle; font-size: 11px;">
+                        {% if linha.pessoa.ativo %}
+                            {{ linha.pessoa.data_inicio_funcoes|date:'d/m/Y' }}
+                        {% endif %}
+                    </td>
+                {% endif %}
+
+                <td style="vertical-align: middle; font-size: 11px;">
+                    {% if linha.mostrar_acumulacao %}
+                        {% for acumulada in linha.acumulacoes %}
+                            {{ acumulada.os_data_inicio_funcoes }}
+                        {% endfor %}
+                    {% else %}
+                        {% if linha.pessoa.ativo %}
+                            {{ linha.pessoa.os_data_inicio_funcoes }}
+                        {% endif %}
+                    {% endif %}
+                </td>
+
+                <td style="vertical-align: middle; font-size: 11px;">
+                    {% if not linha.mostrar_acumulacao %}
+                        {% if linha.pessoa.ativo %}
+                            {{ linha.pessoa.tipo }}
+                        {% endif %}
+                    {% endif %}
+                </td>
+
+                {% if pode_editar_qop %}
+                    <td class="td-actions">
+                        {% if linha.numero_ordem %}
+                            <a title="Editar posição"
+                               href="{% url 'ajax_qop_atribuicao_editar' linha.id %}"
+                               class="btn-abrir-modal-qop">
+                                <i class="fa-solid fa-square-pen text-navy fa-3x"></i>
+                            </a>
+                        {% endif %}
+                    </td>
+                {% endif %}
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="{% if pode_editar_qop %}16{% else %}15{% endif %}"
+                    style="text-align: center;">
+                    {{ empty_text|default:"Não existem dados para apresentar." }}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>

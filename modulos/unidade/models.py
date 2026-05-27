@@ -16,6 +16,7 @@ from django.db import models
 from django.utils import timezone
 from modulos.pessoas.vinculadas.models import PessoaVinculada
 
+
 # Gastos Mensais
 
 # Impressões
@@ -810,7 +811,6 @@ class DistribuicaoMaterialInformatico(models.Model):
 auditlog.register(DistribuicaoMaterialInformatico)
 
 
-
 class GuiaEntrega(models.Model):
     class Meta:
         verbose_name = "Guia de Entrega"
@@ -1249,6 +1249,7 @@ class ReuniaoComandoAtividadePendente(models.Model):
 
 auditlog.register(ReuniaoComandoAtividadePendente)
 
+
 # =========================================================
 # Gestão de Eventos e Tarefas
 # =========================================================
@@ -1495,10 +1496,10 @@ class GestaoEventosTarefas(models.Model):
     @property
     def efetivo_total(self):
         return (
-            (self.efetivo_oficiais or 0) +
-            (self.efetivo_sargentos or 0) +
-            (self.efetivo_pracas or 0) +
-            (self.efetivo_civis or 0)
+                (self.efetivo_oficiais or 0) +
+                (self.efetivo_sargentos or 0) +
+                (self.efetivo_pracas or 0) +
+                (self.efetivo_civis or 0)
         )
 
     def __str__(self):
@@ -1544,3 +1545,85 @@ class GestaoEventosTarefas(models.Model):
 
 
 auditlog.register(GestaoEventosTarefas)
+
+
+class MatrizGUT(models.Model):
+    class Meta:
+        ordering = ['-pontuacao_gut', 'gravidade', 'urgencia', 'tendencia']
+        verbose_name = 'Matriz GUT'
+        verbose_name_plural = 'Matriz GUT'
+
+    gravidade = models.PositiveSmallIntegerField(
+        choices=[
+            (1, '1 - Sem gravidade'),
+            (2, '2 - Pouco grave'),
+            (3, '3 - Grave'),
+            (4, '4 - Muito grave'),
+            (5, '5 - Extremamente grave'),
+        ],
+        verbose_name='Gravidade'
+    )
+
+    urgencia = models.PositiveSmallIntegerField(
+        choices=[
+            (1, '1 - Pode esperar'),
+            (2, '2 - Pouco urgente'),
+            (3, '3 - Urgente'),
+            (4, '4 - Muito urgente'),
+            (5, '5 - Necessita ação imediata'),
+        ],
+        verbose_name='Urgência'
+    )
+
+    tendencia = models.PositiveSmallIntegerField(
+        choices=[
+            (1, '1 - Não irá piorar'),
+            (2, '2 - Irá piorar a longo prazo'),
+            (3, '3 - Irá piorar a médio prazo'),
+            (4, '4 - Irá piorar a curto prazo'),
+            (5, '5 - Irá piorar rapidamente'),
+        ],
+        verbose_name='Tendência'
+    )
+
+    pontuacao_gut = models.PositiveSmallIntegerField(
+        verbose_name='Pontuação GUT',
+        editable=False
+    )
+
+    observacoes = models.TextField(
+        verbose_name='Observações',
+        blank=True,
+        null=True
+    )
+
+    date_stamp = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Data de criação'
+    )
+
+    update_stamp = models.DateTimeField(
+        auto_now=True,
+        verbose_name='Data de atualização'
+    )
+
+    def save(self, *args, **kwargs):
+        self.pontuacao_gut = self.gravidade * self.urgencia * self.tendencia
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'GUT: {self.pontuacao_gut} | G:{self.gravidade} U:{self.urgencia} T:{self.tendencia}'
+
+
+class PlanoGeralManutencaoUnidade(models.Model):
+    class Meta:
+        ordering = ['data']
+        verbose_name = 'Plano de Manutençao da Unidade'
+        verbose_name_plural = 'Planos de Manutençao da Unidade'
+
+    data = models.DateField(blank=False, null=True, verbose_name='Data')
+    pb = models.PositiveIntegerField(null=True, blank=False, verbose_name='Preto/Branco')
+    cores = models.PositiveIntegerField(null=True, blank=False, verbose_name='Cores')
+
+    def __str__(self):
+        return '{} - {}/{}'.format(self.data, self.pb, self.cores)
