@@ -473,6 +473,18 @@ def ajax_qop_atribuicao_tabela(request, qop_id):
 
     linhas_qop = [_qop_preparar_linha(funcao) for funcao in funcoes_organicas]
 
+    existem_posicoes_para_limpar = (
+        QOPCargoPostoPessoal.objects
+        .filter(
+            qop=qop,
+            pessoa_vinculada__isnull=False,
+        )
+        .exclude(
+            pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"
+        )
+        .exists()
+    )
+
     html = render_to_string(
         "qop/includes/tabela_atribuicao_qop.html",
         {
@@ -480,6 +492,7 @@ def ajax_qop_atribuicao_tabela(request, qop_id):
             "linhas_qop": linhas_qop,
             "pode_editar_qop": admin_qop_editar(request.user),
             "pode_editar_competencia_qop": pode_editar_competencia_qop(request.user),
+            "existem_posicoes_para_limpar": existem_posicoes_para_limpar,
         },
         request=request,
     )
@@ -1340,4 +1353,86 @@ def ajax_qop_atribuicao_detalhe(request, qop_id):
     return JsonResponse({
         "success": True,
         "html": html,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_editar, login_url="/acesso_negado/")
+def ajax_qop_limpar_posicoes_modal(request, qop_id):
+    qop = get_object_or_404(QOP, pk=qop_id)
+
+    posicoes = (
+        QOPCargoPostoPessoal.objects
+        .filter(
+            qop=qop,
+            pessoa_vinculada__isnull=False,
+        )
+        .select_related(
+            "qop",
+            "referencia",
+            "pessoa_vinculada",
+            "pessoa_vinculada__user",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual",
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao",
+            "pessoa_vinculada__user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+        )
+        .exclude(
+            pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"
+        )
+        .order_by(
+            "referencia__referencia",
+            F("numero_ordem").asc(nulls_last=True),
+            "id",
+        )
+    )
+
+    html = render_to_string(
+        "qop/includes/modal_limpar_posicoes.html",
+        {
+            "qop": qop,
+            "posicoes": posicoes,
+        },
+        request=request,
+    )
+
+    return JsonResponse({
+        "success": True,
+        "html": html,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_editar, login_url="/acesso_negado/")
+@require_POST
+def ajax_qop_limpar_posicoes_confirmar(request, qop_id):
+    qop = get_object_or_404(QOP, pk=qop_id)
+
+    posicoes = (
+        QOPCargoPostoPessoal.objects
+        .filter(
+            qop=qop,
+            pessoa_vinculada__isnull=False,
+        )
+        .select_related(
+            "pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual"
+        )
+        .exclude(
+            pessoa_vinculada__user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"
+        )
+    )
+
+    total = posicoes.count()
+
+    posicoes.update(
+        pessoa_vinculada=None,
+        data_inicio_funcoes=None,
+        os_data_inicio_funcoes=None,
+        tipo_funcao_organica=None,
+    )
+
+    return JsonResponse({
+        "success": True,
+        "message": f"Foram limpas {total} posição(ões).",
     })

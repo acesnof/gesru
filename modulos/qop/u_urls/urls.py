@@ -40,6 +40,18 @@ urlpatterns = [
     path('atribuicao/detalhe/', views.qop_atribuicao_detalhe, name='qop_atribuicao_detalhe'),
 
     path(
+        "atribuicao/ajax/qop/<int:qop_id>/limpar-posicoes/",
+        views.ajax_qop_limpar_posicoes_modal,
+        name="ajax_qop_limpar_posicoes_modal"
+    ),
+
+    path(
+        "atribuicao/ajax/qop/<int:qop_id>/limpar-posicoes/confirmar/",
+        views.ajax_qop_limpar_posicoes_confirmar,
+        name="ajax_qop_limpar_posicoes_confirmar"
+    ),
+
+    path(
         "atribuicao/detalhe/ajax/qop/<int:qop_id>/",
         views.ajax_qop_atribuicao_detalhe,
         name="ajax_qop_atribuicao_detalhe"

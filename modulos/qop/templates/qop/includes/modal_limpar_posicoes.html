@@ -1,0 +1,90 @@
+{% load static %}
+{% load admin_tags %}
+
+<div class="modal-header">
+    <h4 class="modal-title">
+        Limpar Posições
+        <small style="color: #fff;">
+            {% if qop.referencia %}[{{ qop.referencia }}]{% endif %}
+            {{ qop.nome }}
+        </small>
+    </h4>
+</div>
+
+<form id="form-qop-limpar-posicoes"
+      method="post"
+      action="{% url 'ajax_qop_limpar_posicoes_confirmar' qop.id %}">
+    {% csrf_token %}
+
+    <div class="modal-body">
+
+        <div id="qop-modal-alertas"></div>
+
+        <div class="alert alert-warning" style="border-radius: 0;">
+            <i class="fa fa-exclamation-triangle"></i>
+            Esta operação vai limpar todas as posições abaixo, porque têm pessoa atribuída mas a situação atual dessa pessoa não é
+            <strong>Ativo</strong>.
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover" style="font-size: 10px;">
+                <thead>
+                <tr style="color: white;">
+                    <th style="background: #e95766;">Ref.</th>
+                    <th style="background: #e95766;">Subun/Orgão</th>
+                    <th style="background: #e95766;">Nº Ordem</th>
+                    <th style="background: #e95766;">Cargo</th>
+                    <th style="background: #e95766;">Posto Cargo</th>
+                    <th style="background: #e95766;">Especialidade</th>
+                    <th style="background: #1ab394;">Identificação</th>
+                    <th style="background: #1ab394;">Situação Atual</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                {% for posicao in posicoes %}
+                    <tr>
+                        <td>{{ posicao.referencia.referencia }}</td>
+                        <td>{{ posicao.referencia.subunidade_orgao }}</td>
+                        <td>{{ posicao.numero_ordem }}</td>
+                        <td>{{ posicao.cargo }}</td>
+                        <td>
+                            {% for posto in posicao.posto.all %}
+                                {{ posto.abreviatura }}{% if not forloop.last %}, {% endif %}
+                            {% endfor %}
+                        </td>
+                        <td>{{ posicao.qe_af_esp_cat_car }}</td>
+                        <td>{{ posicao.pessoa_vinculada.nim_posto_forma_arma_nome_completo }}</td>
+                        <td>
+                            <span class="label label-danger">
+                                {{ posicao.pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual|default:"Sem situação" }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="11" class="text-center">
+                            Não existem posições para limpar.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <div class="modal-footer">
+        {% if posicoes %}
+            <button class="btn btn-danger btn-sm" type="submit">
+                <i class="fa fa-trash"></i> Limpar posições
+            </button>
+        {% endif %}
+
+        <button class="btn btn-outline btn-white btn-sm"
+                type="button"
+                data-dismiss="modal">
+            <i class="fa fa-undo-alt"></i> Cancelar
+        </button>
+    </div>
+</form>
