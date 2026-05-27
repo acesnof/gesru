@@ -23,6 +23,7 @@ from modulos.gestao.models import (
     SituacoesAtuais,
     Subunidades,
     FormandosFormacaoEmCurso,
+    GestaoContratualMilitar
 )
 
 from datetime import date
@@ -691,23 +692,183 @@ def em_secpes_pessoal_dashboard(request):
     ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
 
     adidos_sem_formacao = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada_colocacao__subunidade__isnull=False) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=["Adido", "Adido Permanente"]) |
-         (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(user__pessoa_vinculada_identificacao__em_formacao=True)))
-    ).exclude(
-        user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=hoje, user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=hoje
-    ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem').distinct()
-
-    passagem_disponibilidade = PessoaVinculada.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")
-    ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
+        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=[
+            "Adido",
+            "Adido Permanente",
+        ])
+    ).exclude(
+        user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=hoje,
+        user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=hoje
+    ).select_related(
+        'user',
+        'user__pessoa_vinculada_identificacao',
+        'user__pessoa_vinculada_identificacao__posto_categoria_civil',
+        'user__pessoa_vinculada_identificacao__situacao_atual',
+        'user__pessoa_vinculada_colocacao',
+        'user__pessoa_vinculada_colocacao__subunidade',
+    ).order_by(
+        'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem',
+        'user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa'
+    ).distinct()
+
+    situacoes_verificar_contratos = []
+
+    gestoes_para_verificacao_contratos = (
+        GestaoContratualMilitar.objects
+        .filter(
+            user__pessoa_vinculada__conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+            user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=["RV", "RC", "RCE"],
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=[
+                "CCS",
+                "CompGE",
+                "BTm/CCS",
+                "BTm/CTm",
+                "BTm/CTmAp",
+            ],
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+        )
+        .prefetch_related("contratos", "contratos__intervalos")
+        .order_by(
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        )
+    )
+
+    for gestao in gestoes_para_verificacao_contratos:
+        contratos = list(
+            gestao.contratos.all().order_by("ordem_visualizacao", "id")
+        )
+
+        if not contratos:
+            continue
+
+        contrato_valido_hoje = None
+
+        for contrato in contratos:
+            if contrato.data_inicio and contrato.fim_visual:
+                if contrato.data_inicio <= hoje <= contrato.fim_visual:
+                    contrato_valido_hoje = contrato
+                    break
+
+        if contrato_valido_hoje:
+            continue
+
+        ultimo_contrato = contratos[-1]
+
+        if ultimo_contrato.fim_visual and ultimo_contrato.fim_visual < hoje:
+            situacoes_verificar_contratos.append({
+                "pessoa": gestao.user.pessoa_vinculada,
+                "gestao": gestao,
+                "contrato": ultimo_contrato,
+                "motivo": "Terminou o último contrato",
+                "data": ultimo_contrato.fim_visual,
+                "url": f"/gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/individual/?pk={gestao.user.pessoa_vinculada.pk}",
+            })
+
+    alertas_contratos_renovacao = []
+
+    gestoes_contratuais_novas = (
+        GestaoContratualMilitar.objects
+        .filter(
+            Q(user__pessoa_vinculada__conta_administrativa=False) &
+            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
+            (
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+            ) &
+            Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
+            Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=["RV", "RC", "RCE"])
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        )
+        .prefetch_related("contratos", "contratos__intervalos")
+        .order_by(
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        )
+    )
+
+    for gestao in gestoes_contratuais_novas:
+        for contrato in gestao.contratos.all().order_by("ordem_visualizacao", "id"):
+            if contrato.mostrar_alerta_renovacao_index:
+                itens_em_falta = []
+
+                if not contrato.declaracao_ok:
+                    itens_em_falta.append("Declaração")
+
+                if not contrato.fav_ok:
+                    itens_em_falta.append("FAV")
+
+                if not contrato.publicacao_os_ok:
+                    itens_em_falta.append("OS")
+
+                if itens_em_falta:
+                    alertas_contratos_renovacao.append({
+                        "gestao": gestao,
+                        "contrato": contrato,
+                        "pessoa": gestao.user.pessoa_vinculada,
+                        "itens_em_falta": itens_em_falta,
+                        "url": f"/gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/individual/?pk={gestao.user.pessoa_vinculada.pk}",
+                    })
+
+    pessoas_alvo_gestao_contratual = (
+        PessoaVinculada.objects
+        .filter(
+            conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+            user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=["RV", "RC", "RCE"],
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=[
+                "CCS",
+                "CompGE",
+                "BTm/CCS",
+                "BTm/CTm",
+                "BTm/CTmAp",
+            ],
+        )
+        .filter(
+            Q(user__gestao_contratual_militar__isnull=True) |
+            Q(user__gestao_contratual_militar__data_incorporacao__isnull=True)
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+        )
+        .order_by(
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        )
+        .distinct()
+    )
 
     context = {
         'formandos': formandos,
         'adidos_sem_formacao': adidos_sem_formacao,
-        'passagem_disponibilidade': passagem_disponibilidade,
+        'situacoes_verificar_contratos': situacoes_verificar_contratos,
 
         'check_seg': check_seg,
         'check_ter': check_ter,
@@ -746,6 +907,9 @@ def em_secpes_pessoal_dashboard(request):
         ],
 
         'pessoas_vinculadas': pessoas_vinculadas,
+
+        "alertas_contratos_renovacao": alertas_contratos_renovacao,
+        "pessoas_alvo_gestao_contratual": pessoas_alvo_gestao_contratual,
 
         'nr_efetivo_total': nr_efetivo_total,
         'nr_efetivo_ativo': nr_efetivo_ativo,
