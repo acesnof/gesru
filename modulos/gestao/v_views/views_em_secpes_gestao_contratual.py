@@ -254,13 +254,28 @@ def _queryset_pessoas_gestao_contratual_individual():
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_gestao_contratual(request, pk=None):
     em_secpes_pessoal = 1
-    pessoas = _queryset_pessoas_gestao_contratual_index()
 
+    pessoas = list(_queryset_pessoas_gestao_contratual_index())
+    user_ids = [p.user_id for p in pessoas]
+
+    gestoes_qs = (
+        GestaoContratualMilitar.objects
+        .filter(user_id__in=user_ids)
+        .prefetch_related('contratos', 'contratos__intervalos')
+    )
+
+    # Recalcula para garantir que o index já mostra as datas corrigidas
+    # depois das alterações na lógica dos 14/18 anos.
+    for gestao in gestoes_qs:
+        if gestao.data_incorporacao and gestao.regime_inicial:
+            gestao.regenerar_contratos()
+
+    # Volta a carregar depois do recalcular, para evitar contratos em cache.
     gestoes = {
         g.user_id: g
         for g in (
             GestaoContratualMilitar.objects
-            .filter(user_id__in=[p.user_id for p in pessoas])
+            .filter(user_id__in=user_ids)
             .prefetch_related('contratos', 'contratos__intervalos')
         )
     }
@@ -277,7 +292,12 @@ def em_secpes_gestao_contratual(request, pk=None):
         'em_secpes_pessoal': em_secpes_pessoal,
         'linhas': linhas,
     }
-    return render(request, 'gestao/comum/gestao_efetivos/gestao_contratual/index.html', context)
+
+    return render(
+        request,
+        'gestao/comum/gestao_efetivos/gestao_contratual/index.html',
+        context
+    )
 
 
 @login_required(login_url="/login/")

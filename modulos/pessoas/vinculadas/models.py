@@ -13668,6 +13668,33 @@ class GestaoContratualMilitar(models.Model):
     def _cursor_servico_final(self, anos_totais):
         return self.data_incorporacao + relativedelta(years=anos_totais)
 
+    def _cursor_final_rce_por_inicio_real(self, data_inicio_rce, anos_totais, dias_ja_contados=0):
+        """
+        Calcula o cursor final do RCE.
+
+        Regra:
+        - O RCE começa na data real de entrada em RCE.
+        - Se não houvesse tempo anterior contado, 14 anos a começar em
+          19/12/2025 terminariam em 18/12/2039.
+          Isto corresponde a um cursor final de 19/12/2039.
+        - O tempo anterior que já contou nas fileiras reduz esse cursor final.
+
+        Exemplo:
+        data_inicio_rce = 19/12/2025
+        anos_totais = 14
+        dias_ja_contados = 126
+
+        cursor final = 19/12/2039 - 126 dias = 15/08/2039
+        fim visual do último contrato = 14/08/2039
+        """
+        if not data_inicio_rce or not anos_totais:
+            return None
+
+        if dias_ja_contados < 0:
+            dias_ja_contados = 0
+
+        return data_inicio_rce + relativedelta(years=anos_totais) - timedelta(days=dias_ja_contados)
+
     def _inicio_primeiro_regime(self):
         if self.regime_inicial == 'RV':
             return self.data_incorporacao
@@ -13694,24 +13721,25 @@ class GestaoContratualMilitar(models.Model):
 
     def _dias_servico_inicial_ate_limite(self, data_limite):
         """
-        Conta o tempo militar antes do 1.º contrato/regime.
+        Conta tempo militar inicial antes do 1.º contrato/regime.
 
-        Exemplos:
-        - Regime inicial RC:
-            conta desde a incorporação até à véspera do 1.º RC
-        - Regime inicial RCE:
-            conta desde a incorporação até à véspera do 1.º RCE
-        - Regime inicial RV:
-            não conta nada aqui, porque o RV começa na própria incorporação
+        Regra:
+        - Se existir data_fim_instrucao_complementar, o período de IC
+          não conta para os 14/18 anos.
+        - Portanto, com IC, este método devolve 0.
+        - Se não existir IC, mantém-se a lógica anterior:
+          conta desde a incorporação até à véspera do 1.º regime.
         """
         if not self.data_incorporacao or not data_limite:
+            return 0
+
+        if self.data_fim_instrucao_complementar:
             return 0
 
         inicio_primeiro_regime = self._inicio_primeiro_regime()
         if not inicio_primeiro_regime:
             return 0
 
-        # Se o primeiro regime começa logo na incorporação, não há período inicial separado
         if inicio_primeiro_regime <= self.data_incorporacao:
             return 0
 
@@ -13727,7 +13755,7 @@ class GestaoContratualMilitar(models.Model):
 
     def _dias_servico_militar_ate(self, data_limite, regimes=None):
         """
-        Conta TODO o tempo militar contabilizável até uma data limite:
+        Conta o tempo militar contabilizável até uma data limite:
         - período inicial desde a incorporação até à véspera do 1.º regime
         - contratos dos regimes indicados
         - desconta intervalos
@@ -13912,32 +13940,35 @@ class GestaoContratualMilitar(models.Model):
 
     def _duracoes_rce_inicial(self, anos_totais, data_inicio_real_rce):
         """
-        Regime inicial = RCE
+        Regime inicial = RCE.
 
         Regra:
-        - o máximo total continua a contar desde a incorporação
-        - conta o período militar inicial entre incorporação e início do 1.º RCE
-        - não conta hiatos fora das fileiras
+        - O RCE começa na data real de início do RCE.
+        - Se existir IC, o tempo da IC não conta.
+        - Se não existir IC e houver tempo entre incorporação e início do RCE,
+          esse tempo anterior conta e reduz os 14/18 anos.
         """
         if not self.data_incorporacao or not data_inicio_real_rce or not anos_totais:
             return []
-
-        cursor_final_servico = self._cursor_servico_final(anos_totais)
 
         dias_servico_ja_contados = self._dias_servico_militar_ate(
             data_limite=data_inicio_real_rce,
             regimes=['RCE']
         )
 
-        cursor_servico_atual = self.data_incorporacao + timedelta(days=dias_servico_ja_contados)
+        cursor_servico_atual = data_inicio_real_rce
+        cursor_final_servico = self._cursor_final_rce_por_inicio_real(
+            data_inicio_rce=data_inicio_real_rce,
+            anos_totais=anos_totais,
+            dias_ja_contados=dias_servico_ja_contados
+        )
 
-        if cursor_servico_atual >= cursor_final_servico:
+        if not cursor_final_servico or cursor_servico_atual >= cursor_final_servico:
             return []
 
         contratos = []
         numero = 1
 
-        # 1.º contrato RCE = até 4 anos
         primeiro_fim_servico = min(
             cursor_servico_atual + relativedelta(years=4),
             cursor_final_servico
@@ -13954,12 +13985,12 @@ class GestaoContratualMilitar(models.Model):
             numero += 1
             cursor_servico_atual = primeiro_fim_servico
 
-        # Restantes contratos de 2 em 2 anos, sendo o último flexível
         while cursor_servico_atual < cursor_final_servico:
             proximo_fim_servico = min(
                 cursor_servico_atual + relativedelta(years=2),
                 cursor_final_servico
             )
+
             rd = relativedelta(proximo_fim_servico, cursor_servico_atual)
 
             contratos.append({
@@ -13968,6 +13999,7 @@ class GestaoContratualMilitar(models.Model):
                 'meses': rd.months,
                 'dias': rd.days,
             })
+
             numero += 1
             cursor_servico_atual = proximo_fim_servico
 
@@ -13977,28 +14009,44 @@ class GestaoContratualMilitar(models.Model):
         """
         RV/RC -> RCE
 
-        Regra correta:
-        - o máximo total (14 ou 18 anos) conta desde a incorporação
-        - conta apenas o tempo em que o militar esteve efetivamente nas fileiras
-        - hiatos fora das fileiras não contam
-        - intervalos marcados no contrato não contam
+        Regra:
+        - O RCE começa sempre em data_inicio_rce.
+        - Os 14/18 anos contam a partir da entrada em RCE.
+        - O tempo militar anterior já prestado reduz esse período.
+        - Se houve interrupção antes do RCE, conta só até à data de interrupção.
+        - Contratos RC antigos que ainda estejam na BD não podem entrar nesta conta.
         """
-        if not self.data_incorporacao or not self.data_inicio_rce or not anos_totais:
+        if not self.data_inicio_rce or not anos_totais:
             return []
 
-        cursor_final_servico = self._cursor_servico_final(anos_totais)
+        data_limite_contagem = self.data_inicio_rce
 
-        # Conta o tempo militar já prestado até à entrada em RCE:
-        # - período inicial após incorporação
-        # - RV/RC
-        # - sem contar hiatos fora das fileiras
-        # - sem contar intervalos
+        interrupcao = (
+            self.contratos
+            .filter(
+                regime__in=['RV', 'RC'],
+                data_interrupcao__isnull=False,
+                data_interrupcao__lt=self.data_inicio_rce
+            )
+            .order_by('data_interrupcao')
+            .first()
+        )
+
+        if interrupcao:
+            data_limite_contagem = interrupcao.data_interrupcao + timedelta(days=1)
+
         dias_servico_ja_contados = self._dias_servico_militar_ate(
-            data_limite=self.data_inicio_rce,
+            data_limite=data_limite_contagem,
             regimes=['RV', 'RC']
         )
 
-        cursor_servico_atual = self.data_incorporacao + timedelta(days=dias_servico_ja_contados)
+        cursor_servico_atual = self.data_inicio_rce
+
+        cursor_final_servico = (
+                self.data_inicio_rce
+                + relativedelta(years=anos_totais)
+                - timedelta(days=dias_servico_ja_contados)
+        )
 
         if cursor_servico_atual >= cursor_final_servico:
             return []
@@ -14006,7 +14054,6 @@ class GestaoContratualMilitar(models.Model):
         contratos = []
         numero = 1
 
-        # 1.º contrato RCE = até 4 anos
         primeiro_fim_servico = min(
             cursor_servico_atual + relativedelta(years=4),
             cursor_final_servico
@@ -14023,12 +14070,12 @@ class GestaoContratualMilitar(models.Model):
             numero += 1
             cursor_servico_atual = primeiro_fim_servico
 
-        # Restantes contratos de 2 em 2 anos, sendo o último flexível
         while cursor_servico_atual < cursor_final_servico:
             proximo_fim_servico = min(
                 cursor_servico_atual + relativedelta(years=2),
                 cursor_final_servico
             )
+
             rd = relativedelta(proximo_fim_servico, cursor_servico_atual)
 
             contratos.append({
