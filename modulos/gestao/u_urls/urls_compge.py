@@ -1435,6 +1435,20 @@ urlpatterns = [
          views_compge_gestao_contratual.compge_gestao_contratual_individual_requerimento,
          name='compge_gestao_contratual_individual_requerimento'),
 
+    # GESTÃO CONTRATUAL (NOVO)
+    
+    path(
+        'compge/secretaria/gestao_efetivos/gestao_contratual/',
+        views_compge_gestao_contratual.compge_gestao_contratual,
+        name='compge_gestao_contratual'
+    ),
+
+    path(
+        'compge/secretaria/gestao_efetivos/gestao_contratual/individual/',
+        views_compge_gestao_contratual.compge_gestao_contratual_individual,
+        name='compge_gestao_contratual_individual'
+    ),
+
     # ALIMENTAÇÃO - PEDIDO
 
     path('compge/secretaria/alimentacao/pedido/',

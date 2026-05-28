@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
@@ -131,7 +131,6 @@ def ccs_gestao_contratual_individual_editar(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
 def ccs_gestao_contratual_individual_modelo_16(request, pk=None):
-
     user = get_object_or_404(User, id=pk)
     funcao_organica = QOPCargoPostoPessoal.objects.filter(pessoa_vinculada_id=pk)
     check_funcao = funcao_organica.count() > 0
@@ -150,7 +149,6 @@ def ccs_gestao_contratual_individual_modelo_16(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
 def ccs_gestao_contratual_individual_requerimento(request, pk=None):
-
     user = get_object_or_404(User, id=pk)
     pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
 
@@ -160,3 +158,490 @@ def ccs_gestao_contratual_individual_requerimento(request, pk=None):
     }
 
     return render(request, 'gestao/ccs/secretaria/gestao_efetivos/gestao_contratual/requerimento.html', context)
+
+
+### GESTÃO CONTRATUAL (NOVO - CCS) ###
+
+
+def _queryset_pessoas_gestao_contratual_ccs_index():
+    """
+    Universo da Gestão Contratual da CCS.
+
+    É igual à lógica nova da SecPess, mas limitado à subunidade CCS.
+    Apanha apenas militares Ativos, não administrativos, fora de formação,
+    e em RV / RC / RCE.
+    """
+    return (
+        PessoaVinculada.objects
+        .filter(
+            conta_administrativa=False,
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral='Militar',
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo',
+            user__pessoa_vinculada_identificacao__em_formacao=False,
+            user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura='CCS',
+            user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=['RV', 'RC', 'RCE'],
+        )
+        .select_related(
+            'user',
+            'user__pessoa_vinculada_identificacao',
+            'user__pessoa_vinculada_identificacao__situacao_geral',
+            'user__pessoa_vinculada_identificacao__situacao_atual',
+            'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+            'user__pessoa_vinculada_foto',
+            'user__pessoa_vinculada_colocacao',
+            'user__pessoa_vinculada_colocacao__subunidade',
+        )
+        .order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+        .distinct()
+    )
+
+
+def _queryset_pessoas_gestao_contratual_ccs_individual():
+    """
+    Universo permitido para abrir a ficha individual contratual na CCS.
+
+    Mantém a segurança: mesmo que se altere o pk no URL, só abre militares
+    que pertençam à CCS e sejam elegíveis para Gestão Contratual.
+    """
+    return (
+        PessoaVinculada.objects
+        .filter(
+            conta_administrativa=False,
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral='Militar',
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo',
+            user__pessoa_vinculada_identificacao__em_formacao=False,
+            user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura='CCS',
+            user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=['RV', 'RC', 'RCE'],
+        )
+        .select_related(
+            'user',
+            'user__pessoa_vinculada_identificacao',
+            'user__pessoa_vinculada_identificacao__situacao_geral',
+            'user__pessoa_vinculada_identificacao__situacao_atual',
+            'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+            'user__pessoa_vinculada_foto',
+            'user__pessoa_vinculada_colocacao',
+            'user__pessoa_vinculada_colocacao__subunidade',
+        )
+        .order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+        .distinct()
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+def ccs_gestao_contratual(request, pk=None):
+    subun_ccs = 1
+    gestao_contratual_base_url = '/gestao/ccs/secretaria/gestao_efetivos/gestao_contratual/'
+
+    pessoas = list(_queryset_pessoas_gestao_contratual_ccs_index())
+    user_ids = [p.user_id for p in pessoas]
+
+    gestoes_qs = (
+        GestaoContratualMilitar.objects
+        .filter(user_id__in=user_ids)
+        .prefetch_related('contratos', 'contratos__intervalos')
+    )
+
+    # Recalcula para garantir que o index já mostra as datas corrigidas,
+    # tal como acontece na SecPess.
+    for gestao in gestoes_qs:
+        if gestao.data_incorporacao and gestao.regime_inicial:
+            gestao.regenerar_contratos()
+
+    # Volta a carregar depois do recalcular, para evitar contratos em cache.
+    gestoes = {
+        g.user_id: g
+        for g in (
+            GestaoContratualMilitar.objects
+            .filter(user_id__in=user_ids)
+            .prefetch_related('contratos', 'contratos__intervalos')
+        )
+    }
+
+    linhas = []
+    for pessoa in pessoas:
+        gestao = gestoes.get(pessoa.user_id)
+        linhas.append({
+            'pessoa': pessoa,
+            'gestao': gestao,
+        })
+
+    context = {
+        'subun_ccs': subun_ccs,
+        'linhas': linhas,
+        'gestao_contratual_base_url': gestao_contratual_base_url,
+        'gestao_contratual_titulo_modulo': 'COMPANHIA DE COMANDO E SERVIÇOS',
+        'gestao_contratual_breadcrumb_modulo': 'CCS',
+        'gestao_contratual_breadcrumb_modulo_url': '/gestao/ccs/',
+        'gestao_contratual_breadcrumb_secretaria': 'Secretaria',
+        'gestao_contratual_breadcrumb_secretaria_url': '/gestao/ccs/secretaria/',
+        'gestao_contratual_breadcrumb_gestao_efetivos_url': '/gestao/ccs/secretaria/gestao_efetivos/',
+    }
+
+    return render(
+        request,
+        'gestao/comum/gestao_efetivos/gestao_contratual/index.html',
+        context
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+def ccs_gestao_contratual_individual(request, pk=None):
+    subun_ccs = 1
+    gestao_contratual_base_url = '/gestao/ccs/secretaria/gestao_efetivos/gestao_contratual/'
+    pk = pk or request.GET.get('pk')
+
+    pessoa = get_object_or_404(
+        _queryset_pessoas_gestao_contratual_ccs_individual(),
+        pk=pk
+    )
+
+    gestao, _created = GestaoContratualMilitar.objects.get_or_create(
+        user=pessoa.user
+    )
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+
+        if action == 'guardar_base':
+            form = GestaoContratualMilitarForm(request.POST, instance=gestao)
+            if form.is_valid():
+                gestao = form.save()
+                gestao.regenerar_contratos()
+
+                if (
+                        gestao.transita_para_rce
+                        and gestao.data_inicio_rce
+                        and gestao.regime_inicial in ['RV', 'RC']
+                        and gestao._precisa_interrupcao_para_entrar_em_rce()
+                        and not gestao._tem_interrupcao_valida_para_rce()
+                ):
+                    messages.warning(
+                        request,
+                        'A base foi guardada, mas o RCE só será gerado depois de indicar uma data de interrupção válida num contrato RV/RC anterior à data de início do RCE.'
+                    )
+                else:
+                    messages.success(request, 'Situação contratual base guardada com sucesso.')
+
+                return redirect(f'{gestao_contratual_base_url}individual/?pk={pessoa.pk}')
+
+            messages.error(request, 'Existem erros no formulário base.')
+
+        elif action == 'atualizar_contrato':
+            contrato = get_object_or_404(
+                ContratoMilitar.objects.select_related('gestao_contratual'),
+                pk=request.POST.get('contrato_id'),
+                gestao_contratual=gestao
+            )
+
+            form_contrato = ContratoMilitarForm(request.POST, instance=contrato)
+            if form_contrato.is_valid():
+                contrato_atualizado = form_contrato.save(commit=False)
+
+                if (
+                        contrato_atualizado.regime in ['RV', 'RC']
+                        and contrato_atualizado.data_interrupcao
+                        and gestao.transita_para_rce
+                        and gestao.data_inicio_rce
+                        and gestao.regime_inicial in ['RV', 'RC']
+                        and gestao.data_inicio_rce <= contrato_atualizado.data_interrupcao
+                ):
+                    messages.error(
+                        request,
+                        'A Data de início do RCE tem de ser posterior à Data de interrupção do contrato RV/RC.'
+                    )
+                    return redirect(f'{gestao_contratual_base_url}individual/?pk={pessoa.pk}')
+
+                contrato_atualizado.save()
+                gestao.regenerar_contratos()
+
+                if (
+                        gestao.transita_para_rce
+                        and gestao.data_inicio_rce
+                        and gestao.regime_inicial in ['RV', 'RC']
+                        and gestao._precisa_interrupcao_para_entrar_em_rce()
+                        and not gestao._tem_interrupcao_valida_para_rce()
+                ):
+                    messages.warning(
+                        request,
+                        f'O contrato {contrato.designacao_curta} foi atualizado, mas o RCE ainda não foi gerado porque falta uma interrupção válida num RV/RC antes da data de início do RCE.'
+                    )
+                else:
+                    messages.success(request, f'Contrato {contrato.designacao_curta} atualizado com sucesso.')
+
+                return redirect(f'{gestao_contratual_base_url}individual/?pk={pessoa.pk}')
+
+            messages.error(request, f'Existem erros no contrato {contrato.designacao_curta}.')
+
+        elif action == 'adicionar_intervalo':
+            contrato = get_object_or_404(
+                ContratoMilitar.objects.select_related('gestao_contratual').prefetch_related('intervalos'),
+                pk=request.POST.get('contrato_id'),
+                gestao_contratual=gestao
+            )
+
+            form_intervalo = ContratoMilitarIntervaloForm(request.POST, contrato=contrato)
+
+            if form_intervalo.is_valid():
+                intervalo = form_intervalo.save(commit=False)
+                intervalo.contrato = contrato
+                intervalo.save()
+
+                gestao.regenerar_contratos()
+
+                messages.success(request, f'Intervalo adicionado ao {contrato.designacao_curta}.')
+                return redirect(f'{gestao_contratual_base_url}individual/?pk={pessoa.pk}')
+
+            for erro in form_intervalo.non_field_errors():
+                messages.error(request, erro)
+
+            for campo, erros in form_intervalo.errors.items():
+                if campo == '__all__':
+                    continue
+
+                for erro in erros:
+                    messages.error(request, f'{campo}: {erro}')
+
+            return redirect(f'{gestao_contratual_base_url}individual/?pk={pessoa.pk}')
+
+        elif action == 'apagar_intervalo':
+            intervalo = get_object_or_404(
+                ContratoMilitarIntervalo.objects.select_related('contrato', 'contrato__gestao_contratual'),
+                pk=request.POST.get('intervalo_id'),
+                contrato__gestao_contratual=gestao
+            )
+            intervalo.delete()
+            gestao.regenerar_contratos()
+            messages.success(request, 'Intervalo removido com sucesso.')
+            return redirect(f'{gestao_contratual_base_url}individual/?pk={pessoa.pk}')
+
+        elif action == 'recalcular':
+            gestao.regenerar_contratos()
+
+            if (
+                    gestao.transita_para_rce
+                    and gestao.data_inicio_rce
+                    and gestao.regime_inicial in ['RV', 'RC']
+                    and gestao._precisa_interrupcao_para_entrar_em_rce()
+                    and not gestao._tem_interrupcao_valida_para_rce()
+            ):
+                messages.warning(
+                    request,
+                    'Prognóstico recalculado. O RCE ainda não foi gerado porque falta uma interrupção válida num RV/RC antes da data de início do RCE.'
+                )
+            else:
+                messages.success(request, 'Prognóstico contratual recalculado com sucesso.')
+
+            return redirect(f'{gestao_contratual_base_url}individual/?pk={pessoa.pk}')
+
+    form = GestaoContratualMilitarForm(instance=gestao)
+    intervalo_form = ContratoMilitarIntervaloForm()
+
+    contratos = (
+        gestao.contratos
+        .select_related('gestao_contratual')
+        .prefetch_related('intervalos')
+        .order_by('ordem_visualizacao', 'id')
+    )
+
+    forms_contratos = {}
+    for contrato in contratos:
+        forms_contratos[contrato.id] = ContratoMilitarForm(instance=contrato)
+
+    context = {
+        'subun_ccs': subun_ccs,
+        'pessoa': pessoa,
+        'gestao': gestao,
+        'form': form,
+        'contratos': contratos,
+        'forms_contratos': forms_contratos,
+        'intervalo_form': intervalo_form,
+        'tempo_restante_global': gestao.tempo_restante_global,
+        'fim_ultimo_contrato': gestao.fim_ultimo_contrato,
+        'gestao_contratual_base_url': gestao_contratual_base_url,
+        'gestao_contratual_titulo_modulo': 'COMPANHIA DE COMANDO E SERVIÇOS',
+        'gestao_contratual_breadcrumb_modulo': 'CCS',
+        'gestao_contratual_breadcrumb_modulo_url': '/gestao/ccs/',
+        'gestao_contratual_breadcrumb_secretaria': 'Secretaria',
+        'gestao_contratual_breadcrumb_secretaria_url': '/gestao/ccs/secretaria/',
+        'gestao_contratual_breadcrumb_gestao_efetivos_url': '/gestao/ccs/secretaria/gestao_efetivos/',
+    }
+
+    return render(
+        request,
+        'gestao/comum/gestao_efetivos/gestao_contratual/individual.html',
+        context
+    )
+
+
+from io import BytesIO
+from datetime import date
+
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+
+from docx import Document
+from docx.shared import Cm, Pt
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+
+def _mes_extenso_pt(numero_mes):
+    meses = {
+        1: "janeiro",
+        2: "fevereiro",
+        3: "março",
+        4: "abril",
+        5: "maio",
+        6: "junho",
+        7: "julho",
+        8: "agosto",
+        9: "setembro",
+        10: "outubro",
+        11: "novembro",
+        12: "dezembro",
+    }
+    return meses.get(numero_mes, "")
+
+
+def _texto_title_pt(valor):
+    if not valor:
+        return ""
+
+    palavras_minusculas = {
+        "de",
+        "da",
+        "do",
+        "das",
+        "dos",
+        "e",
+    }
+
+    palavras = str(valor).strip().lower().split()
+
+    resultado = []
+
+    for palavra in palavras:
+
+        if palavra in palavras_minusculas:
+            resultado.append(palavra)
+
+        elif palavra.startswith("d'") and len(palavra) > 2:
+            resultado.append(
+                "d'" + palavra[2:].capitalize()
+            )
+
+        else:
+            resultado.append(
+                palavra.capitalize()
+            )
+
+    return " ".join(resultado)
+
+
+def _add_run(paragraph, texto, tamanho=12, bold=False):
+    run = paragraph.add_run(texto)
+    run.font.name = "Times New Roman"
+    run.font.size = Pt(tamanho)
+    run.bold = bold
+    return run
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def gestao_contratual_declaracao_renovacao(request, pk):
+    pessoa = get_object_or_404(PessoaVinculada, pk=pk)
+
+    identificacao = pessoa.user.pessoa_vinculada_identificacao
+    colocacao = pessoa.user.pessoa_vinculada_colocacao
+
+    nim = pessoa.user.username
+    posto = identificacao.posto_categoria_civil.abreviatura if identificacao.posto_categoria_civil else ""
+    fps = identificacao.forma_prestacao_servico.abreviatura if identificacao.forma_prestacao_servico else ""
+
+    posto_fps = f"{posto} {fps}".strip()
+
+    nome_upper = (pessoa.nome or "").upper()
+    nome_assinatura = _texto_title_pt(pessoa.nome)
+
+    agpsp = ""
+    if colocacao and colocacao.agps and colocacao.agps.area:
+        agpsp = _texto_title_pt(colocacao.agps.area)
+
+    hoje = date.today()
+    data_extenso = f"{hoje.day} de {_mes_extenso_pt(hoje.month)} de {hoje.year}"
+
+    doc = Document()
+
+    section = doc.sections[0]
+    section.top_margin = Cm(3.3)
+    section.bottom_margin = Cm(2.5)
+    section.left_margin = Cm(2.5)
+    section.right_margin = Cm(2.5)
+
+    style = doc.styles["Normal"]
+    style.font.name = "Times New Roman"
+    style.font.size = Pt(12)
+
+    titulo = doc.add_paragraph()
+    titulo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    titulo.paragraph_format.space_after = Pt(82)
+    _add_run(
+        titulo,
+        "EXMO SENHOR CHEFE DO ESTADO-MAIOR DO EXÉRCITO",
+        tamanho=14,
+        bold=False
+    )
+
+    texto = (
+        f"{nim}, {posto_fps}, {nome_upper}, colocado no Regimento de Transmissões, "
+        f"com a AGPSP {agpsp}, desejando continuar na efetividade de serviço, "
+        f"requer a prorrogação de contrato nos termos do n.º 2 do Art.º 28 da LSM, "
+        f"continuando a prestar serviço no Regimento de Transmissões."
+    )
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.first_line_indent = Cm(1)
+    p.paragraph_format.line_spacing = 1.5
+    p.paragraph_format.space_after = Pt(55)
+    _add_run(p, texto, tamanho=12)
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(80)
+    _add_run(p, "Pede deferimento", tamanho=12)
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(90)
+    _add_run(p, f"Quartel no Porto, {data_extenso}", tamanho=12)
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(95)
+    _add_run(p, "O requerente", tamanho=12)
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.line_spacing = 1.0
+    _add_run(p, nome_assinatura, tamanho=12)
+    p.add_run("\n")
+    _add_run(p, posto_fps, tamanho=12)
+
+    buffer = BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+
+    filename = f"Declaracao_Renovacao_{nim}.docx"
+
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    )
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+
+    return response

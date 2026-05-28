@@ -1425,6 +1425,20 @@ urlpatterns = [
          views_btm_ctmap_gestao_contratual.btm_ctmap_gestao_contratual_individual_requerimento,
          name='btm_ctmap_gestao_contratual_individual_requerimento'),
 
+    # GESTÃO CONTRATUAL (NOVO)
+
+    path(
+        'btm/ctmap/secretaria/gestao_efetivos/gestao_contratual/',
+        views_btm_ctmap_gestao_contratual.btm_ctmap_gestao_contratual,
+        name='btm_css_gestao_contratual'
+    ),
+
+    path(
+        'btm/ctmap/secretaria/gestao_efetivos/gestao_contratual/individual/',
+        views_btm_ctmap_gestao_contratual.btm_ctmap_gestao_contratual_individual,
+        name='btm_ctmap_gestao_contratual_individual'
+    ),
+
     # ALIMENTAÇÃO - PEDIDO
 
     path('btm/ctmap/secretaria/alimentacao/pedido/',

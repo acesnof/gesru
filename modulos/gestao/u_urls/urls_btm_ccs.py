@@ -421,9 +421,6 @@ urlpatterns = [
          views_btm_ccs.btm_ccs_carreira_jd_condecoracoes_apagar, name='btm_ccs_carreira_jd_condecoracoes_apagar'),
 
     path('btm/ccs/secretaria/controlo/justica_disciplina/', views_btm_ccs.btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores, name='btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores'),
-    
-
-
 
     # Secretaria - Gestão de Efetivos
     path('btm/ccs/secretaria/gestao_efetivos/', views_btm_ccs.btm_ccs_secretaria_gestao_efetivos,
@@ -1428,6 +1425,19 @@ urlpatterns = [
          views_btm_ccs_gestao_contratual.btm_ccs_gestao_contratual_individual_requerimento,
          name='btm_ccs_gestao_contratual_individual_requerimento'),
 
+    # GESTÃO CONTRATUAL (NOVO)
+
+    path(
+        'btm/ccs/secretaria/gestao_efetivos/gestao_contratual/',
+        views_btm_ccs_gestao_contratual.btm_ccs_gestao_contratual,
+        name='btm_ccs_gestao_contratual'
+    ),
+
+    path(
+        'btm/ccs/secretaria/gestao_efetivos/gestao_contratual/individual/',
+        views_btm_ccs_gestao_contratual.btm_ccs_gestao_contratual_individual,
+        name='btm_ccs_gestao_contratual_individual'
+    ),
 
     # ALIMENTAÇÃO - PEDIDO
 

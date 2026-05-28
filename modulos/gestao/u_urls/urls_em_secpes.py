@@ -1606,6 +1606,18 @@ urlpatterns = [
         name='em_secpes_gestao_contratual_individual'
     ),
 
+    path(
+        "gestao_contratual/<int:pk>/declaracao_renovacao/",
+        views_em_secpes_gestao_contratual.gestao_contratual_declaracao_renovacao,
+        name="gestao_contratual_declaracao_renovacao"
+    ),
+
+    path(
+        "gestao_contratual/<int:pk>/declaracao_renovacao/",
+        views_em_secpes_gestao_contratual.gestao_contratual_declaracao_renovacao,
+        name="gestao_contratual_declaracao_renovacao"
+    ),
+
     # ALTERAÇÕES INDIVIDUAIS
 
     # Página principal

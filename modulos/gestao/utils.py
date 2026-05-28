@@ -4,6 +4,39 @@ from django.shortcuts import get_object_or_404
 from django.contrib.auth.models import User
 
 
+def get_dashboard_prefixo(
+        subun_ccs=False,
+        subun_compge=False,
+        subun_btm=False,
+        subun_btm_ccs=False,
+        subun_btm_ctm=False,
+        subun_btm_ctmap=False,
+        em_secpes_pessoal=False,
+):
+    if subun_ccs:
+        return "/gestao/ccs/secretaria"
+
+    if subun_compge:
+        return "/gestao/compge/secretaria"
+
+    if subun_btm:
+        return "/gestao/btm/secretaria"
+
+    if subun_btm_ccs:
+        return "/gestao/btm/ccs/secretaria"
+
+    if subun_btm_ctm:
+        return "/gestao/btm/ctm/secretaria"
+
+    if subun_btm_ctmap:
+        return "/gestao/btm/ctmap/secretaria"
+
+    if em_secpes_pessoal:
+        return "/gestao/em/secpes/pessoal"
+
+    return ""
+
+
 def obter_ultimo_numero_sinopse():
     ano_atual = datetime.now().year
 

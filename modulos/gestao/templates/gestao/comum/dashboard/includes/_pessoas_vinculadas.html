@@ -1,0 +1,144 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<div class="row">
+    <div class="col-sm-12">
+        <div class="ibox collapsed">
+            <div class="ibox-title  bg-light">
+                <h5 class="text-navy" style="padding-left: 7px;"><a class="collapse-link">Pessoas Vinculadas</a></h5>
+                <div class="ibox-tools">
+                    <a class="collapse-link">
+                        <i class="fa fa-chevron-up"></i>
+                    </a>
+                    <a class="close-link">
+                        <i class="fa fa-times"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="ibox-content">
+                <div class="row">
+                    <div class="col-sm-3">
+                        <input type="text" class="form-control" placeholder="Procurar..." onkeyup="filterTable('myTable1', this)">
+                    </div>
+                </div>
+                <br>
+                <div class="tb_pessoas_vinculadas">
+                    <table id="myTable1">
+                        <thead>
+                        <tr>
+                            <th class="cabecalho_first"></th>
+                            <th class="cabecalho_left">Identificação</th>
+                            <th class="cabecalho_left">Subunidade</th>
+                            <th class="cabecalho_left">Função/Cargo/Impedimento</th>
+                            <th class="cabecalho_left">Situação Diária</th>
+                            <th class="cabecalho_left">Observações</th>
+                            <th class="cabecalho_left"></th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for pessoa in pessoas_cursos %}
+                            <tr>
+                                <td class="ajuste_foto">
+                                    {% if pessoa.foto %}
+                                        <img src="/mediafiles/{{ pessoa.foto }}" class="foto" alt="Foto">
+                                    {% else %}
+                                        <img style="border-radius: 5px" src="{% static "img/fotos/user.png" %}" class="foto">
+                                    {% endif %}
+                                </td>
+                                <td {% if pessoa.situacao_atual == "Ativo" %}class="identificacao_ativo" {% else %}class="identificacao_adido"{% endif %}>
+                                    {{ pessoa.nim|upper }} {{ pessoa.posto }}
+                                    {% if pessoa.forma_prestacao_servico == "QP" %}
+                                        {% if pessoa.arma_servico %}{{ pessoa.arma_servico }}{% endif %}
+                                    {% else %}
+                                        {% if pessoa.situacao_geral == "Civil" %}
+                                        {% else %}
+                                            {% if pessoa.forma_prestacao_servico %}{{ pessoa.forma_prestacao_servico }}{% endif %}
+                                        {% endif %}
+                                    {% endif %}
+                                    {{ pessoa.nome|upper }}
+                                </td>
+
+                                <td class="ajuste_left">{{ pessoa.subunidade }} / {{ pessoa.situacao_atual }}</td>
+
+                                <td class="ajuste_left">
+                                    <a title="Editar" href="#" onclick="window.open('/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm %}btm{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% elif em_secpes_pessoal %}em/secpes/pessoal{% endif %}{% if em_secpes_pessoal %}/{% else %}/secretaria/{% endif %}gestao_efetivos/impedimentos/','_blank');">
+                                        <i class="fa-solid fa-square-pen fa-2x text-success"></i>
+                                    </a>
+                                    {{ pessoa.funcoes|safe }}
+                                </td>
+
+                                <td class="ajuste_left" title="{{ pessoa.situacao_periodo }}{% if pessoa.situacao_observacoes %} - {{ pessoa.situacao_observacoes }}{% endif %}">
+                                    {% if pessoa.situacao_diaria %}
+                                        <span {% if pessoa.situacao_diaria_presente %}class="situacao_diaria_presente" {% else %}class="situacao_diaria"{% endif %}>{{ pessoa.situacao_diaria }}{% if pessoa.situacao_diaria_tipo %} {{ pessoa.situacao_diaria_tipo }}{% endif %}</span>
+                                    {% else %}
+                                        {% if pessoa.curso == "-" %}
+                                            {% if pessoa.situacao_atual == "Ativo" %}
+                                            {% else %}
+                                                <a title="Editar" href="#" onclick="window.open('/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm %}btm{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% elif em_secpes_pessoal %}em/secpes/pessoal{% endif %}{% if em_secpes_pessoal %}/{% else %}/secretaria/{% endif %}pessoas_vinculadas/{{ pessoa.id }}/dados_biograficos/identificacao/editar/','_blank');">
+                                                    <i class="fa-solid fa-square-pen fa-2x text-danger"></i>
+                                                </a>
+                                            {% endif %}
+                                        {% else %}
+
+                                            {% if pessoa.em_formacao %}
+                                                <span class="em_formacao">Em Formação</span>
+                                            {% else %}
+                                                <a title="Editar" href="#" onclick="window.open('/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm %}btm{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% elif em_secpes_pessoal %}em/secpes/pessoal{% endif %}{% if em_secpes_pessoal %}/{% else %}/secretaria/{% endif %}pessoas_vinculadas/{{ pessoa.id }}/dados_biograficos/identificacao/editar/','_blank');">
+                                                    <i class="fa-solid fa-square-pen fa-2x text-navy"></i>
+                                                </a>
+                                                Atualizar!
+                                            {% endif %}
+
+                                        {% endif %}
+
+                                    {% endif %}
+
+
+                                </td>
+
+                                <td class="ajuste_left">
+                                    {% if pessoa.curso == "-" %}
+                                        {% if pessoa.observacoes %}
+                                            <span title="{{ pessoa.observacoes }}">{{ pessoa.observacoes|truncatechars:40 }}</span>
+                                        {% endif %}
+                                    {% else %}
+                                        CURSO: <b>{{ pessoa.curso|upper }}</b>
+                                        <br>
+                                        <small>
+                                            <i class="fa-solid fa-circle text-navy"></i>
+                                            {{ pessoa.data_inicio|date:'d/m/Y' }}
+                                            <i class="fa-solid fa-circle text-danger"></i>
+                                            {{ pessoa.data_fim|date:'d/m/Y' }}
+                                        </small>
+                                    {% endif %}
+                                </td>
+
+                                <td class="ajuste">
+                                    <a title="Detalhe" href="#" onclick="window.open('/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm %}btm{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% elif em_secpes_pessoal %}em/secpes/pessoal{% endif %}{% if em_secpes_pessoal %}/{% else %}/secretaria/{% endif %}pessoas_vinculadas/{{ pessoa.id }}/detalhe/','_blank');">
+                                        <i class="fa-solid fa-square-user fa-2x text-success"></i>
+                                    </a>
+                                    &nbsp;
+                                    <a title="Situações Diárias" href="#" onclick="window.open('/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm %}btm{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% elif em_secpes_pessoal %}em/secpes/pessoal{% endif %}{% if em_secpes_pessoal %}/{% else %}/secretaria/{% endif %}{{ pessoa.id }}/situacoes_diarias/individual/lista/','_blank');">
+                                        <i title="Situações Diárias" class="fa-solid fa-square-s fa-2x text-navy"></i>
+                                    </a>
+                                    &nbsp;
+                                    <a title="Gestão Dias Mérito" href="#" onclick="window.open('/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm %}btm{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% elif em_secpes_pessoal %}em/secpes/pessoal{% endif %}{% if em_secpes_pessoal %}/{% else %}/secretaria/{% endif %}{{ pessoa.id }}/situacoes_diarias/individual/gestao/merito_dispensa/','_blank');">
+                                        <i title="Gestão Dias Mérito" class="fa-solid fa-square-m fa-2x text-info"></i>
+                                    </a>
+                                    &nbsp;
+                                    <a title="Férias" href="#" onclick="window.open('/gestao/{% if subun_ccs %}ccs{% elif subun_compge %}compge{% elif subun_btm %}btm{% elif subun_btm_ccs %}btm/ccs{% elif subun_btm_ctm %}btm/ctm{% elif subun_btm_ctmap %}btm/ctmap{% elif em_secpes_pessoal %}em/secpes/pessoal{% endif %}{% if em_secpes_pessoal %}/{% else %}/secretaria/{% endif %}{{ pessoa.id }}/situacoes_diarias/individual/gestao/licenca_para_ferias/','_blank');">
+                                        <i title="Gestão Férias" class="fa-solid fa-square-f fa-2x text-danger"></i>
+                                    </a>
+                                </td>
+
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

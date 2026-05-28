@@ -29,24 +29,7 @@ from modulos.gestao.models import (
 from datetime import date
 from django.db.models import Q
 from django.db.models import Case, When, IntegerField
-
-
-def _get_dashboard_formandos_queryset():
-    hoje = date.today()
-
-    qs = PessoaVinculada.objects.filter(
-        Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=hoje) &
-        Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=hoje) &
-        (
-                Q(user__formando_formacao_em_curso__aumento_abate="Aumento") |
-                Q(user__formando_formacao_em_curso__aumento_abate__isnull=True) |
-                Q(user__formando_formacao_em_curso__aumento_abate="")
-        )
-    ).order_by(
-        'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem'
-    ).distinct()
-
-    return qs
+from modulos.gestao.utils import get_dashboard_prefixo
 
 
 def _get_dashboard_verificacoes_queryset():
@@ -865,7 +848,13 @@ def em_secpes_pessoal_dashboard(request):
         .distinct()
     )
 
+    dashboard_prefixo = get_dashboard_prefixo(
+        em_secpes_pessoal=em_secpes_pessoal,
+    )
+
     context = {
+        'dashboard_prefixo': dashboard_prefixo,
+
         'formandos': formandos,
         'adidos_sem_formacao': adidos_sem_formacao,
         'situacoes_verificar_contratos': situacoes_verificar_contratos,

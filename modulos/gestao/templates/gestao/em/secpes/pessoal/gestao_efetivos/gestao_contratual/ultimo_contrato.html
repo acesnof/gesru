@@ -4,12 +4,147 @@
 {% load crispy_forms_tags %}
 
 {% block content %}
+
+    <style>
+        .gc-card-topo {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+        }
+
+        .gc-pesquisa {
+            max-width: 420px;
+            width: 100%;
+        }
+
+        .gc-tabela {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        .gc-tabela thead th {
+            background-color: #2eb395;
+            border: 1px solid #2eb395;
+            padding: 8px 10px;
+            text-transform: uppercase;
+            font-size: 11px;
+            color: white;
+            letter-spacing: .35px;
+            vertical-align: middle;
+        }
+
+        .gc-tabela tbody td {
+            border: 1px solid #2eb395;
+            padding: 8px 10px;
+            vertical-align: middle;
+            background: #fff;
+            font-size: 11px;
+        }
+
+        .gc-tabela tbody tr:hover td {
+            background: #f8f9fa;
+        }
+
+        .gc-tabela tbody tr.gc-linha-nao-renova td {
+            background: #ffd2d2 !important;
+        }
+
+        .gc-tabela tbody tr.gc-linha-nao-renova:hover td {
+            background: #ffbbbb !important;
+        }
+
+        .gc-foto {
+            width: 40px;
+            height: 50px;
+            object-fit: cover;
+            background: #f3f3f4;
+        }
+
+        .gc-identificacao strong {
+            display: block;
+            font-size: 11px;
+        }
+
+        .gc-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 700;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .gc-badge-rv {
+            background: rgba(0, 123, 255, .10);
+            color: #0d5cab;
+        }
+
+        .gc-badge-rc {
+            background: rgba(40, 167, 69, .10);
+            color: #2b7a3d;
+        }
+
+        .gc-badge-rce {
+            background: rgba(255, 193, 7, .18);
+            color: #8b6900;
+        }
+
+        .gc-sort-btn {
+            border: 0;
+            background: transparent;
+            padding: 0;
+            margin-left: 6px;
+            cursor: pointer;
+            color: white;
+            font-size: 11px;
+            line-height: 1;
+            vertical-align: middle;
+        }
+
+        .gc-sort-icons {
+            display: inline-flex;
+            flex-direction: column;
+            line-height: .8;
+            position: relative;
+            top: -1px;
+        }
+
+        .gc-sort-icons i {
+            font-size: 9px;
+            height: 8px;
+        }
+
+        .gc-data-forte {
+            font-weight: 700;
+            color: #333;
+            white-space: nowrap;
+        }
+
+        .gc-sem-data {
+            color: #999;
+            font-weight: 600;
+        }
+
+        .gc-tempo-final {
+            font-size: 11px;
+            font-weight: 700;
+            color: #333;
+            line-height: 1.35;
+        }
+    </style>
+
     <div id="wrapper">
         {% include 'gestao/em/secpes/pessoal/gestao_efetivos/barra_lateral.html' %}
+
         <div id="page-wrapper" class="gray-bg dashbard-1">
             <div class="row border-bottom">
                 {% include 'cabecalho_principal.html' %}
             </div>
+
             <div class="row wrapper border-bottom white-bg page-heading">
                 <div class="col-lg-10">
                     <h2>SECÇÃO DE PESSOAL</h2>
@@ -18,226 +153,263 @@
                         <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
                         <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
                         <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/gestao_efetivos/">Gestão de
-                            Efetivos</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/gestao_efetivos/">Gestão de Efetivos</a></li>
                         <li class="breadcrumb-item active"><strong>Último Contrato</strong></li>
                     </ol>
                 </div>
             </div>
+
             <div class="wrapper wrapper-content animated fadeInRight">
                 <div class="ibox">
                     <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>ÚLTIMO CONTRATO
+                        <h4>
+                            ÚLTIMO CONTRATO
                             <small class="m-l-sm">Lista da data do último contrato dos militares</small>
                         </h4>
                     </div>
-                    <div class="ibox-content" style="">
 
-                        {% if messages %}
-                            <div class="alert alert-success alert-dismissable">
-                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
-                                </button>
-                                {% for message in messages %}
-                                    <i class="fas fa-check"></i> {{ message }}
-                                {% endfor %}
+                    <div class="ibox-content">
+
+                        <div class="gc-card-topo">
+                            <div class="gc-pesquisa">
+                                <input type="text"
+                                       id="filtroRapidoUltimoContrato"
+                                       class="form-control"
+                                       placeholder="Pesquisa rápida...">
                             </div>
-                        {% endif %}
-
-                        <style>
-                            input {
-                                position: relative;
-                            }
-
-                            label {
-                                position: relative;
-                                top: 5px;
-                            }
-                        </style>
-
-                        <form method="get">
-
-                            <div class="row"
-                                 style="vertical-align: middle; background-color: rgba(95,184,154,0.1); border-top-left-radius: 10px; border-top-right-radius: 10px;">
-                                <div class="col-sm-1"><h4 class="text-navy">Postos</h4></div>
-                                <div class="col-sm-11" style="vertical-align: middle">
-                                    {% for choice in pessoas_vinculadas_filter.form.postos_categorias_civis_so_militares_nao_qp %}
-                                        <label valign="middle" class="form-check-inline">
-                                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                                        </label>
-                                    {% endfor %}
-                                </div>
-                            </div>
-
-                            <div class="row"
-                                 style="vertical-align: bottom; padding-bottom: 7px; background-color: rgba(95,184,154,0.1); border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;">
-                                <div class="col-sm-12" style="padding-top: 10px">
-                                    <button class="btn btn-primary btn-xs" type="submit"><i
-                                            class="fa fa-search"></i> Filtrar
-                                    </button>
-                                    <button id="limpar_campos"
-                                            class="btn btn-outline btn-primary btn-xs"
-                                            type="button"><i
-                                            class="fa fa-times"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
-                        <br>
-                        <div class="row">
-                            <div class="col-sm-12">
-                                <i class="fa-solid fa-square text-danger"></i> Não vai renovar
+                            <div style="text-align: right !important;">
+                                <i style="font-size: 15px;" class="fa-solid fa-circle-info text-success"></i> A Data da Disponibilidade é exatamente o dia em que o militar se torna civil.
                             </div>
                         </div>
-                        <hr>
-                        <table id="lista_pessoas_vinculadas_gestao_contratual_ultimo_contrato" class="table table-hover">
-                            <thead style="background-color: rgba(95,184,154,0.3); width: 99.5%;">
-                            <tr>
-                                <th></th>
-                                <th style="width: 2%; vertical-align: middle;"></th>
-                                <th style="width: 5%; vertical-align: middle;">NIM</th>
-                                <th style="vertical-align: middle;">Identificação</th>
-                                <th style="width: 15%; vertical-align: middle;">Data Fim de Contrato</th>
-                                <th style="width: 15%; vertical-align: middle;">Data<br>Disponibilidade</th>
-                                <th style="width: 10%; vertical-align: middle;">Tempo em falta<br>Disponibilidade</th>
-                                <th style="width: 5%;"></th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {% for gestao_contratual in pessoas_vinculadas_filter.qs %}
+                        <div class="table-responsive">
+                            <table class="gc-tabela" id="tabelaUltimoContrato">
+                                <thead>
                                 <tr>
-
                                     <th></th>
+                                    <th>Identificação</th>
+                                    <th style="width: 4%; text-align: center;">Subun</th>
+                                    <th style="width: 4%; text-align: center;">FPS</th>
 
-                                    <td style="vertical-align: middle">
-                                        {% if gestao_contratual.user.pessoa_vinculada_foto.foto %}
-                                            <img style="border-radius: 5px"
-                                                 src="/mediafiles/{{ gestao_contratual.user.pessoa_vinculada_foto.foto }}"
-                                                 class="" width="40px" height="40px"
-                                                 alt="Utilizador">
-                                        {% else %}
-                                            <img style="border-radius: 5px"
-                                                 src="{% static "img/fotos/user.png" %}"
-                                                 class="" width="40px" height="40px"
-                                                 alt="Utilizador">
-                                        {% endif %}
-                                    </td>
+                                    <th style="white-space: nowrap; width: 1%; text-align: center;">
+                                        Data Fim do Contrato Atual
+                                        <button type="button"
+                                                id="btnOrdenarDataFimContrato"
+                                                class="gc-sort-btn"
+                                                title="Ordenar">
+                                        <span class="gc-sort-icons">
+                                            <i class="fas fa-caret-up"></i>
+                                            <i class="fas fa-caret-down"></i>
+                                        </span>
+                                        </button>
+                                    </th>
 
-                                    <td style="vertical-align: middle; ">
-                                        <a href="#" onclick="window.open('/gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/{{ gestao_contratual.user.id }}/editar/','_blank' );"><b>{{ gestao_contratual.user.username }}</b></a>
-                                    </td>
+                                    <th style="white-space: nowrap; width: 1%; text-align: center;">
+                                        Data da Disponibilidade
+                                        <button type="button"
+                                                id="btnOrdenarDataDisponibilidade"
+                                                class="gc-sort-btn"
+                                                title="Ordenar">
+                                        <span class="gc-sort-icons">
+                                            <i class="fas fa-caret-up"></i>
+                                            <i class="fas fa-caret-down"></i>
+                                        </span>
+                                        </button>
+                                    </th>
 
-                                    <td style="vertical-align: middle">
-                                        {% if gestao_contratual.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
-                                            <b>{{ gestao_contratual.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}
-                                        {% if gestao_contratual.user.pessoa_vinculada.nome %}
-                                            {{ gestao_contratual.user.pessoa_vinculada.nome }}{% endif %}
-                                    </td>
+                                    <th style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
+                                        Tempo total em falta
 
-                                    <td style="vertical-align: middle; font-weight: bold; {% if gestao_contratual.nao_vai_renovar == True %}background-color: rgba(237, 85, 101, 1); color: white;{% endif %}">
+                                        <button type="button"
+                                                id="btnOrdenarTempoTotal"
+                                                class="gc-sort-btn"
+                                                title="Ordenar">
 
-
-                                        {% if gestao_contratual.regime_inicial == "RV" %}
-                                            {% if gestao_contratual.inicio_rv_fim_rv >= hoje %}
-                                                {{ gestao_contratual.inicio_rv_fim_rv|date:'d/m/Y' }}
-                                            {% elif gestao_contratual.inicio_rv_fim_rv < hoje and gestao_contratual.inicio_rv_fim_primeiro_contrato >= hoje %}
-                                                {{ gestao_contratual.inicio_rv_fim_primeiro_contrato|date:'d/m/Y' }}
-                                            {% elif gestao_contratual.inicio_rv_fim_primeiro_contrato < hoje and gestao_contratual.inicio_rv_fim_segundo_contrato >= hoje %}
-                                                {{ gestao_contratual.inicio_rv_fim_segundo_contrato|date:'d/m/Y' }}
-                                            {% elif gestao_contratual.inicio_rv_fim_segundo_contrato < hoje and gestao_contratual.inicio_rv_fim_terceiro_contrato >= hoje %}
-                                                {{ gestao_contratual.inicio_rv_fim_terceiro_contrato|date:'d/m/Y' }}
-                                            {% elif gestao_contratual.inicio_rv_fim_terceiro_contrato < hoje and gestao_contratual.inicio_rv_fim_quarto_contrato >= hoje %}
-                                                {{ gestao_contratual.inicio_rv_fim_quarto_contrato|date:'d/m/Y' }}
-                                            {% elif gestao_contratual.inicio_rv_fim_terceiro_contrato < hoje and gestao_contratual.inicio_rv_fim_quinto_contrato >= hoje %}
-                                                {{ gestao_contratual.inicio_rv_fim_quinto_contrato|date:'d/m/Y' }}
-                                            {% endif %}
-                                        {% elif gestao_contratual.regime_inicial == "RC" %}
-                                            {% if gestao_contratual.inicio_rc_fim_primeiro_contrato >= hoje %}
-                                                {{ gestao_contratual.inicio_rc_fim_primeiro_contrato|date:'d/m/Y' }}
-                                            {% elif gestao_contratual.inicio_rc_fim_primeiro_contrato < hoje and gestao_contratual.inicio_rc_fim_segundo_contrato >= hoje %}
-                                                {{ gestao_contratual.inicio_rc_fim_segundo_contrato|date:'d/m/Y' }}
-                                            {% elif gestao_contratual.inicio_rc_fim_segundo_contrato < hoje and gestao_contratual.inicio_rc_fim_terceiro_contrato >= hoje %}
-                                                {{ gestao_contratual.inicio_rc_fim_terceiro_contrato|date:'d/m/Y' }}
-                                            {% elif gestao_contratual.inicio_rc_fim_terceiro_contrato < hoje and gestao_contratual.inicio_rc_fim_quarto_contrato >= hoje %}
-                                                {{ gestao_contratual.inicio_rc_fim_quarto_contrato|date:'d/m/Y' }}
-                                            {% elif gestao_contratual.inicio_rc_fim_terceiro_contrato < hoje and gestao_contratual.inicio_rc_fim_quinto_contrato >= hoje %}
-                                                {{ gestao_contratual.inicio_rc_fim_quinto_contrato|date:'d/m/Y' }}
-                                            {% endif %}
-                                        {% endif %}
-
-
-                                    </td>
-
-                                    <td style="vertical-align: middle;">
-                                        {% if gestao_contratual.regime_inicial == "RV" %}
-                                            {% if gestao_contratual.inicio_rv_fim_quinto_contrato %}
-                                                {{ gestao_contratual.inicio_rv_fim_quinto_contrato|date:'d/m/Y' }}
-                                            {% else %}
-                                                01/01/2099
-                                            {% endif %}
-                                        {% elif gestao_contratual.regime_inicial == "RC" %}
-                                            {% if gestao_contratual.inicio_rc_fim_quinto_contrato %}
-                                                {{ gestao_contratual.inicio_rc_fim_quinto_contrato|date:'d/m/Y' }}
-                                            {% else %}
-                                                01/01/2099
-                                            {% endif %}
-                                        {% endif %}
-                                    </td>
-
-                                    <td style="vertical-align: middle; font-size: 11px;">
-
-                                        {% if gestao_contratual.regime_inicial == "RV" %}
-                                            {% if gestao_contratual.inicio_rv_disponibilidade_anos > 0 %}
-                                                {% if gestao_contratual.inicio_rv_disponibilidade_anos == 1 %}
-                                                    {{ gestao_contratual.inicio_rv_disponibilidade_anos }} ano
-                                                {% else %} {{ gestao_contratual.inicio_rv_disponibilidade_anos }}
-                                                    anos{% endif %}<span style="color: transparent">, </span><br>
-                                            {% endif %}
-                                            {% if gestao_contratual.inicio_rv_disponibilidade_meses > 0 %}
-                                                {% if gestao_contratual.inicio_rv_disponibilidade_meses == 1 %}
-                                                    {{ gestao_contratual.inicio_rv_disponibilidade_meses }} mês
-                                                {% else %} {{ gestao_contratual.inicio_rv_disponibilidade_meses }}
-                                                    meses{% endif %}<span style="color: transparent">, </span><br>
-                                            {% endif %}
-                                            {% if gestao_contratual.inicio_rv_disponibilidade_dias > 0 %}
-                                                {% if gestao_contratual.inicio_rv_disponibilidade_dias == 1 %}
-                                                    {{ gestao_contratual.inicio_rv_disponibilidade_dias }} dia
-                                                {% else %} {{ gestao_contratual.inicio_rv_disponibilidade_dias }}
-                                                    dias{% endif %}
-                                            {% endif %}
-                                        {% elif gestao_contratual.regime_inicial == "RC" %}
-                                            {% if gestao_contratual.inicio_rc_disponibilidade_anos > 0 %}
-                                                {% if gestao_contratual.inicio_rc_disponibilidade_anos == 1 %}
-                                                    {{ gestao_contratual.inicio_rc_disponibilidade_anos }} ano
-                                                {% else %} {{ gestao_contratual.inicio_rc_disponibilidade_anos }}
-                                                    anos{% endif %}<span style="color: transparent">, </span><br>
-                                            {% endif %}
-                                            {% if gestao_contratual.inicio_rc_disponibilidade_meses > 0 %}
-                                                {% if gestao_contratual.inicio_rc_disponibilidade_meses == 1 %}
-                                                    {{ gestao_contratual.inicio_rc_disponibilidade_meses }} mês
-                                                {% else %} {{ gestao_contratual.inicio_rc_disponibilidade_meses }}
-                                                    meses{% endif %}<span style="color: transparent">, </span><br>
-                                            {% endif %}
-                                            {% if gestao_contratual.inicio_rc_disponibilidade_dias > 0 %}
-                                                {% if gestao_contratual.inicio_rc_disponibilidade_dias == 1 %}
-                                                    {{ gestao_contratual.inicio_rc_disponibilidade_dias }} dia
-                                                {% else %} {{ gestao_contratual.inicio_rc_disponibilidade_dias }}
-                                                    dias{% endif %}
-                                            {% endif %}
-                                        {% endif %}
-
-                                    </td>
-
-                                    <td style="vertical-align: middle; ">
-                                        <a title="Gestão Contratual" class="btn btn-primary btn-circle btn-outline" href="#" onclick="window.open('/gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/{{ gestao_contratual.user.id }}/editar/','_blank' );"><i class="fa-solid fa-scroll-old"></i></a>
-                                    </td>
-
+                                            <span style="color: white" class="gc-sort-icons">
+                                                <i class="fas fa-caret-up"></i>
+                                                <i class="fas fa-caret-down"></i>
+                                            </span>
+                                        </button>
+                                    </th>
+                                    <th></th>
                                 </tr>
-                            {% endfor %}
-                            </tbody>
-                        </table>
+                                </thead>
+
+                                <tbody>
+                                {% for linha in linhas %}
+                                    <tr class="{% if linha.nao_vai_renovar %}gc-linha-nao-renova{% endif %}">
+
+                                        <td style="white-space: nowrap; width: 1%; padding-left: 5px; padding-right: 5px; text-align: center;">
+                                            {% if linha.pessoa.user.pessoa_vinculada_foto.foto %}
+                                                <img src="{{ linha.pessoa.user.pessoa_vinculada_foto.foto.url }}"
+                                                     class="gc-foto"
+                                                     alt="">
+                                            {% else %}
+                                                <div class="gc-foto d-flex align-items-center justify-content-center">
+                                                    <i class="fas fa-user" style="font-size:16px; color:#999;"></i>
+                                                </div>
+                                            {% endif %}
+                                        </td>
+
+                                        <td class="gc-identificacao">
+                                            <strong>{{ linha.pessoa.nim_posto_forma_arma_nome_completo }}</strong>
+
+                                            {% if linha.nao_vai_renovar %}
+                                                <span class="text-danger" style="display:inline-block; margin-top:4px; font-weight:700;">
+                                                <i class="fas fa-exclamation-triangle"></i> Não vai renovar
+                                            </span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="text-align: center;">
+                                            {{ linha.pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:"-" }}
+                                        </td>
+
+                                        <td style="text-align: center;">
+                                            {% with fps=linha.pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura %}
+                                                {% if fps == "RV" %}
+                                                    <span class="gc-badge gc-badge-rv">RV</span>
+                                                {% elif fps == "RC" %}
+                                                    <span class="gc-badge gc-badge-rc">RC</span>
+                                                {% elif fps == "RCE" %}
+                                                    <span class="gc-badge gc-badge-rce">RCE</span>
+                                                {% else %}
+                                                    <span class="gc-badge">{{ fps|default:"-" }}</span>
+                                                {% endif %}
+                                            {% endwith %}
+                                        </td>
+
+                                        <td class="gc-col-data-fim"
+                                            data-sort-value="{% if linha.data_fim_contrato %}{{ linha.data_fim_contrato|date:'Ymd' }}{% else %}99999999{% endif %}"
+                                            style="text-align: center;">
+                                            {% if linha.data_fim_contrato %}
+                                                <span class="gc-data-forte">{{ linha.data_fim_contrato|date:"d/m/Y" }}</span>
+                                            {% else %}
+                                                <span class="gc-sem-data">-</span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td class="gc-col-data-disponibilidade"
+                                            data-sort-value="{% if linha.data_disponibilidade %}{{ linha.data_disponibilidade|date:'Ymd' }}{% else %}99999999{% endif %}"
+                                            style="text-align: center;">
+                                            {% if linha.data_disponibilidade %}
+                                                <span class="gc-data-forte">{{ linha.data_disponibilidade|date:"d/m/Y" }}</span>
+                                            {% else %}
+                                                <span class="gc-sem-data">-</span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td class="gc-col-tempo-total"
+                                            data-sort-value="{% if linha.data_disponibilidade %}{{ linha.data_disponibilidade|date:'Ymd' }}{% else %}99999999{% endif %}"
+                                            style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
+
+                                            {% if linha.data_disponibilidade %}
+
+                                                <div class="gc-tempo-final">
+
+                                                    {% if linha.gestao %}
+                                                        {{ linha.gestao.tempo_restante_global_extenso }}
+                                                    {% else %}
+                                                        -
+                                                    {% endif %}
+
+                                                </div>
+
+                                            {% else %}
+
+                                                <span style="color:#999;">-</span>
+
+                                            {% endif %}
+                                        </td>
+
+                                        <td style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">
+                                            <a href="/gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/individual/?pk={{ linha.pessoa.pk }}" target="_blank"
+                                               class="btn btn-primary btn-xs">
+                                                <i class="fas fa-folder-open"></i> Gerir
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="8" class="text-center" style="padding:20px;">
+                                            Não foram encontrados militares elegíveis para gestão contratual.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
                     </div>
                 </div>
             </div>
+
+            {% include 'footer.html' %}
         </div>
     </div>
+
+    <script>
+        $(document).ready(function () {
+            let ordemTempoAsc = true;
+            let ordemDataFimAsc = true;
+            let ordemDataDisponibilidadeAsc = true;
+
+            function aplicarPesquisaUltimoContrato() {
+                const valorPesquisa = $('#filtroRapidoUltimoContrato').val().toLowerCase();
+
+                $('#tabelaUltimoContrato tbody tr').each(function () {
+                    const linha = $(this);
+                    const textoLinha = linha.text().toLowerCase();
+
+                    linha.toggle(textoLinha.indexOf(valorPesquisa) > -1);
+                });
+            }
+
+            function ordenarTabelaPorColunaData(classeColuna, ascendente) {
+                const tbody = $('#tabelaUltimoContrato tbody');
+                const linhas = tbody.find('tr').get();
+
+                linhas.sort(function (a, b) {
+                    const valorA = parseInt($(a).find(classeColuna).attr('data-sort-value') || '99999999', 10);
+                    const valorB = parseInt($(b).find(classeColuna).attr('data-sort-value') || '99999999', 10);
+
+                    if (ascendente) {
+                        return valorA - valorB;
+                    }
+
+                    return valorB - valorA;
+                });
+
+                $.each(linhas, function (_, linha) {
+                    tbody.append(linha);
+                });
+
+                aplicarPesquisaUltimoContrato();
+            }
+
+            $('#filtroRapidoUltimoContrato').on('keyup', function () {
+                aplicarPesquisaUltimoContrato();
+            });
+
+            $('#btnOrdenarDataFimContrato').on('click', function () {
+                ordenarTabelaPorColunaData('.gc-col-data-fim', ordemDataFimAsc);
+                ordemDataFimAsc = !ordemDataFimAsc;
+            });
+
+            $('#btnOrdenarDataDisponibilidade').on('click', function () {
+                ordenarTabelaPorColunaData('.gc-col-data-disponibilidade', ordemDataDisponibilidadeAsc);
+                ordemDataDisponibilidadeAsc = !ordemDataDisponibilidadeAsc;
+            });
+
+            $('#btnOrdenarTempoTotal').on('click', function () {
+
+                ordenarTabelaPorColunaData(
+                    '.gc-col-tempo-total',
+                    ordemTempoAsc
+                );
+
+                ordemTempoAsc = !ordemTempoAsc;
+            });
+        });
+    </script>
+
 {% endblock content %}

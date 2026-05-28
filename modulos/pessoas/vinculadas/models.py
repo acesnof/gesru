@@ -18,6 +18,12 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.db.models import Q
+from datetime import timedelta
+from dateutil.relativedelta import relativedelta
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.utils import timezone
 
 
 class PessoaVinculadaChoiceField(ModelChoiceField):
@@ -13482,15 +13488,8 @@ class PessoaVinculadaAlteracoesIndividuais(models.Model):
 
 auditlog.register(PessoaVinculadaAlteracoesIndividuais)
 
+
 ## NOVA GESTÃO CONTRATUAL
-
-from datetime import timedelta
-
-from dateutil.relativedelta import relativedelta
-from django.conf import settings
-from django.core.exceptions import ValidationError
-from django.db import models
-from django.utils import timezone
 
 
 class GestaoContratualMilitar(models.Model):
@@ -14309,9 +14308,14 @@ class GestaoContratualMilitar(models.Model):
     def tempo_restante_global_extenso(self):
         """
         Tempo desde hoje até ao fim do último contrato.
-        Formato:
-        3 ano(s) 6 mês(es) 15 dia(s)
+
+        Exemplos:
+        3 anos 6 meses 15 dias
+        4 meses 12 dias
+        8 dias
+        Terminado
         """
+
         fim = self.fim_ultimo_contrato
         hoje = timezone.localdate()
 
@@ -14322,28 +14326,28 @@ class GestaoContratualMilitar(models.Model):
             return 'Terminado'
 
         rd = relativedelta(fim + timedelta(days=1), hoje)
-        return f'{rd.years} ano(s) {rd.months} mês(es) {rd.days} dia(s)'
 
-    @property
-    def contrato_seguinte_ao_atual(self):
-        """
-        Devolve o contrato imediatamente a seguir ao contrato atual.
-        Só faz sentido quando existe um contrato em vigor hoje.
-        """
-        atual = self.contrato_atual
-        if not atual:
-            return None
+        partes = []
 
-        contratos = list(self.contratos.order_by('ordem_visualizacao', 'id'))
+        if rd.years > 0:
+            partes.append(
+                f'{rd.years} ano{"s" if rd.years != 1 else ""}'
+            )
 
-        for idx, contrato in enumerate(contratos):
-            if contrato.id == atual.id:
-                proximo_idx = idx + 1
-                if proximo_idx < len(contratos):
-                    return contratos[proximo_idx]
-                return None
+        if rd.months > 0:
+            partes.append(
+                f'{rd.months} {"mês" if rd.months == 1 else "meses"}'
+            )
 
-        return None
+        if rd.days > 0:
+            partes.append(
+                f'{rd.days} dia{"s" if rd.days != 1 else ""}'
+            )
+
+        if not partes:
+            return '0 dias'
+
+        return ' '.join(partes)
 
     @property
     def dias_ate_inicio_proximo_contrato(self):
@@ -14412,6 +14416,9 @@ class GestaoContratualMilitar(models.Model):
                 self.mostrar_processo_renovacao_proximo_contrato_index
                 and not self.processo_renovacao_proximo_contrato_concluido
         )
+
+
+auditlog.register(GestaoContratualMilitar)
 
 
 class ContratoMilitar(models.Model):
@@ -14637,6 +14644,9 @@ class ContratoMilitar(models.Model):
         return f'{rd.years} ano(s) {rd.months} mês(es) {rd.days} dia(s)'
 
 
+auditlog.register(ContratoMilitar)
+
+
 class ContratoMilitarIntervalo(models.Model):
     contrato = models.ForeignKey(
         ContratoMilitar,
@@ -14663,6 +14673,9 @@ class ContratoMilitarIntervalo(models.Model):
     @property
     def total_dias(self):
         return (self.data_fim - self.data_inicio).days + 1
+
+
+auditlog.register(ContratoMilitarIntervalo)
 
 
 class PessoaVinculadaHorarioCivis(models.Model):

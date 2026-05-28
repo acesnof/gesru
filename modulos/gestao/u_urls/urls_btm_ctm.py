@@ -422,7 +422,6 @@ urlpatterns = [
 
     path('btm/ctm/secretaria/controlo/justica_disciplina/', views_btm_ctm.btm_ctm_secretaria_controlo_justica_disciplina_condecoracoes_louvores, name='btm_ctm_secretaria_controlo_justica_disciplina_condecoracoes_louvores'),
 
-
     # Secretaria - Gestão de Efetivos
     path('btm/ctm/secretaria/gestao_efetivos/', views_btm_ctm.btm_ctm_secretaria_gestao_efetivos,
          name='btm_ctm_secretaria_gestao_efetivos'),
@@ -582,7 +581,6 @@ urlpatterns = [
     path('btm/ctm/secretaria/gestao_efetivos/previsao_efetivo/nominal/ausentes/civis/nao_organico/',
          views_btm_ctm_previsao_efetivo.btm_ctm_secretaria_previsao_efetivo_ausentes_civis_nao_organico,
          name='btm_ctm_secretaria_previsao_efetivo_ausentes_civis_nao_organico'),
-
 
     # PRESENTES INDISPONÍVEIS
 
@@ -1427,6 +1425,20 @@ urlpatterns = [
          views_btm_ctm_gestao_contratual.btm_ctm_gestao_contratual_individual_requerimento,
          name='btm_ctm_gestao_contratual_individual_requerimento'),
 
+    # GESTÃO CONTRATUAL (NOVO)
+
+    path(
+        'btm/ctm/secretaria/gestao_efetivos/gestao_contratual/',
+        views_btm_ctm_gestao_contratual.btm_ctm_gestao_contratual,
+        name='btm_css_gestao_contratual'
+    ),
+
+    path(
+        'btm/ctm/secretaria/gestao_efetivos/gestao_contratual/individual/',
+        views_btm_ctm_gestao_contratual.btm_ctm_gestao_contratual_individual,
+        name='btm_ctm_gestao_contratual_individual'
+    ),
+
     # ALIMENTAÇÃO - PEDIDO
 
     path('btm/ctm/secretaria/alimentacao/pedido/',
@@ -1528,7 +1540,6 @@ urlpatterns = [
     path('btm/ctm/secretaria/gestao_efetivos/<int:pk>/material_atribuido/<int:pkk>/apagar/',
          views_btm_ctm.btm_ctm_secretaria_material_atribuido_apagar,
          name='btm_ctm_secretaria_material_atribuido_apagar'),
-
 
     path('btm/ctm/secretaria/gestao_efetivos/cursos_formacoes/',
          views_btm_ctm.btm_ctm_secretaria_controlo_cursos_formacoes, name='btm_ctm_secretaria_controlo_cursos_formacoes'),

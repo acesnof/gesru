@@ -9,6 +9,273 @@ from django.db.models.functions import Concat
 from django.utils.timezone import now
 from django.utils.timezone import localtime
 
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.db import transaction
+from django.db.models import Q
+from django.http import JsonResponse
+from django.shortcuts import render
+
+from modulos.gestao.decorators import admin_btm_ctmap_secretaria
+from modulos.gestao.models import (
+    PessoaVinculada,
+    PessoaVinculadaIdentificacao,
+    PessoaVinculadaColocacaoGeral,
+    SituacoesAtuais,
+    Subunidades,
+    FormandosFormacaoEmCurso,
+    GestaoContratualMilitar
+)
+
+from datetime import date
+from django.db.models import Q
+from django.db.models import Case, When, IntegerField
+from modulos.gestao.utils import get_dashboard_prefixo
+
+
+def _get_dashboard_verificacoes_queryset():
+    """
+    Universo da tabela 'SITUAÇÕES A VERIFICAR':
+      - adidos_sem_formacao
+      - passagem_disponibilidade com último contrato terminado
+    """
+    hoje = date.today()
+
+    adidos_sem_formacao_qs = PessoaVinculada.objects.filter(
+        Q(user__pessoa_vinculada_colocacao__subunidade__isnull=False) &
+        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
+        (
+                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=["Adido", "Adido Permanente"]) |
+                (
+                        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
+                        Q(user__pessoa_vinculada_identificacao__em_formacao=True)
+                )
+        )
+    ).exclude(
+        user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=hoje,
+        user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=hoje
+    )
+
+    passagem_disponibilidade_expirada_qs = PessoaVinculada.objects.filter(
+        Q(user__pessoa_vinculada__conta_administrativa=False) &
+        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
+        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
+        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
+        Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=["RV", "RC", "RCE"])
+    ).filter(
+        (
+                Q(user__pessoa_vinculada_gestao_contratual__regime_inicial="RV") &
+                Q(user__pessoa_vinculada_gestao_contratual__inicio_rv_fim_quinto_contrato__lt=hoje)
+        ) |
+        (
+                Q(user__pessoa_vinculada_gestao_contratual__regime_inicial="RC") &
+                Q(user__pessoa_vinculada_gestao_contratual__inicio_rc_fim_quinto_contrato__lt=hoje)
+        )
+    )
+
+    qs = (adidos_sem_formacao_qs | passagem_disponibilidade_expirada_qs).distinct().order_by(
+        'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem'
+    )
+
+    return qs
+
+
+def _get_queryset_por_origem(origem):
+    if origem == "formandos":
+        return _get_dashboard_formandos_queryset()
+    elif origem == "verificacoes":
+        return _get_dashboard_verificacoes_queryset()
+    return PessoaVinculada.objects.none()
+
+
+def _get_dashboard_formandos_queryset():
+    """
+    Devolve exatamente o universo de pessoas que aparece na tabela
+    COLOCAÇÕES CURSOS/FORMAÇÕES do dashboard.
+
+    Assim garantimos que só se conseguem alterar pessoas válidas
+    e apenas do contexto desta tabela.
+    """
+    from datetime import date
+    hoje = date.today()
+
+    qs = PessoaVinculada.objects.filter(
+        Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=hoje) &
+        Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=hoje) &
+        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
+        (
+                Q(user__formando_formacao_em_curso__aumento_abate="Aumento") |
+                Q(user__formando_formacao_em_curso__aumento_abate__isnull=True) |
+                Q(user__formando_formacao_em_curso__aumento_abate="")
+        )
+    ).order_by(
+        'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem'
+    ).distinct()
+
+    return qs
+
+
+def _ordenar_queryset_pela_ordem_dos_ids(queryset, user_ids):
+    """
+    Ordena o queryset pela ordem exata dos user_ids recebidos do frontend.
+
+    Isto garante que o modal mostra os militares pela mesma ordem
+    em que aparecem selecionados na página principal.
+    """
+    preserva_ordem = Case(
+        *[When(user_id=user_id, then=posicao) for posicao, user_id in enumerate(user_ids)],
+        output_field=IntegerField()
+    )
+    return queryset.order_by(preserva_ordem)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_btm_ctmap_secretaria, login_url='/acesso_negado/')
+def ajax_dashboard_alteracao_massa_modal(request):
+    if request.method != "POST":
+        return JsonResponse({"success": False, "error": "Método inválido."}, status=405)
+
+    tipo = request.POST.get("tipo")
+    origem = request.POST.get("origem", "formandos")
+    user_ids = request.POST.getlist("user_ids[]") or request.POST.getlist("user_ids")
+
+    if tipo not in ["situacao", "subunidade"]:
+        return JsonResponse({"success": False, "error": "Tipo de alteração inválido."}, status=400)
+
+    if origem not in ["formandos", "verificacoes"]:
+        return JsonResponse({"success": False, "error": "Origem inválida."}, status=400)
+
+    if not user_ids:
+        return JsonResponse({"success": False, "error": "Não foi selecionado nenhum militar."}, status=400)
+
+    try:
+        user_ids = [int(x) for x in user_ids]
+    except (TypeError, ValueError):
+        return JsonResponse({"success": False, "error": "IDs inválidos."}, status=400)
+
+    if origem == "formandos":
+        pessoas = _get_dashboard_formandos_queryset().filter(user_id__in=user_ids)
+    elif origem == "verificacoes":
+        pessoas = PessoaVinculada.objects.filter(user_id__in=user_ids)
+    else:
+        return JsonResponse({"success": False, "error": "Origem inválida."}, status=400)
+
+    pessoas = pessoas.select_related(
+        "user",
+        "user__pessoa_vinculada",
+        "user__pessoa_vinculada_identificacao",
+        "user__pessoa_vinculada_identificacao__situacao_atual",
+        "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+        "user__pessoa_vinculada_colocacao",
+        "user__pessoa_vinculada_colocacao__subunidade",
+    ).distinct()
+
+    # manter no modal a mesma ordem em que aparecem/foram selecionados na página
+    pessoas = _ordenar_queryset_pela_ordem_dos_ids(pessoas, user_ids)
+
+    if not pessoas.exists():
+        return JsonResponse({"success": False, "error": "Nenhum militar válido foi encontrado."}, status=400)
+
+    if tipo == "situacao":
+        opcoes = SituacoesAtuais.objects.all().order_by("ordem", "situacao_atual")
+        titulo = "Alteração em massa - Situação Atual"
+        campo_label = "Nova Situação Atual"
+    else:
+        opcoes = Subunidades.objects.filter(
+            unidade_estabelecimento_orgao__extenso="Regimento de Transmissões"
+        ).order_by("ordem", "abreviatura", "extenso")
+        titulo = "Alteração em massa - Subunidade"
+        campo_label = "Nova Subunidade"
+
+    html = render(
+        request,
+        "gestao/comum/dashboard/includes/modal_alteracao_massa.html",
+        {
+            "pessoas": pessoas,
+            "tipo": tipo,
+            "origem": origem,
+            "opcoes": opcoes,
+            "titulo": titulo,
+            "campo_label": campo_label,
+        }
+    ).content.decode("utf-8")
+
+    return JsonResponse({"success": True, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_btm_ctmap_secretaria, login_url='/acesso_negado/')
+@transaction.atomic
+def ajax_dashboard_alteracao_massa_gravar(request):
+    if request.method != "POST":
+        return JsonResponse({"success": False, "error": "Método inválido."}, status=405)
+
+    tipo = request.POST.get("tipo")
+    origem = request.POST.get("origem", "formandos")
+    valor_id = request.POST.get("valor_id")
+    user_ids = request.POST.getlist("user_ids[]") or request.POST.getlist("user_ids")
+
+    if tipo not in ["situacao", "subunidade"]:
+        return JsonResponse({"success": False, "error": "Tipo de alteração inválido."}, status=400)
+
+    if origem not in ["formandos", "verificacoes"]:
+        return JsonResponse({"success": False, "error": "Origem inválida."}, status=400)
+
+    if not valor_id:
+        return JsonResponse({"success": False, "error": "Tem de selecionar um valor."}, status=400)
+
+    if not user_ids:
+        return JsonResponse({"success": False, "error": "Não foi selecionado nenhum militar."}, status=400)
+
+    try:
+        valor_id = int(valor_id)
+        user_ids = [int(x) for x in user_ids]
+    except (TypeError, ValueError):
+        return JsonResponse({"success": False, "error": "Dados inválidos."}, status=400)
+
+    if origem == "formandos":
+        pessoas_validas = _get_dashboard_formandos_queryset().filter(user_id__in=user_ids)
+    elif origem == "verificacoes":
+        pessoas_validas = PessoaVinculada.objects.filter(user_id__in=user_ids)
+    else:
+        return JsonResponse({"success": False, "error": "Origem inválida."}, status=400)
+
+    users_validos_ids = list(
+        pessoas_validas.distinct().values_list("user_id", flat=True)
+    )
+
+    if not users_validos_ids:
+        return JsonResponse({"success": False, "error": "Nenhum militar válido foi encontrado."}, status=400)
+
+    if tipo == "situacao":
+        try:
+            situacao = SituacoesAtuais.objects.get(pk=valor_id)
+        except SituacoesAtuais.DoesNotExist:
+            return JsonResponse({"success": False, "error": "Situação atual inválida."}, status=400)
+
+        total = PessoaVinculadaIdentificacao.objects.filter(
+            user_id__in=users_validos_ids
+        ).update(situacao_atual=situacao)
+
+        return JsonResponse({
+            "success": True,
+            "message": f"Situação atual atualizada com sucesso em {total} militar(es)."
+        })
+
+    else:
+        try:
+            subunidade = Subunidades.objects.get(pk=valor_id)
+        except Subunidades.DoesNotExist:
+            return JsonResponse({"success": False, "error": "Subunidade inválida."}, status=400)
+
+        total = PessoaVinculadaColocacaoGeral.objects.filter(
+            user_id__in=users_validos_ids
+        ).update(subunidade=subunidade)
+
+        return JsonResponse({
+            "success": True,
+            "message": f"Subunidade atualizada com sucesso em {total} militar(es)."
+        })
+
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ctmap_secretaria, login_url='/acesso_negado/')
@@ -20,7 +287,7 @@ def btm_ctmap_secretaria_dashboard(request):
     data = request.GET.get('data')
 
     if data != '' and data is not None:
-        data_convertida = datetime.datetime.strptime(data, "%d/%m/%Y %H:%M")
+        data_convertida = datetime.strptime(data, "%d/%m/%Y %H:%M")
     else:
         data_convertida = timezone.now()
 
@@ -41,7 +308,11 @@ def btm_ctmap_secretaria_dashboard(request):
     pessoas = User.objects.filter(
         Q(pessoa_vinculada__conta_administrativa=False) &
         Q(pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
+        (
+                Q(pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
+                Q(pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+                Q(pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+        ) &
         Q(pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
         (Q(pessoa_vinculada_identificacao__em_formacao__isnull=True) | Q(pessoa_vinculada_identificacao__em_formacao=False))
     ).order_by('pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
@@ -50,7 +321,7 @@ def btm_ctmap_secretaria_dashboard(request):
     tabela = []
     for pessoa in pessoas:
         linha = {
-            'nome': pessoa.pessoa_vinculada.posto_nome_apelido_em_uso,
+            'nome': pessoa.pessoa_vinculada.nim_posto_nome_apelido_em_uso,
             'dias': []
         }
 
@@ -92,7 +363,9 @@ def btm_ctmap_secretaria_dashboard(request):
     aniversariantes = PessoaVinculadaNaturalidade.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
+        (
+                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+        ) &
         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
         (Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) | Q(user__pessoa_vinculada_identificacao__em_formacao=False)) &
         Q(data_nascimento__month=timezone.now().month) & Q(data_nascimento__day=timezone.now().day)
@@ -101,7 +374,9 @@ def btm_ctmap_secretaria_dashboard(request):
     gestao_contratual = PessoaVinculadaGestaoContratual.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
+        (
+                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+        ) &
         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
         (Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RV") |
          Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RC")))
@@ -109,7 +384,9 @@ def btm_ctmap_secretaria_dashboard(request):
     sem_gestao_contratual_check = PessoaVinculadaGestaoContratual.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
+        (
+                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+        ) &
         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
         (Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RV") |
          Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RC")) &
@@ -118,7 +395,9 @@ def btm_ctmap_secretaria_dashboard(request):
     pessoas_vinculadas = PessoaVinculada.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
+        (
+                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+        ) &
         (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
@@ -131,7 +410,9 @@ def btm_ctmap_secretaria_dashboard(request):
         """
         filtros = Q(user__pessoa_vinculada__conta_administrativa=conta_administrativa) & \
                   Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & \
-                  Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+                  (
+                          Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+                  )
 
         if categoria:
             if categoria == "Civil":
@@ -290,7 +571,9 @@ def btm_ctmap_secretaria_dashboard(request):
     for pessoa in PessoaVinculada.objects.filter(
             Q(user__pessoa_vinculada__conta_administrativa=False) &
             Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
+            (
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+            ) &
             (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
              Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
              Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente"))).order_by('user__pessoa_vinculada_identificacao__situacao_atual__ordem', 'user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem'):
@@ -402,7 +685,6 @@ def btm_ctmap_secretaria_dashboard(request):
     formandos = PessoaVinculada.objects.filter(
         Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=hoje) &
         Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=hoje) &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
         (Q(user__formando_formacao_em_curso__aumento_abate="Aumento") |
          Q(user__formando_formacao_em_curso__aumento_abate__isnull=True) |
          Q(user__formando_formacao_em_curso__aumento_abate=""))
@@ -412,25 +694,175 @@ def btm_ctmap_secretaria_dashboard(request):
     ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
 
     adidos_sem_formacao = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada_colocacao__subunidade__isnull=False) &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=["Adido", "Adido Permanente"]) |
-         (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") & Q(user__pessoa_vinculada_identificacao__em_formacao=True)))
-    ).exclude(
-        user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=hoje, user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=hoje
-    ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem').distinct()
-
-    passagem_disponibilidade = PessoaVinculada.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False) &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")
-    ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
+        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") &
+        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=[
+            "Adido",
+            "Adido Permanente",
+        ])
+    ).exclude(
+        user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=hoje,
+        user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=hoje
+    ).select_related(
+        'user',
+        'user__pessoa_vinculada_identificacao',
+        'user__pessoa_vinculada_identificacao__posto_categoria_civil',
+        'user__pessoa_vinculada_identificacao__situacao_atual',
+        'user__pessoa_vinculada_colocacao',
+        'user__pessoa_vinculada_colocacao__subunidade',
+    ).order_by(
+        'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem',
+        'user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa'
+    ).distinct()
+
+    situacoes_verificar_contratos = []
+
+    gestoes_para_verificacao_contratos = (
+        GestaoContratualMilitar.objects
+        .filter(
+            user__pessoa_vinculada__conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+            user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=["RV", "RC", "RCE"],
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp",
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+        )
+        .prefetch_related("contratos", "contratos__intervalos")
+        .order_by(
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        )
+    )
+
+    for gestao in gestoes_para_verificacao_contratos:
+        contratos = list(
+            gestao.contratos.all().order_by("ordem_visualizacao", "id")
+        )
+
+        if not contratos:
+            continue
+
+        contrato_valido_hoje = None
+
+        for contrato in contratos:
+            if contrato.data_inicio and contrato.fim_visual:
+                if contrato.data_inicio <= hoje <= contrato.fim_visual:
+                    contrato_valido_hoje = contrato
+                    break
+
+        if contrato_valido_hoje:
+            continue
+
+        ultimo_contrato = contratos[-1]
+
+        if ultimo_contrato.fim_visual and ultimo_contrato.fim_visual < hoje:
+            situacoes_verificar_contratos.append({
+                "pessoa": gestao.user.pessoa_vinculada,
+                "gestao": gestao,
+                "contrato": ultimo_contrato,
+                "motivo": "Terminou o último contrato",
+                "data": ultimo_contrato.fim_visual,
+                "url": f"/gestao/btm/ctmap/secretaria/gestao_efetivos/gestao_contratual/individual/?pk={gestao.user.pessoa_vinculada.pk}",
+            })
+
+    alertas_contratos_renovacao = []
+
+    gestoes_contratuais_novas = (
+        GestaoContratualMilitar.objects
+        .filter(
+            Q(user__pessoa_vinculada__conta_administrativa=False) &
+            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
+            (
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+            ) &
+            Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
+            Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=["RV", "RC", "RCE"])
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        )
+        .prefetch_related("contratos", "contratos__intervalos")
+        .order_by(
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        )
+    )
+
+    for gestao in gestoes_contratuais_novas:
+        for contrato in gestao.contratos.all().order_by("ordem_visualizacao", "id"):
+            if contrato.mostrar_alerta_renovacao_index:
+                itens_em_falta = []
+
+                if not contrato.declaracao_ok:
+                    itens_em_falta.append("Declaração")
+
+                if not contrato.fav_ok:
+                    itens_em_falta.append("FAV")
+
+                if not contrato.publicacao_os_ok:
+                    itens_em_falta.append("OS")
+
+                if itens_em_falta:
+                    alertas_contratos_renovacao.append({
+                        "gestao": gestao,
+                        "contrato": contrato,
+                        "pessoa": gestao.user.pessoa_vinculada,
+                        "itens_em_falta": itens_em_falta,
+                        "url": f"/gestao/btm/ctmap/secretaria/gestao_efetivos/gestao_contratual/individual/?pk={gestao.user.pessoa_vinculada.pk}",
+                    })
+
+    pessoas_alvo_gestao_contratual = (
+        PessoaVinculada.objects
+        .filter(
+            conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+            user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=["RV", "RC", "RCE"],
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp",
+        )
+        .filter(
+            Q(user__gestao_contratual_militar__isnull=True) |
+            Q(user__gestao_contratual_militar__data_incorporacao__isnull=True)
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+        )
+        .order_by(
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        )
+        .distinct()
+    )
+
+    dashboard_prefixo = get_dashboard_prefixo(
+        subun_btm_ctmap=subun_btm_ctmap,
+    )
 
     context = {
+        'dashboard_prefixo': dashboard_prefixo,
+
         'formandos': formandos,
         'adidos_sem_formacao': adidos_sem_formacao,
-        'passagem_disponibilidade': passagem_disponibilidade,
+        'situacoes_verificar_contratos': situacoes_verificar_contratos,
 
         'check_seg': check_seg,
         'check_ter': check_ter,
@@ -469,6 +901,9 @@ def btm_ctmap_secretaria_dashboard(request):
         ],
 
         'pessoas_vinculadas': pessoas_vinculadas,
+
+        "alertas_contratos_renovacao": alertas_contratos_renovacao,
+        "pessoas_alvo_gestao_contratual": pessoas_alvo_gestao_contratual,
 
         'nr_efetivo_total': nr_efetivo_total,
         'nr_efetivo_ativo': nr_efetivo_ativo,

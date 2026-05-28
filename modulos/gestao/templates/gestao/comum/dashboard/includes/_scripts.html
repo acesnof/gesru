@@ -1,0 +1,292 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<script>
+    function filterTable(tableId, inputElement) {
+        // Get the filter value
+        const filter = inputElement.value.toLowerCase();
+
+        // Get the table and all rows in the tbody
+        const table = document.getElementById(tableId);
+        const rows = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+
+        // Loop through all rows and hide those that don't match the query
+        for (let i = 0; i < rows.length; i++) {
+            const cells = rows[i].getElementsByTagName("td");
+            let match = false;
+
+            // Check each cell in the row
+            for (let j = 0; j < cells.length; j++) {
+                if (cells[j].innerText.toLowerCase().includes(filter)) {
+                    match = true;
+                    break;
+                }
+            }
+
+            // Show or hide the row based on the match
+            rows[i].style.display = match ? "" : "none";
+        }
+    }
+</script>
+
+<!-- Mainly scripts -->
+<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/popper.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/bootstrap.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/metisMenu/jquery.metisMenu.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/slimscroll/jquery.slimscroll.min.js" %}"></script>
+
+<!-- Custom and plugin javascript -->
+<script src="{% static "templates/inspinia/js/inspinia.js" %}"></script>
+<script src="{% static "templates/inspinia/js/plugins/pace/pace.min.js" %}"></script>
+
+<script>
+    // =========================================================
+    // FORMADOS
+    // =========================================================
+    function atualizarContadorSelecionadosDashboard() {
+        const total = $('.check-formando-dashboard:checked').length;
+        $('#nrSelecionadosDashboard').text(total + ' selecionado(s)');
+    }
+
+    function atualizarEstadoVisualLinhasDashboard() {
+        $('.linha-selecionavel-dashboard').each(function () {
+            const checkbox = $(this).find('.check-formando-dashboard');
+            $(this).toggleClass('row-selecionada', checkbox.is(':checked'));
+        });
+    }
+
+    function obterUsersSelecionadosDashboard() {
+        return $('.check-formando-dashboard:checked').map(function () {
+            return $(this).val();
+        }).get();
+    }
+
+    function abrirModalAlteracaoMassaDashboard(tipo) {
+        const userIds = obterUsersSelecionadosDashboard();
+
+        if (userIds.length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Atenção',
+                text: 'Tem de selecionar pelo menos um militar.'
+            });
+            return;
+        }
+
+        $.ajax({
+            url: "{% url 'ajax_dashboard_alteracao_massa_modal' %}",
+            type: "POST",
+            data: {
+                tipo: tipo,
+                origem: 'formandos',
+                user_ids: userIds,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            },
+            success: function (response) {
+                if (response.success) {
+                    $('#modalAlteracaoMassaContent').html(response.html);
+                    $('#modalAlteracaoMassa').modal('show');
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Erro',
+                        text: response.error || 'Não foi possível abrir o formulário.'
+                    });
+                }
+            },
+            error: function (xhr) {
+                let msg = 'Não foi possível abrir o formulário.';
+                if (xhr.responseJSON && xhr.responseJSON.error) {
+                    msg = xhr.responseJSON.error;
+                }
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Erro',
+                    text: msg
+                });
+            }
+        });
+    }
+
+    // =========================================================
+    // VERIFICAÇÕES
+    // =========================================================
+    function atualizarContadorSelecionadosVerificacoes() {
+        const total = $('.check-verificacao-dashboard:checked').length;
+        $('#nrSelecionadosVerificacoes').text(total + ' selecionado(s)');
+    }
+
+    function atualizarEstadoVisualLinhasVerificacoes() {
+        $('.linha-selecionavel-verificacoes').each(function () {
+            const checkbox = $(this).find('.check-verificacao-dashboard');
+            $(this).toggleClass('row-selecionada-verificacao', checkbox.is(':checked'));
+        });
+    }
+
+    function obterUsersSelecionadosVerificacoes() {
+        return $('.check-verificacao-dashboard:checked').map(function () {
+            return $(this).val();
+        }).get();
+    }
+
+    function abrirModalAlteracaoMassaVerificacoes(tipo) {
+        const userIds = obterUsersSelecionadosVerificacoes();
+
+        if (userIds.length === 0) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Atenção',
+                text: 'Tem de selecionar pelo menos um militar.'
+            });
+            return;
+        }
+
+        $.ajax({
+            url: "{% url 'ajax_dashboard_alteracao_massa_modal' %}",
+            type: "POST",
+            data: {
+                tipo: tipo,
+                origem: 'verificacoes',
+                user_ids: userIds,
+                csrfmiddlewaretoken: '{{ csrf_token }}'
+            },
+            success: function (response) {
+                if (response.success) {
+                    $('#modalAlteracaoMassaContent').html(response.html);
+                    $('#modalAlteracaoMassa').modal('show');
+                } else {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Erro',
+                        text: response.error || 'Não foi possível abrir o formulário.'
+                    });
+                }
+            },
+            error: function (xhr) {
+                let msg = 'Não foi possível abrir o formulário.';
+                if (xhr.responseJSON && xhr.responseJSON.error) {
+                    msg = xhr.responseJSON.error;
+                }
+
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Erro',
+                    text: msg
+                });
+            }
+        });
+    }
+
+    // =========================================================
+    // EVENTOS
+    // =========================================================
+    $(document).ready(function () {
+
+        // -----------------------------------------
+        // FORMADOS - clique na linha
+        // -----------------------------------------
+        $(document).on('click', '.linha-selecionavel-dashboard', function (e) {
+            if ($(e.target).closest('a, button, input').length) {
+                return;
+            }
+
+            const checkbox = $(this).find('.check-formando-dashboard');
+            checkbox.prop('checked', !checkbox.prop('checked')).trigger('change');
+        });
+
+        // -----------------------------------------
+        // FORMADOS - clique no checkbox
+        // -----------------------------------------
+        $(document).on('change', '.check-formando-dashboard', function () {
+            atualizarContadorSelecionadosDashboard();
+            atualizarEstadoVisualLinhasDashboard();
+
+            const total = $('.check-formando-dashboard').length;
+            const selecionados = $('.check-formando-dashboard:checked').length;
+
+            $('#checkTodosFormandos').prop('checked', total > 0 && total === selecionados);
+        });
+
+        // -----------------------------------------
+        // FORMADOS - selecionar todos
+        // -----------------------------------------
+        $(document).on('change', '#checkTodosFormandos', function () {
+            const marcado = $(this).is(':checked');
+
+            $('.check-formando-dashboard').prop('checked', marcado);
+            atualizarContadorSelecionadosDashboard();
+            atualizarEstadoVisualLinhasDashboard();
+        });
+
+        // -----------------------------------------
+        // FORMADOS - botões
+        // -----------------------------------------
+        $(document).on('click', '#btnAbrirAlteracaoSituacao', function () {
+            abrirModalAlteracaoMassaDashboard('situacao');
+        });
+
+        $(document).on('click', '#btnAbrirAlteracaoSubunidade', function () {
+            abrirModalAlteracaoMassaDashboard('subunidade');
+        });
+
+        // -----------------------------------------
+        // VERIFICAÇÕES - clique na linha
+        // -----------------------------------------
+        $(document).on('click', '.linha-selecionavel-verificacoes', function (e) {
+            if ($(e.target).closest('a, button, input').length) {
+                return;
+            }
+
+            const checkbox = $(this).find('.check-verificacao-dashboard');
+            checkbox.prop('checked', !checkbox.prop('checked')).trigger('change');
+        });
+
+        // -----------------------------------------
+        // VERIFICAÇÕES - clique no checkbox
+        // -----------------------------------------
+        $(document).on('change', '.check-verificacao-dashboard', function () {
+            atualizarContadorSelecionadosVerificacoes();
+            atualizarEstadoVisualLinhasVerificacoes();
+
+            const total = $('.check-verificacao-dashboard').length;
+            const selecionados = $('.check-verificacao-dashboard:checked').length;
+
+            $('#checkTodosVerificacoes').prop('checked', total > 0 && total === selecionados);
+        });
+
+        // -----------------------------------------
+        // VERIFICAÇÕES - selecionar todos
+        // -----------------------------------------
+        $(document).on('change', '#checkTodosVerificacoes', function () {
+            const marcado = $(this).is(':checked');
+
+            $('.check-verificacao-dashboard').prop('checked', marcado);
+            atualizarContadorSelecionadosVerificacoes();
+            atualizarEstadoVisualLinhasVerificacoes();
+        });
+
+        // -----------------------------------------
+        // VERIFICAÇÕES - botões
+        // -----------------------------------------
+        $(document).on('click', '#btnAbrirAlteracaoSituacaoVerificacoes', function () {
+            abrirModalAlteracaoMassaVerificacoes('situacao');
+        });
+
+        $(document).on('click', '#btnAbrirAlteracaoSubunidadeVerificacoes', function () {
+            abrirModalAlteracaoMassaVerificacoes('subunidade');
+        });
+
+        // -----------------------------------------
+        // estado inicial
+        // -----------------------------------------
+        atualizarContadorSelecionadosDashboard();
+        atualizarEstadoVisualLinhasDashboard();
+
+        atualizarContadorSelecionadosVerificacoes();
+        atualizarEstadoVisualLinhasVerificacoes();
+    });
+</script>

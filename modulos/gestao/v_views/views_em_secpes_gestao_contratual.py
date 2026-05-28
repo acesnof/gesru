@@ -6,7 +6,8 @@ from modulos.gestao.decorators import *
 from django.db.models import Q
 from modulos.qop.models import QOPCargoPostoPessoal
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
+from datetime import date, timedelta
 
 
 @login_required(login_url="/login/")
@@ -84,26 +85,116 @@ def em_secpes_gestao_contratual_lista(request):
 def em_secpes_gestao_contratual_ultimo_contrato(request):
     hoje = timezone.now().date()
 
-    pessoas_vinculadas = PessoaVinculadaGestaoContratual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")) &
-        (Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RV") |
-         Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RC")))
+    pessoas = (
+        PessoaVinculada.objects
+        .filter(
+            conta_administrativa=False,
+            user__pessoa_vinculada_identificacao__situacao_geral__situacao_geral='Militar',
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo',
+            user__pessoa_vinculada_identificacao__em_formacao=False,
+            user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=['RV', 'RC', 'RCE'],
+        )
+        .select_related(
+            'user',
+            'user__pessoa_vinculada_identificacao',
+            'user__pessoa_vinculada_identificacao__situacao_geral',
+            'user__pessoa_vinculada_identificacao__situacao_atual',
+            'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+            'user__pessoa_vinculada_foto',
+            'user__pessoa_vinculada_colocacao',
+            'user__pessoa_vinculada_colocacao__subunidade',
+        )
+        .order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+        .distinct()
+    )
 
-    pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
+    user_ids = [p.user_id for p in pessoas]
+
+    gestoes = {
+        g.user_id: g
+        for g in (
+            GestaoContratualMilitar.objects
+            .filter(user_id__in=user_ids)
+            .prefetch_related('contratos', 'contratos__intervalos')
+        )
+    }
+
+    linhas = []
+
+    for pessoa in pessoas:
+        gestao = gestoes.get(pessoa.user_id)
+
+        contrato_atual = None
+        ultimo_contrato = None
+        contrato_referencia = None
+        data_fim_contrato = None
+        data_disponibilidade = None
+
+        if gestao:
+            contratos = list(
+                gestao.contratos.all().order_by('ordem_visualizacao', 'id')
+            )
+
+            if contratos:
+                ultimo_contrato = contratos[-1]
+
+                for contrato in contratos:
+                    if contrato.data_inicio and contrato.fim_visual:
+                        if contrato.data_inicio <= hoje <= contrato.fim_visual:
+                            contrato_atual = contrato
+                            break
+
+                if gestao.nao_vai_renovar:
+                    contrato_referencia = contrato_atual or ultimo_contrato
+
+                    if contrato_referencia:
+                        if contrato_referencia.data_interrupcao:
+                            data_fim_contrato = contrato_referencia.data_interrupcao
+                            data_disponibilidade = contrato_referencia.data_interrupcao + timedelta(days=1)
+                        elif contrato_referencia.fim_visual:
+                            data_fim_contrato = contrato_referencia.fim_visual
+                            data_disponibilidade = contrato_referencia.fim_visual + timedelta(days=1)
+
+                else:
+                    if contrato_atual and contrato_atual.fim_visual:
+                        data_fim_contrato = contrato_atual.fim_visual
+                    elif ultimo_contrato and ultimo_contrato.fim_visual:
+                        data_fim_contrato = ultimo_contrato.fim_visual
+
+                    if ultimo_contrato and ultimo_contrato.fim_visual:
+                        data_disponibilidade = ultimo_contrato.fim_visual + timedelta(days=1)
+
+        if data_disponibilidade and data_disponibilidade <= hoje:
+            continue
+
+        linhas.append({
+            'pessoa': pessoa,
+            'gestao': gestao,
+            'contrato_atual': contrato_atual,
+            'ultimo_contrato': ultimo_contrato,
+            'data_fim_contrato': data_fim_contrato,
+            'data_disponibilidade': data_disponibilidade,
+            'nao_vai_renovar': gestao.nao_vai_renovar if gestao else False,
+        })
+
+    linhas = sorted(
+        linhas,
+        key=lambda x: (
+            x['data_disponibilidade'] is None,
+            x['data_disponibilidade'] or date.max
+        )
+    )
 
     context = {
         'hoje': hoje,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'linhas': linhas,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/ultimo_contrato.html', context)
+    return render(
+        request,
+        'gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/ultimo_contrato.html',
+        context
+    )
 
 
 @login_required(login_url="/login/")
@@ -485,3 +576,171 @@ def em_secpes_gestao_contratual_individual(request, pk=None):
         'fim_ultimo_contrato': gestao.fim_ultimo_contrato,
     }
     return render(request, 'gestao/comum/gestao_efetivos/gestao_contratual/individual.html', context)
+
+
+from io import BytesIO
+from datetime import date
+
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+
+from docx import Document
+from docx.shared import Cm, Pt
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+
+def _mes_extenso_pt(numero_mes):
+    meses = {
+        1: "janeiro",
+        2: "fevereiro",
+        3: "março",
+        4: "abril",
+        5: "maio",
+        6: "junho",
+        7: "julho",
+        8: "agosto",
+        9: "setembro",
+        10: "outubro",
+        11: "novembro",
+        12: "dezembro",
+    }
+    return meses.get(numero_mes, "")
+
+
+def _texto_title_pt(valor):
+    if not valor:
+        return ""
+
+    palavras_minusculas = {
+        "de",
+        "da",
+        "do",
+        "das",
+        "dos",
+        "e",
+    }
+
+    palavras = str(valor).strip().lower().split()
+
+    resultado = []
+
+    for palavra in palavras:
+
+        if palavra in palavras_minusculas:
+            resultado.append(palavra)
+
+        elif palavra.startswith("d'") and len(palavra) > 2:
+            resultado.append(
+                "d'" + palavra[2:].capitalize()
+            )
+
+        else:
+            resultado.append(
+                palavra.capitalize()
+            )
+
+    return " ".join(resultado)
+
+
+def _add_run(paragraph, texto, tamanho=12, bold=False):
+    run = paragraph.add_run(texto)
+    run.font.name = "Times New Roman"
+    run.font.size = Pt(tamanho)
+    run.bold = bold
+    return run
+
+
+@login_required(login_url="/login/")
+def gestao_contratual_declaracao_renovacao(request, pk):
+    pessoa = get_object_or_404(PessoaVinculada, pk=pk)
+
+    identificacao = pessoa.user.pessoa_vinculada_identificacao
+    colocacao = pessoa.user.pessoa_vinculada_colocacao
+
+    nim = pessoa.user.username
+    posto = identificacao.posto_categoria_civil.abreviatura if identificacao.posto_categoria_civil else ""
+    fps = identificacao.forma_prestacao_servico.abreviatura if identificacao.forma_prestacao_servico else ""
+
+    posto_fps = f"{posto} {fps}".strip()
+
+    nome_upper = (pessoa.nome or "").upper()
+    nome_assinatura = _texto_title_pt(pessoa.nome)
+
+    agpsp = ""
+    if colocacao and colocacao.agps and colocacao.agps.area:
+        agpsp = _texto_title_pt(colocacao.agps.area)
+
+    hoje = date.today()
+    data_extenso = f"{hoje.day} de {_mes_extenso_pt(hoje.month)} de {hoje.year}"
+
+    doc = Document()
+
+    section = doc.sections[0]
+    section.top_margin = Cm(3.3)
+    section.bottom_margin = Cm(2.5)
+    section.left_margin = Cm(2.5)
+    section.right_margin = Cm(2.5)
+
+    style = doc.styles["Normal"]
+    style.font.name = "Times New Roman"
+    style.font.size = Pt(12)
+
+    titulo = doc.add_paragraph()
+    titulo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    titulo.paragraph_format.space_after = Pt(82)
+    _add_run(
+        titulo,
+        "EXMO SENHOR CHEFE DO ESTADO-MAIOR DO EXÉRCITO",
+        tamanho=14,
+        bold=False
+    )
+
+    texto = (
+        f"{nim}, {posto_fps}, {nome_upper}, colocado no Regimento de Transmissões, "
+        f"com a AGPSP {agpsp}, desejando continuar na efetividade de serviço, "
+        f"requer a prorrogação de contrato nos termos do n.º 2 do Art.º 28 da LSM, "
+        f"continuando a prestar serviço no Regimento de Transmissões."
+    )
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.first_line_indent = Cm(1)
+    p.paragraph_format.line_spacing = 1.5
+    p.paragraph_format.space_after = Pt(55)
+    _add_run(p, texto, tamanho=12)
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(80)
+    _add_run(p, "Pede deferimento", tamanho=12)
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(90)
+    _add_run(p, f"Quartel no Porto, {data_extenso}", tamanho=12)
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_after = Pt(95)
+    _add_run(p, "O requerente", tamanho=12)
+
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.line_spacing = 1.0
+    _add_run(p, nome_assinatura, tamanho=12)
+    p.add_run("\n")
+    _add_run(p, posto_fps, tamanho=12)
+
+    buffer = BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+
+    filename = f"Declaracao_Renovacao_{nim}.docx"
+
+    response = HttpResponse(
+        buffer.getvalue(),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    )
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+
+    return response

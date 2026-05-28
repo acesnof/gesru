@@ -398,8 +398,6 @@ urlpatterns = [
     path('btm/secretaria/pessoas_vinculadas/<int:pk>/carreira/certificacoes/<int:pkk>/apagar/',
          views_btm.btm_carreira_certificacoes_apagar, name='btm_carreira_certificacoes_apagar'),
 
-
-
     # Pessoas Vinculadas - Carreira - Justiça e Disciplina
     path('btm/secretaria/pessoas_vinculadas/<int:pk>/carreira/justica_disciplina/',
          views_btm.btm_carreira_justica_disciplina, name='btm_carreira_justica_disciplina'),
@@ -423,7 +421,6 @@ urlpatterns = [
          views_btm.btm_carreira_jd_condecoracoes_apagar, name='btm_carreira_jd_condecoracoes_apagar'),
 
     path('btm/secretaria/controlo/justica_disciplina/', views_btm.btm_secretaria_controlo_justica_disciplina_condecoracoes_louvores, name='btm_secretaria_controlo_justica_disciplina_condecoracoes_louvores'),
-
 
     # Secretaria - Gestão de Efetivos
     path('btm/secretaria/gestao_efetivos/', views_btm.btm_secretaria_gestao_efetivos,
@@ -1424,6 +1421,19 @@ urlpatterns = [
          views_btm_gestao_contratual.btm_gestao_contratual_individual_requerimento,
          name='btm_gestao_contratual_individual_requerimento'),
 
+    # GESTÃO CONTRATUAL (NOVO)
+
+    path(
+        'btm/secretaria/gestao_efetivos/gestao_contratual/',
+        views_btm_gestao_contratual.btm_gestao_contratual,
+        name='btm_gestao_contratual'
+    ),
+
+    path(
+        'btm/secretaria/gestao_efetivos/gestao_contratual/individual/',
+        views_btm_gestao_contratual.btm_gestao_contratual_individual,
+        name='btm_gestao_contratual_individual'
+    ),
 
     # ALIMENTAÇÃO - PEDIDO
 
@@ -1502,7 +1512,6 @@ urlpatterns = [
     path('btm/secretaria/pesquisas/cursos/imprimir/',
          views_btm_pesquisas.btm_secretaria_pesquisas_cursos_imprimir,
          name='btm_secretaria_pesquisas_cursos_imprimir'),
-
 
     path('btm/secretaria/gestao_efetivos/cursos_formacoes/',
          views_btm.btm_secretaria_controlo_cursos_formacoes, name='btm_secretaria_controlo_cursos_formacoes'),

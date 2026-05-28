@@ -1433,6 +1433,20 @@ urlpatterns = [
          views_ccs_gestao_contratual.ccs_gestao_contratual_individual_requerimento,
          name='ccs_gestao_contratual_individual_requerimento'),
 
+    # GESTÃO CONTRATUAL (NOVO)
+
+    path(
+        'ccs/secretaria/gestao_efetivos/gestao_contratual/',
+        views_ccs_gestao_contratual.ccs_gestao_contratual,
+        name='ccs_gestao_contratual'
+    ),
+
+    path(
+        'ccs/secretaria/gestao_efetivos/gestao_contratual/individual/',
+        views_ccs_gestao_contratual.ccs_gestao_contratual_individual,
+        name='ccs_gestao_contratual_individual'
+    ),
+
     # ALIMENTAÇÃO - PEDIDO
 
     path('ccs/secretaria/alimentacao/pedido/',
