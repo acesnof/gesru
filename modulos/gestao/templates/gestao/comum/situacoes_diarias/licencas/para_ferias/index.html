@@ -1,0 +1,1117 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+{% block content %}
+
+    <style>
+        .ferias-page .ibox-content {
+            padding: 14px;
+        }
+
+        .ferias-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+            padding: 10px 12px;
+            background: #ffffff;
+            border: 1px solid #e5e6e7;
+        }
+
+        .ferias-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 700;
+            color: #2f4050;
+        }
+
+        .ferias-subtitle {
+            display: block;
+            margin-top: 3px;
+            font-size: 11px;
+            color: #888;
+            font-weight: 400;
+        }
+
+        .ferias-actions,
+        .ferias-filter,
+        .ferias-search,
+        .ferias-legenda-acoes {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ferias-filter label,
+        .ferias-search label {
+            margin: 0;
+            font-size: 11px;
+            font-weight: 700;
+            color: #676a6c;
+            text-transform: uppercase;
+        }
+
+        .ferias-filter select,
+        .ferias-search input {
+            height: 30px !important;
+            padding: 3px 8px;
+            font-size: 12px;
+            border-radius: 0;
+            border: 1px solid #e5e6e7;
+            line-height: 1.5;
+        }
+
+        .ferias-filter select {
+            width: 125px;
+        }
+
+        .ferias-search input {
+            width: 230px;
+        }
+
+        .ferias-legenda-linha {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .ferias-legenda {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 10px;
+            color: #676a6c;
+        }
+
+        .ferias-legenda-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 7px;
+            border: 1px solid #e5e6e7;
+            background: #fafafa;
+        }
+
+        .legenda-quadrado {
+            width: 11px;
+            height: 11px;
+            display: inline-block;
+        }
+
+        .legenda-faa {
+            background: #ed5565;
+        }
+
+        .legenda-fac {
+            background: #1c84c6;
+        }
+
+        .legenda-fts {
+            background: #1ab394;
+        }
+
+        .legenda-out {
+            background: #f8ac59;
+        }
+
+        .btn-toggle-erros {
+            height: 28px;
+            padding: 3px 10px;
+            border-radius: 0;
+            border: 1px solid #f8ac59;
+            background: #fff7e6;
+            color: #9a5b00;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .btn-toggle-erros:hover,
+        .btn-toggle-erros.ativo {
+            background: #f8ac59;
+            color: #ffffff;
+        }
+
+        .btn-imprimir-ferias {
+            height: 28px;
+            padding: 3px 10px;
+            border-radius: 0;
+            border: 1px solid #1c84c6;
+            background: #eef7fd;
+            color: #176fa6;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .btn-imprimir-ferias:hover {
+            background: #1c84c6;
+            color: #ffffff;
+        }
+
+        .ferias-table-wrap {
+            width: 100%;
+            border: 1px solid #e5e6e7;
+            background: #ffffff;
+            overflow-x: hidden;
+        }
+
+        .tferias-pro {
+            width: 100%;
+            table-layout: fixed;
+            border-collapse: collapse;
+            font-size: 10px;
+            color: #2f4050;
+        }
+
+        .tferias-pro thead th {
+            padding: 6px 3px;
+            text-align: center;
+            background: #2f4050;
+            color: #ffffff;
+            border-right: 1px solid rgba(255, 255, 255, 0.12);
+            border-bottom: 1px solid #23313d;
+            font-size: 8.5px;
+            text-transform: uppercase;
+            letter-spacing: .2px;
+            white-space: nowrap;
+        }
+
+        .tferias-pro thead .grupo-faa {
+            background: #c94a56;
+        }
+
+        .tferias-pro thead .grupo-fac {
+            background: #176fa6;
+        }
+
+        .tferias-pro thead .grupo-fts {
+            background: #15977d;
+        }
+
+        .tferias-pro thead .grupo-out {
+            background: #cf873f;
+        }
+
+        .tferias-pro tbody td {
+            padding: 4px 3px;
+            border-bottom: 1px solid #edf0f2;
+            border-right: 1px solid #f1f1f1;
+            vertical-align: middle;
+            background: #ffffff;
+        }
+
+        .tferias-pro tbody tr:hover td {
+            background: #f3fbf8;
+        }
+
+        .tferias-pro tbody tr.linha-com-erros td {
+            background: #fff7e6 !important;
+        }
+
+        .tferias-pro tbody tr.linha-com-erros:hover td {
+            background: #ffefd1 !important;
+        }
+
+        .tferias-pro tbody tr.linha-com-erros .col-identificacao {
+            color: #9a5b00;
+        }
+
+        .tferias-pro tbody tr.linha-com-erros .col-identificacao::before {
+            content: "!";
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 14px;
+            height: 14px;
+            margin-right: 5px;
+            background: #f8ac59;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 900;
+        }
+
+        .col-foto {
+            width: 2.5%;
+            text-align: center;
+        }
+
+        .col-foto img {
+            width: 24px;
+            height: 24px;
+            object-fit: cover;
+            border-radius: 0;
+            border: 1px solid #ddd;
+        }
+
+        .col-identificacao {
+            width: 18%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-weight: 700;
+            color: #2f4050;
+        }
+
+        .col-subun {
+            width: 4%;
+            text-align: center;
+            font-weight: 700;
+            color: #676a6c;
+            white-space: nowrap;
+        }
+
+        .col-situacao-diaria {
+            width: 7%;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .col-dias {
+            width: 2.4%;
+            text-align: center;
+            font-weight: 800;
+            font-size: 11px;
+        }
+
+        .col-saldo {
+            width: 3%;
+            text-align: center;
+        }
+
+        .col-periodos {
+            width: 7.2%;
+        }
+
+        .saldo-ok,
+        .saldo-alerta,
+        .saldo-excesso {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 17px;
+            padding: 0 4px;
+            font-size: 8.5px;
+            font-weight: 800;
+            border-radius: 0;
+            line-height: 17px;
+        }
+
+        .saldo-ok {
+            background: #e8f7f2;
+            color: #10866d;
+            border: 1px solid #bce7da;
+        }
+
+        .saldo-alerta {
+            background: #fff4e5;
+            color: #b56b10;
+            border: 1px solid #f8d6a8;
+        }
+
+        .saldo-excesso {
+            background: #fdecec;
+            color: #c0392b;
+            border: 1px solid #f1b6b1;
+        }
+
+        .ferias-periodos {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2px;
+            align-items: center;
+        }
+
+        .ferias-dia {
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            width: 17px !important;
+            height: 17px !important;
+            min-width: 17px !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            line-height: 17px !important;
+            font-size: 8px !important;
+            font-weight: 800 !important;
+            border-radius: 0 !important;
+            text-align: center;
+            box-shadow: none !important;
+        }
+
+        .ferias-vazio {
+            color: #bbb;
+            font-size: 10px;
+        }
+
+        .separador-faa {
+            border-left: 3px solid #ed5565 !important;
+        }
+
+        .separador-fac {
+            border-left: 3px solid #1c84c6 !important;
+        }
+
+        .separador-fts {
+            border-left: 3px solid #1ab394 !important;
+        }
+
+        .separador-out {
+            border-left: 3px solid #f8ac59 !important;
+        }
+
+        .situacao-diaria-badge {
+            display: inline-block;
+            max-width: 100%;
+            padding: 2px 5px;
+            background: #eef3f7;
+            border: 1px solid #d6dde5;
+            color: #2f4050;
+            font-size: 9px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .situacao-diaria-vazio {
+            color: #b5b5b5;
+            font-size: 10px;
+        }
+
+        .empty-row td,
+        .sem-resultados td {
+            padding: 22px !important;
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+        }
+
+        .explicacao-saldo-impressao {
+            display: none;
+        }
+
+        @media (max-width: 1400px) {
+            .tferias-pro {
+                font-size: 9px;
+            }
+
+            .ferias-dia {
+                width: 15px !important;
+                height: 15px !important;
+                min-width: 15px !important;
+                line-height: 15px !important;
+                font-size: 7.5px !important;
+            }
+
+            .saldo-ok,
+            .saldo-alerta,
+            .saldo-excesso {
+                min-width: 20px;
+                height: 16px;
+                font-size: 8px;
+            }
+        }
+
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 10mm 5mm 10mm 5mm;
+            }
+
+            html,
+            body {
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            body * {
+                visibility: hidden !important;
+            }
+
+            #area_impressao_ferias,
+            #area_impressao_ferias * {
+                visibility: visible !important;
+            }
+
+            #area_impressao_ferias {
+                position: static !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+            }
+
+            .titulo-impressao-ferias {
+                display: block !important;
+                text-align: center;
+                width: 100% !important;
+                margin: 0 0 3mm 0 !important;
+                padding: 0 !important;
+                color: #000000 !important;
+            }
+
+            .titulo-impressao-ferias h1 {
+                margin: 0;
+                font-size: 13px;
+                font-weight: 800;
+                text-transform: uppercase;
+                color: #000000 !important;
+            }
+
+            .titulo-impressao-ferias h2 {
+                margin: 2mm 0 0 0;
+                font-size: 11px;
+                font-weight: 800;
+                color: #c0392b !important;
+            }
+
+            .explicacao-saldo-impressao {
+                display: block !important;
+                width: 100% !important;
+                box-sizing: border-box !important;
+                margin: 0 0 3mm 0 !important;
+                padding: 2mm 3mm !important;
+                border: 1px solid #dcdcdc !important;
+                background: #fafafa !important;
+                color: #2f4050 !important;
+                font-size: 8px !important;
+                line-height: 1.2 !important;
+                text-align: left !important;
+            }
+
+            .ferias-table-wrap {
+                width: 100% !important;
+                max-width: 100% !important;
+                overflow: visible !important;
+                border: none !important;
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+
+            .tferias-pro {
+                width: 100% !important;
+                max-width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+                font-size: 7px !important;
+                margin: 0 !important;
+            }
+
+            .tferias-pro thead {
+                display: table-header-group !important;
+            }
+
+            .tferias-pro tbody {
+                display: table-row-group !important;
+            }
+
+            .tferias-pro tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            .tferias-pro tbody tr[style*="display: none"],
+            #linha_sem_resultados_ferias[style*="display: none"] {
+                display: none !important;
+            }
+
+            .tferias-pro thead th {
+                padding: 2px 1px !important;
+                font-size: 6px !important;
+                line-height: 1.1 !important;
+                color: #ffffff !important;
+                border: 1px solid #666666 !important;
+                white-space: normal !important;
+            }
+
+            .tferias-pro tbody td {
+                padding: 2px 1px !important;
+                font-size: 6.5px !important;
+                line-height: 1.1 !important;
+                border: 1px solid #cccccc !important;
+                overflow: hidden !important;
+            }
+
+            .col-foto {
+                width: 1.7% !important;
+            }
+
+            .col-foto img {
+                width: 13px !important;
+                height: 13px !important;
+            }
+
+            .col-identificacao {
+                width: 16% !important;
+                white-space: nowrap !important;
+                overflow: hidden !important;
+                text-overflow: ellipsis !important;
+            }
+
+            .col-subun {
+                width: 3.5% !important;
+            }
+
+            .col-situacao-diaria {
+                width: 6.5% !important;
+            }
+
+            .col-dias {
+                width: 2.1% !important;
+            }
+
+            .col-saldo {
+                width: 2.4% !important;
+            }
+
+            .col-periodos {
+                width: 6.9% !important;
+            }
+
+            .saldo-ok,
+            .saldo-alerta,
+            .saldo-excesso {
+                min-width: 14px !important;
+                height: 11px !important;
+                padding: 0 1px !important;
+                font-size: 5.5px !important;
+                line-height: 11px !important;
+            }
+
+            .ferias-dia {
+                width: 10px !important;
+                height: 10px !important;
+                min-width: 10px !important;
+                padding: 0 !important;
+                margin: 0 1px 1px 0 !important;
+                line-height: 10px !important;
+                font-size: 5px !important;
+            }
+
+            .situacao-diaria-badge {
+                max-width: 100% !important;
+                padding: 0 1px !important;
+                font-size: 5.5px !important;
+            }
+
+            .ferias-toolbar,
+            .ferias-legenda-linha,
+            .breadcrumb,
+            .page-heading,
+            .navbar,
+            .footer,
+            #side-menu,
+            .navbar-default,
+            .border-bottom,
+            .ibox-title {
+                display: none !important;
+            }
+
+            #wrapper,
+            .wrapper,
+            .wrapper-content,
+            .ibox,
+            .ibox-content,
+            #page-wrapper {
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                background: #ffffff !important;
+            }
+        }
+    </style>
+
+    <div id="wrapper">
+
+        {% if subun_ccs %}
+            {% include 'gestao/ccs/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_compge %}
+            {% include 'gestao/compge/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm %}
+            {% include 'gestao/btm/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm_ccs %}
+            {% include 'gestao/btm/ccs/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm_ctm %}
+            {% include 'gestao/btm/ctm/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif subun_btm_ctmap %}
+            {% include 'gestao/btm/ctmap/secretaria/situacoes_diarias/barra_lateral.html' %}
+        {% elif em_secpes_pessoal %}
+            {% include 'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/barra_lateral.html' %}
+        {% endif %}
+
+
+
+        <div id="page-wrapper" class="gray-bg dashbard-1 ferias-page">
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+
+                    {% if subun_ccs %}
+                        <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
+                    {% elif subun_compge %}
+                        <h2>COMPANHIA DE GUERRA ELETRÓNICA</h2>
+                    {% elif subun_btm %}
+                        <h2>BATALHÃO DE TRANSMISSÕES</h2>
+                    {% elif subun_btm_ccs %}
+                        <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
+                    {% elif subun_btm_ctm %}
+                        <h2>COMPANHIA DE TRANSMISSÕES</h2>
+                    {% elif subun_btm_ctmap %}
+                        <h2>COMPANHIA DE TRANSMISSÕES DE APOIO</h2>
+                    {% elif em_secpes_pessoal %}
+                        <h2>SECÇÃO DE PESSOAL</h2>
+                    {% endif %}
+
+                    <ol class="breadcrumb">
+
+                        {% if subun_ccs %}
+                            <li class="breadcrumb-item"><a href="/gestao/ccs/">CCS</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/ccs/secretaria/">Secretaria</a></li>
+                        {% elif subun_compge %}
+                            <li class="breadcrumb-item"><a href="/gestao/compge/">CompGE</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/compge/secretaria/">Secretaria</a></li>
+                        {% elif subun_btm %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/secretaria/">Secretaria</a></li>
+                        {% elif subun_btm_ccs %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/btm/ccs/">CCS</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ccs/secretaria/">Secretaria</a></li>
+                        {% elif subun_btm_ctm %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/btm/ctm/">CTm</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ctm/secretaria/">Secretaria</a></li>
+                        {% elif subun_btm_ctmap %}
+                            <li class="breadcrumb-item"><a href="/gestao/btm/">BTm</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/btm/ctmap/">CTmAp</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/btm/ctmap/secretaria/">Secretaria</a></li>
+                        {% elif em_secpes_pessoal %}
+                            <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                            <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
+                            <li class="breadcrumb-item "><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        {% endif %}
+                        <li class="breadcrumb-item">Férias</li>
+                        <li class="breadcrumb-item active">Resumo</li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h4>
+                                    GESTÃO FÉRIAS
+                                    <small class="m-l-sm">Resumo da situação das férias da unidade</small>
+                                </h4>
+                            </div>
+
+                            <div class="ibox-content">
+                                {% if messages %}
+                                    <div class="alert alert-success alert-dismissable">
+                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
+                                        {% for message in messages %}
+                                            <i class="fas fa-check"></i> {{ message }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+
+                                <div class="ferias-toolbar">
+                                    <div>
+                                        <h2 class="ferias-title">
+                                            Férias {{ ano_escolhido }}
+                                            <span class="ferias-subtitle">
+                                            Dias atribuídos, saldo por marcar e períodos registados
+                                        </span>
+                                        </h2>
+                                    </div>
+
+                                    <div class="ferias-actions">
+                                        <div class="ferias-search">
+                                            <label for="pesquisa_ferias">Pesquisar</label>
+                                            <input type="text"
+                                                   id="pesquisa_ferias"
+                                                   class="form-control"
+                                                   placeholder="Pesquisa rápida...">
+                                        </div>
+
+                                        <form method="get" class="ferias-filter">
+                                            <label for="id_subunidade">Subun.</label>
+                                            <select id="id_subunidade"
+                                                    class="form-control"
+                                                    name="subunidade"
+                                                    onchange="this.form.submit()">
+                                                <option value="">Todas</option>
+
+                                                {% for sub in subunidades_opcoes %}
+                                                    <option value="{{ sub.valor }}" {% if subunidade == sub.valor %}selected{% endif %}>
+                                                        {{ sub.label }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+
+                                            <label for="id_ano">Ano</label>
+                                            <select id="id_ano"
+                                                    class="form-control"
+                                                    name="ano"
+                                                    onchange="this.form.submit()">
+                                                {% for ano in anos %}
+                                                    <option value="{{ ano }}" {% if ano == ano_escolhido %}selected{% endif %}>
+                                                        {{ ano }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+
+                                            <noscript>
+                                                <input type="submit" value="Filtrar">
+                                            </noscript>
+                                        </form>
+                                    </div>
+
+                                </div>
+
+                                <div class="ferias-legenda-linha">
+                                    <div class="ferias-legenda">
+        <span class="ferias-legenda-item">
+            <span class="legenda-quadrado legenda-faa"></span>
+            FAA - Ano anterior
+        </span>
+
+                                        <span class="ferias-legenda-item">
+            <span class="legenda-quadrado legenda-fac"></span>
+            FAC - Ano corrente
+        </span>
+
+                                        <span class="ferias-legenda-item">
+            <span class="legenda-quadrado legenda-fts"></span>
+            FTS - Tempo serviço
+        </span>
+
+                                        <span class="ferias-legenda-item">
+            <span class="legenda-quadrado legenda-out"></span>
+            Outras
+        </span>
+
+                                        <span class="ferias-legenda-item">
+            <span class="saldo-ok">0</span>
+            Certo
+        </span>
+
+                                        <span class="ferias-legenda-item">
+            <span class="saldo-alerta">+3</span>
+            Por marcar
+        </span>
+
+                                        <span class="ferias-legenda-item">
+            <span class="saldo-excesso">-2</span>
+            Excesso
+        </span>
+                                    </div>
+
+                                    <div class="ferias-legenda-acoes">
+                                        <button type="button"
+                                                id="btn_toggle_erros_ferias"
+                                                class="btn-toggle-erros"
+                                                data-mostrar-erros="0">
+                                            Mostrar só erros
+                                        </button>
+
+                                        <button type="button"
+                                                id="btn_imprimir_ferias"
+                                                class="btn-imprimir-ferias">
+                                            Imprimir
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="area_impressao_ferias">
+                                    <div class="titulo-impressao-ferias" style="display: none;">
+                                        <h1 id="titulo_impressao_ferias">
+                                            RESUMO DO PLANEAMENTO DE FÉRIAS {{ ano_escolhido }}{% if subunidade %} - {{ subunidade }}{% endif %}
+                                        </h1>
+                                        <h2 id="subtitulo_impressao_erros" style="display: none;">
+                                            --- ERROS ---
+                                        </h2>
+                                    </div>
+
+                                    <div class="explicacao-saldo-impressao">
+                                        <strong>Explicação do campo SALDO:</strong>
+                                        o saldo representa a diferença entre os dias atribuídos e os dias já planeados/registados.<br>
+                                        Quando o saldo é <strong>positivo</strong>, ainda existem dias por planear.<br>
+                                        Quando o saldo é <strong>zero</strong>, os dias atribuídos estão totalmente planeados.<br>
+                                        Quando o saldo é <strong>negativo</strong>, foram planeados mais dias do que os atribuídos.
+                                    </div>
+
+                                    <div class="ferias-table-wrap">
+                                        <table class="tferias-pro" id="tabela_ferias_resumo_simples">
+                                            <thead>
+                                            <tr>
+                                                <th rowspan="2" class="col-foto"></th>
+                                                <th rowspan="2" class="col-identificacao">Identificação</th>
+                                                <th rowspan="2" class="col-subun">Subun.</th>
+                                                <th rowspan="2" class="col-situacao-diaria">Situação diária</th>
+
+                                                <th colspan="3" class="grupo-faa">Ano anterior</th>
+                                                <th colspan="3" class="grupo-fac">Ano corrente</th>
+                                                <th colspan="3" class="grupo-fts">Tempo serviço</th>
+                                                <th colspan="3" class="grupo-out">Outras</th>
+                                            </tr>
+                                            <tr>
+                                                <th class="grupo-faa col-dias">Dias</th>
+                                                <th class="grupo-faa col-saldo">Saldo</th>
+                                                <th class="grupo-faa col-periodos">Períodos</th>
+
+                                                <th class="grupo-fac col-dias">Dias</th>
+                                                <th class="grupo-fac col-saldo">Saldo</th>
+                                                <th class="grupo-fac col-periodos">Períodos</th>
+
+                                                <th class="grupo-fts col-dias">Dias</th>
+                                                <th class="grupo-fts col-saldo">Saldo</th>
+                                                <th class="grupo-fts col-periodos">Períodos</th>
+
+                                                <th class="grupo-out col-dias">Dias</th>
+                                                <th class="grupo-out col-saldo">Saldo</th>
+                                                <th class="grupo-out col-periodos">Períodos</th>
+                                            </tr>
+                                            </thead>
+
+                                            <tbody id="corpo_tabela_ferias">
+                                            {% for linha in pessoas_ferias %}
+                                                <tr class="linha-ferias {% if linha.tem_erros %}linha-com-erros{% endif %}">
+                                                    <td class="col-foto">
+                                                        {% if linha.user.pessoa_vinculada_foto.foto %}
+                                                            <img src="/mediafiles/{{ linha.user.pessoa_vinculada_foto.foto }}" alt="Utilizador">
+                                                        {% else %}
+                                                            <img src="{% static 'img/fotos/user.png' %}" alt="Utilizador">
+                                                        {% endif %}
+                                                    </td>
+
+                                                    <td class="col-identificacao">
+                                                        {{ linha.user.pessoa_vinculada.nim_posto_forma_arma_nome_abreviado }}
+                                                    </td>
+
+                                                    <td class="col-subun">
+                                                        {{ linha.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}
+                                                    </td>
+
+                                                    <td class="col-situacao-diaria">
+                                                        {% if linha.situacao_diaria_atual %}
+                                                            <span class="situacao-diaria-badge" title="{{ linha.situacao_diaria_atual.titulo }}">{{ linha.situacao_diaria_atual.texto|truncatechars:20 }}</span>
+                                                        {% else %}
+                                                            <span class="situacao-diaria-vazio">—</span>
+                                                        {% endif %}
+                                                    </td>
+
+                                                    <td class="col-dias separador-faa">{{ linha.categorias.faa.dias_atribuidos }}</td>
+                                                    <td class="col-saldo">
+                                                        {% if linha.categorias.faa.saldo == 0 %}
+                                                            <span class="saldo-ok">0</span>
+                                                        {% elif linha.categorias.faa.saldo > 0 %}
+                                                            <span class="saldo-alerta">+{{ linha.categorias.faa.saldo }}</span>
+                                                        {% else %}
+                                                            <span class="saldo-excesso">{{ linha.categorias.faa.saldo }}</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="col-periodos">
+                                                        <div class="ferias-periodos">
+                                                            {% for periodo in linha.categorias.faa.periodos %}
+                                                                <a href="{{ periodo.url }}" target="_blank"
+                                                                   title="{{ periodo.data_inicio|date:'d/m/Y H:i' }} a {{ periodo.data_fim|date:'d/m/Y H:i' }}"
+                                                                   class="{{ periodo.classe_botao }} ferias-dia">{{ periodo.dias }}</a>
+                                                                {% empty %}
+                                                                <span class="ferias-vazio">—</span>
+                                                            {% endfor %}
+                                                        </div>
+                                                    </td>
+
+                                                    <td class="col-dias separador-fac">{{ linha.categorias.fac.dias_atribuidos }}</td>
+                                                    <td class="col-saldo">
+                                                        {% if linha.categorias.fac.saldo == 0 %}
+                                                            <span class="saldo-ok">0</span>
+                                                        {% elif linha.categorias.fac.saldo > 0 %}
+                                                            <span class="saldo-alerta">+{{ linha.categorias.fac.saldo }}</span>
+                                                        {% else %}
+                                                            <span class="saldo-excesso">{{ linha.categorias.fac.saldo }}</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="col-periodos">
+                                                        <div class="ferias-periodos">
+                                                            {% for periodo in linha.categorias.fac.periodos %}
+                                                                <a href="{{ periodo.url }}" target="_blank"
+                                                                   title="{{ periodo.data_inicio|date:'d/m/Y H:i' }} a {{ periodo.data_fim|date:'d/m/Y H:i' }}"
+                                                                   class="{{ periodo.classe_botao }} ferias-dia">{{ periodo.dias }}</a>
+                                                                {% empty %}
+                                                                <span class="ferias-vazio">—</span>
+                                                            {% endfor %}
+                                                        </div>
+                                                    </td>
+
+                                                    <td class="col-dias separador-fts">{{ linha.categorias.fts.dias_atribuidos }}</td>
+                                                    <td class="col-saldo">
+                                                        {% if linha.categorias.fts.saldo == 0 %}
+                                                            <span class="saldo-ok">0</span>
+                                                        {% elif linha.categorias.fts.saldo > 0 %}
+                                                            <span class="saldo-alerta">+{{ linha.categorias.fts.saldo }}</span>
+                                                        {% else %}
+                                                            <span class="saldo-excesso">{{ linha.categorias.fts.saldo }}</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="col-periodos">
+                                                        <div class="ferias-periodos">
+                                                            {% for periodo in linha.categorias.fts.periodos %}
+                                                                <a href="{{ periodo.url }}" target="_blank"
+                                                                   title="{{ periodo.data_inicio|date:'d/m/Y H:i' }} a {{ periodo.data_fim|date:'d/m/Y H:i' }}"
+                                                                   class="{{ periodo.classe_botao }} ferias-dia">{{ periodo.dias }}</a>
+                                                                {% empty %}
+                                                                <span class="ferias-vazio">—</span>
+                                                            {% endfor %}
+                                                        </div>
+                                                    </td>
+
+                                                    <td class="col-dias separador-out">{{ linha.categorias.out.dias_atribuidos }}</td>
+                                                    <td class="col-saldo">
+                                                        {% if linha.categorias.out.saldo == 0 %}
+                                                            <span class="saldo-ok">0</span>
+                                                        {% elif linha.categorias.out.saldo > 0 %}
+                                                            <span class="saldo-alerta">+{{ linha.categorias.out.saldo }}</span>
+                                                        {% else %}
+                                                            <span class="saldo-excesso">{{ linha.categorias.out.saldo }}</span>
+                                                        {% endif %}
+                                                    </td>
+                                                    <td class="col-periodos">
+                                                        <div class="ferias-periodos">
+                                                            {% for periodo in linha.categorias.out.periodos %}
+                                                                <a href="{{ periodo.url }}" target="_blank"
+                                                                   title="{{ periodo.data_inicio|date:'d/m/Y H:i' }} a {{ periodo.data_fim|date:'d/m/Y H:i' }}"
+                                                                   class="{{ periodo.classe_botao }} ferias-dia">{{ periodo.dias }}</a>
+                                                                {% empty %}
+                                                                <span class="ferias-vazio">—</span>
+                                                            {% endfor %}
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                {% empty %}
+                                                <tr class="empty-row">
+                                                    <td colspan="16">
+                                                        Não existem registos de férias para o ano selecionado.
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+
+                                            <tr id="linha_sem_resultados_ferias" class="sem-resultados" style="display: none;">
+                                                <td colspan="16">
+                                                    Não foram encontrados resultados para a pesquisa efetuada.
+                                                </td>
+                                            </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% include "footer.html" %}
+    </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const inputPesquisa = document.getElementById("pesquisa_ferias");
+            const btnToggleErros = document.getElementById("btn_toggle_erros_ferias");
+            const btnImprimir = document.getElementById("btn_imprimir_ferias");
+            const subtituloErros = document.getElementById("subtitulo_impressao_erros");
+
+            const linhas = document.querySelectorAll("#corpo_tabela_ferias .linha-ferias");
+            const linhaSemResultados = document.getElementById("linha_sem_resultados_ferias");
+
+            let mostrarSoErros = false;
+
+            function aplicarFiltros() {
+                const termo = inputPesquisa ? inputPesquisa.value.toLowerCase().trim() : "";
+                let totalVisiveis = 0;
+
+                linhas.forEach(function (linha) {
+                    const textoLinha = linha.innerText.toLowerCase();
+                    const passaPesquisa = textoLinha.includes(termo);
+                    const passaErros = !mostrarSoErros || linha.classList.contains("linha-com-erros");
+
+                    if (passaPesquisa && passaErros) {
+                        linha.style.display = "";
+                        totalVisiveis++;
+                    } else {
+                        linha.style.display = "none";
+                    }
+                });
+
+                if (linhaSemResultados) {
+                    linhaSemResultados.style.display = totalVisiveis === 0 ? "" : "none";
+                }
+            }
+
+            if (inputPesquisa) {
+                inputPesquisa.addEventListener("input", aplicarFiltros);
+            }
+
+            if (btnToggleErros) {
+                btnToggleErros.addEventListener("click", function () {
+                    mostrarSoErros = !mostrarSoErros;
+
+                    if (mostrarSoErros) {
+                        btnToggleErros.classList.add("ativo");
+                        btnToggleErros.innerText = "Mostrar tudo";
+                        btnToggleErros.setAttribute("data-mostrar-erros", "1");
+                    } else {
+                        btnToggleErros.classList.remove("ativo");
+                        btnToggleErros.innerText = "Mostrar só erros";
+                        btnToggleErros.setAttribute("data-mostrar-erros", "0");
+                    }
+
+                    aplicarFiltros();
+                });
+            }
+
+            if (btnImprimir) {
+                btnImprimir.addEventListener("click", function () {
+                    aplicarFiltros();
+
+                    if (subtituloErros) {
+                        subtituloErros.style.display = mostrarSoErros ? "block" : "none";
+                    }
+
+                    window.print();
+                });
+            }
+
+            aplicarFiltros();
+        });
+    </script>
+
+{% endblock content %}
