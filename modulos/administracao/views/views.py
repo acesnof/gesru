@@ -254,6 +254,7 @@ from collections import defaultdict
 
 from django.db.models import Prefetch
 
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
 def admin_pessoas_vinculadas_editar(request, pk=None):
@@ -578,17 +579,83 @@ def auditoria_grupos_utilizadores(request):
 
 # INTEGRIDADE DAS TABELAS BASE DE DADOS
 
+from django.contrib.auth.models import User
+from django.db.models import F
+
+from modulos.pessoas.vinculadas.models import *
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin, login_url='/acesso_negado/')
 def base_dados_integridade(request):
-    users = User.objects.all()
-    user_last = User.objects.all().last()
+    user_last_id = User.objects.order_by('-id').values_list('id', flat=True).first()
+
+    MODELS_INTEGRIDADE = [
+        ("PESSOAS VINCULADAS", PessoaVinculada),
+        ("IDENTIFICAÇÃO", PessoaVinculadaIdentificacao),
+        ("FOTO", PessoaVinculadaFoto),
+        ("FILIAÇÃO", PessoaVinculadaFiliacao),
+        ("NATURALIDADE", PessoaVinculadaNaturalidade),
+        ("ESTADO CIVIL", PessoaVinculadaEstadoCivil),
+        ("RESIDÊNCIA", PessoaVinculadaResidencia),
+        ("CONTACTOS", PessoaVinculadaContactos),
+        ("OUTROS DADOS", PessoaVinculadaOutrosDados),
+        ("FORMAÇÃO ACADÉMICA", PessoaVinculadaFormacaoAcademica),
+        ("COLOCAÇÃO GERAL", PessoaVinculadaColocacaoGeral),
+        ("CARREIRA GERAL", PessoaVinculadaCarreiraGeral),
+        ("CARREIRA QUALIFICAÇÃO", PessoaVinculadaCarreiraQualificacao),
+        ("SERVIÇO INTERNO UNIDADE", PessoaVinculadaServicoInternoUnidade),
+        ("SERVIÇO EXTERNO", PessoaVinculadaServicoExterno),
+        ("TEMA APLICAÇÃO", PessoaVinculadaTemaAplicacao),
+        ("GESTÃO CONTRATUAL", PessoaVinculadaGestaoContratual),
+        ("LEMBRETES", PessoaVinculadaLembretes),
+        ("ALIMENTAÇÃO/DINHEIRO", PessoaVinculadaAlimentacaoDinheiro),
+        ("FUNÇÕES", PessoaVinculadaFuncoes),
+        ("RESERVA 8", Reserva8),
+        ("RESERVA 9", Reserva9),
+        ("RESERVA 10", Reserva10),
+    ]
+
+    verificacoes = []
+    total_erros = 0
+
+    for titulo, model in MODELS_INTEGRIDADE:
+        erros = list(
+            model.objects
+            .exclude(id=F('user_id'))
+            .select_related('user')
+            .values(
+                'id',
+                'user_id',
+                'user__username',
+            )
+        )
+
+        erros_total = len(erros)
+
+        verificacoes.append({
+            'titulo': titulo,
+            'tabela': model._meta.db_table,
+            'total': model.objects.count(),
+            'erros_total': erros_total,
+            'estado': erros_total == 0,
+            'erros': erros,
+        })
+
+        total_erros += erros_total
 
     context = {
-        'users': users,
-        'user_last': user_last,
+        'user_last_id': user_last_id,
+        'verificacoes': verificacoes,
+        'total_erros': total_erros,
+        'total_tabelas': len(verificacoes),
     }
-    return render(request, 'administracao/base_dados/integridade/integridade.html', context)
+
+    return render(
+        request,
+        'administracao/base_dados/integridade/integridade.html',
+        context
+    )
 
 
 # Pessoas Não Vinculadas
