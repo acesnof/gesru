@@ -150,6 +150,23 @@
             white-space: nowrap;
         }
 
+        .btn-planeamento:hover {
+            background: #2eb395;
+            color: #ffffff;
+        }
+
+        .btn-planeamento {
+            height: 28px;
+            padding: 3px 10px;
+            border-radius: 0;
+            border: 1px solid #5ad3bb;
+            background: #d6f3ed;
+            color: #30a58d;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
         .btn-imprimir-ferias:hover {
             background: #1c84c6;
             color: #ffffff;
@@ -670,23 +687,10 @@
             <div class="row wrapper border-bottom white-bg page-heading">
                 <div class="col-lg-10">
 
-                    {% if subun_ccs %}
-                        <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
-                    {% elif subun_compge %}
-                        <h2>COMPANHIA DE GUERRA ELETRÓNICA</h2>
-                    {% elif subun_btm %}
-                        <h2>BATALHÃO DE TRANSMISSÕES</h2>
-                    {% elif subun_btm_ccs %}
-                        <h2>COMPANHIA DE COMANDO E SERVIÇOS</h2>
-                    {% elif subun_btm_ctm %}
-                        <h2>COMPANHIA DE TRANSMISSÕES</h2>
-                    {% elif subun_btm_ctmap %}
-                        <h2>COMPANHIA DE TRANSMISSÕES DE APOIO</h2>
-                    {% elif em_secpes_pessoal %}
-                        <h2>SECÇÃO DE PESSOAL</h2>
-                    {% endif %}
+                    <h2>{{ modulo_ferias_titulo|default:"SECÇÃO DE PESSOAL" }}</h2>
 
                     <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
 
                         {% if subun_ccs %}
                             <li class="breadcrumb-item"><a href="/gestao/ccs/">CCS</a></li>
@@ -727,7 +731,7 @@
                             <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
                                 <h4>
                                     GESTÃO FÉRIAS
-                                    <small class="m-l-sm">Resumo da situação das férias da unidade</small>
+                                    <small class="m-l-sm">Resumo da situação das férias</small>
                                 </h4>
                             </div>
 
@@ -761,19 +765,21 @@
                                         </div>
 
                                         <form method="get" class="ferias-filter">
-                                            <label for="id_subunidade">Subun.</label>
-                                            <select id="id_subunidade"
-                                                    class="form-control"
-                                                    name="subunidade"
-                                                    onchange="this.form.submit()">
-                                                <option value="">Todas</option>
+                                            {% if mostrar_filtro_subunidade %}
+                                                <label for="id_subunidade">Subun.</label>
+                                                <select id="id_subunidade"
+                                                        class="form-control"
+                                                        name="subunidade"
+                                                        onchange="this.form.submit()">
+                                                    <option value="">Todas</option>
 
-                                                {% for sub in subunidades_opcoes %}
-                                                    <option value="{{ sub.valor }}" {% if subunidade == sub.valor %}selected{% endif %}>
-                                                        {{ sub.label }}
-                                                    </option>
-                                                {% endfor %}
-                                            </select>
+                                                    {% for sub in subunidades_opcoes %}
+                                                        <option value="{{ sub.valor }}" {% if subunidade == sub.valor %}selected{% endif %}>
+                                                            {{ sub.label }}
+                                                        </option>
+                                                    {% endfor %}
+                                                </select>
+                                            {% endif %}
 
                                             <label for="id_ano">Ano</label>
                                             <select id="id_ano"
@@ -841,6 +847,11 @@
                                             Mostrar só erros
                                         </button>
 
+                                        <button class="btn-planeamento"
+                                                onclick="window.open('{{ url_previsao_efetivo_ferias }}', '_blank', 'noopener,noreferrer');">
+                                            Planeamento
+                                        </button>
+
                                         <button type="button"
                                                 id="btn_imprimir_ferias"
                                                 class="btn-imprimir-ferias">
@@ -852,7 +863,7 @@
                                 <div id="area_impressao_ferias">
                                     <div class="titulo-impressao-ferias" style="display: none;">
                                         <h1 id="titulo_impressao_ferias">
-                                            RESUMO DO PLANEAMENTO DE FÉRIAS {{ ano_escolhido }}{% if subunidade %} - {{ subunidade }}{% endif %}
+                                            RESUMO DO PLANEAMENTO DE FÉRIAS {{ ano_escolhido }} - {{ modulo_ferias_titulo|default:"SECÇÃO DE PESSOAL" }}{% if subunidade %} - {{ subunidade }}{% endif %}
                                         </h1>
                                         <h2 id="subtitulo_impressao_erros" style="display: none;">
                                             --- ERROS ---
@@ -921,7 +932,7 @@
 
                                                     <td class="col-situacao-diaria">
                                                         {% if linha.situacao_diaria_atual %}
-                                                            <span class="situacao-diaria-badge" title="{{ linha.situacao_diaria_atual.titulo }}">{{ linha.situacao_diaria_atual.texto|truncatechars:20 }}</span>
+                                                            <span class="situacao-diaria-badge" title="{{ linha.situacao_diaria_atual.titulo }}">{{ linha.situacao_diaria_atual.texto|truncatechars:30 }}</span>
                                                         {% else %}
                                                             <span class="situacao-diaria-vazio">—</span>
                                                         {% endif %}

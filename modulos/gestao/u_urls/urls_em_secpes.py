@@ -291,6 +291,12 @@ urlpatterns = [
     path('em/secpes/pessoal/administracao/utilizadores/lista/antiguidades/', views_em_secpes.em_secpes_pessoal_administracao_utilizadores_lista_antiguidades,
          name='em_secpes_pessoal_administracao_utilizadores_lista_antiguidades'),
 
+    path(
+        'em/secpes/pessoal/administracao/utilizadores/lista/antiguidades/validar_ajax/',
+        views_em_secpes.em_secpes_pessoal_administracao_utilizadores_lista_antiguidades_validar_ajax,
+        name='em_secpes_pessoal_administracao_utilizadores_lista_antiguidades_validar_ajax'
+    ),
+
     path('em/secpes/pessoal/administracao/utilizadores/lista/guarnicao_colocacao/', views_em_secpes.em_secpes_pessoal_administracao_utilizadores_lista_guarnicao_colocacao,
          name='em_secpes_pessoal_administracao_utilizadores_lista_guarnicao_colocacao'),
 
@@ -894,11 +900,6 @@ urlpatterns = [
     path('em/secpes/pessoal/situacoes_diarias/gestao_ferias/indicacoes/<int:pk>/apagar/',
          views_em_secpes_gestao_ferias.em_secpes_situacoes_diarias_gestao_ferias_indicacoes_apagar,
          name='em_secpes_situacoes_diarias_gestao_ferias_indicacoes_apagar'),
-
-    # Secretaria - Situação Diária - Gestão Férias - Resumo
-    path('em/secpes/pessoal/situacoes_diarias/gestao_ferias/resumo/erros/',
-         views_em_secpes_gestao_ferias.em_secpes_situacoes_diarias_gestao_ferias_resumo_erros,
-         name='em_secpes_situacoes_diarias_gestao_ferias_resumo_erros'),
 
     path('em/secpes/pessoal/situacoes_diarias/gestao_ferias/atribuicao_dias/',
          views_em_secpes_gestao_ferias.em_secpes_situacoes_diarias_gestao_ferias_atribuicao_dias,

@@ -299,9 +299,14 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo(request):
         })
 
     em_secpes_pessoal = 1
+    modulo_ferias_titulo = "SECÇÃO DE PESSOAL"
+    mostrar_filtro_subunidade = True
 
     context = {
         "em_secpes_pessoal": em_secpes_pessoal,
+        "modulo_ferias_titulo": modulo_ferias_titulo,
+        "mostrar_filtro_subunidade": mostrar_filtro_subunidade,
+
         "ano_escolhido": ano_escolhido,
         "ano_atual": ano_atual,
         "agora": agora,
@@ -309,6 +314,7 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo(request):
         "pessoas_ferias": pessoas_ferias,
         "subunidade": subunidade_get,
         "subunidades_opcoes": subunidades_opcoes,
+        "url_previsao_efetivo_ferias": "/gestao/pesquisas/previsao_efetivo/planeamento_ferias_anual/geral/imprimir/",
     }
 
     return render(
@@ -316,59 +322,6 @@ def em_secpes_situacoes_diarias_gestao_ferias_resumo(request):
         "gestao/comum/situacoes_diarias/licencas/para_ferias/index.html",
         context,
     )
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
-def em_secpes_situacoes_diarias_gestao_ferias_resumo_erros(request):
-    subunidade = request.GET.get('subunidade_rtm_v2')
-    organico = request.GET.get('estado_maior')
-    ano = request.GET.get('ano')
-
-    if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
-        ano_escolhido = ano_total.year
-    else:
-        ano_escolhido = timezone.now().year
-        ano_total = timezone.now().year
-
-    if ano != '' and ano is not None:
-        ano_escolhido_limpo = ano
-    else:
-        ano_escolhido_limpo = timezone.now().year
-
-    dias_ferias_anuais = PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
-        &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-        &
-        Q(ano=ano_escolhido_limpo)
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-
-    ano_atual = ano_escolhido
-
-    agora = timezone.now()
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=dias_ferias_anuais)
-
-    context = {
-        'ano_total': ano_total,
-        'ano_escolhido': ano_escolhido,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
-        'ano_atual': ano_atual,
-        'agora': agora,
-        'subunidade': subunidade,
-        'organico': organico,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/lista_erros.html',
-                  context)
 
 
 @login_required(login_url="/login/")

@@ -124,65 +124,187 @@ def em_secpes_pessoal_administracao_utilizadores_lista(request):
 
 
 # UTILIZADORES
+
+import json
+from decimal import Decimal
+
+from django.db import transaction
+from django.db.models import Q
+from django.http import JsonResponse
+from django.views.decorators.http import require_POST
+
+
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
 def em_secpes_pessoal_administracao_utilizadores_lista_antiguidades(request):
-    nr_militares_civis_ativos = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True))).count()
+    subunidades_validas = [
+        "CCS",
+        "CompGE",
+        "BTm/CCS",
+        "BTm/CTm",
+        "BTm/CTmAp",
+    ]
 
-    nr_militares_civis_adidos = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True))).count()
+    situacoes_visiveis = [
+        "Ativo",
+    ]
 
-    nr_militares_civis_adidos_futuros = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True))).count()
+    base_qs = (
+        PessoaVinculada.objects
+        .filter(
+            conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_validas,
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=situacoes_visiveis,
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+            "user__pessoa_vinculada_identificacao__situacao_geral",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_carreira_qualificacao",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+        )
+    )
 
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True))
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
+    nr_militares_civis_ativos = base_qs.filter(
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__iexact="Ativo"
+    ).count()
 
-    pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
+    nr_militares_civis_adidos = base_qs.filter(
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=[
+            "Adido",
+            "Adido Permanente",
+            "Soldado Recruta",
+        ]
+    ).count()
+
+    nr_militares_civis_adidos_futuros = (
+        PessoaVinculada.objects
+        .filter(
+            conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__subunidade__isnull=True,
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=[
+                "Adido",
+                "Adido Permanente",
+                "Soldado Recruta",
+            ],
+        )
+        .count()
+    )
+
+    pessoas_vinculadas = base_qs.order_by(
+        "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+        "user__username",
+    )
 
     context = {
-        'pessoas_vinculadas': pessoas_vinculadas,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
-        'nr_militares_civis_ativos': nr_militares_civis_ativos,
-        'nr_militares_civis_adidos': nr_militares_civis_adidos,
-        'nr_militares_civis_adidos_futuros': nr_militares_civis_adidos_futuros,
+        "pessoas_vinculadas": pessoas_vinculadas,
+        "nr_militares_civis_ativos": nr_militares_civis_ativos,
+        "nr_militares_civis_adidos": nr_militares_civis_adidos,
+        "nr_militares_civis_adidos_futuros": nr_militares_civis_adidos_futuros,
     }
-    return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/lista_antiguidades.html', context)
+
+    return render(
+        request,
+        "gestao/em/secpes/pessoal/administracao/utilizadores/lista_antiguidades.html",
+        context
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_POST
+def em_secpes_pessoal_administracao_utilizadores_lista_antiguidades_validar_ajax(request):
+    try:
+        dados = json.loads(request.body.decode("utf-8"))
+        ordem_ids = dados.get("ordem", [])
+
+        if not isinstance(ordem_ids, list):
+            return JsonResponse({
+                "success": False,
+                "message": "Dados inválidos."
+            }, status=400)
+
+        ordem_ids = [int(pk) for pk in ordem_ids]
+
+    except Exception:
+        return JsonResponse({
+            "success": False,
+            "message": "Não foi possível ler a nova ordem."
+        }, status=400)
+
+    subunidades_validas = [
+        "CCS",
+        "CompGE",
+        "BTm/CCS",
+        "BTm/CTm",
+        "BTm/CTmAp",
+    ]
+
+    pessoas_qs = (
+        PessoaVinculada.objects
+        .filter(
+            id__in=ordem_ids,
+            conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_validas,
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+        )
+    )
+
+    pessoas_por_id = {
+        pessoa.id: pessoa
+        for pessoa in pessoas_qs
+    }
+
+    codigo_ativo = Decimal("1.000")
+    incremento = Decimal("1.000")
+
+    atualizados = []
+
+    with transaction.atomic():
+        for pessoa_id in ordem_ids:
+            pessoa = pessoas_por_id.get(pessoa_id)
+
+            if not pessoa:
+                continue
+
+            identificacao = getattr(pessoa.user, "pessoa_vinculada_identificacao", None)
+
+            if not identificacao:
+                continue
+
+            situacao_atual = ""
+            if identificacao.situacao_atual:
+                situacao_atual = identificacao.situacao_atual.situacao_atual or ""
+
+            if situacao_atual.strip().lower() == "ativo":
+                novo_codigo = codigo_ativo
+                codigo_ativo += incremento
+            else:
+                novo_codigo = Decimal("999.000")
+
+            identificacao.codigo_antiguidade_relativa = novo_codigo
+            identificacao.save(update_fields=["codigo_antiguidade_relativa"])
+
+            atualizados.append({
+                "id": pessoa.id,
+                "codigo": f"{novo_codigo:.3f}",
+            })
+
+    return JsonResponse({
+        "success": True,
+        "message": "Lista de antiguidades atualizada com sucesso.",
+        "atualizados": atualizados,
+    })
 
 
 @login_required(login_url="/login/")
@@ -374,65 +496,130 @@ def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_geral_editar(
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
 def em_secpes_pessoal_administracao_utilizadores_dados_biograficos_identificacao_editar(request, pk=None):
-    numero_ordem_mais_alto = PessoaVinculadaIdentificacao.objects.filter(Q(situacao_atual__situacao_atual="Ativo")).aggregate(Max('numero_ordem'))
-    lista_numeros_ordem = PessoaVinculadaIdentificacao.objects.filter(Q(situacao_atual__situacao_atual="Ativo") & Q(numero_ordem__isnull=False)).order_by('numero_ordem')
+    """
+    Edita os elementos de identificação de uma PessoaVinculada.
+
+    Correção importante no modal da Lista de Antiguidades:
+    - a própria pessoa em edição é excluída da queryset lista_antiguidades;
+    - assim, no modal aparece apenas a linha amarela dessa pessoa;
+    - evita duplicação: linha normal + linha amarela.
+    """
+    template = "gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/identificacao/editar.html"
+
+    utilizador = get_object_or_404(User, id=pk)
+
+    pessoa_vinculada = get_object_or_404(
+        PessoaVinculada.objects.select_related(
+            "user",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao",
+        ),
+        id=pk
+    )
+
+    pessoa_vinculada_identificacao = get_object_or_404(
+        PessoaVinculadaIdentificacao.objects.select_related(
+            "situacao_atual",
+            "posto_categoria_civil",
+        ),
+        id=pk
+    )
+
+    numero_ordem_mais_alto = (
+        PessoaVinculadaIdentificacao.objects
+        .filter(situacao_atual__situacao_atual__iexact="Ativo")
+        .aggregate(Max("numero_ordem"))
+    )
+
+    lista_numeros_ordem = (
+        PessoaVinculadaIdentificacao.objects
+        .filter(
+            situacao_atual__situacao_atual__iexact="Ativo",
+            numero_ordem__isnull=False,
+        )
+        .order_by("numero_ordem")
+    )
 
     feriados_anuais = FeriadosGlobal.objects.all()
-    lista_antiguidades = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
-        &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
-    user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_identificacao = get_object_or_404(PessoaVinculadaIdentificacao, id=pk)
 
-    if request.method == 'POST':
-        form = PessoaVinculadaIdentificacaoSecPesForm(request.POST, instance=pessoa_vinculada_identificacao)
+    subunidades_validas = [
+        "CCS",
+        "CompGE",
+        "BTm/CCS",
+        "BTm/CTm",
+        "BTm/CTmAp",
+    ]
+
+    lista_antiguidades = (
+        PessoaVinculada.objects
+        .filter(
+            user__pessoa_vinculada__conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_validas,
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__iexact="Ativo",
+        )
+        .filter(
+            Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) |
+            Q(user__pessoa_vinculada_identificacao__em_formacao=False)
+        )
+        # Exclui SEMPRE a pessoa que está a ser editada.
+        # Uso os dois campos para ser robusto, porque neste projeto muitas vezes id == user_id.
+        .exclude(
+            Q(id=pk) |
+            Q(user_id=pk)
+        )
+        .exclude(
+            user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa__isnull=True
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+        )
+        .order_by(
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa"
+        )
+    )
+
+    if request.method == "POST":
+        form = PessoaVinculadaIdentificacaoSecPesForm(
+            request.POST,
+            instance=pessoa_vinculada_identificacao
+        )
+
         if form.is_valid():
             form.save()
-            messages.success(request, 'Elementos de identificação editados com sucesso!')
-            return HttpResponseRedirect(reverse("em_secpes_pessoal_administracao_utilizadores_naturalidade_editar", kwargs={'pk': pk}))
-        else:
-            context = {
-                'user': user,
-                'pessoa_vinculada': pessoa_vinculada,
-                'pessoa_vinculada_identificacao': pessoa_vinculada_identificacao,
-                'form': form,
-                "feriados_anuais": feriados_anuais,
-                'numero_ordem_mais_alto': numero_ordem_mais_alto,
-                'lista_numeros_ordem': lista_numeros_ordem,
-            }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/identificacao/editar.html',
-                          context)
+            messages.success(request, "Elementos de identificação editados com sucesso!")
+            return HttpResponseRedirect(
+                reverse(
+                    "em_secpes_pessoal_administracao_utilizadores_naturalidade_editar",
+                    kwargs={"pk": pk}
+                )
+            )
     else:
-        form = PessoaVinculadaIdentificacaoSecPesForm(instance=pessoa_vinculada_identificacao)
-        context = {
-            'lista_antiguidades': lista_antiguidades,
-            'user': user,
-            'pessoa_vinculada': pessoa_vinculada,
-            'pessoa_vinculada_identificacao': pessoa_vinculada_identificacao,
-            'form': form,
-            "feriados_anuais": feriados_anuais,
-            'numero_ordem_mais_alto': numero_ordem_mais_alto,
-            'lista_numeros_ordem': lista_numeros_ordem,
-        }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/identificacao/editar.html',
-                      context)
+        form = PessoaVinculadaIdentificacaoSecPesForm(
+            instance=pessoa_vinculada_identificacao
+        )
+
+    context = {
+        "user": utilizador,
+        "pessoa_vinculada": pessoa_vinculada,
+        "pessoa_vinculada_identificacao": pessoa_vinculada_identificacao,
+        "form": form,
+        "feriados_anuais": feriados_anuais,
+        "numero_ordem_mais_alto": numero_ordem_mais_alto,
+        "lista_numeros_ordem": lista_numeros_ordem,
+        "lista_antiguidades": lista_antiguidades,
+    }
+
+    return render(request, template, context)
 
 
 # Pessoas Vinculadas - Dados Biográficos - Naturalidade - Editar
@@ -976,65 +1163,123 @@ def em_secpes_dados_biograficos_identificacao(request, pk=None):
 # Pessoas Vinculadas - Dados Biográficos - Elementos de Identificação - Editar
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
 def em_secpes_dados_biograficos_identificacao_editar(request, pk=None):
-    numero_ordem_mais_alto = PessoaVinculadaIdentificacao.objects.filter(Q(situacao_atual__situacao_atual="Ativo")).aggregate(Max('numero_ordem'))
-    lista_numeros_ordem = PessoaVinculadaIdentificacao.objects.filter(Q(situacao_atual__situacao_atual="Ativo") & Q(numero_ordem__isnull=False)).order_by('numero_ordem')
+    template = "gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/identificacao/editar.html"
+
+    utilizador = get_object_or_404(User, id=pk)
+
+    pessoa_vinculada = get_object_or_404(
+        PessoaVinculada.objects.select_related(
+            "user",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao",
+        ),
+        id=pk
+    )
+
+    pessoa_vinculada_identificacao = get_object_or_404(
+        PessoaVinculadaIdentificacao.objects.select_related(
+            "situacao_atual",
+            "posto_categoria_civil",
+        ),
+        id=pk
+    )
+
+    numero_ordem_mais_alto = (
+        PessoaVinculadaIdentificacao.objects
+        .filter(situacao_atual__situacao_atual__iexact="Ativo")
+        .aggregate(Max("numero_ordem"))
+    )
+
+    lista_numeros_ordem = (
+        PessoaVinculadaIdentificacao.objects
+        .filter(
+            situacao_atual__situacao_atual__iexact="Ativo",
+            numero_ordem__isnull=False,
+        )
+        .order_by("numero_ordem")
+    )
 
     feriados_anuais = FeriadosGlobal.objects.all()
-    lista_antiguidades = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
-        &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-    )
-    user = get_object_or_404(User, id=pk)
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_identificacao = get_object_or_404(PessoaVinculadaIdentificacao, id=pk)
 
-    if request.method == 'POST':
-        form = PessoaVinculadaIdentificacaoSecPesForm(request.POST, instance=pessoa_vinculada_identificacao)
+    subunidades_validas = [
+        "CCS",
+        "CompGE",
+        "BTm/CCS",
+        "BTm/CTm",
+        "BTm/CTmAp",
+    ]
+
+    lista_antiguidades = (
+        PessoaVinculada.objects
+        .filter(
+            user__pessoa_vinculada__conta_administrativa=False,
+            user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_validas,
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__iexact="Ativo",
+        )
+        .filter(
+            Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) |
+            Q(user__pessoa_vinculada_identificacao__em_formacao=False)
+        )
+        .exclude(
+            Q(id=pk) |
+            Q(user_id=pk)
+        )
+        .exclude(
+            user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa__isnull=True
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao",
+        )
+        .order_by(
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+            "user__username",
+        )
+    )
+
+    if request.method == "POST":
+        form = PessoaVinculadaIdentificacaoSecPesForm(
+            request.POST,
+            instance=pessoa_vinculada_identificacao
+        )
+
         if form.is_valid():
             form.save()
-            messages.success(request, 'Elementos de identificação editados com sucesso!')
-            return HttpResponseRedirect(reverse("em_secpes_dados_biograficos_identificacao", kwargs={'pk': pk}))
-        else:
-            context = {
-                'user': user,
-                'pessoa_vinculada': pessoa_vinculada,
-                'pessoa_vinculada_identificacao': pessoa_vinculada_identificacao,
-                'form': form,
-                "feriados_anuais": feriados_anuais,
-                'numero_ordem_mais_alto': numero_ordem_mais_alto,
-                'lista_numeros_ordem': lista_numeros_ordem,
-            }
-            return render(request,
-                          'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/identificacao/editar.html',
-                          context)
+            messages.success(request, "Elementos de identificação editados com sucesso!")
+            return HttpResponseRedirect(
+                reverse(
+                    "em_secpes_dados_biograficos_identificacao",
+                    kwargs={"pk": pk}
+                )
+            )
     else:
-        form = PessoaVinculadaIdentificacaoSecPesForm(instance=pessoa_vinculada_identificacao)
-        context = {
-            'lista_antiguidades': lista_antiguidades,
-            'user': user,
-            'pessoa_vinculada': pessoa_vinculada,
-            'pessoa_vinculada_identificacao': pessoa_vinculada_identificacao,
-            'form': form,
-            "feriados_anuais": feriados_anuais,
-            'numero_ordem_mais_alto': numero_ordem_mais_alto,
-            'lista_numeros_ordem': lista_numeros_ordem,
-        }
-        return render(request,
-                      'gestao/em/secpes/pessoal/pessoas_vinculadas/dados_biograficos/identificacao/editar.html',
-                      context)
+        form = PessoaVinculadaIdentificacaoSecPesForm(
+            instance=pessoa_vinculada_identificacao
+        )
+
+    context = {
+        "user": utilizador,
+        "pessoa_vinculada": pessoa_vinculada,
+        "pessoa_vinculada_identificacao": pessoa_vinculada_identificacao,
+        "form": form,
+        "feriados_anuais": feriados_anuais,
+        "numero_ordem_mais_alto": numero_ordem_mais_alto,
+        "lista_numeros_ordem": lista_numeros_ordem,
+        "lista_antiguidades": lista_antiguidades,
+    }
+
+    return render(request, template, context)
 
 
 # Pessoas Vinculadas - Dados Biográficos - Foto

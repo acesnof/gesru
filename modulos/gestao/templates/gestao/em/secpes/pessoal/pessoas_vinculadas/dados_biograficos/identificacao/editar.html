@@ -269,84 +269,6 @@
             </div>
         </div>
     </div>
-    <div class="modal inmodal" id="antiguidade" tabindex="-1"
-         role="dialog"
-         aria-hidden="true"
-         style="display: none;">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content animated flipInY">
-                <div class="modal-header">
-                    <button type="button" class="close"
-                            data-dismiss="modal"><span
-                            aria-hidden="true">×</span><span
-                            class="sr-only">Close</span>
-                    </button>
-                    <h4 class="modal-title"><i
-                            class="far fa-arrow-up"></i>
-                        Lista de Antiguidades</h4>
-                    <small class="font-bold">Lista de Antiguidades
-                        da Unidade.
-                    </small>
-                </div>
-                <div class="modal-body">
-                    <div class="table-responsive">
-                        <table id="tabela_lista_antiguidades"
-                               class="table table-hover">
-                            <thead style="background-color: rgba(95,184,154,0.3)">
-                            <tr>
-                                <th></th>
-                                <th>NIM</th>
-                                <th>Identificação</th>
-                                <th>Colocação</th>
-                                <th>Data Promoção</th>
-                                <th>Classificação</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {% for pessoa_vinculada in lista_antiguidades %}
-                                <tr>
-                                    <td>
-                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
-                                            <span class="text-danger"> {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}</span>{% endif %}
-                                    </td>
-                                    <td>
-                                        {{ pessoa_vinculada.user.username }}
-                                    </td>
-                                    <td>
-                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
-                                            <b>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada.nome %}{% if pessoa_vinculada.user.pessoa_vinculada.nome_apelido_em_uso %}&nbsp;{{ pessoa_vinculada.user.pessoa_vinculada.nome_apelido_em_uso }}{% endif %}
-                                    {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade }}
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.data_posto_categoria_civil %}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.data_posto_categoria_civil|date:'d/m/Y' }}
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.classificacao %}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.classificacao }}
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-white"
-                            data-dismiss="modal">
-                        Fechar
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
     <div class="modal inmodal" id="numeros_ordem" tabindex="-1"
          role="dialog"
          aria-hidden="true"
@@ -381,4 +303,796 @@
             </div>
         </div>
     </div>
+
+
+
+
+
+    <style>
+        #antiguidade .modal-dialog {
+            max-width: 1250px;
+            width: 95%;
+        }
+
+        #antiguidade .modal-content {
+            border-radius: 0;
+        }
+
+        #antiguidade .modal-body {
+            padding: 15px;
+        }
+
+        .antiguidade-scroll {
+            max-height: 560px;
+            overflow-y: auto;
+            border: 2px solid #3db294;
+        }
+
+        table#tabela_lista_antiguidades {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+            border: 2px solid #3db294;
+            margin-bottom: 0;
+        }
+
+        table#tabela_lista_antiguidades th {
+            border: 1px solid #3db294;
+            padding: 6px;
+            background-color: #3db294;
+        }
+
+        table#tabela_lista_antiguidades td {
+            border: 1px solid #3db294;
+            padding: 4px;
+            font-size: 10px;
+            vertical-align: middle;
+            height: 25px;
+            text-align: center;
+            color: #113129;
+            white-space: nowrap;
+        }
+
+        table#tabela_lista_antiguidades tbody td:nth-child(3) {
+            text-align: left;
+        }
+
+        table#tabela_lista_antiguidades tbody tr:not(.linha-arrastar-antiguidade):hover {
+            background-color: #f2f2f2;
+        }
+
+        #filtro-global-antiguidade {
+            font-size: 12px;
+            height: 30px;
+        }
+
+        .linha-arrastar-antiguidade td {
+            background-color: #f8d889 !important;
+            border-top: 2px dashed #b88400 !important;
+            border-bottom: 2px dashed #b88400 !important;
+            color: #113129 !important;
+            font-weight: bold;
+            cursor: grab;
+            height: 28px;
+        }
+
+        .linha-arrastar-antiguidade:active td {
+            cursor: grabbing;
+        }
+
+        .linha-drop-hover td {
+            background-color: #dff9e8 !important;
+        }
+
+        .info-antiguidade {
+            margin-top: 10px;
+            font-size: 12px;
+            background-color: #f3f3f4;
+            border-left: 4px solid #3db294;
+            padding: 8px 10px;
+        }
+
+        .info-antiguidade b {
+            color: #3db294;
+        }
+
+        @keyframes piscarAvisoAntiguidade {
+            0% {
+                background-color: transparent;
+                color: inherit;
+            }
+
+            50% {
+                background-color: #f8d889;
+                color: #113129;
+            }
+
+            100% {
+                background-color: transparent;
+                color: inherit;
+            }
+        }
+
+        .aviso-arrastar-antiguidade {
+            display: inline-block;
+            padding: 4px 8px;
+            animation: piscarAvisoAntiguidade 1.2s infinite;
+        }
+    </style>
+
+
+    <div class="modal inmodal" id="antiguidade" tabindex="-1"
+         role="dialog"
+         aria-hidden="true"
+         style="display: none;">
+
+        <div class="modal-dialog">
+            <div class="modal-content animated fadeIn">
+
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span aria-hidden="true">×</span>
+                        <span class="sr-only">Close</span>
+                    </button>
+
+                    <h4 class="modal-title">
+                        <i class="far fa-arrow-up"></i>
+                        Lista de Antiguidades
+                    </h4>
+
+                    <small class="font-bold aviso-arrastar-antiguidade">
+                        Arraste a linha amarela para a posição pretendida e clique em OK.<br>
+                        <small>Caso tenha posto, data de promoção e nota, a pessoa é colocada no local correto. No entanto deve verificar!</small>
+                    </small>
+                </div>
+
+                <div class="modal-body">
+
+                    <div class="antiguidade-scroll">
+                        <table id="tabela_lista_antiguidades">
+                            <thead>
+                            <tr>
+                                <th colspan="6">
+                                    <input type="text"
+                                           id="filtro-global-antiguidade"
+                                           class="form-control"
+                                           placeholder="Pesquisa rápida...">
+                                </th>
+                            </tr>
+                            </thead>
+
+                            <tbody id="tbody_lista_antiguidades">
+
+                            <tr id="linha_arrastar_antiguidade"
+                                class="linha-arrastar-antiguidade"
+                                draggable="true">
+                                <td id="drag_codigo_antiguidade">
+                                    {{ form.codigo_antiguidade_relativa.value|default:'' }}
+                                </td>
+
+                                <td id="drag_nim">
+                                    {{ user.username }}
+                                </td>
+
+                                <td id="drag_identificacao">
+                                    {% if form.posto_categoria_civil.value %}
+                                        {% for posto in form.posto_categoria_civil.field.queryset %}
+                                            {% if posto.id|stringformat:"s" == form.posto_categoria_civil.value|stringformat:"s" %}
+                                                <b>{{ posto.abreviatura }}</b>
+                                            {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+
+                                    {% if pessoa_vinculada.nome_apelido_em_uso %}
+                                        &nbsp;{{ pessoa_vinculada.nome_apelido_em_uso }}
+                                    {% elif pessoa_vinculada.nome %}
+                                        &nbsp;{{ pessoa_vinculada.nome }}
+                                    {% endif %}
+                                </td>
+
+                                <td id="drag_colocacao">
+                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                        {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade }}
+                                    {% endif %}
+                                </td>
+
+                                <td id="drag_data_promocao">
+                                    {{ form.data_posto_categoria_civil.value|default:'' }}
+                                </td>
+
+                                <td id="drag_classificacao">
+                                    {{ form.classificacao.value|default:'' }}
+                                </td>
+                            </tr>
+
+                            {% for pessoa_lista in lista_antiguidades %}
+                                {% if pessoa_lista.user.id != user.id %}
+                                    <tr class="linha-antiguidade"
+                                        data-codigo="{{ pessoa_lista.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa|default:'' }}"
+                                        data-posto-id="{{ pessoa_lista.user.pessoa_vinculada_identificacao.posto_categoria_civil_id|default:'' }}">
+
+                                        <td>
+                                            {% if pessoa_lista.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
+                                                <span class="text-danger">
+                                            {{ pessoa_lista.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
+                                        </span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {{ pessoa_lista.user.username }}
+                                        </td>
+
+                                        <td>
+                                            {% if pessoa_lista.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
+                                                <b>{{ pessoa_lista.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>
+                                            {% endif %}
+
+                                            {% if pessoa_lista.nome_apelido_em_uso %}
+                                                {{ pessoa_lista.nome_apelido_em_uso }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {% if pessoa_lista.user.pessoa_vinculada_colocacao.subunidade %}
+                                                {{ pessoa_lista.user.pessoa_vinculada_colocacao.subunidade }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {% if pessoa_lista.user.pessoa_vinculada_identificacao.data_posto_categoria_civil %}
+                                                {{ pessoa_lista.user.pessoa_vinculada_identificacao.data_posto_categoria_civil|date:'d/m/Y' }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {% if pessoa_lista.user.pessoa_vinculada_identificacao.classificacao %}
+                                                {{ pessoa_lista.user.pessoa_vinculada_identificacao.classificacao }}
+                                            {% endif %}
+                                        </td>
+
+                                    </tr>
+                                {% endif %}
+                            {% endfor %}
+
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="info-antiguidade" id="info_antiguidade">
+                        Coloque a linha amarela entre dois militares e clique em OK.
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-white"
+                            data-dismiss="modal">
+                        Fechar
+                    </button>
+
+                    <button type="button"
+                            class="btn btn-primary"
+                            id="btn_confirmar_antiguidade">
+                        <i class="fa fa-check"></i> OK
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const modalAntiguidade = $("#antiguidade");
+            const tbody = document.getElementById("tbody_lista_antiguidades");
+            const linhaArrastar = document.getElementById("linha_arrastar_antiguidade");
+            const filtroGlobal = document.getElementById("filtro-global-antiguidade");
+            const btnConfirmar = document.getElementById("btn_confirmar_antiguidade");
+            const infoAntiguidade = document.getElementById("info_antiguidade");
+
+            const campoPosto = document.getElementById("id_posto_categoria_civil");
+            const campoCodigo = document.getElementById("id_codigo_antiguidade_relativa");
+            const campoSituacaoAtual = document.getElementById("id_situacao_atual");
+
+            const codigoAntiguidadeOriginalBD = "{{ pessoa_vinculada_identificacao.codigo_antiguidade_relativa|default:'0.000'|escapejs }}";
+
+            let linhaHover = null;
+
+            function limparTexto(txt) {
+                return txt ? txt.replace(/\s+/g, " ").trim().toLowerCase() : "";
+            }
+
+            function converterCodigo(valor) {
+                if (!valor) return null;
+
+                const numero = parseFloat(
+                    valor.toString()
+                        .replace(",", ".")
+                        .replace(/[^\d.-]/g, "")
+                );
+
+                return isNaN(numero) ? null : numero;
+            }
+
+            function converterNumero(valor) {
+                if (!valor) return null;
+
+                const numero = parseFloat(
+                    valor.toString()
+                        .replace(",", ".")
+                        .replace(/[^\d.-]/g, "")
+                );
+
+                return isNaN(numero) ? null : numero;
+            }
+
+            function converterData(valor) {
+                if (!valor) return null;
+
+                valor = valor.trim();
+
+                let partes = valor.split("/");
+                if (partes.length === 3) {
+                    return new Date(
+                        parseInt(partes[2], 10),
+                        parseInt(partes[1], 10) - 1,
+                        parseInt(partes[0], 10)
+                    );
+                }
+
+                partes = valor.split("-");
+                if (partes.length === 3) {
+                    return new Date(
+                        parseInt(partes[0], 10),
+                        parseInt(partes[1], 10) - 1,
+                        parseInt(partes[2], 10)
+                    );
+                }
+
+                return null;
+            }
+
+            function formatarCodigo(valor) {
+                if (valor === null || valor === undefined || isNaN(valor)) return "";
+                return valor.toFixed(3);
+            }
+
+            function obterTextoSelect(select) {
+                if (!select || select.selectedIndex < 0) return "";
+                return select.options[select.selectedIndex].text.trim();
+            }
+
+            function obterSituacaoAtualTexto() {
+                if (!campoSituacaoAtual || campoSituacaoAtual.selectedIndex < 0) {
+                    return "";
+                }
+
+                return campoSituacaoAtual.options[campoSituacaoAtual.selectedIndex].text.trim().toLowerCase();
+            }
+
+            function obterCodigoDaLinha(linha) {
+                if (!linha) return null;
+                return converterCodigo(linha.dataset.codigo);
+            }
+
+            function obterLinhaCima() {
+                let anterior = linhaArrastar.previousElementSibling;
+
+                while (anterior) {
+                    if (anterior.classList.contains("linha-antiguidade") && anterior.style.display !== "none") {
+                        return anterior;
+                    }
+
+                    anterior = anterior.previousElementSibling;
+                }
+
+                return null;
+            }
+
+            function obterLinhaBaixo() {
+                let seguinte = linhaArrastar.nextElementSibling;
+
+                while (seguinte) {
+                    if (seguinte.classList.contains("linha-antiguidade") && seguinte.style.display !== "none") {
+                        return seguinte;
+                    }
+
+                    seguinte = seguinte.nextElementSibling;
+                }
+
+                return null;
+            }
+
+            function calcularNovoCodigo() {
+                const linhaCima = obterLinhaCima();
+                const linhaBaixo = obterLinhaBaixo();
+
+                const codigoCima = obterCodigoDaLinha(linhaCima);
+                const codigoBaixo = obterCodigoDaLinha(linhaBaixo);
+
+                if (codigoCima !== null && codigoBaixo !== null) {
+                    return (codigoCima + codigoBaixo) / 2;
+                }
+
+                if (codigoCima !== null && codigoBaixo === null) {
+                    return codigoCima + 1;
+                }
+
+                if (codigoCima === null && codigoBaixo !== null) {
+                    return codigoBaixo / 2;
+                }
+
+                return null;
+            }
+
+            function atualizarInfo() {
+                const linhaCima = obterLinhaCima();
+                const linhaBaixo = obterLinhaBaixo();
+
+                const codigoCima = obterCodigoDaLinha(linhaCima);
+                const codigoBaixo = obterCodigoDaLinha(linhaBaixo);
+                const novoCodigo = calcularNovoCodigo();
+                const novoCodigoFormatado = novoCodigo !== null ? formatarCodigo(novoCodigo) : "";
+
+                const textoCima = linhaCima ? linhaCima.children[2].innerText.trim() : "Início da lista";
+                const textoBaixo = linhaBaixo ? linhaBaixo.children[2].innerText.trim() : "Fim da lista";
+
+                const dragCodigo = document.getElementById("drag_codigo_antiguidade");
+                if (dragCodigo) {
+                    dragCodigo.innerText = novoCodigoFormatado;
+                }
+
+                infoAntiguidade.innerHTML = `
+                <div><b>Mais moderno que:</b> ${textoCima}</div>
+                <div><b>Mais antigo que:</b> ${textoBaixo}</div>
+                <div>
+                    <b>Código acima:</b> ${codigoCima !== null ? formatarCodigo(codigoCima) : "-"}
+                    &nbsp; | &nbsp;
+                    <b>Código abaixo:</b> ${codigoBaixo !== null ? formatarCodigo(codigoBaixo) : "-"}
+                    &nbsp; | &nbsp;
+                    <b>Novo código:</b> ${novoCodigoFormatado || "-"}
+                </div>
+            `;
+            }
+
+            function filtrarTabela() {
+                const termo = limparTexto(filtroGlobal.value);
+
+                tbody.querySelectorAll("tr.linha-antiguidade").forEach(function (tr) {
+                    const textoLinha = limparTexto(tr.innerText);
+                    tr.style.display = (!termo || textoLinha.includes(termo)) ? "" : "none";
+                });
+
+                atualizarInfo();
+            }
+
+            function atualizarLinhaArrastavelComFormulario() {
+                const dragCodigo = document.getElementById("drag_codigo_antiguidade");
+                const dragIdentificacao = document.getElementById("drag_identificacao");
+                const dragDataPromocao = document.getElementById("drag_data_promocao");
+                const dragClassificacao = document.getElementById("drag_classificacao");
+
+                const campoDataPromocao = document.getElementById("id_data_posto_categoria_civil");
+                const campoClassificacao = document.getElementById("id_classificacao");
+
+                const nomeMilitar = "{{ pessoa_vinculada.nome_apelido_em_uso|default:pessoa_vinculada.nome|escapejs }}";
+                const textoPostoCompleto = obterTextoSelect(campoPosto);
+
+                let posto = textoPostoCompleto;
+
+                if (textoPostoCompleto.includes("-")) {
+                    posto = textoPostoCompleto.split("-")[0].trim();
+                }
+
+                if (dragCodigo && campoCodigo) {
+                    dragCodigo.innerText = campoCodigo.value || "";
+                }
+
+                if (dragIdentificacao) {
+                    dragIdentificacao.innerHTML = "";
+
+                    if (posto) {
+                        dragIdentificacao.innerHTML += "<b>" + posto + "</b>";
+                    }
+
+                    if (nomeMilitar) {
+                        dragIdentificacao.innerHTML += "&nbsp;" + nomeMilitar;
+                    }
+                }
+
+                if (dragDataPromocao && campoDataPromocao) {
+                    dragDataPromocao.innerText = campoDataPromocao.value || "";
+                }
+
+                if (dragClassificacao && campoClassificacao) {
+                    dragClassificacao.innerText = campoClassificacao.value || "";
+                }
+            }
+
+            function colocarLinhaNoFimDaTabela() {
+                tbody.appendChild(linhaArrastar);
+
+                setTimeout(function () {
+                    linhaArrastar.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center"
+                    });
+
+                    atualizarInfo();
+                }, 250);
+            }
+
+            function colocarLinhaPeloCodigoAtual(linhasMesmoPosto) {
+                const codigoAtual = campoCodigo ? converterCodigo(campoCodigo.value) : null;
+
+                if (codigoAtual === null) {
+                    colocarLinhaNoFimDaTabela();
+                    return;
+                }
+
+                let linhaDestino = null;
+
+                for (let i = 0; i < linhasMesmoPosto.length; i++) {
+                    const linha = linhasMesmoPosto[i];
+                    const codigoLinha = obterCodigoDaLinha(linha);
+
+                    if (codigoLinha === null) {
+                        continue;
+                    }
+
+                    if (codigoLinha > codigoAtual) {
+                        linhaDestino = linha;
+                        break;
+                    }
+                }
+
+                if (linhaDestino) {
+                    tbody.insertBefore(linhaArrastar, linhaDestino);
+                } else {
+                    const ultimaLinhaMesmoPosto = linhasMesmoPosto[linhasMesmoPosto.length - 1];
+                    tbody.insertBefore(linhaArrastar, ultimaLinhaMesmoPosto.nextSibling);
+                }
+
+                setTimeout(function () {
+                    linhaArrastar.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center"
+                    });
+
+                    atualizarInfo();
+                }, 250);
+            }
+
+            function atualizarCodigoPelaSituacaoAtual() {
+                if (!campoSituacaoAtual || !campoCodigo) {
+                    return;
+                }
+
+                const textoSituacao = obterSituacaoAtualTexto();
+
+                if (textoSituacao === "ativo") {
+                    campoCodigo.value = codigoAntiguidadeOriginalBD || "0.000";
+                } else {
+                    campoCodigo.value = "999.000";
+                }
+
+                campoCodigo.setAttribute("value", campoCodigo.value);
+
+                campoCodigo.dispatchEvent(new Event("input", {bubbles: true}));
+                campoCodigo.dispatchEvent(new Event("change", {bubbles: true}));
+
+                const dragCodigo = document.getElementById("drag_codigo_antiguidade");
+                if (dragCodigo) {
+                    dragCodigo.innerText = campoCodigo.value;
+                }
+            }
+
+            function colocarLinhaAutomaticamente() {
+                const situacaoAtualTexto = obterSituacaoAtualTexto();
+
+                if (situacaoAtualTexto !== "ativo") {
+                    colocarLinhaNoFimDaTabela();
+                    return;
+                }
+
+                const postoSelecionado = campoPosto ? campoPosto.value : "";
+
+                const campoData = document.getElementById("id_data_posto_categoria_civil");
+                const campoNota = document.getElementById("id_classificacao");
+
+                const dataForm = campoData ? converterData(campoData.value) : null;
+                const notaForm = campoNota ? converterNumero(campoNota.value) : null;
+
+                if (!postoSelecionado) {
+                    colocarLinhaNoFimDaTabela();
+                    return;
+                }
+
+                const linhasMesmoPosto = Array.from(tbody.querySelectorAll("tr.linha-antiguidade"))
+                    .filter(function (linha) {
+                        return linha.dataset.postoId === postoSelecionado;
+                    });
+
+                if (!linhasMesmoPosto.length) {
+                    colocarLinhaNoFimDaTabela();
+                    return;
+                }
+
+                /*
+                    Se não houver data de promoção/antiguidade, usa sempre o código atual.
+                    Isto resolve o caso de militares antigos sem data/nota.
+                */
+                if (!dataForm) {
+                    colocarLinhaPeloCodigoAtual(linhasMesmoPosto);
+                    return;
+                }
+
+                let linhaDestino = null;
+
+                for (let i = 0; i < linhasMesmoPosto.length; i++) {
+                    const linha = linhasMesmoPosto[i];
+
+                    const dataLinha = converterData(linha.children[4].innerText);
+                    const notaLinha = converterNumero(linha.children[5].innerText);
+
+                    const formTemNota = notaForm !== null;
+                    const linhaTemNota = notaLinha !== null;
+
+                    if (!dataLinha) {
+                        continue;
+                    }
+
+                    if (dataLinha > dataForm) {
+                        linhaDestino = linha;
+                        break;
+                    }
+
+                    if (dataLinha.getTime() === dataForm.getTime()) {
+
+                        if (formTemNota && !linhaTemNota) {
+                            linhaDestino = linha;
+                            break;
+                        }
+
+                        if (!formTemNota && linhaTemNota) {
+                            continue;
+                        }
+
+                        if (formTemNota && linhaTemNota) {
+                            if (notaForm >= notaLinha) {
+                                linhaDestino = linha;
+                                break;
+                            }
+
+                            continue;
+                        }
+
+                        if (!formTemNota && !linhaTemNota) {
+                            linhaDestino = linha;
+                            break;
+                        }
+                    }
+                }
+
+                if (linhaDestino) {
+                    tbody.insertBefore(linhaArrastar, linhaDestino);
+                } else {
+                    const ultimaLinhaMesmoPosto = linhasMesmoPosto[linhasMesmoPosto.length - 1];
+                    tbody.insertBefore(linhaArrastar, ultimaLinhaMesmoPosto.nextSibling);
+                }
+
+                setTimeout(function () {
+                    linhaArrastar.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center"
+                    });
+
+                    atualizarInfo();
+                }, 250);
+            }
+
+            linhaArrastar.addEventListener("dragstart", function (event) {
+                event.dataTransfer.effectAllowed = "move";
+                event.dataTransfer.setData("text/plain", "linha-arrastar-antiguidade");
+            });
+
+            tbody.addEventListener("dragover", function (event) {
+                event.preventDefault();
+
+                const linha = event.target.closest("tr.linha-antiguidade");
+
+                if (!linha || linha.style.display === "none") return;
+
+                if (linhaHover && linhaHover !== linha) {
+                    linhaHover.classList.remove("linha-drop-hover");
+                }
+
+                linhaHover = linha;
+                linhaHover.classList.add("linha-drop-hover");
+            });
+
+            tbody.addEventListener("dragleave", function (event) {
+                const linha = event.target.closest("tr.linha-antiguidade");
+
+                if (linha) {
+                    linha.classList.remove("linha-drop-hover");
+                }
+            });
+
+            tbody.addEventListener("drop", function (event) {
+                event.preventDefault();
+
+                const linhaDestino = event.target.closest("tr.linha-antiguidade");
+
+                if (!linhaDestino || linhaDestino.style.display === "none") return;
+
+                linhaDestino.classList.remove("linha-drop-hover");
+
+                const rect = linhaDestino.getBoundingClientRect();
+                const metade = rect.top + rect.height / 2;
+
+                if (event.clientY < metade) {
+                    tbody.insertBefore(linhaArrastar, linhaDestino);
+                } else {
+                    tbody.insertBefore(linhaArrastar, linhaDestino.nextSibling);
+                }
+
+                atualizarInfo();
+            });
+
+            filtroGlobal.addEventListener("input", filtrarTabela);
+
+            if (campoSituacaoAtual) {
+                campoSituacaoAtual.addEventListener("change", function () {
+                    atualizarCodigoPelaSituacaoAtual();
+                    atualizarLinhaArrastavelComFormulario();
+                    colocarLinhaAutomaticamente();
+                    atualizarInfo();
+                });
+            }
+
+            btnConfirmar.addEventListener("click", function () {
+                const novoCodigo = calcularNovoCodigo();
+
+                if (novoCodigo === null) {
+                    alert("Não foi possível calcular o código de antiguidade.");
+                    return;
+                }
+
+                if (!campoCodigo) {
+                    alert("Campo código de antiguidade relativa não encontrado no formulário.");
+                    return;
+                }
+
+                const novoCodigoFormatado = formatarCodigo(novoCodigo);
+
+                campoCodigo.value = novoCodigoFormatado;
+                campoCodigo.setAttribute("value", novoCodigoFormatado);
+
+                campoCodigo.dispatchEvent(new Event("input", {bubbles: true}));
+                campoCodigo.dispatchEvent(new Event("change", {bubbles: true}));
+
+                const dragCodigo = document.getElementById("drag_codigo_antiguidade");
+                if (dragCodigo) {
+                    dragCodigo.innerText = novoCodigoFormatado;
+                }
+
+                modalAntiguidade.modal("hide");
+            });
+
+            modalAntiguidade.on("shown.bs.modal", function () {
+                filtroGlobal.value = "";
+                filtrarTabela();
+                atualizarLinhaArrastavelComFormulario();
+                colocarLinhaAutomaticamente();
+                atualizarInfo();
+                filtroGlobal.focus();
+            });
+
+        });
+    </script>
+
 {% endblock content %}

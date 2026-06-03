@@ -5,16 +5,9 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
 from modulos.gestao.decorators import *
-from django.db.models import Q, Count, F, Max
-from django.db.models import Sum
-from datetime import timedelta
-from modulos.qop.models import QOPCargoPostoPessoal
-from datetime import timedelta, date
-from django.db.models import Sum
-from django.db.models import Count
-from django.db.models.functions import TruncMonth, TruncDay
-import json
-from django.http import JsonResponse
+from django.db.models import Q
+from django.db.models import Prefetch
+from django.utils import timezone
 
 
 # GESTÃO
@@ -24,54 +17,245 @@ from django.http import JsonResponse
 # Secretaria  - Situações Diárias - Coletivo - Gestão - Licenças Para Férias
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_compge_secretaria, login_url='/acesso_negado/')
+@user_passes_test(admin_compge_secretaria, login_url="/acesso_negado/")
 def compge_situacoes_diarias_gestao_ferias_resumo(request):
+    ano_get = request.GET.get("ano")
+    subunidade_get = request.GET.get("subunidade")
 
-    ano = request.GET.get('ano')
-
-    if ano != '' and ano is not None:
-        ano_total = datetime.datetime.strptime(ano, "%Y")
-        ano_escolhido = ano_total.year
+    if ano_get:
+        try:
+            ano_escolhido = int(ano_get)
+        except ValueError:
+            ano_escolhido = timezone.now().year
     else:
         ano_escolhido = timezone.now().year
-        ano_total = timezone.now().year
-
-    if ano != '' and ano is not None:
-        ano_escolhido_limpo = ano
-    else:
-        ano_escolhido_limpo = timezone.now().year
-
-
-    dias_ferias_anuais = PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
-        &
-        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE")
-        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
-        &
-        Q(ano=ano_escolhido_limpo)
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
 
     ano_atual = ano_escolhido
-
     agora = timezone.now()
 
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=dias_ferias_anuais)
+    modulo_ferias_titulo = "COMPANHIA DE GUERRA ELETRÓNICA"
+    mostrar_filtro_subunidade = False
 
-    context = {
-        'ano_total': ano_total,
-        'ano_escolhido': ano_escolhido,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
-        'ano_atual': ano_atual,
-        'agora': agora,
+    subunidades_opcoes = [
+        {"valor": "BTm/CCS", "label": "BTm/CCS"},
+        {"valor": "BTm/CTm", "label": "BTm/CTm"},
+        {"valor": "BTm/CTmAp", "label": "BTm/CTmAp"},
+    ]
+
+    codigos_ferias = [
+        "FAAM", "FAAC",
+        "FACM", "FACC",
+        "FTSM", "FTSC",
+        "ACTM",
+    ]
+
+    situacoes_ferias_qs = (
+        PessoaVinculadaSituacaoDiariaIndividual.objects
+        .filter(
+            anulado=False,
+            artigo__codigo_artigo__in=codigos_ferias,
+        )
+        .filter(
+            Q(data_hora_inicio__year=ano_atual) |
+            Q(data_hora_fim__year=ano_atual)
+        )
+        .select_related("artigo", "user")
+        .order_by("data_hora_inicio", "id")
+    )
+
+    filtro_subunidades = Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE")
+
+    if subunidade_get:
+        filtro_subunidades = Q(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura=subunidade_get
+        )
+
+    dias_anuais_qs = (
+        PessoaVinculadaGestaoLicencaParaFeriasDiasAnuais.objects
+        .filter(
+            Q(user__pessoa_vinculada__conta_administrativa=False) &
+            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
+            filtro_subunidades &
+            (
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")
+            ) &
+            Q(ano=ano_escolhido)
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_foto",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+        )
+        .prefetch_related(
+            Prefetch(
+                "user__pessoa_vinculada_situacao_diaria_individual",
+                queryset=situacoes_ferias_qs,
+                to_attr="ferias_resumo_situacoes",
+            ),
+            Prefetch(
+                "user__pessoa_vinculada_situacao_diaria_individual",
+                queryset=(
+                    PessoaVinculadaSituacaoDiariaIndividual.objects
+                    .filter(
+                        anulado=False,
+                        data_hora_inicio__lte=agora,
+                        data_hora_fim__gte=agora,
+                    )
+                    .select_related("situacao_diaria")
+                    .order_by("data_hora_inicio", "id")
+                ),
+                to_attr="situacao_diaria_atual_lista",
+            )
+        )
+        .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+    )
+
+    def _valor_dias(situacao):
+        if situacao.numero_dias:
+            return situacao.numero_dias
+
+        codigo = situacao.artigo.codigo_artigo if situacao.artigo else ""
+
+        if situacao.continuacao_licenca or codigo.endswith("C"):
+            return situacao.dias_uteis_comeca_proprio_dia or 0
+
+        return situacao.dias_uteis_comeca_dia_anterior or 0
+
+    def _periodo_para_template(situacao, cor):
+        dias = _valor_dias(situacao)
+
+        ja_terminou = situacao.data_hora_fim and situacao.data_hora_fim < agora
+        verificado = situacao.verificacao is True
+
+        classe_botao = f"btn btn-{cor} btn-circle"
+
+        if not ja_terminou or not verificado:
+            classe_botao += " btn-outline"
+
+        return {
+            "id": situacao.id,
+            "dias": dias,
+            "classe_botao": classe_botao,
+            "data_inicio": situacao.data_hora_inicio,
+            "data_fim": situacao.data_hora_fim,
+            "url": f"/gestao/compge/secretaria/{situacao.user_id}/situacoes_diarias/individual/{situacao.id}/gestao/licenca_para_ferias/autorizar_verificar/",
+        }
+
+    mapa_categorias = {
+        "faa": {
+            "codigos": ["FAAM", "FAAC"],
+            "campo_dias": "dias_ferias_ano_anterior",
+            "cor": "danger",
+        },
+        "fac": {
+            "codigos": ["FACM", "FACC"],
+            "campo_dias": "dias_ferias_ano_corrente",
+            "cor": "primary",
+        },
+        "fts": {
+            "codigos": ["FTSM", "FTSC"],
+            "campo_dias": "dias_ferias_tempo_servico",
+            "cor": "success",
+        },
+        "out": {
+            "codigos": ["ACTM"],
+            "campo_dias": "dias_ferias_outros",
+            "cor": "warning",
+        },
     }
 
-    return render(request, 'gestao/compge/secretaria/situacoes_diarias/gestao/coletivo/situacao/licenca/ferias/lista.html',
-                  context)
+    pessoas_ferias = []
+
+    for dias_anuais in dias_anuais_qs:
+        user = dias_anuais.user
+        situacoes_user = getattr(user, "ferias_resumo_situacoes", [])
+
+        categorias = {}
+
+        for chave, config in mapa_categorias.items():
+            dias_atribuidos = getattr(dias_anuais, config["campo_dias"], 0) or 0
+
+            periodos = [
+                _periodo_para_template(situacao, config["cor"])
+                for situacao in situacoes_user
+                if situacao.artigo
+                   and situacao.artigo.codigo_artigo in config["codigos"]
+            ]
+
+            total_marcado = sum(periodo["dias"] or 0 for periodo in periodos)
+            saldo = dias_atribuidos - total_marcado
+
+            categorias[chave] = {
+                "dias_atribuidos": dias_atribuidos,
+                "periodos": periodos,
+                "total_marcado": total_marcado,
+                "saldo": saldo,
+                "tem_alerta": saldo != 0,
+            }
+
+        tem_erros = any(
+            categorias[chave]["saldo"] != 0
+            for chave in ["faa", "fac", "fts", "out"]
+        )
+
+        situacao_diaria_atual = None
+        situacoes_atuais = getattr(user, "situacao_diaria_atual_lista", [])
+
+        if situacoes_atuais:
+            situacao = situacoes_atuais[0]
+
+            texto_situacao = "-"
+            if situacao.situacao_diaria:
+                texto_situacao = str(situacao.situacao_diaria)
+
+            data_inicio_local = timezone.localtime(situacao.data_hora_inicio)
+            data_fim_local = timezone.localtime(situacao.data_hora_fim)
+
+            situacao_diaria_atual = {
+                "texto": texto_situacao,
+                "titulo": (
+                    f"{texto_situacao} - "
+                    f"{data_inicio_local.strftime('%d/%m/%Y %H:%M')} até "
+                    f"{data_fim_local.strftime('%d/%m/%Y %H:%M')}"
+                ),
+            }
+
+        pessoas_ferias.append({
+            "dias_anuais": dias_anuais,
+            "user": user,
+            "categorias": categorias,
+            "tem_erros": tem_erros,
+            "situacao_diaria_atual": situacao_diaria_atual,
+        })
+
+    context = {
+        "subun_compge": 1,
+        "modulo_ferias_titulo": modulo_ferias_titulo,
+        "mostrar_filtro_subunidade": mostrar_filtro_subunidade,
+
+        "ano_escolhido": ano_escolhido,
+        "ano_atual": ano_atual,
+        "agora": agora,
+        "anos": range(2020, 2051),
+
+        "pessoas_ferias": pessoas_ferias,
+        "subunidade": subunidade_get,
+        "subunidades_opcoes": subunidades_opcoes,
+        "url_previsao_efetivo_ferias": "/gestao/pesquisas/previsao_efetivo/compge/ferias/geral/",
+    }
+
+    return render(
+        request,
+        "gestao/comum/situacoes_diarias/licencas/para_ferias/index.html",
+        context,
+    )
 
 
 @login_required(login_url="/login/")
