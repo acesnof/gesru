@@ -1,35 +1,18 @@
 from modulos.gestao.filters import *
 from modulos.gestao.decorators import *
-from datetime import datetime, timedelta, date
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db.models import Q
 from django.db.models import Value, CharField
 from django.db.models.functions import Concat
-from django.utils.timezone import now
 from django.utils.timezone import localtime
-
-from django.contrib.auth.decorators import login_required, user_passes_test
+from modulos.gestao.utils import get_dashboard_prefixo
+import re
+import html
 from django.db import transaction
-from django.db.models import Q
 from django.http import JsonResponse
-from django.shortcuts import render
-
-from modulos.gestao.decorators import admin_btm_secretaria
-from modulos.gestao.models import (
-    PessoaVinculada,
-    PessoaVinculadaIdentificacao,
-    PessoaVinculadaColocacaoGeral,
-    SituacoesAtuais,
-    Subunidades,
-    FormandosFormacaoEmCurso,
-    GestaoContratualMilitar
-)
-
-from datetime import date
+from modulos.gestao.models import *
 from django.db.models import Q
 from django.db.models import Case, When, IntegerField
-from modulos.gestao.utils import get_dashboard_prefixo
 
 
 def _get_dashboard_verificacoes_queryset():

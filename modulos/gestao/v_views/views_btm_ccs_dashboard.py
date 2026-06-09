@@ -1,35 +1,18 @@
 from modulos.gestao.filters import *
 from modulos.gestao.decorators import *
-from datetime import datetime, timedelta, date
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db.models import Q
 from django.db.models import Value, CharField
 from django.db.models.functions import Concat
-from django.utils.timezone import now
 from django.utils.timezone import localtime
-
-from django.contrib.auth.decorators import login_required, user_passes_test
+from modulos.gestao.utils import get_dashboard_prefixo
+import re
+import html
 from django.db import transaction
-from django.db.models import Q
 from django.http import JsonResponse
-from django.shortcuts import render
-
-from modulos.gestao.decorators import admin_btm_ccs_secretaria
-from modulos.gestao.models import (
-    PessoaVinculada,
-    PessoaVinculadaIdentificacao,
-    PessoaVinculadaColocacaoGeral,
-    SituacoesAtuais,
-    Subunidades,
-    FormandosFormacaoEmCurso,
-    GestaoContratualMilitar
-)
-
-from datetime import date
+from modulos.gestao.models import *
 from django.db.models import Q
 from django.db.models import Case, When, IntegerField
-from modulos.gestao.utils import get_dashboard_prefixo
 
 
 def _get_dashboard_verificacoes_queryset():
@@ -126,6 +109,107 @@ def _ordenar_queryset_pela_ordem_dos_ids(queryset, user_ids):
         output_field=IntegerField()
     )
     return queryset.order_by(preserva_ordem)
+
+
+def _normalizar_alteracoes_individuais_dashboard(texto):
+    """
+    Recebe o texto renderizado da textarea das Alterações Individuais
+    do Mapa Diário e transforma-o numa lista limpa para mostrar no dashboard.
+
+    Remove:
+      - linhas de "Trancado"
+      - linhas de continuação
+      - separadores com underscores
+      - espaços vazios
+
+    Devolve:
+      - lista de alterações, pronta para usar no template com <li>
+    """
+    if not texto:
+        return []
+
+    texto = html.unescape(texto)
+    texto = texto.replace("\r\n", "\n").replace("\r", "\n")
+
+    # Remove blocos de trancado
+    texto = re.sub(
+        r"\(\s*-+\s*Trancado\s*-+\s*\)",
+        "",
+        texto,
+        flags=re.IGNORECASE
+    )
+
+    # Remove textos de continuação
+    texto = re.sub(
+        r"\(\s*continuação\s*\)",
+        "",
+        texto,
+        flags=re.IGNORECASE
+    )
+
+    # Transforma linhas grandes de underscores em separador interno
+    texto = re.sub(r"_{10,}", "\n---ALTERACAO---\n", texto)
+
+    alteracoes = []
+
+    for parte in texto.split("---ALTERACAO---"):
+        parte = parte.strip()
+
+        if not parte:
+            continue
+
+        # Remove hífen inicial usado no mapa diário
+        parte = re.sub(r"^\s*-\s*", "", parte).strip()
+
+        if not parte:
+            continue
+
+        # Ignora restos que não são alterações
+        if "trancado" in parte.lower():
+            continue
+
+        linhas = parte.split("\n", 1)
+
+        identificacao = linhas[0].strip()
+        texto = linhas[1].strip() if len(linhas) > 1 else ""
+
+        alteracoes.append({
+            "identificacao": identificacao,
+            "texto": texto,
+        })
+
+    return alteracoes
+
+
+def _get_alteracoes_individuais_dashboard(request):
+    try:
+        from modulos.gestao.v_views.views_btm_ccs_mapa_diario import (
+            btm_ccs_situacoes_diarias_mapa_diario
+        )
+
+        response = btm_ccs_situacoes_diarias_mapa_diario(request)
+
+        if not hasattr(response, "content"):
+            return []
+
+        conteudo = response.content.decode("utf-8", errors="ignore")
+
+        match = re.search(
+            r'<b[^>]*class=["\']alteracoes_individuais["\'][^>]*>\s*'
+            r'<textarea[^>]*>(.*?)</textarea>\s*</b>',
+            conteudo,
+            flags=re.IGNORECASE | re.DOTALL
+        )
+
+        if not match:
+            return []
+
+        texto_textarea = match.group(1)
+
+        return _normalizar_alteracoes_individuais_dashboard(texto_textarea)
+
+    except Exception:
+        return []
 
 
 @login_required(login_url="/login/")
@@ -364,7 +448,7 @@ def btm_ccs_secretaria_dashboard(request):
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
         (
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
+            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
         ) &
         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
         (Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) | Q(user__pessoa_vinculada_identificacao__em_formacao=False)) &
@@ -375,7 +459,7 @@ def btm_ccs_secretaria_dashboard(request):
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
         (
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
+            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
         ) &
         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
         (Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RV") |
@@ -385,7 +469,7 @@ def btm_ccs_secretaria_dashboard(request):
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
         (
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
+            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
         ) &
         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
         (Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura="RV") |
@@ -396,7 +480,7 @@ def btm_ccs_secretaria_dashboard(request):
         Q(user__pessoa_vinculada__conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
         (
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
+            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
         ) &
         (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
          Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
@@ -411,7 +495,7 @@ def btm_ccs_secretaria_dashboard(request):
         filtros = Q(user__pessoa_vinculada__conta_administrativa=conta_administrativa) & \
                   Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") & \
                   (
-                          Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
+                      Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
                   )
 
         if categoria:
@@ -783,7 +867,7 @@ def btm_ccs_secretaria_dashboard(request):
             Q(user__pessoa_vinculada__conta_administrativa=False) &
             Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
             (
-                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
+                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS")
             ) &
             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
             Q(user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura__in=["RV", "RC", "RCE"])
@@ -857,8 +941,11 @@ def btm_ccs_secretaria_dashboard(request):
         subun_btm_ccs=subun_btm_ccs,
     )
 
+    alteracoes_individuais_dashboard = _get_alteracoes_individuais_dashboard(request)
+
     context = {
         'dashboard_prefixo': dashboard_prefixo,
+        'alteracoes_individuais_dashboard': alteracoes_individuais_dashboard,
 
         'formandos': formandos,
         'adidos_sem_formacao': adidos_sem_formacao,
