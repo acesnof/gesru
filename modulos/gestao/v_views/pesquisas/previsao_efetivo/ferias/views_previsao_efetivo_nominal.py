@@ -843,6 +843,13 @@ def planeamento_ferias_anual_impedimentos_imprimir(request):
     else:
         ofauto = 'NOficinas Auto'
 
+    get_pqautoun = request.POST.get('get_pqautoun')
+
+    if get_pqautoun != '' and get_pqautoun is not None:
+        pqautoun = 'Parque Auto Un'
+    else:
+        pqautoun = 'NParque Auto Un'
+
     # Obtém o ano atual
     ano_atual = date.today().year
 
@@ -928,7 +935,8 @@ def planeamento_ferias_anual_impedimentos_imprimir(request):
          Q(pessoa_vinculada_impedimento_funcao_cargo__funcao__nome=unisaude) |
          Q(pessoa_vinculada_impedimento_funcao_cargo__funcao__nome=secalim) |
          Q(pessoa_vinculada_impedimento_funcao_cargo__funcao__nome=secobras) |
-         Q(pessoa_vinculada_impedimento_funcao_cargo__funcao__nome=ofauto)) &
+         Q(pessoa_vinculada_impedimento_funcao_cargo__funcao__nome=ofauto) |
+         Q(pessoa_vinculada_impedimento_funcao_cargo__funcao__nome=pqautoun)) &
         (Q(pessoa_vinculada_identificacao__em_formacao__isnull=True) |
          Q(pessoa_vinculada_identificacao__em_formacao=False))
     ).order_by('pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
@@ -1081,6 +1089,7 @@ def planeamento_ferias_anual_impedimentos_imprimir(request):
         'secalim': secalim,
         'secobras': secobras,
         'ofauto': ofauto,
+        'pqautoun': pqautoun,
 
         'minimo_graduados': minimo_graduados,
         'minimo_pracas': minimo_pracas,
