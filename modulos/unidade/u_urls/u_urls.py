@@ -854,7 +854,8 @@ urlpatterns = [
 
     path("pgmun/", views_unidade_pgmun.unidade_pgmun_dashboard, name="unidade_pgmun_dashboard"),
     path("pgmun/administracao/", views_unidade_pgmun.unidade_pgmun_administracao, name="unidade_pgmun_administracao"),
-    path("pgmun/programacao/", views_unidade_pgmun.unidade_pgmun_programacao, name="unidade_pgmun_programacao"),
+    path("pgmun/planeamento/", views_unidade_pgmun.unidade_pgmun_planeamento, name="unidade_pgmun_planeamento"),
+    path("pgmun/execucao/", views_unidade_pgmun.unidade_pgmun_execucao, name="unidade_pgmun_execucao"),
 
     # PGMUn - Administração - Planos
     path(
@@ -946,5 +947,17 @@ urlpatterns = [
         "pgmun/administracao/componentes/<str:tipo>/<int:pk>/apagar/",
         views_unidade_pgmun.unidade_pgmun_componente_apagar,
         name="unidade_pgmun_componente_apagar"
+    ),
+
+    path(
+        "pgmun/administracao/plano/<int:pk>/duplicar/modal/",
+        views_unidade_pgmun.unidade_pgmun_plano_duplicar_modal,
+        name="unidade_pgmun_plano_duplicar_modal"
+    ),
+
+    path(
+        "pgmun/administracao/plano/<int:pk>/duplicar/",
+        views_unidade_pgmun.unidade_pgmun_plano_duplicar,
+        name="unidade_pgmun_plano_duplicar"
     ),
 ]

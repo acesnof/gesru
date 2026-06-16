@@ -1,6 +1,6 @@
 <form method="post"
       enctype="multipart/form-data"
-      action="{% if plano %}{% url 'unidade_pgmun_plano_editar_guardar' plano.pk %}{% else %}{% url 'unidade_pgmun_plano_guardar' %}{% endif %}">
+      action="{% if modo_duplicar %}{% url 'unidade_pgmun_plano_duplicar' plano_origem.pk %}{% elif plano and plano.pk %}{% url 'unidade_pgmun_plano_editar_guardar' plano.pk %}{% else %}{% url 'unidade_pgmun_plano_guardar' %}{% endif %}">
 
     {% csrf_token %}
 
@@ -8,6 +8,7 @@
         <h4 class="modal-title">
             <i class="fa fa-tools"></i> {{ titulo }}
         </h4>
+
         <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">
             <span aria-hidden="true">&times;</span>
         </button>
@@ -21,31 +22,97 @@
             </div>
         {% endif %}
 
-        <div class="row">
-            <div class="col-md-8">
-                <div class="pgmun-form-section-title">Identificação do Plano</div>
+        <div class="pgmun-form-section-title">Classificação e Planeamento</div>
 
+        <div class="row">
+            <div class="col-md-4">
                 <div class="form-group">
                     <label>{{ form.equipamento.label }}</label>
                     {{ form.equipamento }}
+
                     {% for error in form.equipamento.errors %}
                         <small class="text-danger">{{ error }}</small>
                     {% endfor %}
                 </div>
+            </div>
 
+            <div class="form-group">
+                <label>{{ form.periodicidade.label }}</label>
+                {{ form.periodicidade }}
+
+                <div id="pgmun-periodicidade-repeticoes"
+                     class="pgmun-nivel-observacoes"
+                     style="display: none;">
+                </div>
+
+                {% for error in form.periodicidade.errors %}
+                    <small class="text-danger">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label>{{ form.atribuicao.label }}</label>
+                    {{ form.atribuicao }}
+
+                    {% for error in form.atribuicao.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="pgmun-form-section-title">Identificação do Plano</div>
+
+        <div class="row">
+            <div class="col-md-12">
                 <div class="form-group">
                     <label>{{ form.designacao.label }}</label>
                     {{ form.designacao }}
+
                     {% for error in form.designacao.errors %}
                         <small class="text-danger">{{ error }}</small>
                     {% endfor %}
                 </div>
+            </div>
+        </div>
 
+        <div class="row">
+            <div class="col-md-12">
+                <div class="form-group">
+                    <label>{{ form.nivel_comprometimento.label }}</label>
+                    {{ form.nivel_comprometimento }}
+
+                    <div id="pgmun-nivel-observacoes"
+                         class="pgmun-nivel-observacoes"
+                         style="display: none;">
+                    </div>
+
+                    {% for error in form.nivel_comprometimento.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="pgmun-form-section-title">Imagem</div>
+
+        <div class="row">
+            <div class="col-md-12">
                 <div class="form-group">
                     <label>{{ form.imagem.label }}</label>
                     {{ form.imagem }}
 
-                    {% if plano and plano.imagem %}
+                    {% if modo_duplicar and plano_origem and plano_origem.imagem %}
+                        <div class="pgmun-help" style="margin-top: 4px;">
+                            Imagem original:
+                            <a href="{{ plano_origem.imagem.url }}" target="_blank">
+                                abrir imagem
+                            </a>
+                            <br>
+                            <span class="text-warning">Se não escolher nova imagem, será usada a imagem original.</span>
+                        </div>
+                    {% elif plano and plano.imagem %}
                         <div class="pgmun-help" style="margin-top: 4px;">
                             Imagem atual:
                             <a href="{{ plano.imagem.url }}" target="_blank">
@@ -59,37 +126,7 @@
                     {% endfor %}
                 </div>
             </div>
-
-            <div class="col-md-4">
-                <div class="pgmun-form-section-title">Planeamento</div>
-
-                <div class="form-group">
-                    <label>{{ form.periodicidade.label }}</label>
-                    {{ form.periodicidade }}
-                    {% for error in form.periodicidade.errors %}
-                        <small class="text-danger">{{ error }}</small>
-                    {% endfor %}
-                </div>
-
-                <div class="form-group">
-                    <label>{{ form.nivel_comprometimento.label }}</label>
-                    {{ form.nivel_comprometimento }}
-                    {% for error in form.nivel_comprometimento.errors %}
-                        <small class="text-danger">{{ error }}</small>
-                    {% endfor %}
-                </div>
-
-                <div class="form-group">
-                    <label>{{ form.atribuicao.label }}</label>
-                    {{ form.atribuicao }}
-                    {% for error in form.atribuicao.errors %}
-                        <small class="text-danger">{{ error }}</small>
-                    {% endfor %}
-                </div>
-            </div>
         </div>
-
-        <hr>
 
         <div class="pgmun-form-section-title">Criticidade - Matriz GUT</div>
 
@@ -98,6 +135,7 @@
                 <div class="form-group">
                     <label>{{ form.gravidade.label }}</label>
                     {{ form.gravidade }}
+
                     {% for error in form.gravidade.errors %}
                         <small class="text-danger">{{ error }}</small>
                     {% endfor %}
@@ -108,6 +146,7 @@
                 <div class="form-group">
                     <label>{{ form.urgencia.label }}</label>
                     {{ form.urgencia }}
+
                     {% for error in form.urgencia.errors %}
                         <small class="text-danger">{{ error }}</small>
                     {% endfor %}
@@ -118,6 +157,7 @@
                 <div class="form-group">
                     <label>{{ form.tendencia.label }}</label>
                     {{ form.tendencia }}
+
                     {% for error in form.tendencia.errors %}
                         <small class="text-danger">{{ error }}</small>
                     {% endfor %}
@@ -143,4 +183,82 @@
             <i class="fa fa-save"></i> Guardar
         </button>
     </div>
+
+    <script>
+        (function () {
+            const niveis = {
+                {% for nivel in niveis_comprometimento %}
+                    "{{ nivel.id }}": {
+                        nome: "{{ nivel.nome|escapejs }}",
+                        observacoes: "{{ nivel.observacoes|default_if_none:''|escapejs }}"
+                    }{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            };
+
+            const periodicidades = {
+                {% for periodicidade in periodicidades %}
+                    "{{ periodicidade.id }}": {
+                        nome: "{{ periodicidade.nome|escapejs }}",
+                        repeticoes_por_ano: "{{ periodicidade.repeticoes_por_ano|default_if_none:''|escapejs }}"
+                    }{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            };
+
+            function atualizarObservacoesNivel() {
+                const select = document.getElementById("id_nivel_comprometimento");
+                const box = document.getElementById("pgmun-nivel-observacoes");
+
+                if (!select || !box) {
+                    return;
+                }
+
+                const nivelId = select.value;
+                const nivel = niveis[nivelId];
+
+                if (!nivel || !nivel.observacoes) {
+                    box.style.display = "none";
+                    box.innerHTML = "";
+                    return;
+                }
+
+                box.style.display = "block";
+                box.innerHTML = "<strong>" + nivel.nome + "</strong> - " + nivel.observacoes;
+            }
+
+            function atualizarRepeticoesPeriodicidade() {
+                const select = document.getElementById("id_periodicidade");
+                const box = document.getElementById("pgmun-periodicidade-repeticoes");
+
+                if (!select || !box) {
+                    return;
+                }
+
+                const periodicidadeId = select.value;
+                const periodicidade = periodicidades[periodicidadeId];
+
+                if (!periodicidade || !periodicidade.repeticoes_por_ano) {
+                    box.style.display = "none";
+                    box.innerHTML = "";
+                    return;
+                }
+
+                box.style.display = "block";
+                box.innerHTML =
+                    "<strong>" + periodicidade.nome + "</strong> - " +
+                    periodicidade.repeticoes_por_ano +
+                    " repetição(ões) por ano.";
+            }
+
+            $("#id_nivel_comprometimento").on("change", function () {
+                atualizarObservacoesNivel();
+            });
+
+            $("#id_periodicidade").on("change", function () {
+                atualizarRepeticoesPeriodicidade();
+            });
+
+            atualizarObservacoesNivel();
+            atualizarRepeticoesPeriodicidade();
+        })();
+    </script>
 </form>

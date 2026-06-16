@@ -5,20 +5,8 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
 
-from modulos.unidade.forms import (
-    PlanoGeralManutencaoUnidadeForm,
-    PGMUnEquipamentoForm,
-    PGMUnPeriodicidadeForm,
-    PGMUnAtribuicaoForm,
-    PGMUnNivelComprometimentoForm,
-)
-from modulos.unidade.models import (
-    PlanoGeralManutencaoUnidade,
-    PGMUnEquipamentos,
-    PGMUnPeriodicidades,
-    PGMUnAtribuicoes,
-    PGMUnNiveisComprometimento,
-)
+from modulos.unidade.forms import *
+from modulos.unidade.models import *
 
 
 @login_required(login_url="/login/")
@@ -49,15 +37,43 @@ def unidade_pgmun_administracao(request):
 
 
 @login_required(login_url="/login/")
-def unidade_pgmun_programacao(request):
+def unidade_pgmun_administracao(request):
+    context = {
+        'equipamentos': PGMUnEquipamentos.objects.all(),
+        'periodicidades': PGMUnPeriodicidades.objects.all(),
+        'atribuicoes': PGMUnAtribuicoes.objects.all(),
+        'estados': PGMUnEstados.objects.all(),
+        'niveis_comprometimento': PGMUnNiveisComprometimento.objects.all(),
+    }
+
+    return render(
+        request,
+        'unidade/plano_geral_manutencao_unidade/administracao/administracao.html',
+        context
+    )
+
+
+@login_required(login_url="/login/")
+def unidade_pgmun_planeamento(request):
     context = {}
 
     return render(
         request,
-        'unidade/plano_geral_manutencao_unidade/programacao/programacao.html',
+        'unidade/plano_geral_manutencao_unidade/planeamento/planeamento.html',
         context
     )
 
+
+
+@login_required(login_url="/login/")
+def unidade_pgmun_execucao(request):
+    context = {}
+
+    return render(
+        request,
+        'unidade/plano_geral_manutencao_unidade/execucao/execucao.html',
+        context
+    )
 
 # =========================================================
 # ADMINISTRAÇÃO - TABELA DE PLANOS
@@ -84,6 +100,7 @@ def unidade_pgmun_administracao_tabela(request):
             Q(equipamento__nome__icontains=pesquisa) |
             Q(designacao__icontains=pesquisa) |
             Q(periodicidade__nome__icontains=pesquisa) |
+            Q(periodicidade__repeticoes_por_ano__icontains=pesquisa) |
             Q(nivel_comprometimento__nome__icontains=pesquisa) |
             Q(atribuicao__nome__icontains=pesquisa) |
             Q(criticidade__gravidade__icontains=pesquisa) |
@@ -124,6 +141,8 @@ def unidade_pgmun_plano_modal(request, pk=None):
             'form': form,
             'plano': plano,
             'titulo': titulo,
+            'niveis_comprometimento': PGMUnNiveisComprometimento.objects.all(),
+            'periodicidades': PGMUnPeriodicidades.objects.all(),
         },
         request=request
     )
@@ -157,6 +176,8 @@ def unidade_pgmun_plano_guardar(request, pk=None):
             'form': form,
             'plano': plano,
             'titulo': 'Editar Plano de Manutenção' if plano else 'Adicionar Plano de Manutenção',
+            'niveis_comprometimento': PGMUnNiveisComprometimento.objects.all(),
+            'periodicidades': PGMUnPeriodicidades.objects.all(),
         },
         request=request
     )
@@ -240,6 +261,12 @@ def _pgmun_componentes_config():
             'titulo_singular': 'Atribuição',
             'titulo_plural': 'Atribuições',
         },
+        'estado': {
+            'model': PGMUnEstados,
+            'form': PGMUnEstadoForm,
+            'titulo_singular': 'Estado',
+            'titulo_plural': 'Estados',
+        },
         'nivel_comprometimento': {
             'model': PGMUnNiveisComprometimento,
             'form': PGMUnNivelComprometimentoForm,
@@ -271,6 +298,9 @@ def _pgmun_componente_em_uso(tipo, obj):
     if tipo == 'nivel_comprometimento':
         return PlanoGeralManutencaoUnidade.objects.filter(nivel_comprometimento=obj).exists()
 
+    if tipo == 'estado':
+        return False
+
     return False
 
 
@@ -280,6 +310,7 @@ def unidade_pgmun_componentes_tabela(request):
         'equipamentos': PGMUnEquipamentos.objects.all(),
         'periodicidades': PGMUnPeriodicidades.objects.all(),
         'atribuicoes': PGMUnAtribuicoes.objects.all(),
+        'estados': PGMUnEstados.objects.all(),
         'niveis_comprometimento': PGMUnNiveisComprometimento.objects.all(),
     }
 
@@ -405,3 +436,88 @@ def unidade_pgmun_componente_apagar(request, tipo, pk):
         })
 
     return JsonResponse({'ok': True})
+
+
+@login_required(login_url="/login/")
+def unidade_pgmun_plano_duplicar_modal(request, pk):
+    plano_origem = get_object_or_404(PlanoGeralManutencaoUnidade, pk=pk)
+
+    plano_duplicado = PlanoGeralManutencaoUnidade(
+        equipamento=plano_origem.equipamento,
+        designacao=plano_origem.designacao,
+        imagem=plano_origem.imagem,
+        periodicidade=plano_origem.periodicidade,
+        criticidade=plano_origem.criticidade,
+        nivel_comprometimento=plano_origem.nivel_comprometimento,
+        atribuicao=plano_origem.atribuicao,
+    )
+
+    form = PlanoGeralManutencaoUnidadeForm(instance=plano_duplicado)
+
+    html_form = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/administracao/modals/_modal_plano_form.html',
+        {
+            'form': form,
+            'plano': plano_duplicado,
+            'plano_origem': plano_origem,
+            'titulo': 'Duplicar Plano de Manutenção',
+            'modo_duplicar': True,
+            'niveis_comprometimento': PGMUnNiveisComprometimento.objects.all(),
+            'periodicidades': PGMUnPeriodicidades.objects.all(),
+        },
+        request=request
+    )
+
+    return JsonResponse({'html_form': html_form})
+
+
+@login_required(login_url="/login/")
+def unidade_pgmun_plano_duplicar(request, pk):
+    plano_origem = get_object_or_404(PlanoGeralManutencaoUnidade, pk=pk)
+
+    if request.method != 'POST':
+        return JsonResponse({'ok': False})
+
+    form = PlanoGeralManutencaoUnidadeForm(
+        request.POST,
+        request.FILES
+    )
+
+    if form.is_valid():
+        novo_plano = form.save(commit=False)
+
+        if not request.FILES.get('imagem') and plano_origem.imagem:
+            novo_plano.imagem = plano_origem.imagem
+
+        novo_plano.save()
+
+        return JsonResponse({'ok': True})
+
+    plano_duplicado = PlanoGeralManutencaoUnidade(
+        equipamento=plano_origem.equipamento,
+        designacao=plano_origem.designacao,
+        imagem=plano_origem.imagem,
+        periodicidade=plano_origem.periodicidade,
+        criticidade=plano_origem.criticidade,
+        nivel_comprometimento=plano_origem.nivel_comprometimento,
+        atribuicao=plano_origem.atribuicao,
+    )
+
+    html_form = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/administracao/modals/_modal_plano_form.html',
+        {
+            'form': form,
+            'plano': plano_duplicado,
+            'plano_origem': plano_origem,
+            'titulo': 'Duplicar Plano de Manutenção',
+            'modo_duplicar': True,
+            'niveis_comprometimento': PGMUnNiveisComprometimento.objects.all(),
+            'periodicidades': PGMUnPeriodicidades.objects.all(),
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        'ok': False,
+        'html_form': html_form
+    })

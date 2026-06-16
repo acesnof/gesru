@@ -676,18 +676,6 @@ class GestaoEventosTarefasForm(forms.ModelForm):
         }
 
 
-from django import forms
-
-from modulos.unidade.models import (
-    MatrizGUT,
-    PlanoGeralManutencaoUnidade,
-    PGMUnEquipamentos,
-    PGMUnPeriodicidades,
-    PGMUnAtribuicoes,
-    PGMUnNiveisComprometimento,
-)
-
-
 class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
     gravidade = forms.ChoiceField(
         choices=MatrizGUT._meta.get_field('gravidade').choices,
@@ -716,19 +704,21 @@ class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
         ]
 
         widgets = {
-            'equipamento': forms.Select(attrs={'class': 'form-control'}),
-            'designacao': forms.TextInput(attrs={'class': 'form-control'}),
-            'imagem': forms.FileInput(attrs={'class': 'form-control'}),
-            'periodicidade': forms.Select(attrs={'class': 'form-control'}),
-            'nivel_comprometimento': forms.Select(attrs={'class': 'form-control'}),
-            'atribuicao': forms.Select(attrs={'class': 'form-control'}),
+            'equipamento': forms.Select(attrs={'class': 'form-control pgmun-form-control'}),
+            'designacao': forms.TextInput(attrs={'class': 'form-control pgmun-form-control'}),
+            'imagem': forms.FileInput(attrs={'class': 'form-control pgmun-form-control pgmun-file-input'}),
+            'periodicidade': forms.Select(attrs={'class': 'form-control pgmun-form-control'}),
+            'nivel_comprometimento': forms.Select(attrs={'class': 'form-control pgmun-form-control'}),
+            'atribuicao': forms.Select(attrs={'class': 'form-control pgmun-form-control'}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
         for field_name in ['gravidade', 'urgencia', 'tendencia']:
-            self.fields[field_name].widget.attrs.update({'class': 'form-control'})
+            self.fields[field_name].widget.attrs.update({
+                'class': 'form-control pgmun-form-control'
+            })
 
         if self.instance and self.instance.pk and self.instance.criticidade:
             self.fields['gravidade'].initial = self.instance.criticidade.gravidade
@@ -769,7 +759,9 @@ class PGMUnComponenteNomeForm(forms.ModelForm):
         fields = ['nome']
 
         widgets = {
-            'nome': forms.TextInput(attrs={'class': 'form-control'})
+            'nome': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            })
         }
 
 
@@ -778,14 +770,35 @@ class PGMUnEquipamentoForm(PGMUnComponenteNomeForm):
         model = PGMUnEquipamentos
 
 
-class PGMUnPeriodicidadeForm(PGMUnComponenteNomeForm):
-    class Meta(PGMUnComponenteNomeForm.Meta):
+class PGMUnPeriodicidadeForm(forms.ModelForm):
+    class Meta:
         model = PGMUnPeriodicidades
+        fields = ['nome', 'repeticoes_por_ano']
+
+        widgets = {
+            'nome': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'repeticoes_por_ano': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '1'
+            }),
+        }
+
+        labels = {
+            'nome': 'Nome',
+            'repeticoes_por_ano': 'Total de repetições anuais',
+        }
 
 
 class PGMUnAtribuicaoForm(PGMUnComponenteNomeForm):
     class Meta(PGMUnComponenteNomeForm.Meta):
         model = PGMUnAtribuicoes
+
+
+class PGMUnEstadoForm(PGMUnComponenteNomeForm):
+    class Meta(PGMUnComponenteNomeForm.Meta):
+        model = PGMUnEstados
 
 
 class PGMUnNivelComprometimentoForm(forms.ModelForm):
@@ -794,6 +807,10 @@ class PGMUnNivelComprometimentoForm(forms.ModelForm):
         fields = ['nome', 'observacoes']
 
         widgets = {
-            'nome': forms.TextInput(attrs={'class': 'form-control'}),
-            'observacoes': forms.TextInput(attrs={'class': 'form-control'}),
+            'nome': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'observacoes': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
         }

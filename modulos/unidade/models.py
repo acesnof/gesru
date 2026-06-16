@@ -1673,6 +1673,8 @@ class PGMUnPeriodicidades(models.Model):
         verbose_name_plural = 'PGMUn - Periodicidades'
 
     nome = models.CharField(max_length=50, null=True, blank=False, verbose_name='Nome')
+    repeticoes_por_ano = models.PositiveIntegerField(null=True, blank=False, verbose_name='Total de repetições anuais')
+
 
     def __str__(self):
         return '{}'.format(self.nome)
