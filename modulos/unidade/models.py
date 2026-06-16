@@ -1552,6 +1552,12 @@ class MatrizGUT(models.Model):
         ordering = ['-pontuacao_gut', 'gravidade', 'urgencia', 'tendencia']
         verbose_name = 'Matriz GUT'
         verbose_name_plural = 'Matriz GUT'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['gravidade', 'urgencia', 'tendencia'],
+                name='unique_matriz_gut_gravidade_urgencia_tendencia'
+            )
+        ]
 
     gravidade = models.PositiveSmallIntegerField(
         choices=[
@@ -1611,19 +1617,215 @@ class MatrizGUT(models.Model):
         self.pontuacao_gut = self.gravidade * self.urgencia * self.tendencia
         super().save(*args, **kwargs)
 
+    @property
+    def gravidade_nome(self):
+        texto = self.get_gravidade_display() or ''
+        if ' - ' in texto:
+            return texto.split(' - ', 1)[1]
+        return texto
+
+    @property
+    def urgencia_nome(self):
+        texto = self.get_urgencia_display() or ''
+        if ' - ' in texto:
+            return texto.split(' - ', 1)[1]
+        return texto
+
+    @property
+    def tendencia_nome(self):
+        texto = self.get_tendencia_display() or ''
+        if ' - ' in texto:
+            return texto.split(' - ', 1)[1]
+        return texto
+
+    @property
+    def texto_curto(self):
+        return f'{self.gravidade} x {self.urgencia} x {self.tendencia} = {self.pontuacao_gut}'
+
+    @property
+    def texto_extenso(self):
+        return (
+            f'{self.gravidade_nome} | '
+            f'{self.urgencia_nome} | '
+            f'{self.tendencia_nome}'
+        )
+
     def __str__(self):
         return f'GUT: {self.pontuacao_gut} | G:{self.gravidade} U:{self.urgencia} T:{self.tendencia}'
 
 
-class PlanoGeralManutencaoUnidade(models.Model):
+class PGMUnEquipamentos(models.Model):
     class Meta:
-        ordering = ['data']
-        verbose_name = 'Plano de Manutençao da Unidade'
-        verbose_name_plural = 'Planos de Manutençao da Unidade'
+        ordering = ['nome']
+        verbose_name = 'PGMUn - Equipamento'
+        verbose_name_plural = 'PGMUn - Equipamentos'
 
-    data = models.DateField(blank=False, null=True, verbose_name='Data')
-    pb = models.PositiveIntegerField(null=True, blank=False, verbose_name='Preto/Branco')
-    cores = models.PositiveIntegerField(null=True, blank=False, verbose_name='Cores')
+    nome = models.CharField(max_length=50, null=True, blank=False, verbose_name='Nome')
 
     def __str__(self):
-        return '{} - {}/{}'.format(self.data, self.pb, self.cores)
+        return '{}'.format(self.nome)
+
+
+class PGMUnPeriodicidades(models.Model):
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'PGMUn - Periodicidade'
+        verbose_name_plural = 'PGMUn - Periodicidades'
+
+    nome = models.CharField(max_length=50, null=True, blank=False, verbose_name='Nome')
+
+    def __str__(self):
+        return '{}'.format(self.nome)
+
+
+class PGMUnAtribuicoes(models.Model):
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'PGMUn - Atribuição'
+        verbose_name_plural = 'PGMUn - Atribuições'
+
+    nome = models.CharField(max_length=50, null=True, blank=False, verbose_name='Nome')
+
+    def __str__(self):
+        return '{}'.format(self.nome)
+
+
+class PGMUnEstados(models.Model):
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'PGMUn - Estado'
+        verbose_name_plural = 'PGMUn - Estados'
+
+    nome = models.CharField(max_length=50, null=True, blank=False, verbose_name='Nome')
+
+    def __str__(self):
+        return '{}'.format(self.nome)
+
+
+class PGMUnNiveisComprometimento(models.Model):
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'PGMUn - Nível de comprometimento'
+        verbose_name_plural = 'PGMUn - Níveis de comprometimento'
+
+    nome = models.CharField(
+        max_length=50,
+        null=True,
+        blank=False,
+        verbose_name='Nome'
+    )
+
+    observacoes = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Observações'
+    )
+
+    def __str__(self):
+        return '{}'.format(self.nome)
+
+
+class PlanoGeralManutencaoUnidade(models.Model):
+    class Meta:
+        ordering = ['equipamento', 'designacao']
+        verbose_name = 'Plano de Manutenção da Unidade'
+        verbose_name_plural = 'Planos de Manutenção da Unidade'
+
+    equipamento = models.ForeignKey(
+        PGMUnEquipamentos,
+        related_name='pgmun_equipamento',
+        null=True,
+        blank=False,
+        verbose_name='Equipamento',
+        on_delete=models.PROTECT
+    )
+
+    designacao = models.CharField(
+        max_length=255,
+        null=True,
+        blank=False,
+        verbose_name='Designação'
+    )
+
+    imagem = models.FileField(
+        upload_to='img_pgmun_imagens/',
+        blank=True,
+        null=True,
+        verbose_name='Imagem'
+    )
+
+    periodicidade = models.ForeignKey(
+        PGMUnPeriodicidades,
+        related_name='pgmun_periodicidade',
+        null=True,
+        blank=False,
+        verbose_name='Periodicidade',
+        on_delete=models.PROTECT
+    )
+
+    criticidade = models.ForeignKey(
+        MatrizGUT,
+        related_name='planos_manutencao_unidade',
+        null=True,
+        blank=False,
+        verbose_name='Criticidade',
+        on_delete=models.PROTECT
+    )
+
+    nivel_comprometimento = models.ForeignKey(
+        PGMUnNiveisComprometimento,
+        related_name='pgmun_nivel_comprometimento',
+        null=True,
+        blank=False,
+        verbose_name='Nível de comprometimento',
+        on_delete=models.PROTECT
+    )
+
+    atribuicao = models.ForeignKey(
+        PGMUnAtribuicoes,
+        related_name='pgmun_atribuicao',
+        null=True,
+        blank=False,
+        verbose_name='Atribuição',
+        on_delete=models.PROTECT
+    )
+
+    @property
+    def criticidade_texto(self):
+        if not self.criticidade:
+            return ''
+        return self.criticidade.texto_curto
+
+    @property
+    def criticidade_total(self):
+        if not self.criticidade:
+            return 0
+        return self.criticidade.pontuacao_gut
+
+    @property
+    def criticidade_cor(self):
+        """
+        Escala de 1 a 125:
+        1   = verde claro
+        125 = vermelho
+        """
+        total = self.criticidade_total or 1
+
+        if total <= 10:
+            return '#d9f7be'
+        elif total <= 25:
+            return '#fff1b8'
+        elif total <= 50:
+            return '#ffd591'
+        elif total <= 80:
+            return '#ffa39e'
+        else:
+            return '#ff4d4f'
+
+    def __str__(self):
+        return '{} - {} [{}]'.format(
+            self.equipamento,
+            self.designacao,
+            self.periodicidade
+        )

@@ -1,0 +1,573 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+    <div id="wrapper">
+        {% include 'unidade/plano_geral_manutencao_unidade/administracao/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/pgmun/">Plano Geral de Manutenção</a></li>
+                        <li class="breadcrumb-item active"><strong>Administração</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="row">
+                    <div class="col-lg-12">
+                        <div class="ibox">
+                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
+                                <h5>ADMINISTRAÇÃO DO PLANO GERAL DE MANUTENÇÃO DA UNIDADE</h5>
+                            </div>
+
+                            <div class="ibox-content">
+
+                                <style>
+                                    .pgmun-top-bar {
+                                        display: flex;
+                                        justify-content: space-between;
+                                        align-items: center;
+                                        gap: 10px;
+                                        margin-bottom: 12px;
+                                    }
+
+                                    .pgmun-top-left,
+                                    .pgmun-top-right {
+                                        display: flex;
+                                        align-items: center;
+                                        gap: 8px;
+                                    }
+
+                                    .pgmun-pesquisa {
+                                        width: 320px;
+                                        height: 30px;
+                                        font-size: 11px;
+                                    }
+
+                                    table.tabela-pgmun {
+                                        width: 100%;
+                                        border-collapse: collapse;
+                                        font-size: 11px;
+                                    }
+
+                                    table.tabela-pgmun th,
+                                    table.tabela-pgmun td {
+                                        border: 1px solid rgba(0, 0, 0, 0.16);
+                                        padding: 6px 6px;
+                                        vertical-align: middle;
+                                    }
+
+                                    table.tabela-pgmun thead th {
+                                        background: #1c84c6;
+                                        color: #ffffff;
+                                        font-size: 11px;
+                                        text-transform: uppercase;
+                                        letter-spacing: .3px;
+                                        text-align: center;
+                                        border-color: rgba(0, 0, 0, 0.25);
+                                    }
+
+                                    table.tabela-pgmun thead tr.pgmun-filtros th {
+                                        background: #e9eef6;
+                                        color: #222;
+                                    }
+
+                                    table.tabela-pgmun tbody tr:hover {
+                                        background: rgba(200, 200, 200, 0.35);
+                                    }
+
+                                    .pgmun-th-sort {
+                                        cursor: pointer;
+                                        user-select: none;
+                                    }
+
+                                    .pgmun-th-sort:hover {
+                                        background: #176ba0 !important;
+                                    }
+
+                                    .pgmun-th-criticidade-main {
+                                        background: #0d5f8f !important;
+                                        color: #ffffff !important;
+                                    }
+
+                                    .pgmun-th-criticidade-sub {
+                                        background: #5dade2 !important;
+                                        color: #ffffff !important;
+                                    }
+
+                                    .pgmun-th-criticidade-total {
+                                        background: #2e86c1 !important;
+                                        color: #ffffff !important;
+                                    }
+
+                                    .pgmun-criticidade-badge {
+                                        display: inline-block;
+                                        min-width: 105px;
+                                        text-align: center;
+                                        padding: 4px 8px;
+                                        border-radius: 4px;
+                                        font-weight: 700;
+                                        border: 1px solid rgba(0, 0, 0, 0.18);
+                                    }
+
+                                    .pgmun-img-icon {
+                                        font-size: 19px;
+                                        cursor: pointer;
+                                    }
+
+                                    .pgmun-acoes a {
+                                        font-size: 20px;
+                                        margin: 0 2px;
+                                    }
+
+                                    .select2-container .select2-selection--multiple,
+                                    .select2-container .select2-selection--single,
+                                    .select2-container .select2-dropdown,
+                                    .select2-container--default .select2-results > .select2-results__options {
+                                        font-size: 10px !important;
+                                    }
+
+                                    .filtro-pgmun {
+                                        font-size: 10px;
+                                    }
+
+                                    .pgmun-componentes-toggle {
+                                        margin-bottom: 15px;
+                                    }
+
+                                    .pgmun-componentes-toggle .ibox {
+                                        margin-bottom: 0;
+                                        border: 1px solid rgba(0, 0, 0, 0.12);
+                                    }
+
+                                    .pgmun-componentes-toggle .ibox-title {
+                                        cursor: pointer;
+                                        background: #f7f9fb;
+                                        border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+                                        padding: 10px 15px;
+                                    }
+
+                                    .pgmun-componentes-toggle .ibox-title h5 {
+                                        margin: 0;
+                                        font-size: 13px;
+                                        font-weight: 700;
+                                    }
+
+                                    .pgmun-componentes-toggle .ibox-content {
+                                        border-top: none;
+                                        padding: 15px;
+                                    }
+
+                                    .pgmun-card-componente {
+                                        border: 1px solid rgba(0, 0, 0, 0.12);
+                                        border-radius: 4px;
+                                        padding: 10px;
+                                        margin-bottom: 15px;
+                                        background: #ffffff;
+                                    }
+
+                                    .pgmun-card-componente h5 {
+                                        margin: 0 0 10px 0;
+                                        font-weight: 700;
+                                    }
+
+                                    .pgmun-tabela-componentes {
+                                        width: 100%;
+                                        border-collapse: collapse;
+                                        font-size: 11px;
+                                    }
+
+                                    .pgmun-tabela-componentes th,
+                                    .pgmun-tabela-componentes td {
+                                        border: 1px solid rgba(0, 0, 0, 0.12);
+                                        padding: 5px;
+                                        vertical-align: middle;
+                                    }
+
+                                    .pgmun-tabela-componentes th {
+                                        background: #1ab394;
+                                        color: white;
+                                        text-align: center;
+                                    }
+
+                                    .modal-pgmun-xl {
+                                        max-width: 1150px;
+                                    }
+
+                                    .pgmun-form-section-title {
+                                        font-weight: 700;
+                                        font-size: 12px;
+                                        color: #1c84c6;
+                                        border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+                                        margin-bottom: 10px;
+                                        padding-bottom: 5px;
+                                        text-transform: uppercase;
+                                    }
+
+                                    .pgmun-help {
+                                        font-size: 10px;
+                                        color: #777;
+                                    }
+                                </style>
+
+                                <div class="pgmun-componentes-toggle">
+                                    <div class="ibox">
+                                        <div class="ibox-title"
+                                             data-toggle="collapse"
+                                             data-target="#pgmun-componentes-collapse"
+                                             aria-expanded="false"
+                                             aria-controls="pgmun-componentes-collapse">
+                                            <h5>
+                                                <i class="fa fa-cogs"></i>
+                                                Componentes do Plano
+                                                <small class="m-l-sm">
+                                                    Equipamentos, periodicidades, níveis de comprometimento e atribuições <b class="text-danger">(Clicar para abrir)</b>
+                                                </small>
+                                            </h5>
+                                        </div>
+
+                                        <div id="pgmun-componentes-collapse" class="collapse">
+                                            <div class="ibox-content">
+                                                <div id="pgmun-componentes-wrapper">
+                                                    <!-- Componentes vêm por AJAX -->
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="pgmun-top-bar">
+                                    <div class="pgmun-top-left">
+                                        <button type="button"
+                                                id="btn-adicionar-plano"
+                                                class="btn btn-success btn-xs">
+                                            <i class="fa fa-plus"></i> Adicionar Plano
+                                        </button>
+
+                                        <button type="button"
+                                                id="btn-atualizar-pgmun"
+                                                class="btn btn-primary btn-outline btn-xs">
+                                            <i class="fa fa-refresh"></i> Atualizar
+                                        </button>
+                                    </div>
+
+                                    <div class="pgmun-top-right">
+                                        <input type="text"
+                                               id="pgmun-pesquisa-rapida"
+                                               class="form-control pgmun-pesquisa"
+                                               placeholder="Pesquisa rápida...">
+
+                                        <button type="button"
+                                                id="btn-limpar-filtros-pgmun"
+                                                class="btn btn-danger btn-outline btn-xs">
+                                            <i class="fa fa-times"></i> Limpar filtros
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div id="pgmun-tabela-wrapper">
+                                    <!-- Tabela vem por AJAX -->
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="modal-pgmun" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-pgmun-xl" role="document">
+            <div class="modal-content">
+                <div class="modal-body" id="modal-pgmun-body"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            let ordemCriticidadeAsc = true;
+
+            function getCookie(name) {
+                let cookieValue = null;
+
+                if (document.cookie && document.cookie !== '') {
+                    const cookies = document.cookie.split(';');
+
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+
+                        if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie('csrftoken');
+
+            function limparTexto(txt) {
+                return txt ? txt.replace(/\s+/g, ' ').trim() : '';
+            }
+
+            function abrirModalPorGET(url) {
+                $.get(url, function (resp) {
+                    $("#modal-pgmun-body").html(resp.html_form);
+                    $("#modal-pgmun").modal("show");
+                });
+            }
+
+            function carregarTabela() {
+                const pesquisa = $("#pgmun-pesquisa-rapida").val() || "";
+
+                $.get("{% url 'unidade_pgmun_administracao_tabela' %}", {
+                    pesquisa: pesquisa
+                }, function (resp) {
+                    $("#pgmun-tabela-wrapper").html(resp.html);
+                    inicializarFiltrosTabela();
+                });
+            }
+
+            function carregarComponentes() {
+                $.get("{% url 'unidade_pgmun_componentes_tabela' %}", function (resp) {
+                    $("#pgmun-componentes-wrapper").html(resp.html);
+                });
+            }
+
+            function submeterFormAjax($form) {
+                const url = $form.attr("action");
+                const formData = new FormData($form[0]);
+
+                $.ajax({
+                    url: url,
+                    method: "POST",
+                    headers: {"X-CSRFToken": csrftoken},
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (resp) {
+                        if (resp.ok) {
+                            $("#modal-pgmun").modal("hide");
+                            carregarTabela();
+                            carregarComponentes();
+                        } else if (resp.html_form) {
+                            $("#modal-pgmun-body").html(resp.html_form);
+                        } else if (resp.erro) {
+                            alert(resp.erro);
+                        }
+                    },
+                    error: function () {
+                        alert("Ocorreu um erro ao processar o pedido.");
+                    }
+                });
+            }
+
+            function inicializarFiltrosTabela() {
+                $('.filtro-pgmun').select2({
+                    placeholder: "Filtro...",
+                    width: '100%',
+                    allowClear: true
+                });
+
+                carregarOpcoesFiltros();
+                aplicarFiltros();
+
+                $('.filtro-pgmun').on('change', function () {
+                    aplicarFiltros();
+                });
+            }
+
+            function carregarOpcoesFiltros() {
+                const linhas = document.querySelectorAll("table.tabela-pgmun tbody tr");
+                const filtros = document.querySelectorAll(".filtro-pgmun");
+
+                const dados = {
+                    equipamento: new Set(),
+                    periodicidade: new Set(),
+                    gravidade: new Set(),
+                    urgencia: new Set(),
+                    tendencia: new Set(),
+                    nivel: new Set(),
+                    atribuicao: new Set()
+                };
+
+                linhas.forEach(function (tr) {
+                    dados.equipamento.add(limparTexto(tr.dataset.equipamento));
+                    dados.periodicidade.add(limparTexto(tr.dataset.periodicidade));
+                    dados.gravidade.add(limparTexto(tr.dataset.gravidade));
+                    dados.urgencia.add(limparTexto(tr.dataset.urgencia));
+                    dados.tendencia.add(limparTexto(tr.dataset.tendencia));
+                    dados.nivel.add(limparTexto(tr.dataset.nivel));
+                    dados.atribuicao.add(limparTexto(tr.dataset.atribuicao));
+                });
+
+                const mapa = [
+                    dados.equipamento,
+                    dados.periodicidade,
+                    dados.gravidade,
+                    dados.urgencia,
+                    dados.tendencia,
+                    dados.nivel,
+                    dados.atribuicao
+                ];
+
+                filtros.forEach(function (select, index) {
+                    select.innerHTML = "";
+
+                    Array.from(mapa[index])
+                        .filter(function (v) {
+                            return v;
+                        })
+                        .sort()
+                        .forEach(function (valor) {
+                            const opt = document.createElement("option");
+                            opt.value = valor;
+                            opt.textContent = valor;
+                            select.appendChild(opt);
+                        });
+                });
+            }
+
+            function aplicarFiltros() {
+                const filtros = Array.from(document.querySelectorAll('.filtro-pgmun')).map(function (sel) {
+                    return $(sel).val() || [];
+                });
+
+                document.querySelectorAll("table.tabela-pgmun tbody tr").forEach(function (row) {
+                    const dadosLinha = [
+                        limparTexto(row.dataset.equipamento),
+                        limparTexto(row.dataset.periodicidade),
+                        limparTexto(row.dataset.gravidade),
+                        limparTexto(row.dataset.urgencia),
+                        limparTexto(row.dataset.tendencia),
+                        limparTexto(row.dataset.nivel),
+                        limparTexto(row.dataset.atribuicao)
+                    ];
+
+                    const passa = filtros.every(function (filtro, index) {
+                        return filtro.length === 0 || filtro.includes(dadosLinha[index]);
+                    });
+
+                    row.style.display = passa ? '' : 'none';
+                });
+            }
+
+            function ordenarPorCriticidade() {
+                const tabela = document.querySelector("table.tabela-pgmun tbody");
+
+                if (!tabela) {
+                    return;
+                }
+
+                const linhas = Array.from(tabela.querySelectorAll("tr"));
+
+                linhas.sort(function (a, b) {
+                    const av = parseInt(a.dataset.criticidadeTotal || "0");
+                    const bv = parseInt(b.dataset.criticidadeTotal || "0");
+
+                    return ordemCriticidadeAsc ? av - bv : bv - av;
+                });
+
+                ordemCriticidadeAsc = !ordemCriticidadeAsc;
+
+                linhas.forEach(function (tr) {
+                    tabela.appendChild(tr);
+                });
+            }
+
+            $("#btn-adicionar-plano").on("click", function () {
+                abrirModalPorGET("{% url 'unidade_pgmun_plano_modal' %}");
+            });
+
+            $("#btn-atualizar-pgmun").on("click", function () {
+                carregarTabela();
+                carregarComponentes();
+            });
+
+            $("#pgmun-pesquisa-rapida").on("keyup", function () {
+                carregarTabela();
+            });
+
+            $("#btn-limpar-filtros-pgmun").on("click", function () {
+                $("#pgmun-pesquisa-rapida").val("");
+                carregarTabela();
+            });
+
+            $(document).on("click", ".js-editar-plano", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            $(document).on("click", ".js-apagar-plano", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            $(document).on("click", ".js-ver-imagem-plano", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            $(document).on("submit", "#modal-pgmun form", function (e) {
+                e.preventDefault();
+                submeterFormAjax($(this));
+            });
+
+            $(document).on("click", ".js-ordenar-criticidade", function () {
+                ordenarPorCriticidade();
+            });
+
+            $(document).on("click", ".js-adicionar-componente", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            $(document).on("click", ".js-editar-componente", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            $(document).on("click", ".js-apagar-componente", function (e) {
+                e.preventDefault();
+                abrirModalPorGET($(this).data("url"));
+            });
+
+            $("#pgmun-componentes-collapse").on("shown.bs.collapse", function () {
+                $(this)
+                    .closest(".ibox")
+                    .find(".fa-chevron-down")
+                    .removeClass("fa-chevron-down")
+                    .addClass("fa-chevron-up");
+            });
+
+            $("#pgmun-componentes-collapse").on("hidden.bs.collapse", function () {
+                $(this)
+                    .closest(".ibox")
+                    .find(".fa-chevron-up")
+                    .removeClass("fa-chevron-up")
+                    .addClass("fa-chevron-down");
+            });
+
+            carregarTabela();
+            carregarComponentes();
+        })();
+    </script>
+
+{% endblock content %}

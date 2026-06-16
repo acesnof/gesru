@@ -674,3 +674,126 @@ class GestaoEventosTarefasForm(forms.ModelForm):
             "link_publicacao_externa": forms.TextInput(attrs={"class": "form-control"}),
             "observacoes": forms.Textarea(attrs={"class": "form-control", "rows": 4}),
         }
+
+
+from django import forms
+
+from modulos.unidade.models import (
+    MatrizGUT,
+    PlanoGeralManutencaoUnidade,
+    PGMUnEquipamentos,
+    PGMUnPeriodicidades,
+    PGMUnAtribuicoes,
+    PGMUnNiveisComprometimento,
+)
+
+
+class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
+    gravidade = forms.ChoiceField(
+        choices=MatrizGUT._meta.get_field('gravidade').choices,
+        label='Gravidade'
+    )
+
+    urgencia = forms.ChoiceField(
+        choices=MatrizGUT._meta.get_field('urgencia').choices,
+        label='Urgência'
+    )
+
+    tendencia = forms.ChoiceField(
+        choices=MatrizGUT._meta.get_field('tendencia').choices,
+        label='Tendência'
+    )
+
+    class Meta:
+        model = PlanoGeralManutencaoUnidade
+        fields = [
+            'equipamento',
+            'designacao',
+            'imagem',
+            'periodicidade',
+            'nivel_comprometimento',
+            'atribuicao',
+        ]
+
+        widgets = {
+            'equipamento': forms.Select(attrs={'class': 'form-control'}),
+            'designacao': forms.TextInput(attrs={'class': 'form-control'}),
+            'imagem': forms.FileInput(attrs={'class': 'form-control'}),
+            'periodicidade': forms.Select(attrs={'class': 'form-control'}),
+            'nivel_comprometimento': forms.Select(attrs={'class': 'form-control'}),
+            'atribuicao': forms.Select(attrs={'class': 'form-control'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        for field_name in ['gravidade', 'urgencia', 'tendencia']:
+            self.fields[field_name].widget.attrs.update({'class': 'form-control'})
+
+        if self.instance and self.instance.pk and self.instance.criticidade:
+            self.fields['gravidade'].initial = self.instance.criticidade.gravidade
+            self.fields['urgencia'].initial = self.instance.criticidade.urgencia
+            self.fields['tendencia'].initial = self.instance.criticidade.tendencia
+
+    def save(self, commit=True):
+        plano = super().save(commit=False)
+
+        gravidade = int(self.cleaned_data['gravidade'])
+        urgencia = int(self.cleaned_data['urgencia'])
+        tendencia = int(self.cleaned_data['tendencia'])
+
+        matriz_gut = MatrizGUT.objects.filter(
+            gravidade=gravidade,
+            urgencia=urgencia,
+            tendencia=tendencia,
+        ).first()
+
+        if not matriz_gut:
+            matriz_gut = MatrizGUT(
+                gravidade=gravidade,
+                urgencia=urgencia,
+                tendencia=tendencia,
+            )
+            matriz_gut.save()
+
+        plano.criticidade = matriz_gut
+
+        if commit:
+            plano.save()
+
+        return plano
+
+
+class PGMUnComponenteNomeForm(forms.ModelForm):
+    class Meta:
+        fields = ['nome']
+
+        widgets = {
+            'nome': forms.TextInput(attrs={'class': 'form-control'})
+        }
+
+
+class PGMUnEquipamentoForm(PGMUnComponenteNomeForm):
+    class Meta(PGMUnComponenteNomeForm.Meta):
+        model = PGMUnEquipamentos
+
+
+class PGMUnPeriodicidadeForm(PGMUnComponenteNomeForm):
+    class Meta(PGMUnComponenteNomeForm.Meta):
+        model = PGMUnPeriodicidades
+
+
+class PGMUnAtribuicaoForm(PGMUnComponenteNomeForm):
+    class Meta(PGMUnComponenteNomeForm.Meta):
+        model = PGMUnAtribuicoes
+
+
+class PGMUnNivelComprometimentoForm(forms.ModelForm):
+    class Meta:
+        model = PGMUnNiveisComprometimento
+        fields = ['nome', 'observacoes']
+
+        widgets = {
+            'nome': forms.TextInput(attrs={'class': 'form-control'}),
+            'observacoes': forms.TextInput(attrs={'class': 'form-control'}),
+        }

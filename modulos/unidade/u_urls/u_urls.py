@@ -2,7 +2,7 @@ from django.urls import path
 
 from modulos.unidade.v_views import views_unidade, views_unidade_gastos_mensais, views_unidade_gestao_alojamentos, views_unidade_gestao_alojamentos_messe_sargentos, \
     views_unidade_gestao_alojamentos_messe_oficiais, views_unidade_gestao_alojamentos_caserna_ctm, views_unidade_gestao_alojamentos_caserna_n8, \
-    views_unidade_gestao_alojamentos_caserna_ccs, views_unidade_gestao_alojamentos_caserna_ctmap, views_unidade_reuniao_comando, views_unidade_cadeia_comando, views_unidade_requisicoes, views_unidade_atividades_pendentes
+    views_unidade_gestao_alojamentos_caserna_ccs, views_unidade_gestao_alojamentos_caserna_ctmap, views_unidade_reuniao_comando, views_unidade_cadeia_comando, views_unidade_requisicoes, views_unidade_atividades_pendentes, views_unidade_pgmun
 from modulos.unidade.v_views import views_unidade_gestao_parque_informatico as v
 from modulos.unidade.v_views import views_unidade_gestao_eventos_tarefas
 
@@ -850,5 +850,101 @@ urlpatterns = [
         "gestao_eventos_tarefas/exportar_word/",
         views_unidade_gestao_eventos_tarefas.unidade_gestao_eventos_tarefas_exportar_word,
         name="unidade_gestao_eventos_tarefas_exportar_word",
+    ),
+
+    path("pgmun/", views_unidade_pgmun.unidade_pgmun_dashboard, name="unidade_pgmun_dashboard"),
+    path("pgmun/administracao/", views_unidade_pgmun.unidade_pgmun_administracao, name="unidade_pgmun_administracao"),
+    path("pgmun/programacao/", views_unidade_pgmun.unidade_pgmun_programacao, name="unidade_pgmun_programacao"),
+
+    # PGMUn - Administração - Planos
+    path(
+        "pgmun/administracao/tabela/",
+        views_unidade_pgmun.unidade_pgmun_administracao_tabela,
+        name="unidade_pgmun_administracao_tabela"
+    ),
+
+    path(
+        "pgmun/administracao/plano/modal/",
+        views_unidade_pgmun.unidade_pgmun_plano_modal,
+        name="unidade_pgmun_plano_modal"
+    ),
+
+    path(
+        "pgmun/administracao/plano/<int:pk>/modal/",
+        views_unidade_pgmun.unidade_pgmun_plano_modal,
+        name="unidade_pgmun_plano_editar_modal"
+    ),
+
+    path(
+        "pgmun/administracao/plano/guardar/",
+        views_unidade_pgmun.unidade_pgmun_plano_guardar,
+        name="unidade_pgmun_plano_guardar"
+    ),
+
+    path(
+        "pgmun/administracao/plano/<int:pk>/guardar/",
+        views_unidade_pgmun.unidade_pgmun_plano_guardar,
+        name="unidade_pgmun_plano_editar_guardar"
+    ),
+
+    path(
+        "pgmun/administracao/plano/<int:pk>/apagar/modal/",
+        views_unidade_pgmun.unidade_pgmun_plano_apagar_modal,
+        name="unidade_pgmun_plano_apagar_modal"
+    ),
+
+    path(
+        "pgmun/administracao/plano/<int:pk>/apagar/",
+        views_unidade_pgmun.unidade_pgmun_plano_apagar,
+        name="unidade_pgmun_plano_apagar"
+    ),
+
+    path(
+        "pgmun/administracao/plano/<int:pk>/imagem/modal/",
+        views_unidade_pgmun.unidade_pgmun_plano_imagem_modal,
+        name="unidade_pgmun_plano_imagem_modal"
+    ),
+
+    # PGMUn - Administração - Componentes
+    path(
+        "pgmun/administracao/componentes/tabela/",
+        views_unidade_pgmun.unidade_pgmun_componentes_tabela,
+        name="unidade_pgmun_componentes_tabela"
+    ),
+
+    path(
+        "pgmun/administracao/componentes/<str:tipo>/modal/",
+        views_unidade_pgmun.unidade_pgmun_componente_modal,
+        name="unidade_pgmun_componente_modal"
+    ),
+
+    path(
+        "pgmun/administracao/componentes/<str:tipo>/<int:pk>/modal/",
+        views_unidade_pgmun.unidade_pgmun_componente_modal,
+        name="unidade_pgmun_componente_editar_modal"
+    ),
+
+    path(
+        "pgmun/administracao/componentes/<str:tipo>/guardar/",
+        views_unidade_pgmun.unidade_pgmun_componente_guardar,
+        name="unidade_pgmun_componente_guardar"
+    ),
+
+    path(
+        "pgmun/administracao/componentes/<str:tipo>/<int:pk>/guardar/",
+        views_unidade_pgmun.unidade_pgmun_componente_guardar,
+        name="unidade_pgmun_componente_editar_guardar"
+    ),
+
+    path(
+        "pgmun/administracao/componentes/<str:tipo>/<int:pk>/apagar/modal/",
+        views_unidade_pgmun.unidade_pgmun_componente_apagar_modal,
+        name="unidade_pgmun_componente_apagar_modal"
+    ),
+
+    path(
+        "pgmun/administracao/componentes/<str:tipo>/<int:pk>/apagar/",
+        views_unidade_pgmun.unidade_pgmun_componente_apagar,
+        name="unidade_pgmun_componente_apagar"
     ),
 ]
