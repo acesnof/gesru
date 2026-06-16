@@ -704,12 +704,24 @@ class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
         ]
 
         widgets = {
-            'equipamento': forms.Select(attrs={'class': 'form-control pgmun-form-control'}),
-            'designacao': forms.TextInput(attrs={'class': 'form-control pgmun-form-control'}),
-            'imagem': forms.FileInput(attrs={'class': 'form-control pgmun-form-control pgmun-file-input'}),
-            'periodicidade': forms.Select(attrs={'class': 'form-control pgmun-form-control'}),
-            'nivel_comprometimento': forms.Select(attrs={'class': 'form-control pgmun-form-control'}),
-            'atribuicao': forms.Select(attrs={'class': 'form-control pgmun-form-control'}),
+            'equipamento': forms.Select(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'designacao': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'imagem': forms.FileInput(attrs={
+                'class': 'form-control pgmun-form-control pgmun-file-input'
+            }),
+            'periodicidade': forms.Select(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'nivel_comprometimento': forms.Select(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'atribuicao': forms.Select(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
         }
 
     def __init__(self, *args, **kwargs):
@@ -720,7 +732,15 @@ class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
                 'class': 'form-control pgmun-form-control'
             })
 
-        if self.instance and self.instance.pk and self.instance.criticidade:
+        """
+        IMPORTANTE:
+        Não usar self.instance.pk aqui.
+
+        No modo Duplicar, o plano é apenas um objeto em memória,
+        com os dados copiados do plano original, mas ainda sem pk.
+        Por isso basta verificar se existe criticidade.
+        """
+        if self.instance and self.instance.criticidade:
             self.fields['gravidade'].initial = self.instance.criticidade.gravidade
             self.fields['urgencia'].initial = self.instance.criticidade.urgencia
             self.fields['tendencia'].initial = self.instance.criticidade.tendencia
