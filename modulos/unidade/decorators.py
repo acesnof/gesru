@@ -74,3 +74,13 @@ def admin_unidade_gestao_eventos_tarefas_administracao(user):
 
 def admin_unidade_gestao_eventos_tarefas(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'UNIDADE - Gestão de Eventos e Tarefas'])
+
+
+# PLANO GERAL MANUTENÇÃO DA UNIDADE
+
+def admin_unidade_pgmun_administracao(user):
+    return user.groups.filter(name__in=['ADMIN Administradores', 'UNIDADE - Plano Geral Manutenção - Administração'])
+
+
+def admin_unidade_pgmun(user):
+    return user.groups.filter(name__in=['ADMIN Administradores', 'UNIDADE - Plano Geral Manutenção'])

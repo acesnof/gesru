@@ -36,18 +36,20 @@
                 </div>
             </div>
 
-            <div class="form-group">
-                <label>{{ form.periodicidade.label }}</label>
-                {{ form.periodicidade }}
+            <div class="col-md-4">
+                <div class="form-group">
+                    <label>{{ form.periodicidade.label }}</label>
+                    {{ form.periodicidade }}
 
-                <div id="pgmun-periodicidade-repeticoes"
-                     class="pgmun-nivel-observacoes"
-                     style="display: none;">
+                    <div id="pgmun-periodicidade-repeticoes"
+                         class="pgmun-nivel-observacoes"
+                         style="display: none;">
+                    </div>
+
+                    {% for error in form.periodicidade.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
                 </div>
-
-                {% for error in form.periodicidade.errors %}
-                    <small class="text-danger">{{ error }}</small>
-                {% endfor %}
             </div>
 
             <div class="col-md-4">
@@ -95,6 +97,40 @@
             </div>
         </div>
 
+        <div class="pgmun-form-section-title">Estado do Plano</div>
+
+        <div class="row">
+            <div class="col-md-3">
+                <div class="form-group" style="padding-top: 8px;">
+                    <label style="display: block;">{{ form.inativo.label }}</label>
+
+                    <label style="font-weight: normal;">
+                        {{ form.inativo }}
+                        Marcar como inativo
+                    </label>
+
+                    {% for error in form.inativo.errors %}
+                        <small class="text-danger" style="display:block;">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="form-group" id="pgmun-data-inativo-wrapper">
+                    <label>{{ form.data_inativo.label }}</label>
+                    {{ form.data_inativo }}
+
+                    <small class="pgmun-help">
+                        Obrigatório quando o plano está marcado como inativo.
+                    </small>
+
+                    {% for error in form.data_inativo.errors %}
+                        <small class="text-danger" style="display:block;">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
         <div class="pgmun-form-section-title">Imagem</div>
 
         <div class="row">
@@ -110,14 +146,39 @@
                                 abrir imagem
                             </a>
                             <br>
-                            <span class="text-warning">Se não escolher nova imagem, será usada a imagem original.</span>
+                            <span class="text-warning">
+                        Se não escolher nova imagem, será usada a imagem original.
+                    </span>
                         </div>
+
+                        <div style="margin-top: 7px;">
+                            <label style="font-weight: normal; font-size: 11px; color: #ed5565;">
+                                {{ form.remover_imagem }}
+                                Duplicar sem imagem
+                            </label>
+
+                            {% for error in form.remover_imagem.errors %}
+                                <small class="text-danger" style="display:block;">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+
                     {% elif plano and plano.imagem %}
                         <div class="pgmun-help" style="margin-top: 4px;">
                             Imagem atual:
                             <a href="{{ plano.imagem.url }}" target="_blank">
                                 abrir imagem
                             </a>
+                        </div>
+
+                        <div style="margin-top: 7px;">
+                            <label style="font-weight: normal; font-size: 11px; color: #ed5565;">
+                                {{ form.remover_imagem }}
+                                Remover imagem atual
+                            </label>
+
+                            {% for error in form.remover_imagem.errors %}
+                                <small class="text-danger" style="display:block;">{{ error }}</small>
+                            {% endfor %}
                         </div>
                     {% endif %}
 
@@ -180,7 +241,12 @@
         </button>
 
         <button type="submit" class="btn btn-success btn-sm">
-            <i class="fa fa-save"></i> Guardar
+            <i class="fa fa-save"></i>
+            {% if modo_duplicar %}
+                Duplicar
+            {% else %}
+                Guardar
+            {% endif %}
         </button>
     </div>
 
@@ -249,6 +315,41 @@
                     " repetição(ões) por ano.";
             }
 
+            function atualizarDataInativo() {
+                const check = document.getElementById("id_inativo");
+                const data = document.getElementById("id_data_inativo");
+                const wrapper = document.getElementById("pgmun-data-inativo-wrapper");
+
+                if (!check || !data || !wrapper) {
+                    return;
+                }
+
+                if (check.checked) {
+                    wrapper.style.display = "block";
+                    data.setAttribute("required", "required");
+                } else {
+                    wrapper.style.display = "none";
+                    data.removeAttribute("required");
+                    data.value = "";
+                }
+            }
+
+            function atualizarRemoverImagem() {
+                const checkRemover = document.getElementById("id_remover_imagem");
+                const inputImagem = document.getElementById("id_imagem");
+
+                if (!checkRemover || !inputImagem) {
+                    return;
+                }
+
+                if (checkRemover.checked) {
+                    inputImagem.value = "";
+                    inputImagem.setAttribute("disabled", "disabled");
+                } else {
+                    inputImagem.removeAttribute("disabled");
+                }
+            }
+
             $("#id_nivel_comprometimento").on("change", function () {
                 atualizarObservacoesNivel();
             });
@@ -257,8 +358,28 @@
                 atualizarRepeticoesPeriodicidade();
             });
 
+            $("#id_inativo").on("change", function () {
+                atualizarDataInativo();
+            });
+
+            $("#id_remover_imagem").on("change", function () {
+                atualizarRemoverImagem();
+            });
+
+            $("#id_imagem").on("change", function () {
+                const checkRemover = document.getElementById("id_remover_imagem");
+
+                if (checkRemover && this.value) {
+                    checkRemover.checked = false;
+                    atualizarRemoverImagem();
+                }
+            });
+
             atualizarObservacoesNivel();
             atualizarRepeticoesPeriodicidade();
+            atualizarDataInativo();
+            atualizarRemoverImagem();
         })();
     </script>
+
 </form>

@@ -676,6 +676,62 @@ class GestaoEventosTarefasForm(forms.ModelForm):
         }
 
 
+class PGMUnAtribuicaoPessoasForm(forms.ModelForm):
+    pessoas = forms.ModelMultipleChoiceField(
+        queryset=PessoaVinculada.objects.none(),
+        required=False,
+        label='Utilizadores',
+        widget=forms.SelectMultiple(attrs={
+            'class': 'form-control select2 pgmun-form-control',
+            'multiple': 'multiple'
+        })
+    )
+
+    class Meta:
+        model = PGMUnAtribuicoesPessoas
+        fields = ['pessoas']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['pessoas'].queryset = (
+            PessoaVinculada.objects
+            .filter(
+                user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+                user__pessoa_vinculada_identificacao__em_formacao=False,
+                user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+                conta_administrativa=False,
+            )
+            .select_related(
+                "user",
+                "user__pessoa_vinculada_identificacao",
+                "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+                "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+                "user__pessoa_vinculada_colocacao",
+                "user__pessoa_vinculada_colocacao__subunidade",
+                "user__pessoa_vinculada_carreira_qualificacao",
+                "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            )
+            .distinct()
+            .order_by(
+                "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa"
+            )
+        )
+
+        def label_pessoa(obj):
+            valor = getattr(obj, 'identificacao_ordem_servico', None)
+
+            if callable(valor):
+                return valor()
+
+            if valor:
+                return valor
+
+            return str(obj)
+
+        self.fields['pessoas'].label_from_instance = label_pessoa
+
+
 class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
     gravidade = forms.ChoiceField(
         choices=MatrizGUT._meta.get_field('gravidade').choices,
@@ -692,6 +748,14 @@ class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
         label='Tendência'
     )
 
+    remover_imagem = forms.BooleanField(
+        required=False,
+        label='Remover imagem atual',
+        widget=forms.CheckboxInput(attrs={
+            'class': 'pgmun-check-remover-imagem'
+        })
+    )
+
     class Meta:
         model = PlanoGeralManutencaoUnidade
         fields = [
@@ -701,6 +765,8 @@ class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
             'periodicidade',
             'nivel_comprometimento',
             'atribuicao',
+            'inativo',
+            'data_inativo',
         ]
 
         widgets = {
@@ -722,6 +788,18 @@ class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
             'atribuicao': forms.Select(attrs={
                 'class': 'form-control pgmun-form-control'
             }),
+            'inativo': forms.CheckboxInput(attrs={
+                'class': 'i-checks pgmun-check-inativo'
+            }),
+            'data_inativo': forms.DateInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'type': 'date'
+            }),
+        }
+
+        labels = {
+            'inativo': 'Inativo',
+            'data_inativo': 'Data inativo',
         }
 
     def __init__(self, *args, **kwargs):
@@ -732,18 +810,36 @@ class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
                 'class': 'form-control pgmun-form-control'
             })
 
-        """
-        IMPORTANTE:
-        Não usar self.instance.pk aqui.
-
-        No modo Duplicar, o plano é apenas um objeto em memória,
-        com os dados copiados do plano original, mas ainda sem pk.
-        Por isso basta verificar se existe criticidade.
-        """
         if self.instance and self.instance.criticidade:
             self.fields['gravidade'].initial = self.instance.criticidade.gravidade
             self.fields['urgencia'].initial = self.instance.criticidade.urgencia
             self.fields['tendencia'].initial = self.instance.criticidade.tendencia
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        inativo = cleaned_data.get('inativo')
+        data_inativo = cleaned_data.get('data_inativo')
+        remover_imagem = cleaned_data.get('remover_imagem')
+
+        nova_imagem_upload = self.files.get('imagem')
+
+        if inativo and not data_inativo:
+            self.add_error(
+                'data_inativo',
+                'Se marcar o plano como inativo, tem de indicar a data de inativação.'
+            )
+
+        if not inativo:
+            cleaned_data['data_inativo'] = None
+
+        if remover_imagem and nova_imagem_upload:
+            self.add_error(
+                'remover_imagem',
+                'Não pode remover a imagem atual e escolher uma nova imagem ao mesmo tempo.'
+            )
+
+        return cleaned_data
 
     def save(self, commit=True):
         plano = super().save(commit=False)
@@ -767,6 +863,20 @@ class PlanoGeralManutencaoUnidadeForm(forms.ModelForm):
             matriz_gut.save()
 
         plano.criticidade = matriz_gut
+
+        if not plano.inativo:
+            plano.data_inativo = None
+
+        if self.cleaned_data.get('remover_imagem'):
+            if plano.pk:
+                plano_antigo = PlanoGeralManutencaoUnidade.objects.filter(
+                    pk=plano.pk
+                ).first()
+
+                if plano_antigo and plano_antigo.imagem:
+                    plano_antigo.imagem.delete(save=False)
+
+            plano.imagem = None
 
         if commit:
             plano.save()

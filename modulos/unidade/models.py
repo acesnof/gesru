@@ -1654,6 +1654,9 @@ class MatrizGUT(models.Model):
         return f'GUT: {self.pontuacao_gut} | G:{self.gravidade} U:{self.urgencia} T:{self.tendencia}'
 
 
+auditlog.register(MatrizGUT)
+
+
 class PGMUnEquipamentos(models.Model):
     class Meta:
         ordering = ['nome']
@@ -1666,6 +1669,9 @@ class PGMUnEquipamentos(models.Model):
         return '{}'.format(self.nome)
 
 
+auditlog.register(PGMUnEquipamentos)
+
+
 class PGMUnPeriodicidades(models.Model):
     class Meta:
         ordering = ['nome']
@@ -1675,9 +1681,11 @@ class PGMUnPeriodicidades(models.Model):
     nome = models.CharField(max_length=50, null=True, blank=False, verbose_name='Nome')
     repeticoes_por_ano = models.PositiveIntegerField(null=True, blank=False, verbose_name='Total de repetições anuais')
 
-
     def __str__(self):
         return '{}'.format(self.nome)
+
+
+auditlog.register(PGMUnPeriodicidades)
 
 
 class PGMUnAtribuicoes(models.Model):
@@ -1692,6 +1700,9 @@ class PGMUnAtribuicoes(models.Model):
         return '{}'.format(self.nome)
 
 
+auditlog.register(PGMUnAtribuicoes)
+
+
 class PGMUnEstados(models.Model):
     class Meta:
         ordering = ['nome']
@@ -1702,6 +1713,9 @@ class PGMUnEstados(models.Model):
 
     def __str__(self):
         return '{}'.format(self.nome)
+
+
+auditlog.register(PGMUnEstados)
 
 
 class PGMUnNiveisComprometimento(models.Model):
@@ -1726,6 +1740,44 @@ class PGMUnNiveisComprometimento(models.Model):
 
     def __str__(self):
         return '{}'.format(self.nome)
+
+
+auditlog.register(PGMUnNiveisComprometimento)
+
+
+class PGMUnAtribuicoesPessoas(models.Model):
+    class Meta:
+        ordering = ['atribuicao__nome', 'id']
+        verbose_name = 'PGMUn - Atribuição - Pessoas'
+        verbose_name_plural = 'PGMUn - Atribuições - Pessoas'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['atribuicao'],
+                name='unique_pgmun_atribuicao_pessoas'
+            )
+        ]
+
+    atribuicao = models.ForeignKey(
+        PGMUnAtribuicoes,
+        related_name='pgmun_pessoas_atribuicao',
+        null=True,
+        blank=False,
+        verbose_name='Atribuição',
+        on_delete=models.CASCADE
+    )
+
+    pessoas = models.ManyToManyField(
+        PessoaVinculada,
+        related_name='pgmun_atribuicoes',
+        blank=True,
+        verbose_name='Pessoas'
+    )
+
+    def __str__(self):
+        return f'{self.atribuicao} — {self.pessoas.count()} pessoa(s)'
+
+
+auditlog.register(PGMUnAtribuicoesPessoas)
 
 
 class PlanoGeralManutencaoUnidade(models.Model):
@@ -1793,6 +1845,32 @@ class PlanoGeralManutencaoUnidade(models.Model):
         on_delete=models.PROTECT
     )
 
+    inativo = models.BooleanField(
+        default=False,
+        verbose_name='Inativo'
+    )
+
+    data_inativo = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name='Data inativo'
+    )
+
+    def clean(self):
+        super().clean()
+
+        if self.inativo and not self.data_inativo:
+            raise ValidationError({
+                'data_inativo': 'Se marcar o plano como inativo, tem de indicar a data de inativação.'
+            })
+
+        if not self.inativo:
+            self.data_inativo = None
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
     @property
     def criticidade_texto(self):
         if not self.criticidade:
@@ -1807,11 +1885,6 @@ class PlanoGeralManutencaoUnidade(models.Model):
 
     @property
     def criticidade_cor(self):
-        """
-        Escala de 1 a 125:
-        1   = verde claro
-        125 = vermelho
-        """
         total = self.criticidade_total or 1
 
         if total <= 10:
@@ -1831,3 +1904,6 @@ class PlanoGeralManutencaoUnidade(models.Model):
             self.designacao,
             self.periodicidade
         )
+
+
+auditlog.register(PlanoGeralManutencaoUnidade)

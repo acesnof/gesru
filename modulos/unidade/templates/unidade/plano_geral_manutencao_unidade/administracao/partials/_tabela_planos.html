@@ -12,6 +12,11 @@
 
         <th rowspan="2">Nível de comprometimento</th>
         <th rowspan="2">Atribuição</th>
+
+        {% if mostrar_todos %}
+            <th rowspan="2">Estado</th>
+        {% endif %}
+
         <th rowspan="2">Ações</th>
     </tr>
 
@@ -27,38 +32,43 @@
 
     <tr class="pgmun-filtros">
         <th>
-            <select class="form-control filtro-pgmun" multiple></select>
+            <select class="form-control filtro-pgmun" data-campo="equipamento" multiple></select>
+        </th>
+
+        <th></th>
+        <th></th>
+
+        <th>
+            <select class="form-control filtro-pgmun" data-campo="periodicidade" multiple></select>
+        </th>
+
+        <th>
+            <select class="form-control filtro-pgmun" data-campo="gravidade" multiple></select>
+        </th>
+
+        <th>
+            <select class="form-control filtro-pgmun" data-campo="urgencia" multiple></select>
+        </th>
+
+        <th>
+            <select class="form-control filtro-pgmun" data-campo="tendencia" multiple></select>
         </th>
 
         <th></th>
 
-        <th></th>
-
         <th>
-            <select class="form-control filtro-pgmun" multiple></select>
+            <select class="form-control filtro-pgmun" data-campo="nivel" multiple></select>
         </th>
 
         <th>
-            <select class="form-control filtro-pgmun" multiple></select>
+            <select class="form-control filtro-pgmun" data-campo="atribuicao" multiple></select>
         </th>
 
-        <th>
-            <select class="form-control filtro-pgmun" multiple></select>
-        </th>
-
-        <th>
-            <select class="form-control filtro-pgmun" multiple></select>
-        </th>
-
-        <th></th>
-
-        <th>
-            <select class="form-control filtro-pgmun" multiple></select>
-        </th>
-
-        <th>
-            <select class="form-control filtro-pgmun" multiple></select>
-        </th>
+        {% if mostrar_todos %}
+            <th>
+                <select class="form-control filtro-pgmun" data-campo="estado" multiple></select>
+            </th>
+        {% endif %}
 
         <th></th>
     </tr>
@@ -74,7 +84,9 @@
             data-tendencia="{% if plano.criticidade %}{{ plano.criticidade.tendencia_nome }}{% endif %}"
             data-criticidade-total="{{ plano.criticidade_total }}"
             data-nivel="{{ plano.nivel_comprometimento.nome|default_if_none:'' }}"
-            data-atribuicao="{{ plano.atribuicao.nome|default_if_none:'' }}">
+            data-atribuicao="{{ plano.atribuicao.nome|default_if_none:'' }}"
+            data-estado="{% if plano.inativo %}Inativo{% else %}Ativo{% endif %}"
+            class="{% if plano.inativo %}pgmun-tr-inativo{% endif %}">
 
             <td>{{ plano.equipamento.nome|default_if_none:"" }}</td>
 
@@ -138,6 +150,22 @@
 
             <td>{{ plano.atribuicao.nome|default_if_none:"" }}</td>
 
+            {% if mostrar_todos %}
+                <td style="text-align: center;">
+                    {% if plano.inativo %}
+                        <span class="label label-danger">Inativo</span>
+
+                        {% if plano.data_inativo %}
+                            <span class="pgmun-data-inativo-label">
+                                {{ plano.data_inativo|date:"d/m/Y" }}
+                            </span>
+                        {% endif %}
+                    {% else %}
+                        <span class="label label-primary">Ativo</span>
+                    {% endif %}
+                </td>
+            {% endif %}
+
             <td class="pgmun-acoes" style="text-align: center; white-space: nowrap; width: 115px;">
                 <a href="#"
                    class="js-editar-plano"
@@ -163,7 +191,8 @@
         </tr>
         {% empty %}
         <tr>
-            <td colspan="11" style="text-align: center; color: #999; padding: 20px;">
+            <td colspan="{% if mostrar_todos %}12{% else %}11{% endif %}"
+                style="text-align: center; color: #999; padding: 20px;">
                 Não existem planos de manutenção registados.
             </td>
         </tr>

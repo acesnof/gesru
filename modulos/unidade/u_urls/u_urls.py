@@ -960,4 +960,41 @@ urlpatterns = [
         views_unidade_pgmun.unidade_pgmun_plano_duplicar,
         name="unidade_pgmun_plano_duplicar"
     ),
+
+    path(
+        "pgmun/administracao/utilizadores/",
+        views_unidade_pgmun.unidade_pgmun_administracao_utilizadores,
+        name="unidade_pgmun_administracao_utilizadores"
+    ),
+
+    # PGMUn - Administração - Utilizadores
+    path(
+        "pgmun/administracao/utilizadores/tabela/",
+        views_unidade_pgmun.unidade_pgmun_utilizadores_tabela,
+        name="unidade_pgmun_utilizadores_tabela"
+    ),
+
+    path(
+        "pgmun/administracao/utilizadores/atribuicao/<int:atribuicao_id>/modal/",
+        views_unidade_pgmun.unidade_pgmun_utilizadores_atribuicao_modal,
+        name="unidade_pgmun_utilizadores_atribuicao_modal"
+    ),
+
+    path(
+        "pgmun/administracao/utilizadores/atribuicao/<int:atribuicao_id>/guardar/",
+        views_unidade_pgmun.unidade_pgmun_utilizadores_atribuicao_guardar,
+        name="unidade_pgmun_utilizadores_atribuicao_guardar"
+    ),
+
+    path(
+        "pgmun/administracao/utilizadores/atribuicao/<int:atribuicao_id>/pessoa/<int:pessoa_id>/remover/modal/",
+        views_unidade_pgmun.unidade_pgmun_utilizadores_remover_pessoa_modal,
+        name="unidade_pgmun_utilizadores_remover_pessoa_modal"
+    ),
+
+    path(
+        "pgmun/administracao/utilizadores/atribuicao/<int:atribuicao_id>/pessoa/<int:pessoa_id>/remover/",
+        views_unidade_pgmun.unidade_pgmun_utilizadores_remover_pessoa,
+        name="unidade_pgmun_utilizadores_remover_pessoa"
+    ),
 ]
