@@ -997,4 +997,71 @@ urlpatterns = [
         views_unidade_pgmun.unidade_pgmun_utilizadores_remover_pessoa,
         name="unidade_pgmun_utilizadores_remover_pessoa"
     ),
+
+    # PGMUn - Planeamento
+    path(
+        "pgmun/planeamento/tabela/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_tabela,
+        name="unidade_pgmun_planeamento_tabela"
+    ),
+
+    path(
+        "pgmun/planeamento/gerar/modal/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_gerar_modal,
+        name="unidade_pgmun_planeamento_gerar_modal"
+    ),
+
+    path(
+        "pgmun/planeamento/gerar/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_gerar,
+        name="unidade_pgmun_planeamento_gerar"
+    ),
+
+    path(
+        "pgmun/planeamento/adicionar/modal/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_modal,
+        name="unidade_pgmun_planeamento_modal"
+    ),
+
+    path(
+        "pgmun/planeamento/<int:pk>/editar/modal/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_modal,
+        name="unidade_pgmun_planeamento_editar_modal"
+    ),
+
+    path(
+        "pgmun/planeamento/guardar/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_guardar,
+        name="unidade_pgmun_planeamento_guardar"
+    ),
+
+    path(
+        "pgmun/planeamento/<int:pk>/guardar/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_guardar,
+        name="unidade_pgmun_planeamento_editar_guardar"
+    ),
+
+    path(
+        "pgmun/planeamento/<int:pk>/apagar/modal/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_apagar_modal,
+        name="unidade_pgmun_planeamento_apagar_modal"
+    ),
+
+    path(
+        "pgmun/planeamento/<int:pk>/apagar/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_apagar,
+        name="unidade_pgmun_planeamento_apagar"
+    ),
+
+    path(
+        "pgmun/planeamento/apagar_ano/modal/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_apagar_ano_modal,
+        name="unidade_pgmun_planeamento_apagar_ano_modal"
+    ),
+
+    path(
+        "pgmun/planeamento/apagar_ano/",
+        views_unidade_pgmun.unidade_pgmun_planeamento_apagar_ano,
+        name="unidade_pgmun_planeamento_apagar_ano"
+    ),
 ]

@@ -1907,3 +1907,184 @@ class PlanoGeralManutencaoUnidade(models.Model):
 
 
 auditlog.register(PlanoGeralManutencaoUnidade)
+
+
+class PlanoGeralManutencaoUnidadePlaneamento(models.Model):
+    class Meta:
+        ordering = [
+            'ano',
+            'plano__designacao',
+            'plano__atribuicao__nome',
+            'plano__periodicidade__nome',
+            'data_inicio',
+            'ordem_repeticao',
+        ]
+        verbose_name = 'Planos de Manutenção da Unidade - Planeamento'
+        verbose_name_plural = 'Planos de Manutenção da Unidade - Planeamentos'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['ano', 'plano', 'ordem_repeticao'],
+                name='unique_pgmun_planeamento_ano_plano_ordem'
+            )
+        ]
+
+    ano = models.PositiveIntegerField(
+        null=True,
+        blank=False,
+        verbose_name='Ano'
+    )
+
+    plano = models.ForeignKey(
+        PlanoGeralManutencaoUnidade,
+        related_name='planeamentos',
+        null=True,
+        blank=False,
+        verbose_name='Plano',
+        on_delete=models.PROTECT
+    )
+
+    ordem_repeticao = models.PositiveIntegerField(
+        default=1,
+        verbose_name='Ordem/Repetição'
+    )
+
+    efetivo_oficiais = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Oficiais'
+    )
+
+    efetivo_sargentos = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Sargentos'
+    )
+
+    efetivo_pracas = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Praças'
+    )
+
+    efetivo_civis = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Civis'
+    )
+
+    cursos_especificos = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Cursos/Formações específica(s)'
+    )
+
+    material_necessario = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Material/Equipamento necessário'
+    )
+
+    data_inicio = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name='Data Início'
+    )
+
+    data_fim = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name='Data Fim'
+    )
+
+    observacoes = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Observações'
+    )
+
+    date_stamp = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Data de criação'
+    )
+
+    update_stamp = models.DateTimeField(
+        auto_now=True,
+        verbose_name='Data de atualização'
+    )
+
+    @property
+    def efetivo_total(self):
+        return (
+                (self.efetivo_oficiais or 0) +
+                (self.efetivo_sargentos or 0) +
+                (self.efetivo_pracas or 0) +
+                (self.efetivo_civis or 0)
+        )
+
+    @property
+    def efetivo_resumo(self):
+        """
+        Devolve o efetivo no formato:
+        oficiais/sargentos/praças/civis
+
+        Se civis for 0, não mostra civis:
+        oficiais/sargentos/praças
+        """
+        oficiais = self.efetivo_oficiais or 0
+        sargentos = self.efetivo_sargentos or 0
+        pracas = self.efetivo_pracas or 0
+        civis = self.efetivo_civis or 0
+
+        if civis > 0:
+            return f'{oficiais}/{sargentos}/{pracas}/{civis}'
+
+        return f'{oficiais}/{sargentos}/{pracas}'
+
+    @property
+    def atribuicao_nome(self):
+        if self.plano and self.plano.atribuicao:
+            return self.plano.atribuicao.nome
+        return ''
+
+    @property
+    def periodicidade_nome(self):
+        if self.plano and self.plano.periodicidade:
+            return self.plano.periodicidade.nome
+        return ''
+
+    @property
+    def equipamento_nome(self):
+        if self.plano and self.plano.equipamento:
+            return self.plano.equipamento.nome
+        return ''
+
+    def clean(self):
+        super().clean()
+
+        if self.ano and self.ano < 2026:
+            raise ValidationError({
+                'ano': 'O ano não pode ser inferior a 2026.'
+            })
+
+        if self.data_inicio and self.data_fim and self.data_fim < self.data_inicio:
+            raise ValidationError({
+                'data_fim': 'A data de fim não pode ser anterior à data de início.'
+            })
+
+        if self.plano and self.plano.inativo:
+            raise ValidationError({
+                'plano': 'Não pode planear um plano que está inativo.'
+            })
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return '{} - {} - {}'.format(
+            self.ano,
+            self.plano,
+            self.data_inicio
+        )
+
+
+auditlog.register(PlanoGeralManutencaoUnidadePlaneamento)

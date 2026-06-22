@@ -944,3 +944,201 @@ class PGMUnNivelComprometimentoForm(forms.ModelForm):
                 'class': 'form-control pgmun-form-control'
             }),
         }
+
+
+class PlanoGeralManutencaoUnidadePlaneamentoForm(forms.ModelForm):
+    aplicar_efetivo_identicos = forms.BooleanField(
+        required=False,
+        label='Aplicar aos outros planos idênticos deste ano.',
+        widget=forms.CheckboxInput(attrs={
+            'class': 'pgmun-check-aplicar-identicos'
+        })
+    )
+
+    aplicar_recursos_observacoes_identicos = forms.BooleanField(
+        required=False,
+        label='Aplicar aos outros planos idênticos deste ano.',
+        widget=forms.CheckboxInput(attrs={
+            'class': 'pgmun-check-aplicar-identicos'
+        })
+    )
+
+    class Meta:
+        model = PlanoGeralManutencaoUnidadePlaneamento
+        fields = [
+            'ano',
+            'plano',
+            'ordem_repeticao',
+            'efetivo_oficiais',
+            'efetivo_sargentos',
+            'efetivo_pracas',
+            'efetivo_civis',
+            'cursos_especificos',
+            'material_necessario',
+            'data_inicio',
+            'data_fim',
+            'observacoes',
+        ]
+
+        widgets = {
+            'ano': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '2026'
+            }),
+            'plano': forms.Select(attrs={
+                'class': 'form-control pgmun-form-control select2'
+            }),
+            'ordem_repeticao': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '1'
+            }),
+            'efetivo_oficiais': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '0'
+            }),
+            'efetivo_sargentos': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '0'
+            }),
+            'efetivo_pracas': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '0'
+            }),
+            'efetivo_civis': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '0'
+            }),
+            'cursos_especificos': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'material_necessario': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'data_inicio': forms.DateInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'type': 'date'
+            }),
+            'data_fim': forms.DateInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'type': 'date'
+            }),
+            'observacoes': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+        }
+
+        labels = {
+            'ordem_repeticao': 'Repetição',
+        }
+
+    def __init__(self, *args, **kwargs):
+        ano = kwargs.pop('ano', None)
+        user = kwargs.pop('user', None)
+
+        super().__init__(*args, **kwargs)
+
+        self.user = user
+
+        planos = (
+            PlanoGeralManutencaoUnidade.objects
+            .filter(inativo=False)
+            .select_related(
+                'equipamento',
+                'periodicidade',
+                'atribuicao',
+            )
+            .order_by(
+                'designacao',
+                'atribuicao__nome',
+                'periodicidade__nome'
+            )
+        )
+
+        if user and not self._user_is_admin_pgmun(user):
+            planos = (
+                planos
+                .filter(
+                    atribuicao__pgmun_pessoas_atribuicao__pessoas__user=user
+                )
+                .distinct()
+            )
+
+        self.fields['plano'].queryset = planos
+
+        self.fields['plano'].label_from_instance = lambda obj: (
+            '{} | {} | {} | {}'.format(
+                obj.designacao,
+                obj.atribuicao.nome if obj.atribuicao else '',
+                obj.periodicidade.nome if obj.periodicidade else '',
+                obj.equipamento.nome if obj.equipamento else '',
+            )
+        )
+
+        if ano and not self.instance.pk:
+            self.fields['ano'].initial = ano
+
+    def _user_is_admin_pgmun(self, user):
+        if not user or not user.is_authenticated:
+            return False
+
+        if user.is_superuser:
+            return True
+
+        return user.groups.filter(
+            name__in=[
+                'UNIDADE - Plano Geral Manutenção - Administração',
+                'ADMIN Administradores',
+            ]
+        ).exists()
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        ano = cleaned_data.get('ano')
+        plano = cleaned_data.get('plano')
+        ordem_repeticao = cleaned_data.get('ordem_repeticao')
+        data_inicio = cleaned_data.get('data_inicio')
+        data_fim = cleaned_data.get('data_fim')
+
+        if ano and ano < 2026:
+            self.add_error('ano', 'O ano não pode ser inferior a 2026.')
+
+        if data_inicio and data_fim and data_fim < data_inicio:
+            self.add_error('data_fim', 'A data de fim não pode ser anterior à data de início.')
+
+        if plano and plano.inativo:
+            self.add_error('plano', 'Não pode selecionar um plano inativo.')
+
+        if plano and self.user and not self._user_is_admin_pgmun(self.user):
+            pode_usar_plano = (
+                PlanoGeralManutencaoUnidade.objects
+                .filter(
+                    pk=plano.pk,
+                    atribuicao__pgmun_pessoas_atribuicao__pessoas__user=self.user
+                )
+                .exists()
+            )
+
+            if not pode_usar_plano:
+                self.add_error(
+                    'plano',
+                    'Não tem permissão para usar este plano no planeamento.'
+                )
+
+        qs = PlanoGeralManutencaoUnidadePlaneamento.objects.all()
+
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+
+        if ano and plano and ordem_repeticao:
+            if qs.filter(
+                ano=ano,
+                plano=plano,
+                ordem_repeticao=ordem_repeticao
+            ).exists():
+                self.add_error(
+                    'ordem_repeticao',
+                    'Já existe esta repetição para este plano neste ano.'
+                )
+
+        return cleaned_data

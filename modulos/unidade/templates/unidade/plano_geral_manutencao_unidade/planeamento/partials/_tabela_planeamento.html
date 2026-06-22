@@ -1,0 +1,174 @@
+<table class="tabela-pgmun-planeamento">
+    <thead>
+    <tr>
+        <th rowspan="2">Designação do Plano</th>
+        <th rowspan="2" style="width: 130px;">Equipamento</th>
+        <th rowspan="2" style="width: 120px;">Periodicidade</th>
+        <th rowspan="2" style="width: 120px;">Atribuição</th>
+        <th rowspan="2" style="width: 70px;">Rep.</th>
+        <th rowspan="2" style="width: 90px;">Início</th>
+        <th rowspan="2" style="width: 90px;">Fim</th>
+
+        <th colspan="4" class="pgmun-th-necessidades">
+            Necessidades
+        </th>
+
+        {% if can_manage_pgmun %}
+            <th rowspan="2" style="width: 85px;">Ações</th>
+        {% endif %}
+    </tr>
+
+    <tr>
+        <th class="pgmun-necessidade-col">Efetivo</th>
+        <th class="pgmun-necessidade-col">Cursos</th>
+        <th class="pgmun-necessidade-col">Material</th>
+        <th class="pgmun-necessidade-col">Obs.</th>
+    </tr>
+
+    <tr class="pgmun-planeamento-filtros">
+        <th>
+            <select class="form-control filtro-pgmun-planeamento" data-campo="designacao" multiple></select>
+        </th>
+        <th>
+            <select class="form-control filtro-pgmun-planeamento" data-campo="equipamento" multiple></select>
+        </th>
+        <th>
+            <select class="form-control filtro-pgmun-planeamento" data-campo="periodicidade" multiple></select>
+        </th>
+        <th>
+            <select class="form-control filtro-pgmun-planeamento" data-campo="atribuicao" multiple></select>
+        </th>
+        <th></th>
+        <th></th>
+        <th></th>
+        <th class="pgmun-necessidade-col"></th>
+        <th class="pgmun-necessidade-col"></th>
+        <th class="pgmun-necessidade-col"></th>
+        <th class="pgmun-necessidade-col"></th>
+
+        {% if can_manage_pgmun %}
+            <th></th>
+        {% endif %}
+    </tr>
+    </thead>
+
+    <tbody>
+    {% for item in planeamentos %}
+        <tr data-designacao="{{ item.plano.designacao|default_if_none:'' }}"
+            data-equipamento="{{ item.equipamento_nome }}"
+            data-periodicidade="{{ item.periodicidade_nome }}"
+            data-atribuicao="{{ item.atribuicao_nome }}">
+
+            <td>
+                <strong>{{ item.plano.designacao }}</strong>
+            </td>
+
+            <td>{{ item.equipamento_nome }}</td>
+
+            <td>
+                {{ item.periodicidade_nome }}
+
+                {% if item.plano.periodicidade and item.plano.periodicidade.repeticoes_por_ano %}
+                    <br>
+                    <small class="text-muted">
+                        {{ item.plano.periodicidade.repeticoes_por_ano }} rep./ano
+                    </small>
+                {% endif %}
+            </td>
+
+            <td>{{ item.atribuicao_nome }}</td>
+
+            <td style="text-align: center;">
+                {{ item.ordem_repeticao }}
+            </td>
+
+            <td style="text-align: center;">
+                {% if item.data_inicio %}
+                    {{ item.data_inicio|date:"d/m/Y" }}
+                {% endif %}
+            </td>
+
+            <td style="text-align: center;">
+                {% if item.data_fim %}
+                    {{ item.data_fim|date:"d/m/Y" }}
+                {% endif %}
+            </td>
+
+            <td class="pgmun-necessidade-col pgmun-efetivo-resumo"
+                style="text-align: center;"
+                title="Oficiais: {{ item.efetivo_oficiais }} | Sargentos: {{ item.efetivo_sargentos }} | Praças: {{ item.efetivo_pracas }}{% if item.efetivo_civis > 0 %} | Civis: {{ item.efetivo_civis }}{% endif %}">
+                {% if item.efetivo_total > 0 %}
+                    {{ item.efetivo_resumo }}
+                {% endif %}
+            </td>
+
+            <td class="pgmun-necessidade-col" style="text-align: center;">
+                {% if item.cursos_especificos %}
+                    <a href="#"
+                       class="js-info-necessidade"
+                       data-titulo="Cursos/Formações específicas"
+                       data-conteudo="{{ item.cursos_especificos|escape }}"
+                       title="Ver cursos/formações">
+                        <i style="font-size: 20px;" class="fa-solid fa-circle-info text-success"></i>
+                    </a>
+                {% endif %}
+            </td>
+
+            <td class="pgmun-necessidade-col" style="text-align: center;">
+                {% if item.material_necessario %}
+                    <a href="#"
+                       class="js-info-necessidade"
+                       data-titulo="Material/Equipamento necessário"
+                       data-conteudo="{{ item.material_necessario|escape }}"
+                       title="Ver material/equipamento">
+                        <i style="font-size: 20px;" class="fa-solid fa-circle-info text-success"></i>
+                    </a>
+                {% endif %}
+            </td>
+
+            <td class="pgmun-necessidade-col" style="text-align: center;">
+                {% if item.observacoes %}
+                    <a href="#"
+                       class="js-info-necessidade"
+                       data-titulo="Observações"
+                       data-conteudo="{{ item.observacoes|escape }}"
+                       title="Ver observações">
+                        <i style="font-size: 20px;" class="fa-solid fa-circle-info text-success"></i>
+                    </a>
+                {% endif %}
+            </td>
+
+            {% if can_manage_pgmun %}
+                <td class="pgmun-planeamento-acoes" style="text-align: center; white-space: nowrap;">
+                    <a href="#"
+                       class="js-editar-planeamento"
+                       data-url="{% url 'unidade_pgmun_planeamento_editar_modal' item.pk %}"
+                       title="Editar">
+                        <i class="fas fa-pen-square text-navy"></i>
+                    </a>
+
+                    <a href="#"
+                       class="js-apagar-planeamento"
+                       data-url="{% url 'unidade_pgmun_planeamento_apagar_modal' item.pk %}"
+                       title="Apagar">
+                        <i class="fas fa-times-square text-danger"></i>
+                    </a>
+                </td>
+            {% endif %}
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="{% if can_manage_pgmun %}12{% else %}11{% endif %}">
+                <div class="pgmun-planeamento-alerta-vazio">
+                    Não existe planeamento para o ano selecionado.
+
+                    {% if is_admin_pgmun %}
+                        <br>
+                        Use o botão <strong>Gerar Planeamento</strong> para criar automaticamente o planeamento anual.
+                    {% endif %}
+                </div>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
