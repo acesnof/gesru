@@ -394,6 +394,7 @@ import unicodedata
 CORES_ANALISE_JD = {
     "msd": "#C62817",
     "mmm": "#963B44",
+    "mcsj": "#5274d8",
     "mah": "#354B8B",
 }
 
@@ -408,6 +409,8 @@ FRASES_ANALISE_JD = {
         "frases": [
             "Excecionais qualidades e virtudes militares",
             "Excepcionais qualidades e virtudes militares",
+            "Excecionais qualidades pessoais e virtudes militares",
+            "Excepcionais qualidades pessoais e virtudes militares",
         ],
     },
     "mmm_p2": {
@@ -424,6 +427,20 @@ FRASES_ANALISE_JD = {
     "mmm_p6": {"medalha": "mmm", "texto": "Obediência", "frases": ["Obediência", "Obediencia"]},
     "mmm_p7": {"medalha": "mmm", "texto": "Competência profissional", "frases": ["Competência profissional"]},
 
+    "mcsj_p1": {"medalha": "mcsj", "texto": "Elevada competência", "frases": ["Elevada competência"]},
+    "mcsj_p2": {
+        "medalha": "mcsj",
+        "texto": "Âmbito técnico-profissional",
+        "frases": ["Âmbito técnico-profissional", "técnico-profissional"],
+    },
+    "mcsj_p3": {"medalha": "mcsj", "texto": "Extraordinário desempenho", "frases": ["Extraordinário desempenho"]},
+    "mcsj_p4": {"medalha": "mcsj", "texto": "Relevantes qualidades pessoais", "frases": ["Relevantes qualidades pessoais"]},
+    "mcsj_p5": {
+        "medalha": "mcsj",
+        "texto": "Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Estado-Maior-General das Forças Armadas",
+        "frases": [],
+    },
+
     "mah_p1": {"medalha": "mah", "texto": "Elevada competência", "frases": ["Elevada competência"]},
     "mah_p2": {
         "medalha": "mah",
@@ -435,16 +452,43 @@ FRASES_ANALISE_JD = {
     "mah_p5": {
         "medalha": "mah",
         "texto": "Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Exército",
-        "frases": [
-            "Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão do Exército",
-        ],
+        "frases": [],
     },
 }
 
-CASO_ESPECIAL_MISSAO_JD = (
-    "Contribuindo significativamente para a eficiência, prestígio e cumprimento da missão",
-    "Exército",
-)
+PADROES_ESPECIAIS_MISSAO_JD = {
+    "mah_p5": {
+        "inicio": (
+            r"contribu(?:indo|ido)"
+            r".{0,120}?"
+            r"significativamente"
+            r".{0,120}?"
+            r"eficiencia"
+            r".{0,120}?"
+            r"prestigio"
+            r".{0,120}?"
+            r"cumprimento\s+da\s+missao"
+        ),
+        "fim": r"\bexercito\b",
+    },
+
+    "mcsj_p5": {
+        "inicio": (
+            r"contribu(?:indo|ido)"
+            r".{0,120}?"
+            r"significativamente"
+            r".{0,120}?"
+            r"eficiencia"
+            r".{0,120}?"
+            r"prestigio"
+            r".{0,120}?"
+            r"cumprimento\s+da\s+missao"
+        ),
+        "fim": (
+            r"\bestado[-\s]*maior[-\s]*general\s+das\s+forcas\s+armadas\b"
+        ),
+    },
+}
 
 
 def normalizar_texto_jd(texto):
@@ -498,15 +542,81 @@ def adicionar_ranges_jd(texto_original, termo_original):
     return ranges
 
 
-def _ranges_sem_sobreposicao_jd(ranges):
-    """
-    Evita marcações sobrepostas.
-    Exemplo:
-    - 'Relevantes'
-    - 'Relevantes qualidades pessoais'
+def adicionar_ranges_regex_normalizado_jd(texto_original, padrao_norm):
+    texto_norm, mapa = mapa_normalizado_para_real_jd(texto_original)
+    ranges = []
 
-    Fica a maior expressão.
-    """
+    for match in re.finditer(padrao_norm, texto_norm):
+        inicio_norm = match.start()
+        fim_norm = match.end()
+
+        try:
+            inicio_real = mapa[inicio_norm]
+            fim_real = mapa[fim_norm - 1] + 1
+        except IndexError:
+            continue
+
+        ranges.append({
+            "start": inicio_real,
+            "end": fim_real,
+            "text": texto_original[inicio_real:fim_real],
+        })
+
+    return ranges
+
+
+def adicionar_ranges_missao_duas_partes_jd(texto_original, padrao_inicio, padrao_fim):
+    texto_norm, mapa = mapa_normalizado_para_real_jd(texto_original)
+
+    ranges = []
+
+    match_inicio = re.search(
+        padrao_inicio,
+        texto_norm,
+        re.IGNORECASE | re.DOTALL
+    )
+
+    if not match_inicio:
+        return ranges
+
+    texto_depois_inicio = texto_norm[match_inicio.end():]
+    match_fim = re.search(
+        padrao_fim,
+        texto_depois_inicio,
+        re.IGNORECASE | re.DOTALL
+    )
+
+    if not match_fim:
+        return ranges
+
+    inicio_fim_norm = match_inicio.end() + match_fim.start()
+    fim_fim_norm = match_inicio.end() + match_fim.end()
+
+    try:
+        inicio1_real = mapa[match_inicio.start()]
+        fim1_real = mapa[match_inicio.end() - 1] + 1
+
+        inicio2_real = mapa[inicio_fim_norm]
+        fim2_real = mapa[fim_fim_norm - 1] + 1
+    except IndexError:
+        return []
+
+    ranges.append({
+        "start": inicio1_real,
+        "end": fim1_real,
+        "text": texto_original[inicio1_real:fim1_real],
+    })
+
+    ranges.append({
+        "start": inicio2_real,
+        "end": fim2_real,
+        "text": texto_original[inicio2_real:fim2_real],
+    })
+
+    return ranges
+
+
+def _ranges_sem_sobreposicao_jd(ranges):
     ranges_ordenados = sorted(
         ranges,
         key=lambda r: ((r["end"] - r["start"]), -r["start"]),
@@ -531,7 +641,6 @@ def _ranges_sem_sobreposicao_jd(ranges):
 
 def analisar_texto_louvor_jd(texto):
     texto = texto or ""
-    texto_norm, mapa = mapa_normalizado_para_real_jd(texto)
 
     resultado = {}
     ranges_gerais = []
@@ -548,60 +657,44 @@ def analisar_texto_louvor_jd(texto):
             "ranges": [],
         }
 
-        if chave == "mah_p2":
-            for termo in ["Âmbito técnico-profissional", "técnico-profissional"]:
-                ranges = adicionar_ranges_jd(texto, termo)
+        if chave in ["mah_p2", "mcsj_p2"]:
+            padroes_tecnico_profissional = [
+                r"ambito\s+tecnico\s*[-\s]*\s*profissional",
+                r"tecnico\s*[-\s]*\s*profissional",
+            ]
+
+            for padrao in padroes_tecnico_profissional:
+                ranges = adicionar_ranges_regex_normalizado_jd(texto, padrao)
+
                 if ranges:
                     item["encontrado"] = True
                     item["ranges"].extend(ranges)
                     break
 
-        elif chave == "mah_p5":
-            parte1_norm = normalizar_texto_jd(CASO_ESPECIAL_MISSAO_JD[0])
-            parte2_norm = normalizar_texto_jd(CASO_ESPECIAL_MISSAO_JD[1])
 
-            idx1 = texto_norm.find(parte1_norm)
+        elif chave in PADROES_ESPECIAIS_MISSAO_JD:
 
-            if idx1 != -1:
-                idx_exercitos = [
-                    m.start()
-                    for m in re.finditer(re.escape(parte2_norm), texto_norm)
-                ]
+            regra = PADROES_ESPECIAIS_MISSAO_JD[chave]
 
-                idx2 = next(
-                    (
-                        i
-                        for i in idx_exercitos
-                        if i > idx1 + len(parte1_norm)
-                    ),
-                    -1
-                )
+            ranges = adicionar_ranges_missao_duas_partes_jd(
 
-                if idx2 != -1:
-                    try:
-                        inicio1 = mapa[idx1]
-                        fim1 = mapa[idx1 + len(parte1_norm) - 1] + 1
+                texto,
 
-                        inicio2 = mapa[idx2]
-                        fim2 = mapa[idx2 + len(parte2_norm) - 1] + 1
+                regra["inicio"],
 
-                        item["encontrado"] = True
-                        item["ranges"].append({
-                            "start": inicio1,
-                            "end": fim1,
-                            "text": texto[inicio1:fim1],
-                        })
-                        item["ranges"].append({
-                            "start": inicio2,
-                            "end": fim2,
-                            "text": texto[inicio2:fim2],
-                        })
-                    except IndexError:
-                        pass
+                regra["fim"]
+
+            )
+
+            if ranges:
+                item["encontrado"] = True
+
+                item["ranges"].extend(ranges)
 
         else:
             for frase in config["frases"]:
                 ranges = adicionar_ranges_jd(texto, frase)
+
                 if ranges:
                     item["encontrado"] = True
                     item["ranges"].extend(ranges)
@@ -619,6 +712,7 @@ def analisar_texto_louvor_jd(texto):
             })
 
     resultado["_ranges"] = _ranges_sem_sobreposicao_jd(ranges_gerais)
+
     return resultado
 
 
@@ -686,6 +780,12 @@ def construir_contexto_carreira_jd(pk):
         "louvor_mmm_p5": [],
         "louvor_mmm_p6": [],
         "louvor_mmm_p7": [],
+
+        "louvor_mcsj_p1": [],
+        "louvor_mcsj_p2": [],
+        "louvor_mcsj_p3": [],
+        "louvor_mcsj_p4": [],
+        "louvor_mcsj_p5": [],
 
         "louvor_mah_p1": [],
         "louvor_mah_p2": [],
