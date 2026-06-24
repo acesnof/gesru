@@ -963,6 +963,14 @@ class PlanoGeralManutencaoUnidadePlaneamentoForm(forms.ModelForm):
         })
     )
 
+    aplicar_cancelamento_identicos = forms.BooleanField(
+        required=False,
+        label='Aplicar aos outros planos idênticos deste ano.',
+        widget=forms.CheckboxInput(attrs={
+            'class': 'pgmun-check-aplicar-identicos'
+        })
+    )
+
     class Meta:
         model = PlanoGeralManutencaoUnidadePlaneamento
         fields = [
@@ -977,6 +985,10 @@ class PlanoGeralManutencaoUnidadePlaneamentoForm(forms.ModelForm):
             'material_necessario',
             'data_inicio',
             'data_fim',
+            'execucao_entidade_externa',
+            'nome_entidade_externa',
+            'cancelado',
+            'motivo_cancelamento',
             'observacoes',
         ]
 
@@ -1022,6 +1034,18 @@ class PlanoGeralManutencaoUnidadePlaneamentoForm(forms.ModelForm):
                 'class': 'form-control pgmun-form-control',
                 'type': 'date'
             }),
+            'execucao_entidade_externa': forms.CheckboxInput(attrs={
+                'class': 'i-checks pgmun-check-entidade-externa'
+            }),
+            'nome_entidade_externa': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'cancelado': forms.CheckboxInput(attrs={
+                'class': 'i-checks pgmun-check-cancelado'
+            }),
+            'motivo_cancelamento': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
             'observacoes': forms.TextInput(attrs={
                 'class': 'form-control pgmun-form-control'
             }),
@@ -1029,6 +1053,10 @@ class PlanoGeralManutencaoUnidadePlaneamentoForm(forms.ModelForm):
 
         labels = {
             'ordem_repeticao': 'Repetição',
+            'execucao_entidade_externa': 'Execução por entidade externa',
+            'nome_entidade_externa': 'Nome da entidade externa',
+            'cancelado': 'Cancelado',
+            'motivo_cancelamento': 'Motivo do cancelamento',
         }
 
     def __init__(self, *args, **kwargs):
@@ -1099,6 +1127,8 @@ class PlanoGeralManutencaoUnidadePlaneamentoForm(forms.ModelForm):
         ordem_repeticao = cleaned_data.get('ordem_repeticao')
         data_inicio = cleaned_data.get('data_inicio')
         data_fim = cleaned_data.get('data_fim')
+        execucao_entidade_externa = cleaned_data.get('execucao_entidade_externa')
+        cancelado = cleaned_data.get('cancelado')
 
         if ano and ano < 2026:
             self.add_error('ano', 'O ano não pode ser inferior a 2026.')
@@ -1124,6 +1154,12 @@ class PlanoGeralManutencaoUnidadePlaneamentoForm(forms.ModelForm):
                     'plano',
                     'Não tem permissão para usar este plano no planeamento.'
                 )
+
+        if not execucao_entidade_externa:
+            cleaned_data['nome_entidade_externa'] = None
+
+        if not cancelado:
+            cleaned_data['motivo_cancelamento'] = None
 
         qs = PlanoGeralManutencaoUnidadePlaneamento.objects.all()
 

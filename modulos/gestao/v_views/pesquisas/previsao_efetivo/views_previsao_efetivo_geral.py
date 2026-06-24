@@ -276,11 +276,19 @@ def previsao_efetivo_geral_imprimir(request):
     # Ano / meses / dias
     # ============================================================
     ano_atual = hoje.year
-    anos = list(range(ano_atual, 2051))
+
+    # A pesquisa por anos começa sempre em 2019 e termina 10 anos à frente do ano atual.
+    # Exemplo: em 2026 mostra de 2019 até 2036; em 2027 mostra de 2019 até 2037.
+    ano_inicio_pesquisa = 2019
+    ano_fim_pesquisa = ano_atual + 10
+    anos = list(range(ano_inicio_pesquisa, ano_fim_pesquisa + 1))
 
     try:
         ano_selecionado = int(params.get("year", ano_atual))
     except (TypeError, ValueError):
+        ano_selecionado = ano_atual
+
+    if ano_selecionado < ano_inicio_pesquisa or ano_selecionado > ano_fim_pesquisa:
         ano_selecionado = ano_atual
 
     nomes_meses = {
@@ -457,41 +465,81 @@ def previsao_efetivo_geral_imprimir(request):
         for periodo in periodos:
             inicio = periodo.data_hora_inicio.date()
             fim_real = periodo.data_hora_fim.date()
-            fim_title = fim_real - timedelta(days=1)
+            mesmo_dia = inicio == fim_real
+
+            # Regra do title:
+            # - se a situação começa e acaba no mesmo dia, o title mostra esse mesmo dia no início e no fim;
+            # - nos restantes casos mantém-se a lógica anterior de retirar 1 dia ao fim real,
+            #   porque muitos registos fecham tecnicamente no dia seguinte.
+            if mesmo_dia:
+                fim_title = fim_real
+            else:
+                fim_title = fim_real - timedelta(days=1)
+
+                # Segurança para nunca aparecer um fim anterior ao início.
+                if fim_title < inicio:
+                    fim_title = fim_real
 
             if (
                 periodo.artigo and
                 periodo.artigo.observacoes and
                 "toque de ordem do dia útil anterior" in periodo.artigo.observacoes.lower() and
-                not periodo.continuacao_licenca
+                not periodo.continuacao_licenca and
+                not mesmo_dia
             ):
                 inicio_title = inicio + timedelta(days=1)
             else:
                 inicio_title = inicio
 
+            tipo_licenca = obter_tipo_situacao(periodo.situacao_diaria)
+            title_periodo = f"{tipo_licenca} - De {inicio_title.strftime('%d/%m/%Y')} até {fim_title.strftime('%d/%m/%Y')}"
+
             for dia in dias:
-                if (
-                    inicio == dia and
-                    not (
-                        periodo.data_hora_inicio.hour == 14 and periodo.data_hora_inicio.minute in [0, 30] or
-                        periodo.data_hora_inicio.hour == 15 and periodo.data_hora_inicio.minute in [0, 30] or
-                        periodo.data_hora_inicio.hour == 16 and periodo.data_hora_inicio.minute in [0, 30] or
-                        periodo.data_hora_inicio.hour == 17 and periodo.data_hora_inicio.minute == 0
-                    )
-                ):
-                    dados[pessoa].append(dia)
+                comeca_ao_fim_do_dia = (
+                    periodo.data_hora_inicio.hour == 14 and periodo.data_hora_inicio.minute in [0, 30] or
+                    periodo.data_hora_inicio.hour == 15 and periodo.data_hora_inicio.minute in [0, 30] or
+                    periodo.data_hora_inicio.hour == 16 and periodo.data_hora_inicio.minute in [0, 30] or
+                    periodo.data_hora_inicio.hour == 17 and periodo.data_hora_inicio.minute == 0
+                )
+
+                marcar_dia = False
+
+                if inicio == dia:
+                    # Se começa e acaba no mesmo dia, esse dia deve aparecer sempre com quadradinho.
+                    # A exceção das 14h/15h/16h/17h só se aplica a ausências que continuam para outro dia.
+                    if mesmo_dia:
+                        marcar_dia = True
+                    elif not comeca_ao_fim_do_dia:
+                        marcar_dia = True
 
                 elif inicio < dia < fim_real:
+                    marcar_dia = True
+
+                if marcar_dia and dia not in dados[pessoa]:
                     dados[pessoa].append(dia)
 
                 if inicio <= dia <= fim_real:
-                    periodos_por_dia[pessoa][dia] = {
+                    novo_periodo = {
                         "inicio_ajustado": inicio_title,
                         "fim_ajustado": fim_title,
                         "codigo": periodo.artigo.codigo_artigo if periodo.artigo else "",
                         "tipo": periodo.situacao_diaria.tipo if periodo.situacao_diaria else "",
-                        "tipo_licenca": obter_tipo_situacao(periodo.situacao_diaria),
+                        "tipo_licenca": tipo_licenca,
+                        "title_periodo": title_periodo,
+                        "mesmo_dia": mesmo_dia,
+                        "prioridade_title": 2 if mesmo_dia else 1,
                     }
+
+                    periodo_existente = periodos_por_dia[pessoa].get(dia)
+
+                    # Se houver mais do que uma situação no mesmo dia, damos prioridade
+                    # à situação que começa e acaba nesse mesmo dia, para evitar que o title
+                    # seja substituído por outro período mais longo.
+                    if (
+                        not periodo_existente or
+                        novo_periodo["prioridade_title"] >= periodo_existente.get("prioridade_title", 0)
+                    ):
+                        periodos_por_dia[pessoa][dia] = novo_periodo
 
     context = {
         "hoje": hoje,

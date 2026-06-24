@@ -72,18 +72,6 @@ def unidade_pgmun_administracao(request):
     )
 
 
-@login_required(login_url="/login/")
-@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
-def unidade_pgmun_execucao(request):
-    context = {}
-
-    return render(
-        request,
-        'unidade/plano_geral_manutencao_unidade/execucao/execucao.html',
-        context
-    )
-
-
 # =========================================================
 # ADMINISTRAÇÃO - TABELA DE PLANOS
 # =========================================================
@@ -1000,15 +988,27 @@ def unidade_pgmun_planeamento_tabela(request):
     planeamentos = _pgmun_planeamento_queryset_visivel(request, ano)
 
     if pesquisa:
-        planeamentos = planeamentos.filter(
-            Q(plano__designacao__icontains=pesquisa) |
-            Q(plano__equipamento__nome__icontains=pesquisa) |
-            Q(plano__periodicidade__nome__icontains=pesquisa) |
-            Q(plano__atribuicao__nome__icontains=pesquisa) |
-            Q(cursos_especificos__icontains=pesquisa) |
-            Q(material_necessario__icontains=pesquisa) |
-            Q(observacoes__icontains=pesquisa)
+        pesquisa_lower = pesquisa.lower()
+
+        filtro_pesquisa = (
+                Q(plano__designacao__icontains=pesquisa) |
+                Q(plano__equipamento__nome__icontains=pesquisa) |
+                Q(plano__periodicidade__nome__icontains=pesquisa) |
+                Q(plano__atribuicao__nome__icontains=pesquisa) |
+                Q(cursos_especificos__icontains=pesquisa) |
+                Q(material_necessario__icontains=pesquisa) |
+                Q(observacoes__icontains=pesquisa) |
+                Q(nome_entidade_externa__icontains=pesquisa) |
+                Q(motivo_cancelamento__icontains=pesquisa)
         )
+
+        if pesquisa_lower in ['cancelado', 'cancelada', 'cancelados', 'canceladas']:
+            filtro_pesquisa = filtro_pesquisa | Q(cancelado=True)
+
+        if pesquisa_lower in ['entidade externa', 'externa', 'externo']:
+            filtro_pesquisa = filtro_pesquisa | Q(execucao_entidade_externa=True)
+
+        planeamentos = planeamentos.filter(filtro_pesquisa)
 
     if _pgmun_user_is_admin_planeamento(request.user):
         tem_planeamento_ano = PlanoGeralManutencaoUnidadePlaneamento.objects.filter(
@@ -1100,6 +1100,8 @@ def unidade_pgmun_planeamento_gerar(request):
                     plano=plano,
                     ordem_repeticao=idx,
                     data_inicio=data_inicio,
+                    execucao_entidade_externa=False,
+                    cancelado=False,
                 )
             )
 
@@ -1238,6 +1240,7 @@ def unidade_pgmun_planeamento_guardar(request, pk=None):
 
         aplicar_efetivo = form.cleaned_data.get('aplicar_efetivo_identicos')
         aplicar_recursos = form.cleaned_data.get('aplicar_recursos_observacoes_identicos')
+        aplicar_cancelamento = form.cleaned_data.get('aplicar_cancelamento_identicos')
 
         qs_identicos = (
             PlanoGeralManutencaoUnidadePlaneamento.objects
@@ -1266,6 +1269,12 @@ def unidade_pgmun_planeamento_guardar(request, pk=None):
                 cursos_especificos=planeamento_guardado.cursos_especificos,
                 material_necessario=planeamento_guardado.material_necessario,
                 observacoes=planeamento_guardado.observacoes,
+            )
+
+        if aplicar_cancelamento:
+            qs_identicos.update(
+                cancelado=planeamento_guardado.cancelado,
+                motivo_cancelamento=planeamento_guardado.motivo_cancelamento,
             )
 
         return JsonResponse({'ok': True})
@@ -1404,3 +1413,15 @@ def unidade_pgmun_planeamento_apagar_ano(request):
         'ok': True,
         'total': total,
     })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao(request):
+    context = {}
+
+    return render(
+        request,
+        'unidade/plano_geral_manutencao_unidade/execucao/execucao.html',
+        context
+    )

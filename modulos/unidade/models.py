@@ -1994,6 +1994,32 @@ class PlanoGeralManutencaoUnidadePlaneamento(models.Model):
         verbose_name='Data Fim'
     )
 
+    execucao_entidade_externa = models.BooleanField(
+        null=True,
+        default=False,
+        verbose_name='Execução Entidade Externa'
+    )
+
+    nome_entidade_externa = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Nome Entidade Externa'
+    )
+
+    cancelado = models.BooleanField(
+        null=True,
+        default=False,
+        verbose_name='Cancelado'
+    )
+
+    motivo_cancelamento = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Motivo cancelamento'
+    )
+
     observacoes = models.CharField(
         max_length=255,
         null=True,
@@ -2022,13 +2048,6 @@ class PlanoGeralManutencaoUnidadePlaneamento(models.Model):
 
     @property
     def efetivo_resumo(self):
-        """
-        Devolve o efetivo no formato:
-        oficiais/sargentos/praças/civis
-
-        Se civis for 0, não mostra civis:
-        oficiais/sargentos/praças
-        """
         oficiais = self.efetivo_oficiais or 0
         sargentos = self.efetivo_sargentos or 0
         pracas = self.efetivo_pracas or 0
@@ -2057,6 +2076,25 @@ class PlanoGeralManutencaoUnidadePlaneamento(models.Model):
             return self.plano.equipamento.nome
         return ''
 
+    @property
+    def cancelado_title(self):
+        if self.cancelado:
+            if self.motivo_cancelamento:
+                return f'Cancelado - {self.motivo_cancelamento}'
+            return 'Cancelado'
+
+        return ''
+
+    @property
+    def entidade_externa_title(self):
+        if self.execucao_entidade_externa and self.nome_entidade_externa:
+            return self.nome_entidade_externa
+
+        if self.execucao_entidade_externa:
+            return 'Execução por entidade externa'
+
+        return ''
+
     def clean(self):
         super().clean()
 
@@ -2074,6 +2112,12 @@ class PlanoGeralManutencaoUnidadePlaneamento(models.Model):
             raise ValidationError({
                 'plano': 'Não pode planear um plano que está inativo.'
             })
+
+        if not self.execucao_entidade_externa:
+            self.nome_entidade_externa = None
+
+        if not self.cancelado:
+            self.motivo_cancelamento = None
 
     def save(self, *args, **kwargs):
         self.full_clean()

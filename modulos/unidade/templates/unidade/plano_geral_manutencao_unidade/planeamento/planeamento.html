@@ -183,6 +183,37 @@
                                         letter-spacing: .4px;
                                         white-space: nowrap;
                                     }
+
+                                    /*
+                                     * Filtro Entidade Externa:
+                                     * mantém o aspeto igual aos restantes filtros múltiplos.
+                                     * A lógica de permitir apenas SIM ou NÃO fica no JavaScript.
+                                     */
+                                    .filtro-pgmun-entidade-externa + .select2-container .select2-selection--multiple {
+                                        min-height: 32px !important;
+                                        height: 32px !important;
+                                        overflow: hidden !important;
+                                    }
+
+                                    .filtro-pgmun-entidade-externa + .select2-container .select2-search--inline {
+                                        display: inline-block !important;
+                                    }
+
+                                    .filtro-pgmun-entidade-externa + .select2-container .select2-search__field {
+                                        width: 100% !important;
+                                        font-size: 10px !important;
+                                    }
+
+                                    .filtro-pgmun-entidade-externa + .select2-container .select2-search__field::placeholder {
+                                        color: #7e8282 !important;
+                                        opacity: 1 !important;
+                                    }
+
+                                    .filtro-pgmun-entidade-externa + .select2-container .select2-selection__choice {
+                                        margin-top: 3px !important;
+                                        font-size: 10px !important;
+                                        line-height: 16px !important;
+                                    }
                                 </style>
 
                                 <div class="pgmun-planeamento-top-bar">
@@ -356,19 +387,65 @@
             }
 
             function inicializarFiltrosTabelaPlaneamento() {
-                $(".filtro-pgmun-planeamento").select2({
-                    placeholder: "Filtro...",
-                    width: "100%",
-                    allowClear: true
+                $(".filtro-pgmun-planeamento").each(function () {
+                    const campo = this.dataset.campo;
+
+                    if (campo === "entidadeExterna") {
+                        /*
+                         * Este filtro continua graficamente igual aos outros,
+                         * mas só deixa ficar um valor ativo: SIM ou NÃO.
+                         */
+                        $(this).select2({
+                            placeholder: "Filtro...",
+                            width: "100%",
+                            allowClear: true,
+                            closeOnSelect: true,
+                            minimumResultsForSearch: Infinity
+                        });
+                    } else {
+                        /*
+                         * Restantes filtros continuam múltiplos normais.
+                         */
+                        $(this).select2({
+                            placeholder: "Filtro...",
+                            width: "100%",
+                            allowClear: true
+                        });
+                    }
                 });
 
                 carregarOpcoesFiltrosPlaneamento();
                 aplicarFiltrosPlaneamento();
 
                 $(".filtro-pgmun-planeamento").off("change").on("change", function () {
+                    const campo = this.dataset.campo;
+
+                    /*
+                     * Na Entidade Externa, apesar de ser multiple para manter
+                     * o aspeto dos outros filtros, só pode ficar SIM ou NÃO.
+                     *
+                     * Se o utilizador escolher SIM e depois NÃO,
+                     * fica apenas NÃO.
+                     *
+                     * Se escolher NÃO e depois SIM,
+                     * fica apenas SIM.
+                     */
+                    if (campo === "entidadeExterna") {
+                        let valores = $(this).val() || [];
+
+                        if (valores.length > 1) {
+                            const ultimoValor = valores[valores.length - 1];
+
+                            $(this)
+                                .val([ultimoValor])
+                                .trigger("change.select2");
+                        }
+                    }
+
                     aplicarFiltrosPlaneamento();
                 });
             }
+
 
             function carregarOpcoesFiltrosPlaneamento() {
                 const linhas = document.querySelectorAll("table.tabela-pgmun-planeamento tbody tr");
@@ -377,6 +454,29 @@
                 filtros.forEach(function (select) {
                     const campo = select.dataset.campo;
                     const valores = new Set();
+
+                    /*
+                     * Filtro fixo da coluna Entidade Externa.
+                     * Não vamos buscar valores às linhas.
+                     * As únicas opções possíveis são sempre SIM e NÃO.
+                     */
+                    if (campo === "entidadeExterna") {
+                        select.innerHTML = "";
+
+                        const optSim = document.createElement("option");
+                        optSim.value = "SIM";
+                        optSim.textContent = "SIM";
+                        select.appendChild(optSim);
+
+                        const optNao = document.createElement("option");
+                        optNao.value = "NÃO";
+                        optNao.textContent = "NÃO";
+                        select.appendChild(optNao);
+
+                        return;
+                    }
+
+                    select.innerHTML = "";
 
                     linhas.forEach(function (tr) {
                         if (!campo) {
@@ -390,8 +490,6 @@
                         }
                     });
 
-                    select.innerHTML = "";
-
                     Array.from(valores)
                         .sort()
                         .forEach(function (valor) {
@@ -403,15 +501,26 @@
                 });
             }
 
+
             function aplicarFiltrosPlaneamento() {
                 const filtros = Array.from(document.querySelectorAll(".filtro-pgmun-planeamento"));
 
                 document.querySelectorAll("table.tabela-pgmun-planeamento tbody tr").forEach(function (row) {
                     const passa = filtros.every(function (select) {
                         const campo = select.dataset.campo;
-                        const selecionados = $(select).val() || [];
+                        let selecionados = $(select).val();
 
-                        if (!campo || selecionados.length === 0) {
+                        if (!campo) {
+                            return true;
+                        }
+
+                        if (!selecionados) {
+                            selecionados = [];
+                        } else if (!Array.isArray(selecionados)) {
+                            selecionados = [selecionados];
+                        }
+
+                        if (selecionados.length === 0) {
                             return true;
                         }
 
