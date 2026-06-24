@@ -248,7 +248,7 @@ def compge_situacoes_diarias_gestao_ferias_resumo(request):
         "pessoas_ferias": pessoas_ferias,
         "subunidade": subunidade_get,
         "subunidades_opcoes": subunidades_opcoes,
-        "url_previsao_efetivo_ferias": "/gestao/pesquisas/previsao_efetivo/compge/ferias/geral/",
+        "url_previsao_efetivo_ferias": "/gestao/pesquisas/previsao_efetivo/planeamento_ferias_anual/geral/imprimir/",
     }
 
     return render(

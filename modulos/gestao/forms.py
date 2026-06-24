@@ -6667,6 +6667,7 @@ class PessoaVinculadaCarreiraJDLouvoresForm(forms.ModelForm):
         ("", ""),
         ("MSD", "Medalha de Serviços Distintos"),
         ("MMM", "Medalha de Mérito Militar"),
+        ("MCSJ", "Medalha da Cruz de São Jorge"),
         ("MDAH", "Medalha de Dom Afonso Henriques"),
         ("OUTRA", "Outra"),
     )

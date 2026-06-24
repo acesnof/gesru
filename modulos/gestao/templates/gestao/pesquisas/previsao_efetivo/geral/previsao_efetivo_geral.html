@@ -1,0 +1,1455 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8">
+    <title>Previsão do Efetivo{% if qualificacao %} - {{ qualificacao }}{% endif %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
+
+    {% include "css.html" %}
+
+    <style>
+        :root {
+            --jd-verde: #1ab394;
+            --jd-cinza: #676a6c;
+            --jd-borda: #d9dee3;
+            --jd-fundo: #f3f3f4;
+
+            --prev-header: rgba(100, 100, 100, 1);
+            --prev-header-mes: rgba(26, 179, 148, 1);
+            --prev-fds: rgba(219, 219, 219, 1);
+            --prev-presente: #fff;
+
+            --prev-lpf: rgba(248, 171, 171, 1);
+            --prev-lic: rgba(243, 122, 122, 1);
+            --prev-fnd: rgba(200, 200, 200, 1);
+            --prev-dgm: rgba(43, 217, 169, 1);
+            --prev-cbh: rgba(243, 198, 255, 1);
+            --prev-outro: rgba(180, 180, 180, 1);
+        }
+
+        html,
+        body {
+            height: 100%;
+            background: var(--jd-fundo);
+            color: #2f4050;
+            overflow: hidden;
+        }
+
+        body {
+            margin: 0;
+            font-size: 12px;
+        }
+
+        .jd-page {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+            gap: 8px;
+        }
+
+        .jd-toolbar {
+            background: #fff;
+            border: 1px solid var(--jd-borda);
+            border-radius: 4px;
+            padding: 8px;
+            flex: 0 0 auto;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+            font-size: 11px;
+        }
+
+        .jd-topline {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .jd-title {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 700;
+            color: #2f4050;
+        }
+
+        .jd-subtitle {
+            font-size: 10px;
+            color: #888;
+        }
+
+        .jd-actions {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .jd-search {
+            height: 30px;
+            border: 1px solid #e5e6e7;
+            border-radius: 0;
+            padding: 5px 8px;
+            min-width: 260px;
+            font-size: 11px;
+        }
+
+        .jd-search:focus {
+            border-color: var(--jd-verde);
+            outline: none;
+        }
+
+        .jd-filter-grid {
+            display: grid;
+            grid-template-columns: 2.15fr 1fr 1.25fr;
+            gap: 8px;
+            align-items: stretch;
+        }
+
+        .jd-filter-box {
+            border: 1px solid var(--jd-borda);
+            background: #fbfbfb;
+            border-radius: 4px;
+            padding: 7px;
+            min-width: 0;
+        }
+
+        .jd-filter-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 5px;
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #676a6c;
+        }
+
+        .jd-filter-body {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px 9px;
+            align-items: center;
+        }
+
+        .jd-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 7px;
+            border-radius: 4px;
+            background: #fff;
+            border: 1px solid #edf0f2;
+        }
+
+        .jd-group-name {
+            font-weight: 700;
+            margin-right: 4px;
+        }
+
+        .jd-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin: 0;
+            font-weight: 400;
+            white-space: nowrap;
+            cursor: pointer;
+            font-size: 11px;
+            line-height: 1.2;
+        }
+
+        .jd-check input {
+            margin: 0;
+        }
+
+        .jd-select {
+            height: 25px;
+            border: 1px solid #e5e6e7;
+            background: #fff;
+            padding: 2px 6px;
+            font-size: 10px;
+            max-width: 100%;
+        }
+
+        .jd-select-qualificacao {
+            width: 50%;
+            height: 28px;
+            text-transform: uppercase;
+        }
+
+        .jd-qualificacao-label {
+            width: 100%;
+            display: block;
+            margin-top: 2px;
+        }
+
+        .jd-qualificacao-label .jd-select-qualificacao {
+            margin-top: 4px;
+        }
+
+        .jd-filter-separator {
+            width: 100%;
+            height: 1px;
+            background: #e7eaec;
+            margin: 5px 0 2px 0;
+        }
+
+        .jd-meses-grid {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 5px 8px;
+            width: 100%;
+        }
+
+        .jd-meses-grid .jd-check {
+            width: 100%;
+        }
+
+        .jd-ano-opcoes {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+            width: 100%;
+        }
+
+        .jd-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            background: #fff;
+            border: 1px solid var(--jd-borda);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+            width: 100%;
+            max-width: 1920px;
+            margin: 0 auto;
+        }
+
+        .jd-report-header {
+            flex: 0 0 auto;
+            padding: 14px 12px 12px 12px;
+            border-bottom: 1px solid var(--jd-borda);
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            align-items: center;
+            background: #fff;
+        }
+
+        .jd-report-title {
+            text-align: left;
+        }
+
+        .jd-report-title h2 {
+            text-align: left;
+            color: #1ab394;
+            font-size: 16px;
+            font-weight: 800;
+            margin: 5px 0 4px 0;
+            text-transform: uppercase;
+        }
+
+        .jd-report-title small {
+            display: block;
+            text-align: left;
+            font-size: 11px;
+            color: #888;
+            margin-bottom: 0;
+        }
+
+        .jd-legenda {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            font-size: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .jd-legenda span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .jd-square {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+        }
+
+        .jd-square.presente {
+            background: #fff;
+            border: 1px solid #999;
+        }
+
+        .jd-square.lpf { background: var(--prev-lpf); }
+        .jd-square.lic { background: var(--prev-lic); }
+        .jd-square.fnd { background: var(--prev-fnd); }
+        .jd-square.dgm { background: var(--prev-dgm); }
+        .jd-square.cbh { background: var(--prev-cbh); }
+        .jd-square.fds { background: var(--prev-fds); }
+
+        .jd-table-wrap {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            text-align: center;
+        }
+
+        .jd-empty {
+            padding: 60px 20px;
+            text-align: center;
+            color: #ed5565;
+            font-weight: 700;
+        }
+
+        table.tabela_previsao {
+            width: auto;
+            min-width: max(100%, calc(280px + {{ total_dias_meses }} * 24px));
+            table-layout: auto;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 8px;
+            margin-left: auto;
+            margin-right: auto;
+            background: #fff;
+        }
+
+        .col-identificacao-print { width: 280px; }
+        .col-dia-print { width: 24px; }
+
+        .tabela_previsao th:first-child,
+        .tabela_previsao td:first-child {
+            border-left: 1px solid rgba(100, 100, 100, 1);
+        }
+
+        .tabela_previsao thead tr:first-child th {
+            border-top: 1px solid rgba(100, 100, 100, 1);
+        }
+
+        .tabela_previsao th,
+        .tabela_previsao td {
+            border-right: 1px solid rgba(100, 100, 100, 1);
+            border-bottom: 1px solid rgba(100, 100, 100, 1);
+            padding: 2px 2px;
+            text-align: center;
+            vertical-align: middle;
+            line-height: 1.15;
+        }
+
+        .tabela_previsao thead th {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            background: #fff;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .tabela_previsao thead tr:nth-child(1) th {
+            top: 0;
+            z-index: 7;
+            height: 24px;
+        }
+
+        .tabela_previsao thead tr:nth-child(2) th {
+            top: 24px;
+            z-index: 6;
+        }
+
+        .tabela_previsao tfoot td {
+            position: sticky;
+            bottom: 0;
+            z-index: 4;
+            background: #fff;
+            font-weight: 700;
+        }
+
+        .tabela_previsao .sticky-col {
+            position: sticky !important;
+            left: 0 !important;
+            z-index: 4;
+        }
+
+        .tabela_previsao tbody td.sticky-col {
+            z-index: 20 !important;
+            background: #fff !important;
+            box-shadow: 2px 0 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .tabela_previsao thead th.sticky-col {
+            z-index: 50 !important;
+            box-shadow: 2px 0 4px rgba(0, 0, 0, 0.12);
+        }
+
+        .tabela_previsao tfoot td.sticky-col {
+            z-index: 40 !important;
+            background: #fff !important;
+            box-shadow: 2px 0 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .tabela_previsao tbody tr:hover td {
+            background-color: rgba(220, 220, 220, 0.55);
+        }
+
+        .tabela_previsao tbody tr:hover .sticky-col {
+            background-color: rgba(220, 220, 220, 0.55) !important;
+        }
+
+        .jd-th-base {
+            color: #fff;
+            background: var(--prev-header) !important;
+            border-top: 1px solid rgba(100, 100, 100, 1);
+        }
+
+        .jd-th-mes {
+            color: #fff;
+            background: var(--prev-header-mes) !important;
+            font-size: 11px !important;
+        }
+
+        .jd-th-dia {
+            background: rgba(235, 247, 244, 1) !important;
+            color: #2f4050;
+            width: 23px;
+            min-width: 23px;
+            max-width: 23px;
+        }
+
+        .jd-dia-reduzido {
+            background: var(--prev-fds) !important;
+            color: rgba(202, 21, 39, 1) !important;
+            font-weight: bold;
+        }
+
+        .jd-identificacao {
+            white-space: nowrap;
+            width: 280px;
+            min-width: 280px;
+            max-width: 280px;
+            text-align: left !important;
+            background: #fff;
+            font-size: 8px;
+            overflow: hidden;
+            text-overflow: clip;
+        }
+
+        .jd-identificacao span {
+            white-space: nowrap;
+            display: inline-block;
+        }
+
+        .jd-dia-cell {
+            width: 23px;
+            min-width: 23px;
+            max-width: 23px;
+            height: 23px;
+            padding: 1px !important;
+        }
+
+        .jd-dia-fds {
+            background-color: var(--prev-fds) !important;
+        }
+
+        .presente-dia {
+            width: 17px;
+            height: 17px;
+            margin: 0 auto;
+        }
+
+        .presente-dia i {
+            display: none;
+        }
+
+        .ausente-dia {
+            width: 17px;
+            height: 17px;
+            margin: 0 auto;
+            border-radius: 4px;
+            color: #2f4050;
+            font-size: 6px;
+            line-height: 17px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .ausente-dia.lpf {
+            background-color: var(--prev-lpf);
+        }
+
+        .ausente-dia.lic {
+            background-color: var(--prev-lic);
+            color: #fff;
+        }
+
+        .ausente-dia.fnd {
+            background-color: var(--prev-fnd);
+            color: #313131;
+        }
+
+        .ausente-dia.dgm {
+            background-color: var(--prev-dgm);
+            color: #2f4050;
+        }
+
+        .ausente-dia.cbh {
+            background-color: var(--prev-cbh);
+            color: #2f4050;
+        }
+
+        .ausente-dia.outro {
+            background-color: var(--prev-outro);
+            color: #fff;
+        }
+
+        .jd-total-principal {
+            font-size: 14px;
+            font-weight: 800;
+            color: #ed5565;
+        }
+
+        .jd-footer-dia {
+            font-size: 8px;
+            line-height: 1.1;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .jd-footer-dia span {
+            display: block;
+        }
+
+        @media (max-width: 1400px) {
+            .jd-filter-grid {
+                grid-template-columns: 1.5fr 1fr;
+            }
+
+            .jd-content {
+                max-width: none;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .jd-filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            body {
+                overflow: auto;
+            }
+
+            .jd-page {
+                min-height: 100vh;
+                height: auto;
+            }
+
+            .jd-content {
+                min-height: 600px;
+            }
+        }
+
+        @page {
+            size: A4 landscape;
+            margin: 4mm;
+        }
+
+        {% if meses_selecionados|length == 1 %}
+            @page {
+                size: A4 landscape;
+                margin: 4mm;
+            }
+        {% else %}
+            @page {
+                size: A3 landscape;
+                margin: 5mm;
+            }
+        {% endif %}
+
+        @media print {
+            html,
+            body {
+                overflow: visible !important;
+                background: #fff !important;
+                height: auto !important;
+                width: auto !important;
+            }
+
+            body {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .jd-page {
+                height: auto !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+
+            .jd-toolbar,
+            .jd-actions,
+            .jd-search,
+            .jd-legenda {
+                display: none !important;
+            }
+
+            .jd-content {
+                border: none !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+                display: block !important;
+                max-width: none !important;
+                width: 100% !important;
+            }
+
+            .jd-report-header {
+                border: none !important;
+                display: block !important;
+                text-align: left !important;
+                padding: 0 0 4px 0 !important;
+                margin: 0 !important;
+            }
+
+            .jd-report-title,
+            .jd-report-title h2 {
+                text-align: left !important;
+            }
+
+            .jd-report-title h2 {
+                color: #1ab394 !important;
+                font-size: 12px !important;
+                font-weight: 800 !important;
+                line-height: 1.15 !important;
+                margin: 0 0 1.5mm 0 !important;
+                padding: 0 !important;
+                text-transform: uppercase !important;
+            }
+
+            .jd-report-title small {
+                display: block !important;
+                text-align: left !important;
+                font-size: 8px !important;
+                line-height: 1.1 !important;
+                color: #888 !important;
+                margin: 0 0 3mm 0 !important;
+            }
+
+            .jd-table-wrap {
+                overflow: visible !important;
+                width: 100% !important;
+            }
+
+            table.tabela_previsao {
+                width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
+                table-layout: fixed !important;
+                border-collapse: collapse !important;
+                margin: 0 auto !important;
+                background: #fff !important;
+            }
+
+            .col-identificacao-print {
+                width: 62mm !important;
+            }
+
+            .col-dia-print {
+                width: auto !important;
+            }
+
+            .tabela_previsao th,
+            .tabela_previsao td {
+                position: static !important;
+                border-right: 0.35px solid #666 !important;
+                border-bottom: 0.35px solid #666 !important;
+                padding: 0 !important;
+                text-align: center !important;
+                vertical-align: middle !important;
+                line-height: 1 !important;
+            }
+
+            .tabela_previsao th:first-child,
+            .tabela_previsao td:first-child {
+                border-left: 0.35px solid #666 !important;
+            }
+
+            .tabela_previsao thead tr:first-child th {
+                border-top: 0.35px solid #666 !important;
+            }
+
+            .tabela_previsao .sticky-col,
+            .tabela_previsao thead .sticky-col,
+            .tabela_previsao tbody .sticky-col,
+            .tabela_previsao tfoot .sticky-col {
+                position: static !important;
+                left: auto !important;
+                z-index: auto !important;
+            }
+
+            .jd-identificacao {
+                width: 62mm !important;
+                min-width: 62mm !important;
+                max-width: 62mm !important;
+                white-space: nowrap !important;
+                overflow: hidden !important;
+                text-overflow: clip !important;
+                font-size: 6.2px !important;
+                line-height: 1.05 !important;
+                text-align: left !important;
+                padding-left: 1.5mm !important;
+                padding-right: 1mm !important;
+                background: #fff !important;
+            }
+
+            .jd-identificacao span {
+                white-space: nowrap !important;
+                display: inline-block !important;
+                font-size: 6.2px !important;
+                line-height: 1.05 !important;
+            }
+
+            .jd-th-base.jd-identificacao {
+                background: var(--prev-header) !important;
+                color: #fff !important;
+                text-align: center !important;
+                vertical-align: middle !important;
+                padding-left: 0 !important;
+                font-size: 6px !important;
+                box-shadow: inset 0 0 0 9999px var(--prev-header) !important;
+            }
+
+            .jd-th-mes {
+                font-size: 7px !important;
+                height: 4.5mm !important;
+                line-height: 1 !important;
+            }
+
+            .jd-th-dia {
+                font-size: 5px !important;
+                height: 6mm !important;
+                line-height: 1 !important;
+                overflow: hidden !important;
+            }
+
+            .jd-th-dia span:first-child {
+                font-size: 6px !important;
+                line-height: 1 !important;
+            }
+
+            .jd-th-dia span:last-child {
+                font-size: 4.5px !important;
+                line-height: 1 !important;
+            }
+
+            .jd-dia-cell {
+                height: 5mm !important;
+                min-height: 5mm !important;
+                max-height: 5mm !important;
+                overflow: hidden !important;
+            }
+
+            .presente-dia,
+            .ausente-dia {
+                width: 3.4mm !important;
+                height: 3.4mm !important;
+                min-width: 3.4mm !important;
+                min-height: 3.4mm !important;
+                max-width: 3.4mm !important;
+                max-height: 3.4mm !important;
+                margin: 0 auto !important;
+                border-radius: 1mm !important;
+                line-height: 3.4mm !important;
+            }
+
+            .ausente-dia {
+                font-size: 3px !important;
+                font-weight: 800 !important;
+            }
+
+            .jd-footer-dia {
+                font-size: 4.5px !important;
+                line-height: 1 !important;
+                height: 7mm !important;
+                min-height: 7mm !important;
+                max-height: 7mm !important;
+                overflow: hidden !important;
+            }
+
+            .jd-footer-dia span {
+                display: block !important;
+                line-height: 1 !important;
+                font-size: 4.5px !important;
+            }
+
+            .jd-footer-dia span:last-child {
+                font-size: 5.5px !important;
+                font-weight: 800 !important;
+            }
+
+            .jd-total-principal {
+                font-size: 8px !important;
+            }
+
+            .tabela_previsao tbody td.jd-identificacao,
+            .tabela_previsao tfoot td.jd-identificacao {
+                text-align: left !important;
+                vertical-align: middle !important;
+            }
+
+            .ausente-dia.lpf {
+                background-color: var(--prev-lpf) !important;
+                box-shadow: inset 0 0 0 9999px var(--prev-lpf) !important;
+            }
+
+            .ausente-dia.lic {
+                background-color: var(--prev-lic) !important;
+                color: #fff !important;
+                box-shadow: inset 0 0 0 9999px var(--prev-lic) !important;
+            }
+
+            .ausente-dia.fnd {
+                background-color: var(--prev-fnd) !important;
+                box-shadow: inset 0 0 0 9999px var(--prev-fnd) !important;
+            }
+
+            .ausente-dia.dgm {
+                background-color: var(--prev-dgm) !important;
+                box-shadow: inset 0 0 0 9999px var(--prev-dgm) !important;
+            }
+
+            .ausente-dia.cbh {
+                background-color: var(--prev-cbh) !important;
+                box-shadow: inset 0 0 0 9999px var(--prev-cbh) !important;
+            }
+
+            .ausente-dia.outro {
+                background-color: var(--prev-outro) !important;
+                color: #fff !important;
+                box-shadow: inset 0 0 0 9999px var(--prev-outro) !important;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="jd-page">
+
+    <form method="get" class="jd-toolbar" id="formFiltrosPrevisao" action="{% url 'previsao_efetivo_geral_imprimir' %}">
+
+        <div class="jd-topline">
+            <div>
+                <h1 class="jd-title">Previsão do Efetivo</h1>
+                <div class="jd-subtitle">
+                    Registos encontrados: <b>{{ total_pessoas }}</b>
+                    · Ano: <b>{{ ano_selecionado }}</b>
+                    · Meses: <b>{{ meses_label }}</b>
+                    · Data: {{ hoje|date:"d/m/Y" }}
+                </div>
+            </div>
+
+            <div class="jd-actions">
+                <input type="text" id="pesquisaRapidaPrevisao" class="jd-search" placeholder="Pesquisa rápida...">
+
+                <button type="submit" class="btn btn-success btn-xs">
+                    <i class="fa fa-arrow-alt-right"></i> Filtrar
+                </button>
+
+                <a href="{% url 'previsao_efetivo_geral_imprimir' %}" class="btn btn-default btn-xs">
+                    <i class="fa fa-times"></i> Limpar
+                </a>
+
+                <button type="button" class="btn btn-primary btn-xs" onclick="window.print();">
+                    <i class="fa fa-print"></i> Imprimir
+                </button>
+
+                <button type="button" class="btn btn-info btn-xs" onclick="exportarTabelaPrevisaoExcel();">
+                    <i class="fa fa-file-excel"></i> Exportar Excel
+                </button>
+            </div>
+        </div>
+
+        <div class="jd-filter-grid">
+
+            <div class="jd-filter-box">
+                <div class="jd-filter-title">
+                    <span>Postos / Categorias</span>
+                    <label class="jd-check">
+                        <input type="checkbox" data-check-all=".jd-posto-check">
+                        Todos
+                    </label>
+                </div>
+
+                <div class="jd-filter-body">
+                    {% for grupo in grupos_postos %}
+                        <div class="jd-group">
+                            <label class="jd-check jd-group-name {{ grupo.classe }}">
+                                <input type="checkbox" data-check-all=".jd-posto-{{ grupo.key }}">
+                                {{ grupo.titulo }}
+                            </label>
+
+                            {% for posto in grupo.postos %}
+                                <label class="jd-check">
+                                    <input
+                                            type="checkbox"
+                                            name="{{ posto.param }}"
+                                            value="{{ posto.abreviatura }}"
+                                            class="jd-posto-check jd-posto-{{ grupo.key }}"
+                                            {% if posto.selecionado %}checked{% endif %}
+                                    >
+                                    {{ posto.abreviatura }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="jd-filter-separator"></div>
+
+                <label class="jd-check jd-qualificacao-label">
+                    Qualificação:
+                    <select name="get_qualificacao" class="jd-select jd-select-qualificacao">
+                        <option value="" {% if not qualificacao %}selected{% endif %}>Todas as qualificações</option>
+
+                        {% for qualif in qualif_ofi_qp %}
+                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                        {% endfor %}
+
+                        {% for qualif in qualif_sar_qp %}
+                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                        {% endfor %}
+
+                        {% for qualif in qualif_pra_qp %}
+                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                        {% endfor %}
+
+                        {% for qualif in qualif_ofi_rv_rc %}
+                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                        {% endfor %}
+
+                        {% for qualif in qualif_sar_rv_rc %}
+                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                        {% endfor %}
+
+                        {% for qualif in qualif_pra_rv_rc %}
+                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </div>
+
+            <div class="jd-filter-box">
+                <div class="jd-filter-title">
+                    <span>Subunidades</span>
+                    <label class="jd-check">
+                        <input type="checkbox" data-check-all=".jd-subunidade-check">
+                        Todas
+                    </label>
+                </div>
+
+                <div class="jd-filter-body">
+                    {% for sub in subunidades %}
+                        <label class="jd-check">
+                            <input
+                                    type="checkbox"
+                                    name="{{ sub.param }}"
+                                    value="{{ sub.valor }}"
+                                    class="jd-subunidade-check"
+                                    {% if sub.selecionado %}checked{% endif %}
+                            >
+                            {{ sub.label }}
+                        </label>
+                    {% endfor %}
+
+                    <div class="jd-filter-separator"></div>
+
+                    <label class="jd-check">
+                        <input
+                                type="radio"
+                                name="get_org_sim"
+                                value="1"
+                                class="organico"
+                                {% if organico_sim == False and organico_nao == False %}checked{% endif %}
+                        >
+                        Orgânico
+                    </label>
+
+                    <label class="jd-check">
+                        <input
+                                type="radio"
+                                name="get_org_nao"
+                                value="1"
+                                class="organico"
+                                {% if organico_sim == True and organico_nao == True %}checked{% endif %}
+                        >
+                        Não Orgânico
+                    </label>
+
+
+                </div>
+            </div>
+
+            <div class="jd-filter-box">
+                <div class="jd-filter-title">
+                    <span>Meses / Ano</span>
+                    <label class="jd-check">
+                        <input type="checkbox" data-check-all=".jd-mes-check">
+                        Todos
+                    </label>
+                </div>
+
+                <div class="jd-filter-body">
+                    <div class="jd-meses-grid">
+                        {% for mes in meses %}
+                            <label class="jd-check">
+                                <input
+                                        type="checkbox"
+                                        name="months"
+                                        value="{{ mes.numero }}"
+                                        class="jd-mes-check"
+                                        {% if mes.selecionado %}checked{% endif %}
+                                >
+                                {{ mes.nome }}
+                            </label>
+                        {% endfor %}
+                    </div>
+
+                    <div class="jd-filter-separator"></div>
+
+                    <div class="jd-ano-opcoes">
+                        <label class="jd-check">
+                            Ano:
+                            <select name="year" id="year" class="jd-select">
+                                {% for y in anos %}
+                                    <option value="{{ y }}" {% if y == ano_selecionado %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </form>
+
+    <div class="jd-content">
+
+        <div class="jd-report-header">
+            <div class="jd-report-title">
+                <h2>
+                    PREVISÃO DO EFETIVO {{ ano_selecionado }}
+                </h2>
+                <small>
+                    {{ meses_label }}
+                    · {{ postos_label }}
+                    · {{ subunidades_label }}
+                    · {{ organico_label }}
+                    · {{ qualificacao_label }}
+                </small>
+            </div>
+
+            <div class="jd-legenda">
+                <span><i class="jd-square presente"></i> Presente</span>
+                <span><i class="jd-square lpf"></i> LPF</span>
+                <span><i class="jd-square lic"></i> LIC</span>
+                <span><i class="jd-square fnd"></i> FND</span>
+                <span><i class="jd-square dgm"></i> DGM</span>
+                <span><i class="jd-square cbh"></i> CBH</span>
+                <span><i class="jd-square fds"></i> Fim semana / feriado</span>
+            </div>
+        </div>
+
+        {% if meses_selecionados|length > 2 %}
+
+            <div class="jd-empty">
+                Só é possível selecionar no máximo 2 meses para filtrar.
+            </div>
+
+        {% elif tem_filtros_base %}
+
+            <div class="jd-table-wrap">
+
+                <table id="tabela_pessoas" class="tabela_previsao">
+                    <colgroup>
+                        <col class="col-identificacao-print">
+                        {% for day in dias %}
+                            <col class="col-dia-print">
+                        {% endfor %}
+                    </colgroup>
+
+                    <thead>
+                    <tr>
+                        <th rowspan="2" class="jd-th-base sticky-col jd-identificacao">
+                            IDENTIFICAÇÃO
+                        </th>
+
+                        {% for mes in meses_cabecalho %}
+                            <th colspan="{{ mes.colspan }}" class="jd-th-mes">
+                                {{ mes.nome }}
+                            </th>
+                        {% endfor %}
+                    </tr>
+
+                    <tr>
+                        {% for day in dias %}
+                            <th
+                                    class="jd-th-dia {% if day in feriados or day.weekday == 5 or day.weekday == 6 %}jd-dia-reduzido{% endif %}"
+                                    title="{{ day|date:'d/m/Y' }}"
+                            >
+                                <span style="font-size: 11px; font-weight: 700;">{{ day|date:"d" }}</span>
+                                <br>
+                                <span style="font-size: 7px; font-weight: 400;">{{ day|date:"D" }}</span>
+                            </th>
+                        {% endfor %}
+                    </tr>
+                    </thead>
+
+                    <tbody>
+                    {% for pessoa, dias_presenca in dados.items %}
+                        <tr data-search="{{ pessoa }} {{ pessoa.pessoa_vinculada }} {{ pessoa.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }} {{ pessoa.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }} {{ qualificacao }}">
+                            <td class="sticky-col jd-identificacao" title="{{ pessoa.pessoa_vinculada }}">
+                                <span>{{ pessoa.pessoa_vinculada }}</span>
+                            </td>
+
+                            {% for day in dias %}
+
+                                {% if day in dias_presenca %}
+                                    <td class="jd-dia-cell {% if day in feriados or day.weekday == 5 or day.weekday == 6 %}jd-dia-fds{% endif %}">
+                                        {% with periodo=periodos_por_dia|get_item:pessoa|get_item:day %}
+                                            {% if pessoa|filter_situacao_diaria_licenca_ferias:day %}
+                                                <div title="{% if periodo %}{% if periodo.tipo_licenca %}{{ periodo.tipo_licenca }} - {% endif %}De {{ periodo.inicio_ajustado|date:'d/m/Y' }} até {{ periodo.fim_ajustado|date:'d/m/Y' }}{% else %}{{ day|date:'d/m/Y' }}{% endif %}" class="ausente-dia lpf">LPF</div>
+
+                                            {% elif pessoa|filter_situacao_diaria_licenca:day %}
+                                                <div title="{% if periodo %}{% if periodo.tipo_licenca %}{{ periodo.tipo_licenca }} - {% endif %}De {{ periodo.inicio_ajustado|date:'d/m/Y' }} até {{ periodo.fim_ajustado|date:'d/m/Y' }}{% else %}{{ day|date:'d/m/Y' }}{% endif %}" class="ausente-dia lic">LIC</div>
+
+                                            {% elif pessoa|filter_situacao_diaria_diligencia_fnd:day %}
+                                                <div title="{% if periodo %}{% if periodo.tipo_licenca %}{{ periodo.tipo_licenca }} - {% endif %}De {{ periodo.inicio_ajustado|date:'d/m/Y' }} até {{ periodo.fim_ajustado|date:'d/m/Y' }}{% else %}{{ day|date:'d/m/Y' }}{% endif %}" class="ausente-dia fnd">FND</div>
+
+                                            {% elif pessoa|filter_situacao_diaria_diligencia_guia_marcha:day %}
+                                                <div title="{% if periodo %}{% if periodo.tipo_licenca %}{{ periodo.tipo_licenca }} - {% endif %}De {{ periodo.inicio_ajustado|date:'d/m/Y' }} até {{ periodo.fim_ajustado|date:'d/m/Y' }}{% else %}{{ day|date:'d/m/Y' }}{% endif %}" class="ausente-dia dgm">DGM</div>
+
+                                            {% elif pessoa|filter_situacao_diaria_cit_convalescenca_baixa_hospitalar:day %}
+                                                <div title="{% if periodo %}{% if periodo.tipo_licenca %}{{ periodo.tipo_licenca }} - {% endif %}De {{ periodo.inicio_ajustado|date:'d/m/Y' }} até {{ periodo.fim_ajustado|date:'d/m/Y' }}{% else %}{{ day|date:'d/m/Y' }}{% endif %}" class="ausente-dia cbh">CBH</div>
+
+                                            {% else %}
+                                                <div title="{% if periodo %}{% if periodo.tipo_licenca %}{{ periodo.tipo_licenca }} - {% endif %}De {{ periodo.inicio_ajustado|date:'d/m/Y' }} até {{ periodo.fim_ajustado|date:'d/m/Y' }}{% else %}{{ day|date:'d/m/Y' }}{% endif %}" class="ausente-dia outro"></div>
+                                            {% endif %}
+                                        {% endwith %}
+                                    </td>
+
+                                {% else %}
+
+                                    <td class="jd-dia-cell {% if day in feriados or day.weekday == 5 or day.weekday == 6 %}jd-dia-fds{% endif %}">
+                                        <div title="{{ day|date:'d/m/Y' }}" class="presente-dia">
+                                            <i>1</i>
+                                        </div>
+                                    </td>
+
+                                {% endif %}
+
+                            {% endfor %}
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="{{ tit_colspan }}" class="jd-empty">
+                                Não existem militares/civis para os filtros selecionados.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+
+                    <tfoot>
+                    <tr>
+                        <td class="sticky-col jd-identificacao">
+                            <b>TOTAL:</b>
+                            <span class="jd-total-principal" id="total_linhas"></span>
+                        </td>
+
+                        {% for day in dias %}
+                            <td
+                                    class="jd-footer-dia {% if day in feriados or day.weekday == 5 or day.weekday == 6 %}jd-dia-fds{% endif %}"
+                                    data-dia="{{ day|date:'d/m/Y' }}"
+                            ></td>
+                        {% endfor %}
+                    </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+        {% else %}
+
+            <div class="jd-empty">
+                Selecione postos/categorias e subunidades para visualizar a previsão do efetivo.
+            </div>
+
+        {% endif %}
+
+    </div>
+</div>
+
+{% include "js.html" %}
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        inicializarCheckAllJD();
+        inicializarPesquisaRapidaPrevisao();
+        validarMaximoDoisMeses();
+        calcularTotaisPrevisao();
+        inicializarRadiosOrganico();
+    });
+
+    function inicializarCheckAllJD() {
+        document.querySelectorAll("[data-check-all]").forEach(function (checkAll) {
+            const seletor = checkAll.getAttribute("data-check-all");
+            const checks = Array.from(document.querySelectorAll(seletor));
+
+            function atualizarEstadoPai() {
+                if (!checks.length) {
+                    checkAll.checked = false;
+                    checkAll.indeterminate = false;
+                    return;
+                }
+
+                const totalSelecionados = checks.filter(function (c) {
+                    return c.checked;
+                }).length;
+
+                checkAll.checked = totalSelecionados === checks.length;
+                checkAll.indeterminate = totalSelecionados > 0 && totalSelecionados < checks.length;
+            }
+
+            checkAll.addEventListener("change", function () {
+                checks.forEach(function (check) {
+                    check.checked = checkAll.checked;
+                });
+
+                document.querySelectorAll("[data-check-all]").forEach(function (pai) {
+                    const seletorPai = pai.getAttribute("data-check-all");
+                    const checksPai = Array.from(document.querySelectorAll(seletorPai));
+
+                    if (!checksPai.length) {
+                        pai.checked = false;
+                        pai.indeterminate = false;
+                        return;
+                    }
+
+                    const totalPai = checksPai.filter(function (c) {
+                        return c.checked;
+                    }).length;
+
+                    pai.checked = totalPai === checksPai.length;
+                    pai.indeterminate = totalPai > 0 && totalPai < checksPai.length;
+                });
+
+                atualizarEstadoPai();
+            });
+
+            checks.forEach(function (check) {
+                check.addEventListener("change", function () {
+                    atualizarEstadoPai();
+
+                    document.querySelectorAll("[data-check-all]").forEach(function (pai) {
+                        const seletorPai = pai.getAttribute("data-check-all");
+                        const checksPai = Array.from(document.querySelectorAll(seletorPai));
+
+                        if (!checksPai.length) {
+                            pai.checked = false;
+                            pai.indeterminate = false;
+                            return;
+                        }
+
+                        const totalPai = checksPai.filter(function (c) {
+                            return c.checked;
+                        }).length;
+
+                        pai.checked = totalPai === checksPai.length;
+                        pai.indeterminate = totalPai > 0 && totalPai < checksPai.length;
+                    });
+                });
+            });
+
+            atualizarEstadoPai();
+        });
+    }
+
+    function inicializarPesquisaRapidaPrevisao() {
+        const input = document.getElementById("pesquisaRapidaPrevisao");
+
+        if (!input) {
+            return;
+        }
+
+        input.addEventListener("keyup", function () {
+            const termo = input.value.toLowerCase().trim();
+
+            document.querySelectorAll("[data-search]").forEach(function (linha) {
+                const texto = (linha.getAttribute("data-search") || "").toLowerCase();
+
+                if (texto.indexOf(termo) !== -1) {
+                    linha.style.display = "";
+                } else {
+                    linha.style.display = "none";
+                }
+            });
+
+            calcularTotaisPrevisao();
+        });
+    }
+
+    function validarMaximoDoisMeses() {
+        const checkboxes = document.querySelectorAll(".jd-mes-check");
+
+        checkboxes.forEach(function (checkbox) {
+            checkbox.addEventListener("change", function () {
+                const selecionados = document.querySelectorAll(".jd-mes-check:checked");
+
+                if (selecionados.length > 2) {
+                    checkbox.checked = false;
+                    alert("Só é possível selecionar no máximo 2 meses.");
+                }
+            });
+        });
+    }
+
+    function calcularTotaisPrevisao() {
+        const tabela = document.getElementById("tabela_pessoas");
+
+        if (!tabela) {
+            return;
+        }
+
+        const linhasVisiveis = Array.from(tabela.querySelectorAll("tbody tr")).filter(function (linha) {
+            return linha.style.display !== "none" && linha.offsetParent !== null;
+        });
+
+        const totalLinhas = document.getElementById("total_linhas");
+        if (totalLinhas) {
+            totalLinhas.textContent = linhasVisiveis.length;
+        }
+
+        const footerCells = tabela.querySelectorAll("tfoot td");
+
+        footerCells.forEach(function (cell, columnIndex) {
+            if (columnIndex === 0) {
+                return;
+            }
+
+            let totalPresentes = 0;
+            let totalValidos = 0;
+
+            linhasVisiveis.forEach(function (linha) {
+                const cellDia = linha.querySelector("td:nth-child(" + (columnIndex + 1) + ")");
+
+                if (!cellDia) {
+                    return;
+                }
+
+                totalValidos++;
+
+                if (cellDia.querySelector(".presente-dia")) {
+                    totalPresentes++;
+                }
+            });
+
+            const percentagem = totalValidos > 0 ? (totalPresentes / totalValidos) * 100 : 0;
+            const minimo = {% if pracas_ou == 1 and oficiais_ou == 0 and sargentos_ou == 0 and civis_ou == 0 %}{{ int_minimo_pracas }}{% else %}{{ int_minimo_graduados }}{% endif %};
+
+            cell.innerHTML = "";
+
+            const spanValidos = document.createElement("span");
+            spanValidos.textContent = totalValidos;
+            spanValidos.style.fontSize = "8px";
+
+            const spanPercentagem = document.createElement("span");
+            spanPercentagem.textContent = percentagem.toFixed(0) + "%";
+            spanPercentagem.style.fontSize = "8px";
+
+            const spanPresentes = document.createElement("span");
+            spanPresentes.textContent = totalPresentes;
+            spanPresentes.style.fontSize = "10px";
+            spanPresentes.style.fontWeight = "800";
+
+            cell.appendChild(spanValidos);
+            cell.appendChild(spanPercentagem);
+            cell.appendChild(spanPresentes);
+
+            if (percentagem < minimo) {
+                cell.style.backgroundColor = "#ffb3b3";
+            } else {
+                cell.style.backgroundColor = "#b3ffc9";
+            }
+        });
+    }
+
+    function inicializarRadiosOrganico() {
+        const radios = document.querySelectorAll(".organico");
+
+        radios.forEach(function (radio) {
+            radio.addEventListener("change", function () {
+                radios.forEach(function (outro) {
+                    if (outro !== radio) {
+                        outro.checked = false;
+                    }
+                });
+            });
+        });
+    }
+
+    function exportarTabelaPrevisaoExcel() {
+        const tabela = document.getElementById("tabela_pessoas");
+
+        if (!tabela) {
+            alert("Não existe tabela para exportar.");
+            return;
+        }
+
+        const html = `
+            <html>
+                <head>
+                    <meta charset="utf-8">
+                </head>
+                <body>
+                    ${tabela.outerHTML}
+                </body>
+            </html>
+        `;
+
+        const blob = new Blob([html], {
+            type: "application/vnd.ms-excel;charset=utf-8;"
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = "previsao_efetivo_geral_{{ ano_selecionado }}.xls";
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(url);
+    }
+</script>
+
+</body>
+</html>
