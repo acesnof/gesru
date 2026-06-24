@@ -23,7 +23,66 @@ admin.site.register(SituacoesDiarias)
 admin.site.register(IndicacoesParaMarcarFerias)
 
 admin.site.register(IntrevaloParaMarcarFerias)
-admin.site.register(PostosCategoriasCivis)
+from django.contrib import admin
+
+from .models import PostosCategoriasCivis, PostosCategoriasCivisFiltros
+
+
+@admin.register(PostosCategoriasCivis)
+class PostosCategoriasCivisAdmin(admin.ModelAdmin):
+    list_display = (
+        'abreviatura',
+        'extenso',
+        'situacao_geral',
+        'ordem',
+    )
+
+    search_fields = (
+        'abreviatura',
+        'extenso',
+    )
+
+    list_filter = (
+        'situacao_geral',
+    )
+
+    ordering = (
+        'ordem',
+    )
+
+
+@admin.register(PostosCategoriasCivisFiltros)
+class PostosCategoriasCivisFiltrosAdmin(admin.ModelAdmin):
+    filter_horizontal = (
+        'postos_categorias_civis',
+    )
+
+    def has_add_permission(self, request):
+        """
+        Permite adicionar apenas se ainda não existir nenhum registo.
+
+        Ou seja:
+        - 0 registos: aparece o botão Adicionar
+        - 1 registo: deixa de aparecer o botão Adicionar
+        """
+        total_registos = PostosCategoriasCivisFiltros.objects.count()
+
+        if total_registos >= 1:
+            return False
+
+        return super().has_add_permission(request)
+
+    def has_delete_permission(self, request, obj=None):
+        """
+        Opcional:
+        impede apagar o único registo de configuração.
+
+        Assim garantimos que, depois de criado, este conjunto de postos
+        fica sempre disponível para ser editado.
+        """
+        return False
+
+
 admin.site.register(ExtensoesPosto)
 admin.site.register(CategoriasMilitares)
 admin.site.register(SubCategoriasMilitares)

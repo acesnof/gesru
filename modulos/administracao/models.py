@@ -389,6 +389,25 @@ class PostosCategoriasCivis(models.Model):
 auditlog.register(PostosCategoriasCivis)
 
 
+class PostosCategoriasCivisFiltros(models.Model):
+    class Meta:
+        ordering = ['id']
+        verbose_name = 'Militar - Posto/Categoria Civil - Visível no Filtro'
+        verbose_name_plural = 'Militar - Postos/Categorias Civis - Visíveis nos Filtros'
+
+    postos_categorias_civis = models.ManyToManyField(
+        PostosCategoriasCivis,
+        blank=True,
+        verbose_name='Posto(s)/Categoria(s) Civil(is)'
+    )
+
+    def __str__(self):
+        return 'Postos/Categorias Civis visíveis nos filtros'
+
+
+auditlog.register(PostosCategoriasCivisFiltros)
+
+
 class CategoriasMilitares(models.Model):
     class Meta:
         ordering = ['ordem']
