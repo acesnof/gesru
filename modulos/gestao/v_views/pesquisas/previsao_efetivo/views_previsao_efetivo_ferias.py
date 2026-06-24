@@ -237,11 +237,19 @@ def planeamento_ferias_anual_geral_imprimir(request):
     # Ano / meses / dias
     # ============================================================
     ano_atual = hoje.year
-    anos = list(range(ano_atual, 2051))
+
+    # A pesquisa por anos começa sempre em 2019 e termina 10 anos à frente do ano atual.
+    # Exemplo: em 2026 mostra de 2019 até 2036; em 2027 mostra de 2019 até 2037.
+    ano_inicio_pesquisa = 2019
+    ano_fim_pesquisa = ano_atual + 10
+    anos = list(range(ano_inicio_pesquisa, ano_fim_pesquisa + 1))
 
     try:
         ano_selecionado = int(params.get("year", ano_atual))
     except (TypeError, ValueError):
+        ano_selecionado = ano_atual
+
+    if ano_selecionado < ano_inicio_pesquisa or ano_selecionado > ano_fim_pesquisa:
         ano_selecionado = ano_atual
 
     nomes_meses = {
@@ -788,11 +796,19 @@ def planeamento_ferias_anual_impedimentos_imprimir(request):
     # Ano / meses / dias
     # ============================================================
     ano_atual = hoje.year
-    anos = list(range(ano_atual, 2051))
+
+    # A pesquisa por anos começa sempre em 2019 e termina 10 anos à frente do ano atual.
+    # Exemplo: em 2026 mostra de 2019 até 2036; em 2027 mostra de 2019 até 2037.
+    ano_inicio_pesquisa = 2019
+    ano_fim_pesquisa = ano_atual + 10
+    anos = list(range(ano_inicio_pesquisa, ano_fim_pesquisa + 1))
 
     try:
         ano_selecionado = int(params.get("year", ano_atual))
     except (TypeError, ValueError):
+        ano_selecionado = ano_atual
+
+    if ano_selecionado < ano_inicio_pesquisa or ano_selecionado > ano_fim_pesquisa:
         ano_selecionado = ano_atual
 
     meses_selecionados = params.getlist("months")
@@ -1181,11 +1197,19 @@ def planeamento_ferias_anual_servico_interno_imprimir(request):
     # Ano / meses / dias
     # ============================================================
     ano_atual = hoje.year
-    anos = list(range(ano_atual, 2051))
+
+    # A pesquisa por anos começa sempre em 2019 e termina 10 anos à frente do ano atual.
+    # Exemplo: em 2026 mostra de 2019 até 2036; em 2027 mostra de 2019 até 2037.
+    ano_inicio_pesquisa = 2019
+    ano_fim_pesquisa = ano_atual + 10
+    anos = list(range(ano_inicio_pesquisa, ano_fim_pesquisa + 1))
 
     try:
         ano_selecionado = int(params.get("year", ano_atual))
     except (TypeError, ValueError):
+        ano_selecionado = ano_atual
+
+    if ano_selecionado < ano_inicio_pesquisa or ano_selecionado > ano_fim_pesquisa:
         ano_selecionado = ano_atual
 
     meses_validos = [f"{i:02d}" for i in range(1, 13)]
@@ -1606,11 +1630,19 @@ def planeamento_ferias_anual_servico_externo_imprimir(request):
     # Ano / meses / dias
     # ============================================================
     ano_atual = hoje.year
-    anos = list(range(ano_atual, 2051))
+
+    # A pesquisa por anos começa sempre em 2019 e termina 10 anos à frente do ano atual.
+    # Exemplo: em 2026 mostra de 2019 até 2036; em 2027 mostra de 2019 até 2037.
+    ano_inicio_pesquisa = 2019
+    ano_fim_pesquisa = ano_atual + 10
+    anos = list(range(ano_inicio_pesquisa, ano_fim_pesquisa + 1))
 
     try:
         ano_selecionado = int(params.get("year", ano_atual))
     except (TypeError, ValueError):
+        ano_selecionado = ano_atual
+
+    if ano_selecionado < ano_inicio_pesquisa or ano_selecionado > ano_fim_pesquisa:
         ano_selecionado = ano_atual
 
     meses_validos = [f"{i:02d}" for i in range(1, 13)]
