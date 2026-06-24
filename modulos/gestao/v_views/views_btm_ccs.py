@@ -1168,7 +1168,6 @@ def btm_ccs_carreira_certificacoes_apagar(request, pk=None, pkk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
 def btm_ccs_carreira_justica_disciplina(request, pk=None):
-
     context = construir_contexto_carreira_jd(pk)
 
     return render(
@@ -4186,6 +4185,170 @@ def _data_pt(data):
     return data.strftime("%d/%m/%Y")
 
 
+def _normalizar_texto_jd(valor):
+    """
+    Normaliza texto para comparações:
+    - converte None para "";
+    - remove espaços;
+    - passa para minúsculas;
+    - remove acentuação.
+
+    Assim "Praças", "Pracas", "praças" e "PRACAS" são tratados da mesma forma.
+    """
+    if valor in [None, ""]:
+        return ""
+
+    texto = str(valor).strip().lower()
+    texto = unicodedata.normalize("NFKD", texto)
+    texto = "".join(
+        caracter
+        for caracter in texto
+        if not unicodedata.combining(caracter)
+    )
+
+    return texto
+
+
+def _obter_key_categoria_militar_jd(categoria):
+    """
+    Identifica se uma CategoriaMilitar corresponde a:
+    - oficiais
+    - sargentos
+    - pracas
+
+    Usa o extenso e a abreviatura da categoria.
+    """
+    texto = " ".join([
+        _normalizar_texto_jd(getattr(categoria, "extenso", "")),
+        _normalizar_texto_jd(getattr(categoria, "abreviatura", "")),
+    ])
+
+    if "oficial" in texto or "oficiais" in texto:
+        return "oficiais"
+
+    if "sargento" in texto or "sargentos" in texto:
+        return "sargentos"
+
+    if "praca" in texto or "pracas" in texto:
+        return "pracas"
+
+    return ""
+
+
+def _obter_grupos_postos_jd_dinamicos(request):
+    """
+    Devolve:
+    - grupos_postos
+    - postos_selecionados
+
+    Regra:
+    1. Só aparecem postos configurados em PostosCategoriasCivisFiltros.
+    2. A ordem vem de PostosCategoriasCivis.ordem.
+    3. A abreviatura vem de PostosCategoriasCivis.abreviatura.
+    4. Oficiais/Sargentos/Praças vêm de CategoriasMilitares.
+    5. Tudo o que não for Oficial, Sargento ou Praça entra em Civis.
+    """
+
+    grupos_postos_dict = {
+        "oficiais": {
+            "key": "oficiais",
+            "titulo": "Oficiais",
+            "classe": "text-danger",
+            "postos": [],
+        },
+        "sargentos": {
+            "key": "sargentos",
+            "titulo": "Sargentos",
+            "classe": "text-navy",
+            "postos": [],
+        },
+        "pracas": {
+            "key": "pracas",
+            "titulo": "Praças",
+            "classe": "text-warning",
+            "postos": [],
+        },
+        "civis": {
+            "key": "civis",
+            "titulo": "Civis",
+            "classe": "text-success",
+            "postos": [],
+        },
+    }
+
+    postos_filtro_config = PostosCategoriasCivisFiltros.objects.first()
+
+    if postos_filtro_config:
+        postos_visiveis_filtro = (
+            postos_filtro_config.postos_categorias_civis
+            .filter(abreviatura__isnull=False)
+            .exclude(abreviatura="")
+            .order_by("ordem", "id")
+        )
+    else:
+        postos_visiveis_filtro = []
+
+    mapa_posto_para_grupo_militar = {}
+
+    categorias_militares = (
+        CategoriasMilitares.objects
+        .prefetch_related("postos_categorias_civis")
+        .order_by("ordem", "id")
+    )
+
+    for categoria in categorias_militares:
+        grupo_key = _obter_key_categoria_militar_jd(categoria)
+
+        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
+            continue
+
+        for posto_categoria_civil in categoria.postos_categorias_civis.all():
+            mapa_posto_para_grupo_militar[posto_categoria_civil.id] = grupo_key
+
+    postos_selecionados = []
+
+    for posto in postos_visiveis_filtro:
+        abreviatura = (posto.abreviatura or "").strip()
+
+        if not abreviatura:
+            continue
+
+        grupo_key = mapa_posto_para_grupo_militar.get(posto.id, "civis")
+
+        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
+            grupo_key = "civis"
+
+        param = f"get_posto_{posto.id}"
+        selecionado = _param_ativo(request, param)
+
+        grupos_postos_dict[grupo_key]["postos"].append({
+            "id": posto.id,
+            "param": param,
+            "abreviatura": abreviatura,
+            "ordem": posto.ordem,
+            "selecionado": selecionado,
+        })
+
+        if selecionado:
+            postos_selecionados.append(abreviatura)
+
+    grupos_postos = []
+
+    for key in ["oficiais", "sargentos", "pracas", "civis"]:
+        grupo = grupos_postos_dict[key]
+
+        if not grupo["postos"]:
+            continue
+
+        grupo["algum"] = any(posto["selecionado"] for posto in grupo["postos"])
+
+        grupo["todos"] = all(posto["selecionado"] for posto in grupo["postos"])
+
+        grupos_postos.append(grupo)
+
+    return grupos_postos, postos_selecionados
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_btm_ccs_secretaria, login_url="/acesso_negado/")
 def btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores(request):
@@ -4194,33 +4357,14 @@ def btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores(reques
     mostrar_condecoracoes = _param_ativo(request, "get_cond")
     mostrar_louvores = _param_ativo(request, "get_louv")
 
-    postos_selecionados = []
-    grupos_postos = []
+    # ============================================================
+    # Postos / Categorias dinâmicos
+    # ============================================================
+    grupos_postos, postos_selecionados = _obter_grupos_postos_jd_dinamicos(request)
 
-    for grupo_key, grupo in POSTOS_GRUPOS_JD.items():
-        postos_do_grupo = []
-
-        for param, abreviatura in grupo["postos"]:
-            selecionado = _param_ativo(request, param)
-
-            postos_do_grupo.append({
-                "param": param,
-                "abreviatura": abreviatura,
-                "selecionado": selecionado,
-            })
-
-            if selecionado:
-                postos_selecionados.append(abreviatura)
-
-        grupos_postos.append({
-            "key": grupo_key,
-            "titulo": grupo["titulo"],
-            "classe": grupo["classe"],
-            "postos": postos_do_grupo,
-            "algum": any(p["selecionado"] for p in postos_do_grupo),
-            "todos": all(p["selecionado"] for p in postos_do_grupo),
-        })
-
+    # ============================================================
+    # Subunidade fixa da CCS/BTm
+    # ============================================================
     subunidades = [
         {
             "param": "get_ccs_btm",
@@ -4235,11 +4379,15 @@ def btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores(reques
     tem_filtros_base = bool(postos_selecionados)
 
     tipos_condecoracoes = list(
-        TiposCondecoracoes.objects.all().order_by("ordem", "abreviatura")
+        TiposCondecoracoes.objects
+        .all()
+        .order_by("ordem", "abreviatura")
     )
 
     entidades_louvores = list(
-        EntidadesLouvores.objects.all().order_by("ordem", "abreviatura")
+        EntidadesLouvores.objects
+        .all()
+        .order_by("ordem", "abreviatura")
     )
 
     dados = []
@@ -4268,23 +4416,30 @@ def btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores(reques
             .prefetch_related(
                 Prefetch(
                     "user__pessoa_vinculada_jd_condecoracoes",
-                    queryset=PessoaVinculadaCarreiraJDCondecoracoes.objects
-                    .select_related("condecoracao")
-                    .prefetch_related(
-                        Prefetch(
-                            "louvores_cativos",
-                            queryset=PessoaVinculadaCarreiraJDLouvores.objects.select_related("entidade"),
+                    queryset=(
+                        PessoaVinculadaCarreiraJDCondecoracoes.objects
+                        .select_related("condecoracao")
+                        .prefetch_related(
+                            Prefetch(
+                                "louvores_cativos",
+                                queryset=(
+                                    PessoaVinculadaCarreiraJDLouvores.objects
+                                    .select_related("entidade")
+                                ),
+                            )
                         )
-                    )
-                    .order_by("-data"),
+                        .order_by("-data")
+                    ),
                     to_attr="jd_condecoracoes_prefetch",
                 ),
                 Prefetch(
                     "user__pessoa_vinculada_jd_louvores",
-                    queryset=PessoaVinculadaCarreiraJDLouvores.objects
-                    .select_related("entidade")
-                    .filter(verificacao=True)
-                    .order_by("-data"),
+                    queryset=(
+                        PessoaVinculadaCarreiraJDLouvores.objects
+                        .select_related("entidade")
+                        .filter(verificacao=True)
+                        .order_by("-data")
+                    ),
                     to_attr="jd_louvores_prefetch",
                 ),
             )
@@ -4300,11 +4455,13 @@ def btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores(reques
             louvores_user = getattr(user, "jd_louvores_prefetch", [])
 
             condecoracoes_por_tipo = {
-                tipo.id: [] for tipo in tipos_condecoracoes
+                tipo.id: []
+                for tipo in tipos_condecoracoes
             }
 
             louvores_por_entidade = {
-                entidade.id: [] for entidade in entidades_louvores
+                entidade.id: []
+                for entidade in entidades_louvores
             }
 
             louvores_cativos_ids = set()
@@ -4322,7 +4479,11 @@ def btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores(reques
                         "data": louvor_cativo.data,
                         "data_fmt": _data_pt(louvor_cativo.data),
                         "elegivel_para": louvor_cativo.elegivel_para,
-                        "entidade": louvor_cativo.entidade.abreviatura if louvor_cativo.entidade else "Desconhecida",
+                        "entidade": (
+                            louvor_cativo.entidade.abreviatura
+                            if louvor_cativo.entidade
+                            else "Desconhecida"
+                        ),
                     })
 
                 condecoracoes_por_tipo[condecoracao.condecoracao.id].append({
@@ -4338,7 +4499,10 @@ def btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores(reques
                 cativo_para = [
                     condecoracao.condecoracao.abreviatura
                     for condecoracao in condecoracoes_user
-                    if condecoracao.condecoracao and louvor in list(condecoracao.louvores_cativos.all())
+                    if (
+                            condecoracao.condecoracao and
+                            louvor in list(condecoracao.louvores_cativos.all())
+                    )
                 ]
 
                 louvores_por_entidade[louvor.entidade.id].append({
@@ -4363,29 +4527,62 @@ def btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores(reques
             datas_louvores_unidade = [
                 louvor.data
                 for louvor in louvores_user
-                if louvor.data and (
-                        louvor.louvor_fora_un is False or louvor.louvor_fora_un is None
+                if (
+                        louvor.data and
+                        (
+                                louvor.louvor_fora_un is False or
+                                louvor.louvor_fora_un is None
+                        )
                 )
             ]
 
-            ultima_condecoracao = max(datas_condecoracoes) if datas_condecoracoes else None
-            ultimo_louvor = max(datas_louvores) if datas_louvores else None
-            ultimo_louvor_unidade = max(datas_louvores_unidade) if datas_louvores_unidade else None
+            ultima_condecoracao = (
+                max(datas_condecoracoes)
+                if datas_condecoracoes
+                else None
+            )
+
+            ultimo_louvor = (
+                max(datas_louvores)
+                if datas_louvores
+                else None
+            )
+
+            ultimo_louvor_unidade = (
+                max(datas_louvores_unidade)
+                if datas_louvores_unidade
+                else None
+            )
 
             louvores_mmm_nao_cativos = [
                 louvor
                 for louvor in louvores_user
-                if louvor.elegivel_para == "MMM" and louvor.id not in louvores_cativos_ids
+                if (
+                        louvor.elegivel_para == "MMM" and
+                        louvor.id not in louvores_cativos_ids
+                )
             ]
 
             dados.append({
                 "id": user.id,
                 "nome": pessoa.nome_apelido_em_uso(),
                 "posto": identificacao.posto_categoria_civil if identificacao else "",
-                "subunidade": colocacao.subunidade.abreviatura if colocacao and colocacao.subunidade else "",
+                "subunidade": (
+                    colocacao.subunidade.abreviatura
+                    if colocacao and colocacao.subunidade
+                    else ""
+                ),
 
-                "data_colocacao": colocacao.data_colocacao_unidade_estabelecimento_orgao if colocacao else None,
-                "data_colocacao_btm": colocacao.data_colocacao_subunidade if colocacao else None,
+                "data_colocacao": (
+                    colocacao.data_colocacao_unidade_estabelecimento_orgao
+                    if colocacao
+                    else None
+                ),
+                "data_colocacao_btm": (
+                    colocacao.data_colocacao_subunidade
+                    if colocacao
+                    else None
+                ),
 
                 "condecoracoes_colunas": [
                     condecoracoes_por_tipo.get(tipo.id, [])
@@ -4424,7 +4621,13 @@ def btm_ccs_secretaria_controlo_justica_disciplina_condecoracoes_louvores(reques
         "mostrar_condecoracoes": mostrar_condecoracoes,
         "mostrar_louvores": mostrar_louvores,
         "tem_filtros_base": tem_filtros_base,
-        "tem_resultado_visivel": tem_filtros_base and (mostrar_condecoracoes or mostrar_louvores),
+        "tem_resultado_visivel": (
+                tem_filtros_base and
+                (
+                        mostrar_condecoracoes or
+                        mostrar_louvores
+                )
+        ),
 
         "total_pessoas": len(dados),
         "hoje": timezone.now().date(),

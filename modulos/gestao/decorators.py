@@ -27,13 +27,11 @@ def admin_infoboard_escalas_servico(user):
 
 def admin_adicionar_utilizadores(user):
     return user.groups.filter(
-        name__in=['ADMIN Administradores',
-                  'ADMIN Adicionar Utilizadores'])
+        name__in=['ADMIN Administradores', 'ADMIN Adicionar Utilizadores'])
 
 
 def admin_pesquisas(user):
-    return user.groups.filter(name__in=['ADMIN Administradores',
-                                        'PESQ Pesquisas'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas'])
 
 
 def admin_pesquisas_total(user):
@@ -91,6 +89,7 @@ def admin_pesquisas_geral_btm_ctmap(user):
 def admin_pesquisas_pessoas_vinculadas(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pessoas Vinculadas'])
 
+
 def admin_pesquisas_alimentacao(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Alimentação'])
 
@@ -109,50 +108,6 @@ def admin_pesquisas_previsao_efetivo_geral(user):
 
 def admin_pesquisas_previsao_efetivo_ferias(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo Férias'])
-
-
-def admin_pesquisas_previsao_efetivo_escalas_servico(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo Escalas Serviço'])
-
-
-def admin_pesquisas_previsao_efetivo_ferias_rtm(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo RTm'])
-
-
-def admin_pesquisas_previsao_efetivo_ferias_ccs(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo RTm', 'PESQ Pesquisas Previsão Efetivo CCS'])
-
-
-def admin_pesquisas_previsao_efetivo_ferias_compge(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo RTm', 'PESQ Pesquisas Previsão Efetivo CompGE'])
-
-
-def admin_pesquisas_previsao_efetivo_ferias_btm(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo RTm', 'PESQ Pesquisas Previsão Efetivo BTm'])
-
-
-def admin_pesquisas_previsao_efetivo_ferias_btm_ccs(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo RTm', 'PESQ Pesquisas Previsão Efetivo BTm', 'PESQ Pesquisas Previsão Efetivo BTm CCS'])
-
-
-def admin_pesquisas_previsao_efetivo_ferias_btm_ctm(user):
-    return user.groups.filter( name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo RTm', 'PESQ Pesquisas Previsão Efetivo BTm', 'PESQ Pesquisas Previsão Efetivo BTm CTm'])
-
-
-def admin_pesquisas_previsao_efetivo_ferias_btm_ctmap(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo RTm', 'PESQ Pesquisas Previsão Efetivo BTm', 'PESQ Pesquisas Previsão Efetivo BTm CTmAp'])
-
-
-def admin_pesquisas_previsao_efetivo_servicos(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo RTm', 'PESQ Pesquisas Previsão Efetivo Serviços'])
-
-
-def admin_pesquisas_previsao_efetivo_servico_interno(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo RTm', 'PESQ Pesquisas Previsão Efetivo Serviço Interno'])
-
-
-def admin_pesquisas_previsao_efetivo_servico_externo(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'PESQ Pesquisas Previsão Efetivo RTm', 'PESQ Pesquisas Previsão Efetivo Serviço Externo'])
 
 
 def admin_comando(user):
@@ -267,39 +222,32 @@ def admin_be_adj_cmdt(user):
 
 def admin_rtm_mdu(user):
     return user.groups.filter(
-        name__in=['ADMIN Administradores', 'EM SecPes Pessoal', 'EM SecPes Pessoal Sargento de Pessoal',
-                  'RTm MDU Mapa Diário da Unidade'])
+        name__in=['ADMIN Administradores', 'EM SecPes Pessoal', 'EM SecPes Pessoal Sargento de Pessoal', 'RTm MDU Mapa Diário da Unidade'])
 
 
 def admin_ccs_mdu(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'CCS Secretaria', 'CCS Adjunto do Comandante',
-                                        'CCS MDU Mapa Diário da Unidade'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'CCS Secretaria', 'CCS Adjunto do Comandante', 'CCS MDU Mapa Diário da Unidade'])
 
 
 def admin_compge_mdu(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'CompGE Secretaria', 'CompGE Adjunto do Comandante',
-                                        'CompGE MDU Mapa Diário da Unidade'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'CompGE Secretaria', 'CompGE Adjunto do Comandante', 'CompGE MDU Mapa Diário da Unidade'])
 
 
 def admin_btm_mdu(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm Secretaria', 'BTm Adjunto do Comandante',
-                                        'BTm MDU Mapa Diário da Unidade'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm Secretaria', 'BTm Adjunto do Comandante', 'BTm MDU Mapa Diário da Unidade'])
 
 
 def admin_btm_ccs_mdu(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm CCS Secretaria', 'BTm CCS Adjunto do Comandante',
-                                        'BTm CCS MDU Mapa Diário da Unidade'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm CCS Secretaria', 'BTm CCS Adjunto do Comandante', 'BTm CCS MDU Mapa Diário da Unidade'])
 
 
 def admin_btm_ctm_mdu(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm CTm Secretaria', 'BTm CTm Adjunto do Comandante',
-                                        'BTm CTm MDU Mapa Diário da Unidade'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm CTm Secretaria', 'BTm CTm Adjunto do Comandante', 'BTm CTm MDU Mapa Diário da Unidade'])
 
 
 def admin_btm_ctmap_mdu(user):
     return user.groups.filter(
-        name__in=['ADMIN Administradores', 'BTm CTmAp Secretaria', 'BTm CTmAp Adjunto do Comandante',
-                  'BTm CTmAp MDU Mapa Diário da Unidade'])
+        name__in=['ADMIN Administradores', 'BTm CTmAp Secretaria', 'BTm CTmAp Adjunto do Comandante', 'BTm CTmAp MDU Mapa Diário da Unidade'])
 
 
 # Companhia de Comando e Serviços
@@ -319,7 +267,7 @@ def admin_ccs_adj_cmdt_faltas_civis(user):
 
 def admin_ccs_secretaria(user):
     return user.groups.filter(
-        name__in=['ADMIN Administradores', 'CCS Secretaria', 'PESQ Mapa Diário', 'PESQ Pedido Alimentação Subunidades'])
+        name__in=['ADMIN Administradores', 'CCS Secretaria'])
 
 
 def admin_ccs_prs(user):
@@ -335,8 +283,7 @@ def admin_compge(user):
 
 
 def admin_compge_secretaria(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'CompGE Secretaria', 'PESQ Mapa Diário',
-                                        'PESQ Pedido Alimentação Subunidades'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'CompGE Secretaria'])
 
 
 def admin_compge_adj_cmdt(user):
@@ -349,7 +296,7 @@ def admin_btm(user):
 
 def admin_btm_secretaria(user):
     return user.groups.filter(
-        name__in=['ADMIN Administradores', 'BTm Secretaria', 'PESQ Mapa Diário', 'PESQ Pedido Alimentação Subunidades'])
+        name__in=['ADMIN Administradores', 'BTm Secretaria'])
 
 
 def admin_btm_adj_cmdt(user):
@@ -361,8 +308,7 @@ def admin_btm_ccs(user):
 
 
 def admin_btm_ccs_secretaria(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm CCS Secretaria', 'PESQ Mapa Diário',
-                                        'PESQ Pedido Alimentação Subunidades'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm CCS Secretaria'])
 
 
 def admin_btm_ccs_adj_cmdt(user):
@@ -374,8 +320,7 @@ def admin_btm_ctm(user):
 
 
 def admin_btm_ctm_secretaria(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm CTm Secretaria', 'PESQ Mapa Diário',
-                                        'PESQ Pedido Alimentação Subunidades'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm CTm Secretaria'])
 
 
 def admin_btm_ctm_adj_cmdt(user):
@@ -387,8 +332,7 @@ def admin_btm_ctmap(user):
 
 
 def admin_btm_ctmap_secretaria(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm CTmAp Secretaria', 'PESQ Mapa Diário',
-                                        'PESQ Pedido Alimentação Subunidades'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'BTm CTmAp Secretaria'])
 
 
 def admin_btm_ctmap_adj_cmdt(user):
@@ -400,7 +344,7 @@ def admin_pesquisas_pameex(user):
 
 
 def admin_secr_comando_sarg_pessoal(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'CMD Secretaria de Comando', 'EM SecPes Pessoal Sargento de Pessoal'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'EM SecPes Pessoal Sargento de Pessoal'])
 
 
 def admin_secr_comando_sarg_pessoal_gestao_ausencias(user):
@@ -411,6 +355,7 @@ def admin_secr_comando_sarg_pessoal_gestao_ausencias(user):
 
 def admin_requisicoes_administracao(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'UNIDADE - Requisições Administração'])
+
 
 def admin_requisicoes(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'UNIDADE - Requisições'])

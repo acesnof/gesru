@@ -3,9 +3,255 @@ from django.shortcuts import render
 from modulos.gestao.filters import *
 from modulos.gestao.decorators import *
 from django.db.models import Q
+from modulos.administracao.models import PostosCategoriasCivisFiltros, CategoriasMilitares
 from datetime import date
 import calendar
 from datetime import timedelta
+
+
+# ============================================================
+# Helper: Postos / Categorias visíveis nos filtros
+# ============================================================
+def normalizar_texto_postos_filtro(valor):
+    """
+    Normaliza texto para comparações simples:
+    - remove espaços antes/depois;
+    - coloca em minúsculas;
+    - remove acentuação.
+
+    Isto permite comparar "Praças" com "Pracas" sem problemas.
+    """
+    import unicodedata
+
+    if valor in [None, ""]:
+        return ""
+
+    texto = str(valor).strip().lower()
+    texto = unicodedata.normalize("NFKD", texto)
+    texto = "".join(caracter for caracter in texto if not unicodedata.combining(caracter))
+    return texto
+
+
+def obter_key_categoria_militar_postos_filtro(categoria):
+    """
+    Devolve a key interna do grupo com base no extenso/abreviatura
+    do model CategoriasMilitares.
+
+    Só existem estes grupos:
+    - oficiais
+    - sargentos
+    - pracas
+
+    Tudo o que não pertencer a estes 3 grupos será tratado como Civil.
+    """
+    texto = " ".join([
+        normalizar_texto_postos_filtro(getattr(categoria, "extenso", "")),
+        normalizar_texto_postos_filtro(getattr(categoria, "abreviatura", "")),
+    ])
+
+    if "oficial" in texto or "oficiais" in texto:
+        return "oficiais"
+
+    if "sargento" in texto or "sargentos" in texto:
+        return "sargentos"
+
+    if "praca" in texto or "pracas" in texto:
+        return "pracas"
+
+    return ""
+
+
+def construir_contexto_postos_categorias_filtro(params):
+    """
+    Constrói o filtro dinâmico de Postos / Categorias para as views de férias.
+
+    Regras:
+    1. Só aparecem no filtro os postos/categorias escolhidos em PostosCategoriasCivisFiltros.
+    2. A abreviatura usada é PostosCategoriasCivis.abreviatura.
+    3. A ordenação usada é PostosCategoriasCivis.ordem.
+    4. A divisão por Oficiais, Sargentos e Praças vem do model CategoriasMilitares.
+    5. Se o posto/categoria não estiver em Oficiais, Sargentos ou Praças, entra em Civis.
+    6. Não existe grupo "Outros".
+    """
+
+    def parametro_ativo(nome):
+        valor = params.get(nome)
+        return valor is not None and valor != ""
+
+    grupos_postos_dict = {
+        "oficiais": {
+            "key": "oficiais",
+            "titulo": "Oficiais",
+            "classe": "text-danger",
+            "postos": [],
+        },
+        "sargentos": {
+            "key": "sargentos",
+            "titulo": "Sargentos",
+            "classe": "text-navy",
+            "postos": [],
+        },
+        "pracas": {
+            "key": "pracas",
+            "titulo": "Praças",
+            "classe": "text-warning",
+            "postos": [],
+        },
+        "civis": {
+            "key": "civis",
+            "titulo": "Civis",
+            "classe": "text-success",
+            "postos": [],
+        },
+    }
+
+    postos_filtro_config = PostosCategoriasCivisFiltros.objects.first()
+
+    if postos_filtro_config:
+        postos_visiveis_filtro = (
+            postos_filtro_config.postos_categorias_civis
+            .filter(abreviatura__isnull=False)
+            .exclude(abreviatura="")
+            .order_by("ordem", "id")
+        )
+    else:
+        postos_visiveis_filtro = []
+
+    mapa_posto_para_grupo_militar = {}
+
+    categorias_militares = (
+        CategoriasMilitares.objects
+        .prefetch_related("postos_categorias_civis")
+        .order_by("ordem", "id")
+    )
+
+    for categoria in categorias_militares:
+        grupo_key = obter_key_categoria_militar_postos_filtro(categoria)
+
+        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
+            continue
+
+        for posto_categoria_civil in categoria.postos_categorias_civis.all():
+            mapa_posto_para_grupo_militar[posto_categoria_civil.id] = grupo_key
+
+    postos_selecionados = []
+    abreviaturas_por_grupo = {
+        "oficiais": [],
+        "sargentos": [],
+        "pracas": [],
+        "civis": [],
+    }
+
+    for posto in postos_visiveis_filtro:
+        abreviatura = (posto.abreviatura or "").strip()
+
+        if not abreviatura:
+            continue
+
+        # Regra final pedida:
+        # se não for Oficial, Sargento ou Praça, é Civil.
+        grupo_key = mapa_posto_para_grupo_militar.get(posto.id, "civis")
+
+        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
+            grupo_key = "civis"
+
+        param = f"get_posto_{posto.id}"
+        selecionado = parametro_ativo(param)
+
+        grupos_postos_dict[grupo_key]["postos"].append({
+            "id": posto.id,
+            "param": param,
+            "abreviatura": abreviatura,
+            "ordem": posto.ordem,
+            "selecionado": selecionado,
+        })
+
+        abreviaturas_por_grupo[grupo_key].append(abreviatura)
+
+        if selecionado:
+            postos_selecionados.append(abreviatura)
+
+    grupos_postos = []
+
+    for key in ["oficiais", "sargentos", "pracas", "civis"]:
+        grupo = grupos_postos_dict[key]
+
+        if not grupo["postos"]:
+            continue
+
+        grupo["algum"] = any(posto["selecionado"] for posto in grupo["postos"])
+        grupo["todos"] = all(posto["selecionado"] for posto in grupo["postos"])
+        grupos_postos.append(grupo)
+
+    oficiais_config = abreviaturas_por_grupo["oficiais"]
+    sargentos_config = abreviaturas_por_grupo["sargentos"]
+    pracas_config = abreviaturas_por_grupo["pracas"]
+    civis_config = abreviaturas_por_grupo["civis"]
+
+    oficiais_ou = 1 if any(posto in postos_selecionados for posto in oficiais_config) else 0
+    oficiais_e = 1 if oficiais_config and all(posto in postos_selecionados for posto in oficiais_config) else 0
+
+    sargentos_ou = 1 if any(posto in postos_selecionados for posto in sargentos_config) else 0
+    sargentos_e = 1 if sargentos_config and all(posto in postos_selecionados for posto in sargentos_config) else 0
+
+    pracas_ou = 1 if any(posto in postos_selecionados for posto in pracas_config) else 0
+    pracas_e = 1 if pracas_config and all(posto in postos_selecionados for posto in pracas_config) else 0
+
+    civis_ou = 1 if any(posto in postos_selecionados for posto in civis_config) else 0
+    civis_e = 1 if civis_config and all(posto in postos_selecionados for posto in civis_config) else 0
+
+    # Variáveis antigas mantidas por compatibilidade com cálculos/templates antigos.
+    variaveis_antigas = {
+        "cor": "Cor" if "Cor" in postos_selecionados else "NCor",
+        "tcor": "TCor" if "TCor" in postos_selecionados else "NTCor",
+        "maj": "Maj" if "Maj" in postos_selecionados else "NMaj",
+        "cap": "Cap" if "Cap" in postos_selecionados else "NCap",
+        "ten": "Ten" if "Ten" in postos_selecionados else "NTen",
+        "alf": "Alf" if "Alf" in postos_selecionados else "NAlf",
+        "aspof": "AspOf" if "AspOf" in postos_selecionados else "NAspOf",
+
+        "smor": "SMor" if "SMor" in postos_selecionados else "NSMor",
+        "sch": "SCh" if "SCh" in postos_selecionados else "NSCh",
+        "saj": "SAj" if "SAj" in postos_selecionados else "NSAj",
+        "prsarg": "1Sarg" if "1Sarg" in postos_selecionados else "N1Sarg",
+        "sesarg": "2Sarg" if "2Sarg" in postos_selecionados else "N2Sarg",
+        "furr": "Furr" if "Furr" in postos_selecionados else "NFurr",
+        "sefurr": "2Furr" if "2Furr" in postos_selecionados else "N2Furr",
+
+        "cbmor": "CbMor" if "CbMor" in postos_selecionados else "NCbMor",
+        "cbsec": "CbSec" if "CbSec" in postos_selecionados else "NCbSec",
+        "cbadj": "CbAdj" if "CbAdj" in postos_selecionados else "NCbAdj",
+        "prcb": "1Cb" if "1Cb" in postos_selecionados else "N1Cb",
+        "secb": "2Cb" if "2Cb" in postos_selecionados else "N2Cb",
+        "sold": "Sold" if "Sold" in postos_selecionados else "NSold",
+
+        "asstec": "AssTec" if "AssTec" in postos_selecionados else "NAssTec",
+        "assop": "AssOp" if "AssOp" in postos_selecionados else "NAssOp",
+        "tia": "TIA" if "TIA" in postos_selecionados else "NTIA",
+    }
+
+    contexto_postos = {
+        "grupos_postos": grupos_postos,
+        "postos_selecionados": postos_selecionados,
+
+        "oficiais_config": oficiais_config,
+        "sargentos_config": sargentos_config,
+        "pracas_config": pracas_config,
+        "civis_config": civis_config,
+
+        "oficiais_ou": oficiais_ou,
+        "oficiais_e": oficiais_e,
+        "sargentos_ou": sargentos_ou,
+        "sargentos_e": sargentos_e,
+        "pracas_ou": pracas_ou,
+        "pracas_e": pracas_e,
+        "civis_ou": civis_ou,
+        "civis_e": civis_e,
+    }
+
+    contexto_postos.update(variaveis_antigas)
+
+    return contexto_postos
 
 
 @login_required(login_url="/login/")
@@ -57,125 +303,51 @@ def planeamento_ferias_anual_geral_imprimir(request):
     # ============================================================
     # Postos / Categorias
     # ============================================================
-    grupos_postos_config = [
-        {
-            "key": "oficiais",
-            "titulo": "Oficiais",
-            "classe": "text-danger",
-            "postos": [
-                ("get_cor", "Cor"),
-                ("get_tcor", "TCor"),
-                ("get_maj", "Maj"),
-                ("get_cap", "Cap"),
-                ("get_ten", "Ten"),
-                ("get_alf", "Alf"),
-                ("get_aspof", "AspOf"),
-            ],
-        },
-        {
-            "key": "sargentos",
-            "titulo": "Sargentos",
-            "classe": "text-navy",
-            "postos": [
-                ("get_smor", "SMor"),
-                ("get_sch", "SCh"),
-                ("get_saj", "SAj"),
-                ("get_prsarg", "1Sarg"),
-                ("get_sesarg", "2Sarg"),
-                ("get_furr", "Furr"),
-                ("get_sefurr", "2Furr"),
-            ],
-        },
-        {
-            "key": "pracas",
-            "titulo": "Praças",
-            "classe": "text-warning",
-            "postos": [
-                ("get_cbmor", "CbMor"),
-                ("get_cbsec", "CbSec"),
-                ("get_cbadj", "CbAdj"),
-                ("get_prcb", "1Cb"),
-                ("get_secb", "2Cb"),
-                ("get_sold", "Sold"),
-            ],
-        },
-        {
-            "key": "civis",
-            "titulo": "Civis",
-            "classe": "text-success",
-            "postos": [
-                ("get_asstec", "AssTec"),
-                ("get_assop", "AssOp"),
-                ("get_tia", "TIA"),
-            ],
-        },
-    ]
+    contexto_postos = construir_contexto_postos_categorias_filtro(params)
 
-    grupos_postos = []
-    postos_selecionados = []
+    grupos_postos = contexto_postos["grupos_postos"]
+    postos_selecionados = contexto_postos["postos_selecionados"]
 
-    for grupo in grupos_postos_config:
-        postos_do_grupo = []
+    oficiais_config = contexto_postos["oficiais_config"]
+    sargentos_config = contexto_postos["sargentos_config"]
+    pracas_config = contexto_postos["pracas_config"]
+    civis_config = contexto_postos["civis_config"]
 
-        for param, abreviatura in grupo["postos"]:
-            selecionado = param_ativo(param)
+    oficiais_ou = contexto_postos["oficiais_ou"]
+    oficiais_e = contexto_postos["oficiais_e"]
+    sargentos_ou = contexto_postos["sargentos_ou"]
+    sargentos_e = contexto_postos["sargentos_e"]
+    pracas_ou = contexto_postos["pracas_ou"]
+    pracas_e = contexto_postos["pracas_e"]
+    civis_ou = contexto_postos["civis_ou"]
+    civis_e = contexto_postos["civis_e"]
 
-            postos_do_grupo.append({
-                "param": param,
-                "abreviatura": abreviatura,
-                "selecionado": selecionado,
-            })
+    cor = contexto_postos["cor"]
+    tcor = contexto_postos["tcor"]
+    maj = contexto_postos["maj"]
+    cap = contexto_postos["cap"]
+    ten = contexto_postos["ten"]
+    alf = contexto_postos["alf"]
+    aspof = contexto_postos["aspof"]
 
-            if selecionado:
-                postos_selecionados.append(abreviatura)
+    smor = contexto_postos["smor"]
+    sch = contexto_postos["sch"]
+    saj = contexto_postos["saj"]
+    prsarg = contexto_postos["prsarg"]
+    sesarg = contexto_postos["sesarg"]
+    furr = contexto_postos["furr"]
+    sefurr = contexto_postos["sefurr"]
 
-        grupos_postos.append({
-            "key": grupo["key"],
-            "titulo": grupo["titulo"],
-            "classe": grupo["classe"],
-            "postos": postos_do_grupo,
-            "algum": any(p["selecionado"] for p in postos_do_grupo),
-            "todos": all(p["selecionado"] for p in postos_do_grupo),
-        })
+    cbmor = contexto_postos["cbmor"]
+    cbsec = contexto_postos["cbsec"]
+    cbadj = contexto_postos["cbadj"]
+    prcb = contexto_postos["prcb"]
+    secb = contexto_postos["secb"]
+    sold = contexto_postos["sold"]
 
-    oficiais_config = ["Cor", "TCor", "Maj", "Cap", "Ten", "Alf", "AspOf"]
-    sargentos_config = ["SMor", "SCh", "SAj", "1Sarg", "2Sarg", "Furr", "2Furr"]
-    pracas_config = ["CbMor", "CbSec", "CbAdj", "1Cb", "2Cb", "Sold"]
-    civis_config = ["AssTec", "AssOp", "TIA"]
-
-    oficiais_ou = 1 if any(p in postos_selecionados for p in oficiais_config) else 0
-    oficiais_e = 1 if all(p in postos_selecionados for p in oficiais_config) else 0
-    sargentos_ou = 1 if any(p in postos_selecionados for p in sargentos_config) else 0
-    sargentos_e = 1 if all(p in postos_selecionados for p in sargentos_config) else 0
-    pracas_ou = 1 if any(p in postos_selecionados for p in pracas_config) else 0
-    pracas_e = 1 if all(p in postos_selecionados for p in pracas_config) else 0
-    civis_ou = 1 if any(p in postos_selecionados for p in civis_config) else 0
-    civis_e = 1 if all(p in postos_selecionados for p in civis_config) else 0
-
-    # Variáveis antigas mantidas para compatibilidade
-    cor = "Cor" if "Cor" in postos_selecionados else "NCor"
-    tcor = "TCor" if "TCor" in postos_selecionados else "NTCor"
-    maj = "Maj" if "Maj" in postos_selecionados else "NMaj"
-    cap = "Cap" if "Cap" in postos_selecionados else "NCap"
-    ten = "Ten" if "Ten" in postos_selecionados else "NTen"
-    alf = "Alf" if "Alf" in postos_selecionados else "NAlf"
-    aspof = "AspOf" if "AspOf" in postos_selecionados else "NAspOf"
-    smor = "SMor" if "SMor" in postos_selecionados else "NSMor"
-    sch = "SCh" if "SCh" in postos_selecionados else "NSCh"
-    saj = "SAj" if "SAj" in postos_selecionados else "NSAj"
-    prsarg = "1Sarg" if "1Sarg" in postos_selecionados else "N1Sarg"
-    sesarg = "2Sarg" if "2Sarg" in postos_selecionados else "N2Sarg"
-    furr = "Furr" if "Furr" in postos_selecionados else "NFurr"
-    sefurr = "2Furr" if "2Furr" in postos_selecionados else "N2Furr"
-    cbmor = "CbMor" if "CbMor" in postos_selecionados else "NCbMor"
-    cbsec = "CbSec" if "CbSec" in postos_selecionados else "NCbSec"
-    cbadj = "CbAdj" if "CbAdj" in postos_selecionados else "NCbAdj"
-    prcb = "1Cb" if "1Cb" in postos_selecionados else "N1Cb"
-    secb = "2Cb" if "2Cb" in postos_selecionados else "N2Cb"
-    sold = "Sold" if "Sold" in postos_selecionados else "NSold"
-    asstec = "AssTec" if "AssTec" in postos_selecionados else "NAssTec"
-    assop = "AssOp" if "AssOp" in postos_selecionados else "NAssOp"
-    tia = "TIA" if "TIA" in postos_selecionados else "NTIA"
+    asstec = contexto_postos["asstec"]
+    assop = contexto_postos["assop"]
+    tia = contexto_postos["tia"]
 
     # ============================================================
     # Subunidades
@@ -617,125 +789,51 @@ def planeamento_ferias_anual_impedimentos_imprimir(request):
     # ============================================================
     # Postos / categorias
     # ============================================================
-    grupos_postos_config = [
-        {
-            "key": "oficiais",
-            "titulo": "Oficiais",
-            "classe": "text-danger",
-            "postos": [
-                ("get_cor", "Cor"),
-                ("get_tcor", "TCor"),
-                ("get_maj", "Maj"),
-                ("get_cap", "Cap"),
-                ("get_ten", "Ten"),
-                ("get_alf", "Alf"),
-                ("get_aspof", "AspOf"),
-            ],
-        },
-        {
-            "key": "sargentos",
-            "titulo": "Sargentos",
-            "classe": "text-navy",
-            "postos": [
-                ("get_smor", "SMor"),
-                ("get_sch", "SCh"),
-                ("get_saj", "SAj"),
-                ("get_prsarg", "1Sarg"),
-                ("get_sesarg", "2Sarg"),
-                ("get_furr", "Furr"),
-                ("get_sefurr", "2Furr"),
-            ],
-        },
-        {
-            "key": "pracas",
-            "titulo": "Praças",
-            "classe": "text-warning",
-            "postos": [
-                ("get_cbmor", "CbMor"),
-                ("get_cbsec", "CbSec"),
-                ("get_cbadj", "CbAdj"),
-                ("get_prcb", "1Cb"),
-                ("get_secb", "2Cb"),
-                ("get_sold", "Sold"),
-            ],
-        },
-        {
-            "key": "civis",
-            "titulo": "Civis",
-            "classe": "text-success",
-            "postos": [
-                ("get_asstec", "AssTec"),
-                ("get_assop", "AssOp"),
-                ("get_tia", "TIA"),
-            ],
-        },
-    ]
+    contexto_postos = construir_contexto_postos_categorias_filtro(params)
 
-    grupos_postos = []
-    postos_selecionados = []
+    grupos_postos = contexto_postos["grupos_postos"]
+    postos_selecionados = contexto_postos["postos_selecionados"]
 
-    for grupo in grupos_postos_config:
-        grupo_template = {
-            "key": grupo["key"],
-            "titulo": grupo["titulo"],
-            "classe": grupo["classe"],
-            "postos": [],
-        }
+    oficiais_config = contexto_postos["oficiais_config"]
+    sargentos_config = contexto_postos["sargentos_config"]
+    pracas_config = contexto_postos["pracas_config"]
+    civis_config = contexto_postos["civis_config"]
 
-        for param, abreviatura in grupo["postos"]:
-            selecionado = parametro_ativo(param)
-            if selecionado:
-                postos_selecionados.append(abreviatura)
+    oficiais_ou = contexto_postos["oficiais_ou"]
+    oficiais_e = contexto_postos["oficiais_e"]
+    sargentos_ou = contexto_postos["sargentos_ou"]
+    sargentos_e = contexto_postos["sargentos_e"]
+    pracas_ou = contexto_postos["pracas_ou"]
+    pracas_e = contexto_postos["pracas_e"]
+    civis_ou = contexto_postos["civis_ou"]
+    civis_e = contexto_postos["civis_e"]
 
-            grupo_template["postos"].append({
-                "param": param,
-                "abreviatura": abreviatura,
-                "selecionado": selecionado,
-            })
+    cor = contexto_postos["cor"]
+    tcor = contexto_postos["tcor"]
+    maj = contexto_postos["maj"]
+    cap = contexto_postos["cap"]
+    ten = contexto_postos["ten"]
+    alf = contexto_postos["alf"]
+    aspof = contexto_postos["aspof"]
 
-        grupos_postos.append(grupo_template)
+    smor = contexto_postos["smor"]
+    sch = contexto_postos["sch"]
+    saj = contexto_postos["saj"]
+    prsarg = contexto_postos["prsarg"]
+    sesarg = contexto_postos["sesarg"]
+    furr = contexto_postos["furr"]
+    sefurr = contexto_postos["sefurr"]
 
-    # Variáveis antigas mantidas para compatibilidade com outros cálculos/templates.
-    cor = "Cor" if "Cor" in postos_selecionados else "NCor"
-    tcor = "TCor" if "TCor" in postos_selecionados else "NTCor"
-    maj = "Maj" if "Maj" in postos_selecionados else "NMaj"
-    cap = "Cap" if "Cap" in postos_selecionados else "NCap"
-    ten = "Ten" if "Ten" in postos_selecionados else "NTen"
-    alf = "Alf" if "Alf" in postos_selecionados else "NAlf"
-    aspof = "AspOf" if "AspOf" in postos_selecionados else "NAspOf"
+    cbmor = contexto_postos["cbmor"]
+    cbsec = contexto_postos["cbsec"]
+    cbadj = contexto_postos["cbadj"]
+    prcb = contexto_postos["prcb"]
+    secb = contexto_postos["secb"]
+    sold = contexto_postos["sold"]
 
-    smor = "SMor" if "SMor" in postos_selecionados else "NSMor"
-    sch = "SCh" if "SCh" in postos_selecionados else "NSCh"
-    saj = "SAj" if "SAj" in postos_selecionados else "NSAj"
-    prsarg = "1Sarg" if "1Sarg" in postos_selecionados else "N1Sarg"
-    sesarg = "2Sarg" if "2Sarg" in postos_selecionados else "N2Sarg"
-    furr = "Furr" if "Furr" in postos_selecionados else "NFurr"
-    sefurr = "2Furr" if "2Furr" in postos_selecionados else "N2Furr"
-
-    cbmor = "CbMor" if "CbMor" in postos_selecionados else "NCbMor"
-    cbsec = "CbSec" if "CbSec" in postos_selecionados else "NCbSec"
-    cbadj = "CbAdj" if "CbAdj" in postos_selecionados else "NCbAdj"
-    prcb = "1Cb" if "1Cb" in postos_selecionados else "N1Cb"
-    secb = "2Cb" if "2Cb" in postos_selecionados else "N2Cb"
-    sold = "Sold" if "Sold" in postos_selecionados else "NSold"
-
-    asstec = "AssTec" if "AssTec" in postos_selecionados else "NAssTec"
-    assop = "AssOp" if "AssOp" in postos_selecionados else "NAssOp"
-    tia = "TIA" if "TIA" in postos_selecionados else "NTIA"
-
-    oficiais_config = ["Cor", "TCor", "Maj", "Cap", "Ten", "Alf", "AspOf"]
-    sargentos_config = ["SMor", "SCh", "SAj", "1Sarg", "2Sarg", "Furr", "2Furr"]
-    pracas_config = ["CbMor", "CbSec", "CbAdj", "1Cb", "2Cb", "Sold"]
-    civis_config = ["AssTec", "AssOp", "TIA"]
-
-    oficiais_ou = 1 if any(p in postos_selecionados for p in oficiais_config) else 0
-    oficiais_e = 1 if all(p in postos_selecionados for p in oficiais_config) else 0
-    sargentos_ou = 1 if any(p in postos_selecionados for p in sargentos_config) else 0
-    sargentos_e = 1 if all(p in postos_selecionados for p in sargentos_config) else 0
-    pracas_ou = 1 if any(p in postos_selecionados for p in pracas_config) else 0
-    pracas_e = 1 if all(p in postos_selecionados for p in pracas_config) else 0
-    civis_ou = 1 if any(p in postos_selecionados for p in civis_config) else 0
-    civis_e = 1 if all(p in postos_selecionados for p in civis_config) else 0
+    asstec = contexto_postos["asstec"]
+    assop = contexto_postos["assop"]
+    tia = contexto_postos["tia"]
 
     # ============================================================
     # Impedimentos

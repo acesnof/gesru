@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.filters import *
 from modulos.gestao.decorators import *
 from django.db.models import Q
+from modulos.administracao.models import PostosCategoriasCivisFiltros, CategoriasMilitares
 from datetime import date, timedelta
 import calendar
 
@@ -92,102 +93,184 @@ def previsao_efetivo_geral_imprimir(request):
     # ============================================================
     # Postos / Categorias
     # ============================================================
-    grupos_postos_config = [
-        {
+    """
+    Os postos/categorias apresentados no filtro são definidos no admin através do model
+    PostosCategoriasCivisFiltros.
+
+    A divisão por grupos é feita assim:
+    - Oficiais, Sargentos e Praças: através do model CategoriasMilitares, pela relação
+      ManyToMany CategoriasMilitares.postos_categorias_civis;
+    - Civis: todos os postos/categorias que estão em PostosCategoriasCivisFiltros,
+      mas que não pertencem a Oficiais, Sargentos ou Praças.
+
+    Não existe grupo "Outros". Se não for Oficial, Sargento ou Praça, entra em Civis.
+    """
+
+    def normalizar_texto(valor):
+        """
+        Normaliza texto para comparações simples:
+        - remove espaços antes/depois;
+        - coloca em minúsculas;
+        - remove acentuação.
+
+        Isto permite comparar "Praças" com "Pracas" sem problemas.
+        """
+        import unicodedata
+
+        if valor in [None, ""]:
+            return ""
+
+        texto = str(valor).strip().lower()
+        texto = unicodedata.normalize("NFKD", texto)
+        texto = "".join(caracter for caracter in texto if not unicodedata.combining(caracter))
+        return texto
+
+    def obter_key_categoria_militar(categoria):
+        """
+        Devolve a key interna do grupo com base no extenso/abreviatura
+        da Categoria Militar.
+        """
+        texto = " ".join([
+            normalizar_texto(getattr(categoria, "extenso", "")),
+            normalizar_texto(getattr(categoria, "abreviatura", "")),
+        ])
+
+        if "oficial" in texto or "oficiais" in texto:
+            return "oficiais"
+
+        if "sargento" in texto or "sargentos" in texto:
+            return "sargentos"
+
+        if "praca" in texto or "pracas" in texto:
+            return "pracas"
+
+        return ""
+
+    grupos_postos_dict = {
+        "oficiais": {
             "key": "oficiais",
             "titulo": "Oficiais",
             "classe": "text-danger",
-            "postos": [
-                ("get_cor", "Cor"),
-                ("get_tcor", "TCor"),
-                ("get_maj", "Maj"),
-                ("get_cap", "Cap"),
-                ("get_ten", "Ten"),
-                ("get_alf", "Alf"),
-                ("get_aspof", "AspOf"),
-            ],
+            "postos": [],
         },
-        {
+        "sargentos": {
             "key": "sargentos",
             "titulo": "Sargentos",
             "classe": "text-navy",
-            "postos": [
-                ("get_smor", "SMor"),
-                ("get_sch", "SCh"),
-                ("get_saj", "SAj"),
-                ("get_prsarg", "1Sarg"),
-                ("get_sesarg", "2Sarg"),
-                ("get_furr", "Furr"),
-                ("get_sefurr", "2Furr"),
-            ],
+            "postos": [],
         },
-        {
+        "pracas": {
             "key": "pracas",
             "titulo": "Praças",
             "classe": "text-warning",
-            "postos": [
-                ("get_cbmor", "CbMor"),
-                ("get_cbsec", "CbSec"),
-                ("get_cbadj", "CbAdj"),
-                ("get_prcb", "1Cb"),
-                ("get_secb", "2Cb"),
-                ("get_sold", "Sold"),
-            ],
+            "postos": [],
         },
-        {
+        "civis": {
             "key": "civis",
             "titulo": "Civis",
             "classe": "text-success",
-            "postos": [
-                ("get_asstec", "AssTec"),
-                ("get_assop", "AssOp"),
-                ("get_tia", "TIA"),
-            ],
+            "postos": [],
         },
-    ]
+    }
 
-    grupos_postos = []
+    postos_filtro_config = PostosCategoriasCivisFiltros.objects.first()
+
+    if postos_filtro_config:
+        postos_visiveis_filtro = (
+            postos_filtro_config.postos_categorias_civis
+            .filter(abreviatura__isnull=False)
+            .exclude(abreviatura="")
+            .order_by("ordem", "id")
+        )
+    else:
+        postos_visiveis_filtro = []
+
+    # Mapa: id do PostosCategoriasCivis -> grupo militar.
+    # Exemplo: posto.id 10 -> "oficiais".
+    mapa_posto_para_grupo_militar = {}
+
+    categorias_militares = (
+        CategoriasMilitares.objects
+        .prefetch_related("postos_categorias_civis")
+        .order_by("ordem", "id")
+    )
+
+    for categoria in categorias_militares:
+        grupo_key = obter_key_categoria_militar(categoria)
+
+        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
+            continue
+
+        for posto_categoria_civil in categoria.postos_categorias_civis.all():
+            mapa_posto_para_grupo_militar[posto_categoria_civil.id] = grupo_key
+
     postos_selecionados = []
+    abreviaturas_por_grupo = {
+        "oficiais": [],
+        "sargentos": [],
+        "pracas": [],
+        "civis": [],
+    }
 
-    for grupo in grupos_postos_config:
-        postos_do_grupo = []
+    for posto in postos_visiveis_filtro:
+        abreviatura = (posto.abreviatura or "").strip()
 
-        for param, abreviatura in grupo["postos"]:
-            selecionado = parametro_ativo(param)
+        if not abreviatura:
+            continue
 
-            postos_do_grupo.append({
-                "param": param,
-                "abreviatura": abreviatura,
-                "selecionado": selecionado,
-            })
+        grupo_key = mapa_posto_para_grupo_militar.get(posto.id, "civis")
 
-            if selecionado:
-                postos_selecionados.append(abreviatura)
+        # Não existe grupo "Outros".
+        # Regra pedida: se o posto/categoria não estiver ligado a Oficiais,
+        # Sargentos ou Praças no model CategoriasMilitares, entra automaticamente em Civis.
+        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
+            grupo_key = "civis"
 
-        grupos_postos.append({
-            "key": grupo["key"],
-            "titulo": grupo["titulo"],
-            "classe": grupo["classe"],
-            "postos": postos_do_grupo,
-            "algum": any(p["selecionado"] for p in postos_do_grupo),
-            "todos": all(p["selecionado"] for p in postos_do_grupo),
+        param = f"get_posto_{posto.id}"
+        selecionado = parametro_ativo(param)
+
+        grupos_postos_dict[grupo_key]["postos"].append({
+            "id": posto.id,
+            "param": param,
+            "abreviatura": abreviatura,
+            "ordem": posto.ordem,
+            "selecionado": selecionado,
         })
 
-    oficiais_config = ["Cor", "TCor", "Maj", "Cap", "Ten", "Alf", "AspOf"]
-    sargentos_config = ["SMor", "SCh", "SAj", "1Sarg", "2Sarg", "Furr", "2Furr"]
-    pracas_config = ["CbMor", "CbSec", "CbAdj", "1Cb", "2Cb", "Sold"]
-    civis_config = ["AssTec", "AssOp", "TIA"]
+        abreviaturas_por_grupo[grupo_key].append(abreviatura)
 
-    oficiais_ou = 1 if any(p in postos_selecionados for p in oficiais_config) else 0
-    oficiais_e = 1 if all(p in postos_selecionados for p in oficiais_config) else 0
-    sargentos_ou = 1 if any(p in postos_selecionados for p in sargentos_config) else 0
-    sargentos_e = 1 if all(p in postos_selecionados for p in sargentos_config) else 0
-    pracas_ou = 1 if any(p in postos_selecionados for p in pracas_config) else 0
-    pracas_e = 1 if all(p in postos_selecionados for p in pracas_config) else 0
-    civis_ou = 1 if any(p in postos_selecionados for p in civis_config) else 0
-    civis_e = 1 if all(p in postos_selecionados for p in civis_config) else 0
+        if selecionado:
+            postos_selecionados.append(abreviatura)
 
-    # Variáveis antigas mantidas para compatibilidade.
+    grupos_postos = []
+
+    for key in ["oficiais", "sargentos", "pracas", "civis"]:
+        grupo = grupos_postos_dict[key]
+
+        if not grupo["postos"]:
+            continue
+
+        grupo["algum"] = any(posto["selecionado"] for posto in grupo["postos"])
+        grupo["todos"] = all(posto["selecionado"] for posto in grupo["postos"])
+        grupos_postos.append(grupo)
+
+    oficiais_config = abreviaturas_por_grupo["oficiais"]
+    sargentos_config = abreviaturas_por_grupo["sargentos"]
+    pracas_config = abreviaturas_por_grupo["pracas"]
+    civis_config = abreviaturas_por_grupo["civis"]
+
+    oficiais_ou = 1 if any(posto in postos_selecionados for posto in oficiais_config) else 0
+    oficiais_e = 1 if oficiais_config and all(posto in postos_selecionados for posto in oficiais_config) else 0
+    sargentos_ou = 1 if any(posto in postos_selecionados for posto in sargentos_config) else 0
+    sargentos_e = 1 if sargentos_config and all(posto in postos_selecionados for posto in sargentos_config) else 0
+    pracas_ou = 1 if any(posto in postos_selecionados for posto in pracas_config) else 0
+    pracas_e = 1 if pracas_config and all(posto in postos_selecionados for posto in pracas_config) else 0
+    civis_ou = 1 if any(posto in postos_selecionados for posto in civis_config) else 0
+    civis_e = 1 if civis_config and all(posto in postos_selecionados for posto in civis_config) else 0
+
+    # Variáveis antigas mantidas para compatibilidade com código/template que ainda as use.
+    # Mesmo sendo antigas, agora só ficam ativas se a respetiva abreviatura existir
+    # no PostosCategoriasCivisFiltros e tiver sido selecionada.
     cor = "Cor" if "Cor" in postos_selecionados else "NCor"
     tcor = "TCor" if "TCor" in postos_selecionados else "NTCor"
     maj = "Maj" if "Maj" in postos_selecionados else "NMaj"

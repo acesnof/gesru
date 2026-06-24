@@ -803,55 +803,6 @@ def em_secpes_pessoal_controlo_aniversarios_mensais(request):
     return render(request, 'gestao/em/secpes/pessoal/controlo/outros/aniversarios_mensais.html', context)
 
 
-POSTOS_GRUPOS_JD = {
-    "oficiais": {
-        "titulo": "Oficiais",
-        "classe": "text-danger",
-        "postos": [
-            ("get_cor", "Cor"),
-            ("get_tcor", "TCor"),
-            ("get_maj", "Maj"),
-            ("get_cap", "Cap"),
-            ("get_ten", "Ten"),
-            ("get_alf", "Alf"),
-            ("get_aspof", "AspOf"),
-        ],
-    },
-    "sargentos": {
-        "titulo": "Sargentos",
-        "classe": "text-navy",
-        "postos": [
-            ("get_smor", "SMor"),
-            ("get_sch", "SCh"),
-            ("get_saj", "SAj"),
-            ("get_prsarg", "1Sarg"),
-            ("get_sesarg", "2Sarg"),
-            ("get_furr", "Furr"),
-            ("get_sefurr", "2Furr"),
-        ],
-    },
-    "pracas": {
-        "titulo": "Praças",
-        "classe": "text-warning",
-        "postos": [
-            ("get_cbmor", "CbMor"),
-            ("get_cbsec", "CbSec"),
-            ("get_cbadj", "CbAdj"),
-            ("get_prcb", "1Cb"),
-            ("get_secb", "2Cb"),
-            ("get_sold", "Sold"),
-        ],
-    },
-    "civis": {
-        "titulo": "Civis",
-        "classe": "text-success",
-        "postos": [
-            ("get_asstec", "AssTec"),
-            ("get_assop", "AssOp"),
-        ],
-    },
-}
-
 SUBUNIDADES_JD = [
     ("get_ccs", "CCS", "CCS"),
     ("get_compge", "CompGE", "CompGE"),
@@ -889,6 +840,181 @@ def _data_pt(data):
     return data.strftime("%d/%m/%Y")
 
 
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.shortcuts import render
+from django.db.models import Q, Prefetch
+from django.utils import timezone
+
+from modulos.gestao.filters import *
+from modulos.gestao.decorators import *
+from modulos.administracao.models import PostosCategoriasCivisFiltros, CategoriasMilitares
+
+
+def _normalizar_texto_jd(valor):
+    """
+    Normaliza texto para comparação:
+    - remove espaços antes/depois;
+    - coloca em minúsculas;
+    - remove acentuação.
+
+    Isto permite comparar "Praças" com "Pracas".
+    """
+    import unicodedata
+
+    if valor in [None, ""]:
+        return ""
+
+    texto = str(valor).strip().lower()
+    texto = unicodedata.normalize("NFKD", texto)
+    texto = "".join(caracter for caracter in texto if not unicodedata.combining(caracter))
+    return texto
+
+
+def _obter_key_categoria_militar_jd(categoria):
+    """
+    Devolve a key interna do grupo com base no extenso/abreviatura
+    da Categoria Militar.
+
+    Categorias aceites:
+    - Oficiais
+    - Sargentos
+    - Praças
+
+    Tudo o que não pertencer a estas três categorias será tratado como Civil
+    na função _obter_grupos_postos_jd_dinamicos.
+    """
+    texto = " ".join([
+        _normalizar_texto_jd(getattr(categoria, "extenso", "")),
+        _normalizar_texto_jd(getattr(categoria, "abreviatura", "")),
+    ])
+
+    if "oficial" in texto or "oficiais" in texto:
+        return "oficiais"
+
+    if "sargento" in texto or "sargentos" in texto:
+        return "sargentos"
+
+    if "praca" in texto or "pracas" in texto:
+        return "pracas"
+
+    return ""
+
+
+def _obter_grupos_postos_jd_dinamicos(request):
+    """
+    Cria os grupos de Postos/Categorias para os filtros do mapa de Justiça e Disciplina.
+
+    Regras:
+    1. Só aparecem postos escolhidos no model PostosCategoriasCivisFiltros.
+    2. A abreviatura apresentada é PostosCategoriasCivis.abreviatura.
+    3. A ordenação é PostosCategoriasCivis.ordem.
+    4. Oficiais/Sargentos/Praças são obtidos pelo model CategoriasMilitares.
+    5. Se não for Oficial, Sargento ou Praça, entra em Civis.
+    6. Não existe grupo "Outros".
+    """
+
+    grupos_postos_dict = {
+        "oficiais": {
+            "key": "oficiais",
+            "titulo": "Oficiais",
+            "classe": "text-danger",
+            "postos": [],
+        },
+        "sargentos": {
+            "key": "sargentos",
+            "titulo": "Sargentos",
+            "classe": "text-navy",
+            "postos": [],
+        },
+        "pracas": {
+            "key": "pracas",
+            "titulo": "Praças",
+            "classe": "text-warning",
+            "postos": [],
+        },
+        "civis": {
+            "key": "civis",
+            "titulo": "Civis",
+            "classe": "text-success",
+            "postos": [],
+        },
+    }
+
+    postos_filtro_config = PostosCategoriasCivisFiltros.objects.first()
+
+    if postos_filtro_config:
+        postos_visiveis_filtro = (
+            postos_filtro_config.postos_categorias_civis
+            .filter(abreviatura__isnull=False)
+            .exclude(abreviatura="")
+            .order_by("ordem", "id")
+        )
+    else:
+        postos_visiveis_filtro = []
+
+    # Mapa: PostosCategoriasCivis.id -> grupo militar
+    mapa_posto_para_grupo_militar = {}
+
+    categorias_militares = (
+        CategoriasMilitares.objects
+        .prefetch_related("postos_categorias_civis")
+        .order_by("ordem", "id")
+    )
+
+    for categoria in categorias_militares:
+        grupo_key = _obter_key_categoria_militar_jd(categoria)
+
+        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
+            continue
+
+        for posto_categoria_civil in categoria.postos_categorias_civis.all():
+            mapa_posto_para_grupo_militar[posto_categoria_civil.id] = grupo_key
+
+    postos_selecionados = []
+
+    for posto in postos_visiveis_filtro:
+        abreviatura = (posto.abreviatura or "").strip()
+
+        if not abreviatura:
+            continue
+
+        # Regra pedida:
+        # se o posto/categoria não estiver ligado a Oficiais, Sargentos ou Praças,
+        # entra automaticamente em Civis.
+        grupo_key = mapa_posto_para_grupo_militar.get(posto.id, "civis")
+
+        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
+            grupo_key = "civis"
+
+        param = f"get_posto_{posto.id}"
+        selecionado = _param_ativo(request, param)
+
+        grupos_postos_dict[grupo_key]["postos"].append({
+            "id": posto.id,
+            "param": param,
+            "abreviatura": abreviatura,
+            "ordem": posto.ordem,
+            "selecionado": selecionado,
+        })
+
+        if selecionado:
+            postos_selecionados.append(abreviatura)
+
+    grupos_postos = []
+
+    for key in ["oficiais", "sargentos", "pracas", "civis"]:
+        grupo = grupos_postos_dict[key]
+
+        if not grupo["postos"]:
+            continue
+
+        grupo["algum"] = any(posto["selecionado"] for posto in grupo["postos"])
+        grupo["todos"] = all(posto["selecionado"] for posto in grupo["postos"])
+        grupos_postos.append(grupo)
+
+    return grupos_postos, postos_selecionados
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
 def em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores(request):
@@ -896,33 +1022,15 @@ def em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores(request
     mostrar_condecoracoes = _param_ativo(request, "get_cond")
     mostrar_louvores = _param_ativo(request, "get_louv")
 
-    postos_selecionados = []
-    grupos_postos = []
+    # ============================================================
+    # Postos / Categorias
+    # ============================================================
 
-    for grupo_key, grupo in POSTOS_GRUPOS_JD.items():
-        postos_do_grupo = []
+    grupos_postos, postos_selecionados = _obter_grupos_postos_jd_dinamicos(request)
 
-        for param, abreviatura in grupo["postos"]:
-            selecionado = _param_ativo(request, param)
-
-            postos_do_grupo.append({
-                "param": param,
-                "abreviatura": abreviatura,
-                "selecionado": selecionado,
-            })
-
-            if selecionado:
-                postos_selecionados.append(abreviatura)
-
-        grupos_postos.append({
-            "key": grupo_key,
-            "titulo": grupo["titulo"],
-            "classe": grupo["classe"],
-            "postos": postos_do_grupo,
-            "algum": any(p["selecionado"] for p in postos_do_grupo),
-            "todos": all(p["selecionado"] for p in postos_do_grupo),
-        })
-
+    # ============================================================
+    # Subunidades
+    # ============================================================
     subunidades_selecionadas = []
     subunidades = []
 
