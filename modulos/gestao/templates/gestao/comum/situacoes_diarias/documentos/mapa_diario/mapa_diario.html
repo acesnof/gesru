@@ -460,6 +460,7 @@
             resize: none;
             background-color: rgba(0, 0, 0, 0.1);
             text-align: justify-all;
+            overflow-y: hidden; /* evita a barra lateral quando o texto é dividido */
         }
 
         .presos_detidos_convalescentes textarea {
@@ -472,6 +473,47 @@
             border: 0;
             resize: none;
             background-color: rgba(0, 0, 0, 0.1);
+        }
+
+
+        /* === Listas horizontais sem partir a identificação === */
+        .lista-horizontal-renderizada {
+            border: 0;
+            resize: none;
+            background-color: rgba(0, 0, 0, 0.1);
+            text-align: left;
+            font-family: Arial, sans-serif;
+            font-size: 10px;
+            line-height: 1.4;
+            width: 100%;
+            min-height: 44mm;
+            padding: 3px;
+            box-sizing: border-box;
+            overflow: hidden;
+            white-space: normal;
+        }
+
+        .lista-horizontal-renderizada .titulo-lista {
+            display: block;
+            font-weight: bold;
+            margin-top: 2px;
+            margin-bottom: 2px;
+        }
+
+        .lista-horizontal-renderizada .item-lista {
+            display: inline-block;
+            white-space: nowrap;
+            margin-right: 4px;
+        }
+
+        .lista-horizontal-renderizada .linha-trancado {
+            display: block;
+            margin-top: 4px;
+            white-space: nowrap;
+        }
+
+        .js-lista-horizontal-textarea {
+            display: none;
         }
 
     </style>
@@ -700,7 +742,7 @@
         </tr>
         <tr>
             <td class="pd3 ali_lft ver_top b2 he200 fon10" colspan="15" rowspan="6">
-            <b class="presos_detidos_convalescentes"><textarea rows="11" cols="144">{% if identificacao_convalescentes %}Convalescentes:
+            <textarea class="js-lista-horizontal-textarea" rows="11" cols="144" wrap="soft">{% if identificacao_convalescentes %}Convalescentes:
 {% for situacao in identificacao_convalescentes %}
 {{ situacao.user.pessoa_vinculada.nim_posto_forma_arma_primeiro_e_ultimo_nome }}{% endfor %}
 {% endif %}
@@ -709,10 +751,10 @@
 {{ situacao.user.pessoa_vinculada.nim_posto_forma_arma_primeiro_e_ultimo_nome }}{% endfor %}
   {% endif %}
   ( ------------------------------------------------------------------------------------- Trancado ------------------------------------------------------------------------------------- )
-            </textarea></b>
+            </textarea>
             </td>
             <td class="pd3 ali_lft ver_top b2 fon10" colspan="8" rowspan="6">
-            <b class="anexos"><textarea rows="11" cols="75">{% if anexo_licencas %}Passaportes de Licença:
+            <textarea class="js-lista-horizontal-textarea" rows="11" cols="75" wrap="soft">{% if anexo_licencas %}Passaportes de Licença:
 {% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao %}
 {{ situacao.user.pessoa_vinculada.nim_posto_forma_arma_primeiro_e_ultimo_nome }}{% endfor %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao_continuacao %}
 {{ situacao.user.pessoa_vinculada.nim_posto_forma_arma_primeiro_e_ultimo_nome }}{% endfor %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao %}
@@ -738,7 +780,7 @@
 {% endfor %}{% endif %}
 {% endif %}
   ( --------------------------------- Trancado ------------------------------------- )
-            </textarea></b>
+            </textarea>
             </td>
         </tr>
         <tr>
@@ -782,73 +824,73 @@
         </tr>
         <tr>
             <td style="width: 600px" class="pd3 b2 fon10 ver_top ali_jus" colspan="12" rowspan="21">
-<b class="alteracoes_individuais"><textarea rows="44" cols="110">{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+<b class="alteracoes_individuais"><textarea class="js-textarea-fluxo js-textarea-origem" rows="44" cols="110">{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.ferias_militares_normal|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado  %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado  %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.ferias_militares_um_feriado|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_sexta_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_sexta_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.ferias_militares_normal_sex_seg|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal  %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_continuacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal  %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_continuacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_inicio|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado  %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_quinta_e_sexta_feira_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado  %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_quinta_e_sexta_feira_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.ferias_militares_um_feriado_sex_ter_ou_qui_seg|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal  %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_continuacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal  %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_continuacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_inicio|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} presente de licença nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao_continuacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% for situacao in lancamento_os_licencas_inicio_to_dia_util_anterior_apresentacao_continuacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} presente de licença nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_inicio %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_inicio %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_inicio|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} presente de licença nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} presente de licença nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_sexta_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_segunda_sexta_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} presente de licença nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_dia_anterior_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sem_feriados_e_fds_apresentacao_dia_anterior_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} presente de licença nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_inicio|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_inicio|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sexta_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_sexta_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_inicio|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_quinta_e_sexta_feira_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_quinta_e_sexta_feira_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_inicio|custom_date_format }} entrou de licença por {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} presente de licença nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} presente de licença nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_sexta_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_segunda_sexta_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} presente de licença nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_dia_anterior_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado  %}{% for situacao in lancamento_os_licenca_mesmo_dia_contagem_seguidos_apresentacao_dia_anterior_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} presente de licença nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_cit_inicio_segunda_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_cit_inicio_segunda_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Desde {{ situacao.data_hora_inicio|custom_date_format }} encontra-se de Certificado de Incapacidade Temporária para o Trabalho por um período de {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado %}{% for situacao in lancamento_os_cit_inicio_dia_anterior_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado %}{% for situacao in lancamento_os_cit_inicio_dia_anterior_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Desde {{ situacao.data_hora_inicio|custom_date_format }} encontra-se de Certificado de Incapacidade Temporária para o Trabalho por um período de {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado %}{% for situacao in lancamento_os_cit_inicio_sexta_feira_ou_segunda_feira_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado %}{% for situacao in lancamento_os_cit_inicio_sexta_feira_ou_segunda_feira_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Desde {{ situacao.data_hora_inicio|custom_date_format }} encontra-se de Certificado de Incapacidade Temporária para o Trabalho por um período de {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_cit_inicio_normal %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal %}{% for situacao in lancamento_os_cit_inicio_normal %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Desde {{ situacao.data_hora_inicio|custom_date_format }} encontra-se de Certificado de Incapacidade Temporária para o Trabalho por um período de {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_cit_apresentacao_segunda_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_normal %}{% for situacao in lancamento_os_cit_apresentacao_segunda_feira %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} apresentou-se da situação de Certificado de Incapacidade Temporária para o Trabalho nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }} perfazendo assim um total de {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} {% if situacao.dias_corridos_comeca_proprio_dia == 1 %}gozado{% else %}gozados{% endif %}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal  %}{% for situacao in lancamento_os_cit_apresentacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if terca_feira_normal or quarta_feira_normal or quinta_feira_normal or sexta_feira_normal  %}{% for situacao in lancamento_os_cit_apresentacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} apresentou-se da situação de Certificado de Incapacidade Temporária para o Trabalho nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }} perfazendo assim um total de {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} {% if situacao.dias_corridos_comeca_proprio_dia == 1 %}gozado{% else %}gozados{% endif %}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado  %}{% for situacao in lancamento_os_cit_apresentacao_segunda_sexta_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if segunda_feira_e_sexta_feira_foi_feriado or terca_feira_e_segunda_feira_foi_feriado  %}{% for situacao in lancamento_os_cit_apresentacao_segunda_sexta_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} apresentou-se da situação de Certificado de Incapacidade Temporária para o Trabalho nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }} perfazendo assim um total de {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} {% if situacao.dias_corridos_comeca_proprio_dia == 1 %}gozado{% else %}gozados{% endif %}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado  %}{% for situacao in lancamento_os_cit_apresentacao_dia_anterior_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% if quarta_feira_e_terca_feira_foi_feriado or quinta_feira_e_quarta_feira_foi_feriado or sexta_feira_e_quinta_feira_foi_feriado  %}{% for situacao in lancamento_os_cit_apresentacao_dia_anterior_feriado %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_fim|custom_date_format }} apresentou-se da situação de Certificado de Incapacidade Temporária para o Trabalho nos termos {% if situacao.artigo.alinea == "alínea" %}da{% else %}do{% endif %} {{ situacao.artigo.artigo }} perfazendo assim um total de {% if situacao.numero_dias %}{{ situacao.numero_dias }} {% if situacao.numero_dias_extenso %}({{ situacao.numero_dias_extenso }}){% endif %}{% if situacao.numero_dias == 1 %} dia{% else %} dias{% endif %}{% else %}{% if situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_dia_anterior }}{% if situacao.dias_uteis_comeca_dia_anterior_extenso %} ({{ situacao.dias_uteis_comeca_dia_anterior_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_dia_anterior == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and situacao.continuacao_licenca == True %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_uteis_comeca_proprio_dia }}{% if situacao.dias_uteis_comeca_proprio_dia_extenso %} ({{ situacao.dias_uteis_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_uteis_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% elif situacao.artigo.observacoes == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and situacao.continuacao_licenca == False %}{{ situacao.dias_corridos_comeca_proprio_dia }}{% if situacao.dias_corridos_comeca_proprio_dia_extenso %} ({{ situacao.dias_corridos_comeca_proprio_dia_extenso }}){% endif %}{% if situacao.dias_corridos_comeca_proprio_dia == 1 %} dia{% else %} dias{% endif %}{% endif %}{% endif %} {% if situacao.dias_corridos_comeca_proprio_dia == 1 %}gozado{% else %}gozados{% endif %}.
-_____________________________________________________________________________________________________{% endfor %}{% endif %}{% for situacao in lancamento_os_baixa_hospitalar_apresentacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
+_________________________________________________________________________________________________{% endfor %}{% endif %}{% for situacao in lancamento_os_baixa_hospitalar_apresentacao %}- {{ situacao.user.pessoa_vinculada.identificacao_ordem_servico }}
 Em {{ situacao.data_hora_inicio|custom_date_format }} baixou ao Hospital das Forças Armadas - Polo do Porto. Teve alta em {{ situacao.data_hora_fim|custom_date_format }}.
-_____________________________________________________________________________________________________{% endfor %}
+_________________________________________________________________________________________________{% endfor %}
 
   ( -------------------------------------------------------------------- Trancado --------------------------------------------------------------------- )
             </textarea></b>
             </td>
             <td style="width: 595px" class="b2 pd3 fon10 ali_jus ver_top" colspan="12" rowspan="17">
-                <b class="alteracoes_individuais"><textarea rows="37" cols="109">
+                <b class="alteracoes_individuais"><textarea class="js-textarea-fluxo js-textarea-destino" rows="37" cols="109">
   ( continuação )
 ( -------------------------------------------------------------------- Trancado --------------------------------------------------------------------- )
             </textarea></b>
@@ -939,13 +981,13 @@ ________________________________________________________________________________
         </tr>
         <tr>
             <td style="width: 600px" class="pd3 b2 fon10 ver_top ali_jus" colspan="12" rowspan="21">
-<b class="alteracoes_individuais"><textarea rows="44" cols="110">
+<b class="alteracoes_individuais"><textarea class="js-textarea-fluxo js-textarea-origem" rows="44" cols="110">
   ( continuação )
 ( -------------------------------------------------------------------- Trancado --------------------------------------------------------------------- )
             </textarea></b>
             </td>
             <td style="width: 595px" class="b2 pd3 fon10 ali_jus ver_top" colspan="12" rowspan="17">
-                <b class="alteracoes_individuais"><textarea rows="37" cols="109">
+                <b class="alteracoes_individuais"><textarea class="js-textarea-fluxo js-textarea-destino" rows="37" cols="109">
   ( continuação )
 ( -------------------------------------------------------------------- Trancado --------------------------------------------------------------------- )
             </textarea></b>
@@ -1029,13 +1071,13 @@ ________________________________________________________________________________
         </tr>
         <tr>
             <td style="width: 600px" class="pd3 b2 fon10 ver_top ali_jus" colspan="12" rowspan="21">
-<b class="alteracoes_individuais"><textarea rows="44" cols="110">
+<b class="alteracoes_individuais"><textarea class="js-textarea-fluxo js-textarea-origem" rows="44" cols="110">
   ( continuação )
 ( -------------------------------------------------------------------- Trancado --------------------------------------------------------------------- )
             </textarea></b>
             </td>
             <td style="width: 595px" class="b2 pd3 fon10 ali_jus ver_top" colspan="12" rowspan="17">
-                <b class="alteracoes_individuais"><textarea rows="37" cols="109">
+                <b class="alteracoes_individuais"><textarea class="js-textarea-fluxo js-textarea-destino" rows="37" cols="109">
   ( continuação )
 ( -------------------------------------------------------------------- Trancado --------------------------------------------------------------------- )
             </textarea></b>
@@ -1119,13 +1161,13 @@ ________________________________________________________________________________
         </tr>
         <tr>
             <td style="width: 600px" class="pd3 b2 fon10 ver_top ali_jus" colspan="12" rowspan="21">
-<b class="alteracoes_individuais"><textarea rows="44" cols="110">
+<b class="alteracoes_individuais"><textarea class="js-textarea-fluxo js-textarea-origem" rows="44" cols="110">
   ( continuação )
 ( -------------------------------------------------------------------- Trancado --------------------------------------------------------------------- )
             </textarea></b>
             </td>
             <td style="width: 595px" class="b2 pd3 fon10 ali_jus ver_top" colspan="12" rowspan="17">
-                <b class="alteracoes_individuais"><textarea rows="37" cols="109">
+                <b class="alteracoes_individuais"><textarea class="js-textarea-fluxo js-textarea-destino" rows="37" cols="109">
   ( continuação )
 ( -------------------------------------------------------------------- Trancado --------------------------------------------------------------------- )
             </textarea></b>
@@ -1229,6 +1271,264 @@ ________________________________________________________________________________
             ]
         });
 
+    });
+</script>
+
+
+
+<script>
+    /**
+     * Distribui automaticamente as Alterações Individuais por várias textareas,
+     * mantendo sempre cada alteração como bloco completo.
+     *
+     * Cada bloco começa numa linha iniciada por "- " e termina na linha de underscores:
+     * _________________________________________________________________________________________________
+     *
+     * Ordem de preenchimento:
+     * 1. Página 2 - coluna esquerda
+     * 2. Página 2 - coluna direita
+     * 3. Folhas Extra - página 3 coluna esquerda
+     * 4. Folhas Extra - página 3 coluna direita
+     * 5. Restantes folhas extra, sempre da esquerda para a direita
+     */
+    document.addEventListener('DOMContentLoaded', function () {
+        const LINHA_CONTINUACAO = '  ( continuação )';
+        const LINHA_TRANCADO = '( -------------------------------------------------------------------- Trancado --------------------------------------------------------------------- )';
+        const REGEX_BLOCO = /-\s[\s\S]*?_{20,}/g;
+        const REGEX_SEPARADOR_COLADO = /(_{20,})(?=-\s)/g;
+
+        function normalizarQuebras(texto) {
+            return (texto || '')
+                .replace(/\r\n/g, '\n')
+                .replace(/\r/g, '\n')
+                .replace(REGEX_SEPARADOR_COLADO, '$1\n');
+        }
+
+        function limparMarcadores(texto) {
+            return normalizarQuebras(texto)
+                .split('\n')
+                .filter(function (linha) {
+                    const linhaLimpa = linha.trim();
+
+                    if (linhaLimpa === '') {
+                        return false;
+                    }
+
+                    if (linhaLimpa.includes('continuação')) {
+                        return false;
+                    }
+
+                    if (linhaLimpa.includes('Trancado')) {
+                        return false;
+                    }
+
+                    return true;
+                })
+                .join('\n');
+        }
+
+        function extrairBlocos(textoTotal) {
+            const texto = limparMarcadores(textoTotal);
+            const encontrados = texto.match(REGEX_BLOCO) || [];
+
+            return encontrados.map(function (bloco) {
+                return bloco.trim();
+            }).filter(function (bloco) {
+                return bloco !== '';
+            });
+        }
+
+        function textareaTemScroll(textarea) {
+            return textarea.scrollHeight > textarea.clientHeight + 2;
+        }
+
+        function montarTexto(blocos, mostrarContinuacao) {
+            const linhas = [];
+
+            if (mostrarContinuacao) {
+                linhas.push(LINHA_CONTINUACAO);
+            }
+
+            blocos.forEach(function (bloco) {
+                linhas.push(bloco.trim());
+            });
+
+            linhas.push(LINHA_TRANCADO);
+
+            return linhas.join('\n');
+        }
+
+        function prepararTextarea(textarea) {
+            textarea.style.overflowY = 'hidden';
+            textarea.style.resize = 'none';
+        }
+
+        function distribuirBlocosNasTextareas(textareas, blocos) {
+            let indiceBloco = 0;
+
+            textareas.forEach(function (textarea, indiceTextarea) {
+                prepararTextarea(textarea);
+
+                const mostrarContinuacao = indiceTextarea > 0;
+                const blocosNestaTextarea = [];
+
+                textarea.value = montarTexto(blocosNestaTextarea, mostrarContinuacao);
+
+                while (indiceBloco < blocos.length) {
+                    const blocoAtual = blocos[indiceBloco];
+                    const tentativa = blocosNestaTextarea.concat([blocoAtual]);
+
+                    textarea.value = montarTexto(tentativa, mostrarContinuacao);
+
+                    if (!textareaTemScroll(textarea)) {
+                        blocosNestaTextarea.push(blocoAtual);
+                        indiceBloco++;
+                        continue;
+                    }
+
+                    /*
+                     * Se a textarea ainda está vazia e mesmo assim o bloco não cabe,
+                     * não se parte o bloco. Mantém-se o bloco completo nesta textarea.
+                     * Este é o único caso em que poderá existir scroll, porque o bloco
+                     * individual é maior do que a própria caixa disponível.
+                     */
+                    if (blocosNestaTextarea.length === 0) {
+                        blocosNestaTextarea.push(blocoAtual);
+                        indiceBloco++;
+                    }
+
+                    textarea.value = montarTexto(blocosNestaTextarea, mostrarContinuacao);
+                    break;
+                }
+            });
+
+            if (indiceBloco < blocos.length) {
+                console.warn(
+                    'Mapa Diário: existem blocos de Alterações Individuais que não couberam nas textareas disponíveis.',
+                    blocos.slice(indiceBloco)
+                );
+            }
+        }
+
+        const textareas = Array.from(document.querySelectorAll('.js-textarea-fluxo'));
+
+        if (textareas.length === 0) {
+            return;
+        }
+
+        const textoTotal = textareas.map(function (textarea) {
+            return textarea.value;
+        }).join('\n');
+
+        const blocos = extrairBlocos(textoTotal);
+
+        distribuirBlocosNasTextareas(textareas, blocos);
+    });
+</script>
+
+
+
+<script>
+    /**
+     * Renderiza as caixas "Identificação de Presos - Detidos - Convalescentes"
+     * e "Anexos" como listas horizontais.
+     *
+     * Cada identificação fica dentro de um span com white-space: nowrap.
+     * Assim, quando a identificação não cabe no fim da linha, passa inteira
+     * para a linha seguinte, em vez de partir o NIM/Posto/Nome.
+     */
+    document.addEventListener('DOMContentLoaded', function () {
+        function normalizarQuebras(texto) {
+            return (texto || '')
+                .replace(/\r\n/g, '\n')
+                .replace(/\r/g, '\n');
+        }
+
+        function limparTexto(texto) {
+            return (texto || '')
+                .trim()
+                .replace(/\s+/g, ' ')
+                .replace(/[;.]\s*$/, '');
+        }
+
+        function eLinhaTrancado(texto) {
+            return texto.includes('Trancado');
+        }
+
+        function eTituloSecao(texto) {
+            return texto.endsWith(':');
+        }
+
+        function criarSpan(classe, texto) {
+            const span = document.createElement('span');
+            span.className = classe;
+            span.textContent = texto;
+            return span;
+        }
+
+        function descarregarPessoas(container, pessoas) {
+            pessoas.forEach(function (pessoa, index) {
+                const pontuacao = index === pessoas.length - 1 ? '.' : ';';
+                container.appendChild(criarSpan('item-lista', pessoa + pontuacao));
+                container.appendChild(document.createTextNode(' '));
+            });
+        }
+
+        function obterLinhasValidas(textarea) {
+            return normalizarQuebras(textarea.value)
+                .split('\n')
+                .map(function (linha) {
+                    return linha.trim();
+                })
+                .filter(function (linha) {
+                    return linha !== '';
+                });
+        }
+
+        function renderizarListaHorizontal(textarea) {
+            const linhas = obterLinhasValidas(textarea);
+            const container = document.createElement('div');
+            container.className = 'lista-horizontal-renderizada';
+
+            let pessoasDaSecao = [];
+
+            function fecharSecao() {
+                if (pessoasDaSecao.length > 0) {
+                    descarregarPessoas(container, pessoasDaSecao);
+                    pessoasDaSecao = [];
+                }
+            }
+
+            linhas.forEach(function (linha) {
+                const texto = limparTexto(linha);
+
+                if (!texto) {
+                    return;
+                }
+
+                if (eLinhaTrancado(texto)) {
+                    fecharSecao();
+                    container.appendChild(criarSpan('linha-trancado', linha.trim()));
+                    return;
+                }
+
+                if (eTituloSecao(texto)) {
+                    fecharSecao();
+                    container.appendChild(criarSpan('titulo-lista', texto));
+                    return;
+                }
+
+                pessoasDaSecao.push(texto);
+            });
+
+            fecharSecao();
+
+            textarea.parentNode.insertBefore(container, textarea.nextSibling);
+        }
+
+        document.querySelectorAll('.js-lista-horizontal-textarea').forEach(function (textarea) {
+            renderizarListaHorizontal(textarea);
+        });
     });
 </script>
 
