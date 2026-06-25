@@ -53,8 +53,11 @@ urlpatterns = [
 
 
 
-    # Pesquisas - Previsão do Efetivo - Geral
-    path('pesquisas/previsao_efetivo/geral/imprimir/', views_previsao_efetivo_geral.previsao_efetivo_geral_imprimir, name='previsao_efetivo_geral_imprimir'),
+    # Pesquisas - Previsão do Efetivo Geral - Geral
+    path('pesquisas/previsao_efetivo_geral/geral/imprimir/', views_previsao_efetivo_geral.previsao_efetivo_geral_imprimir, name='previsao_efetivo_geral_imprimir'),
+    path('pesquisas/previsao_efetivo_geral/impedimentos/imprimir/', views_previsao_efetivo_geral.previsao_efetivo_geral_impedimentos_imprimir, name='previsao_efetivo_geral_impedimentos_imprimir'),
+    path('pesquisas/previsao_efetivo_geral/servico_interno/imprimir/', views_previsao_efetivo_geral.previsao_efetivo_geral_servico_interno_imprimir, name='previsao_efetivo_geral_servico_interno_imprimir'),
+    path('pesquisas/previsao_efetivo_geral/servico_externo/imprimir/', views_previsao_efetivo_geral.previsao_efetivo_geral_servico_externo_imprimir, name='previsao_efetivo_geral_servico_externo_imprimir'),
 
     # Pesquisas - Previsão do Efetivo - Férias
     path('pesquisas/previsao_efetivo/planeamento_ferias_anual/geral/imprimir/', views_previsao_efetivo_ferias.planeamento_ferias_anual_geral_imprimir, name='planeamento_ferias_anual_geral_imprimir'),

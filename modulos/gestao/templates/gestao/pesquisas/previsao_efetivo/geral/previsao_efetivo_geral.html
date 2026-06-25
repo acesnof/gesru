@@ -7,7 +7,7 @@
 <html lang="pt">
 <head>
     <meta charset="utf-8">
-    <title>Previsão do Efetivo{% if qualificacao %} - {{ qualificacao }}{% endif %}</title>
+    <title>{{ titulo_pagina|default:"Previsão do Efetivo" }}{% if qualificacao %} - {{ qualificacao }}{% endif %}</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="shortcut icon" href="{% static 'img/icones/favicon.ico' %}">
 
@@ -30,7 +30,7 @@
             --prev-fnd: rgba(200, 200, 200, 1);
             --prev-dgm: rgba(43, 217, 169, 1);
             --prev-cbh: rgba(243, 198, 255, 1);
-            --prev-outro: rgba(180, 180, 180, 1);
+            --prev-outro: rgba(136, 180, 223, 1);
         }
 
         html,
@@ -153,6 +153,44 @@
         .jd-group-name {
             font-weight: 700;
             margin-right: 4px;
+        }
+
+
+
+        .jd-vistas-botoes {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0;
+            width: 100%;
+            margin-top: 7px;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .jd-vistas-botoes .btn {
+            width: 100%;
+            border-radius: 0 !important;
+            margin: 0 !important;
+            text-align: center;
+            white-space: nowrap;
+            font-size: 10px;
+            padding-left: 4px;
+            padding-right: 4px;
+        }
+
+        .jd-vistas-botoes .btn + .btn {
+            border-left: 0 !important;
+        }
+
+        .jd-filter-grid-servico {
+            grid-template-columns: 2fr 1.25fr;
+        }
+
+        .jd-escalas-lista {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 10px;
+            align-items: center;
         }
 
         .jd-check {
@@ -317,8 +355,8 @@
             background: var(--prev-cbh);
         }
 
-        .jd-square.fds {
-            background: var(--prev-fds);
+        .jd-square.outro {
+            background: var(--prev-outro);
         }
 
         .jd-table-wrap {
@@ -876,15 +914,16 @@
 
 <div class="jd-page">
 
-    <form method="get" class="jd-toolbar" id="formFiltrosPrevisao" action="{% url 'previsao_efetivo_geral_imprimir' %}">
+    <form method="get" class="jd-toolbar" id="formFiltrosPrevisao" action="{{ request.path }}">
 
         <div class="jd-topline">
             <div>
-                <h1 class="jd-title">Previsão do Efetivo</h1>
+                <h1 class="jd-title">{{ titulo_pagina|default:"Previsão do Efetivo" }}</h1>
                 <div class="jd-subtitle">
                     Registos encontrados: <b>{{ total_pessoas }}</b>
                     · Ano: <b>{{ ano_selecionado }}</b>
                     · Meses: <b>{{ meses_label }}</b>
+                    {% if escala_label %}· Escala: <b>{{ escala_label }}</b>{% endif %}
                     · Data: {{ hoje|date:"d/m/Y" }}
                 </div>
             </div>
@@ -896,7 +935,7 @@
                     <i class="fa fa-arrow-alt-right"></i> Filtrar
                 </button>
 
-                <a href="{% url 'previsao_efetivo_geral_imprimir' %}" class="btn btn-default btn-xs">
+                <a href="{{ request.path }}" class="btn btn-default btn-xs">
                     <i class="fa fa-times"></i> Limpar
                 </a>
 
@@ -910,131 +949,200 @@
             </div>
         </div>
 
-        <div class="jd-filter-grid">
+        <div class="jd-filter-grid {% if tipo_vista == 'servico_interno' or tipo_vista == 'servico_externo' %}jd-filter-grid-servico{% endif %}">
 
-            <div class="jd-filter-box">
-                <div class="jd-filter-title">
-                    <span>Postos / Categorias</span>
-                    <label class="jd-check">
-                        <input type="checkbox" data-check-all=".jd-posto-check">
-                        Todos
-                    </label>
-                </div>
+            {% if tipo_vista == "servico_interno" or tipo_vista == "servico_externo" %}
 
-                <div class="jd-filter-body">
-                    {% for grupo in grupos_postos %}
-                        <div class="jd-group">
-                            <label class="jd-check jd-group-name {{ grupo.classe }}">
-                                <input type="checkbox" data-check-all=".jd-posto-{{ grupo.key }}">
-                                {{ grupo.titulo }}
+                <div class="jd-filter-box">
+                    <div class="jd-filter-title">
+                        <span>Escalas de Serviço {% if tipo_vista == "servico_interno" %}Interno{% else %}Externo{% endif %}</span>
+                    </div>
+
+                    <div class="jd-filter-body jd-escalas-lista">
+                        {% for escala in escalas_disponiveis %}
+                            <label class="jd-check">
+                                <input
+                                        type="radio"
+                                        name="escala_selecionada"
+                                        value="{{ escala.id }}"
+                                        class="jd-escala-radio"
+                                        {% if escala.id == escala_selecionada_id %}checked{% endif %}
+                                >
+                                {{ escala.nome }}
                             </label>
-
-                            {% for posto in grupo.postos %}
-                                <label class="jd-check" title="Ordem: {{ posto.ordem }}">
-                                    <input
-                                            type="checkbox"
-                                            name="{{ posto.param }}"
-                                            value="{{ posto.abreviatura }}"
-                                            class="jd-posto-check jd-posto-{{ grupo.key }}"
-                                            {% if posto.selecionado %}checked{% endif %}
-                                    >
-                                    {{ posto.abreviatura }}
-                                </label>
-                            {% endfor %}
-                        </div>
-                    {% empty %}
-                        <div class="jd-group">
-                            <span class="text-danger">
-                                Não existem postos/categorias configurados em PostosCategoriasCivisFiltros.
+                            {% empty %}
+                            <span style="color: #888; font-style: italic;">
+                                Não existem escalas ativas de Serviço {% if tipo_vista == "servico_interno" %}Interno{% else %}Externo{% endif %}.
                             </span>
-                        </div>
-                    {% endfor %}
+                        {% endfor %}
+                    </div>
+
+                    <div class="jd-vistas-botoes">
+                        <a href="{% url 'previsao_efetivo_geral_imprimir' %}" class="btn {% if tipo_vista == 'geral' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs">Geral</a>
+                        <a href="{% url 'previsao_efetivo_geral_impedimentos_imprimir' %}" class="btn {% if tipo_vista == 'impedimentos' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs">Impedimentos</a>
+                        <a href="{% url 'previsao_efetivo_geral_servico_interno_imprimir' %}" class="btn {% if tipo_vista == 'servico_interno' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs">Serviço Interno</a>
+                        <a href="{% url 'previsao_efetivo_geral_servico_externo_imprimir' %}" class="btn {% if tipo_vista == 'servico_externo' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs">Serviço Externo</a>
+                    </div>
                 </div>
 
-                <div class="jd-filter-separator"></div>
+            {% else %}
 
-                <label class="jd-check jd-qualificacao-label">
-                    Qualificação:
-                    <select name="get_qualificacao" class="jd-select jd-select-qualificacao">
-                        <option value="" {% if not qualificacao %}selected{% endif %}>Todas as qualificações</option>
-
-                        {% for qualif in qualif_ofi_qp %}
-                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
-                        {% endfor %}
-
-                        {% for qualif in qualif_sar_qp %}
-                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
-                        {% endfor %}
-
-                        {% for qualif in qualif_pra_qp %}
-                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
-                        {% endfor %}
-
-                        {% for qualif in qualif_ofi_rv_rc %}
-                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
-                        {% endfor %}
-
-                        {% for qualif in qualif_sar_rv_rc %}
-                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
-                        {% endfor %}
-
-                        {% for qualif in qualif_pra_rv_rc %}
-                            <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
-                        {% endfor %}
-                    </select>
-                </label>
-            </div>
-
-            <div class="jd-filter-box">
-                <div class="jd-filter-title">
-                    <span>Subunidades</span>
-                    <label class="jd-check">
-                        <input type="checkbox" data-check-all=".jd-subunidade-check">
-                        Todas
-                    </label>
-                </div>
-
-                <div class="jd-filter-body">
-                    {% for sub in subunidades %}
+                <div class="jd-filter-box">
+                    <div class="jd-filter-title">
+                        <span>Postos / Categorias</span>
                         <label class="jd-check">
-                            <input
-                                    type="checkbox"
-                                    name="{{ sub.param }}"
-                                    value="{{ sub.valor }}"
-                                    class="jd-subunidade-check"
-                                    {% if sub.selecionado %}checked{% endif %}
-                            >
-                            {{ sub.label }}
+                            <input type="checkbox" data-check-all=".jd-posto-check">
+                            Todos
                         </label>
-                    {% endfor %}
+                    </div>
+
+                    <div class="jd-filter-body">
+                        {% for grupo in grupos_postos %}
+                            <div class="jd-group">
+                                <label class="jd-check jd-group-name {{ grupo.classe }}">
+                                    <input type="checkbox" data-check-all=".jd-posto-{{ grupo.key }}">
+                                    {{ grupo.titulo }}
+                                </label>
+
+                                {% for posto in grupo.postos %}
+                                    <label class="jd-check" title="Ordem: {{ posto.ordem }}">
+                                        <input
+                                                type="checkbox"
+                                                name="{{ posto.param }}"
+                                                value="{{ posto.abreviatura }}"
+                                                class="jd-posto-check jd-posto-{{ grupo.key }}"
+                                                {% if posto.selecionado %}checked{% endif %}
+                                        >
+                                        {{ posto.abreviatura }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        {% empty %}
+                            <div class="jd-group">
+                                <span class="text-danger">
+                                    Não existem postos/categorias configurados em PostosCategoriasCivisFiltros.
+                                </span>
+                            </div>
+                        {% endfor %}
+                    </div>
 
                     <div class="jd-filter-separator"></div>
 
-                    <label class="jd-check">
-                        <input
-                                type="radio"
-                                name="get_org_sim"
-                                value="1"
-                                class="organico"
-                                {% if organico_sim == False and organico_nao == False %}checked{% endif %}
-                        >
-                        Orgânico
+                    <label class="jd-check jd-qualificacao-label">
+                        Qualificação:
+                        <select name="get_qualificacao" class="jd-select jd-select-qualificacao">
+                            <option value="" {% if not qualificacao %}selected{% endif %}>Todas as qualificações</option>
+
+                            {% for qualif in qualif_ofi_qp %}
+                                <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                            {% endfor %}
+
+                            {% for qualif in qualif_sar_qp %}
+                                <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                            {% endfor %}
+
+                            {% for qualif in qualif_pra_qp %}
+                                <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                            {% endfor %}
+
+                            {% for qualif in qualif_ofi_rv_rc %}
+                                <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                            {% endfor %}
+
+                            {% for qualif in qualif_sar_rv_rc %}
+                                <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                            {% endfor %}
+
+                            {% for qualif in qualif_pra_rv_rc %}
+                                <option value="{{ qualif.extenso }}" {% if qualificacao == qualif.extenso %}selected{% endif %}>{{ qualif.extenso }}</option>
+                            {% endfor %}
+                        </select>
                     </label>
 
-                    <label class="jd-check">
-                        <input
-                                type="radio"
-                                name="get_org_nao"
-                                value="1"
-                                class="organico"
-                                {% if organico_sim == True and organico_nao == True %}checked{% endif %}
-                        >
-                        Não Orgânico
-                    </label>
-
-
+                    <div class="jd-vistas-botoes">
+                        <a href="{% url 'previsao_efetivo_geral_imprimir' %}" class="btn {% if tipo_vista == 'geral' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs">Geral</a>
+                        <a href="{% url 'previsao_efetivo_geral_impedimentos_imprimir' %}" class="btn {% if tipo_vista == 'impedimentos' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs">Impedimentos</a>
+                        <a href="{% url 'previsao_efetivo_geral_servico_interno_imprimir' %}" class="btn {% if tipo_vista == 'servico_interno' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs">Serviço Interno</a>
+                        <a href="{% url 'previsao_efetivo_geral_servico_externo_imprimir' %}" class="btn {% if tipo_vista == 'servico_externo' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs">Serviço Externo</a>
+                    </div>
                 </div>
-            </div>
+
+                <div class="jd-filter-box">
+                    {% if tipo_vista == "geral" %}
+                        <div class="jd-filter-title">
+                            <span>Subunidades</span>
+                            <label class="jd-check">
+                                <input type="checkbox" data-check-all=".jd-subunidade-check">
+                                Todas
+                            </label>
+                        </div>
+
+                        <div class="jd-filter-body">
+                            {% for sub in subunidades %}
+                                <label class="jd-check">
+                                    <input
+                                            type="checkbox"
+                                            name="{{ sub.param }}"
+                                            value="{{ sub.valor }}"
+                                            class="jd-subunidade-check"
+                                            {% if sub.selecionado %}checked{% endif %}
+                                    >
+                                    {{ sub.label }}
+                                </label>
+                            {% endfor %}
+
+                            <div class="jd-filter-separator"></div>
+
+                            <label class="jd-check">
+                                <input
+                                        type="radio"
+                                        name="get_org_sim"
+                                        value="1"
+                                        class="organico"
+                                        {% if organico_sim == False and organico_nao == False %}checked{% endif %}
+                                >
+                                Orgânico
+                            </label>
+
+                            <label class="jd-check">
+                                <input
+                                        type="radio"
+                                        name="get_org_nao"
+                                        value="1"
+                                        class="organico"
+                                        {% if organico_sim == True and organico_nao == True %}checked{% endif %}
+                                >
+                                Não Orgânico
+                            </label>
+                        </div>
+
+                    {% elif tipo_vista == "impedimentos" %}
+                        <div class="jd-filter-title">
+                            <span>Impedimentos</span>
+                            <label class="jd-check">
+                                <input type="checkbox" data-check-all=".jd-impedimento-check">
+                                Todos
+                            </label>
+                        </div>
+
+                        <div class="jd-filter-body">
+                            {% for impedimento in impedimentos %}
+                                <label class="jd-check">
+                                    <input
+                                            type="checkbox"
+                                            name="{{ impedimento.param }}"
+                                            value="{{ impedimento.valor }}"
+                                            class="jd-impedimento-check"
+                                            {% if impedimento.selecionado %}checked{% endif %}
+                                    >
+                                    {{ impedimento.label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+
+            {% endif %}
 
             <div class="jd-filter-box">
                 <div class="jd-filter-title">
@@ -1084,25 +1192,29 @@
         <div class="jd-report-header">
             <div class="jd-report-title">
                 <h2>
-                    PREVISÃO DO EFETIVO {{ ano_selecionado }}
+                    {{ titulo_pagina|default:"Previsão do Efetivo"|upper }} {{ ano_selecionado }}
                 </h2>
                 <small>
                     {{ meses_label }}
-                    · {{ postos_label }}
-                    · {{ subunidades_label }}
-                    · {{ organico_label }}
-                    · {{ qualificacao_label }}
+                    {% if postos_label %}· {{ postos_label }}{% endif %}
+                    {% if tipo_vista == "geral" %}
+                        · {{ subunidades_label }} · {{ organico_label }} · {{ qualificacao_label }}
+                    {% elif tipo_vista == "impedimentos" %}
+                        · {{ impedimentos_label }} · {{ qualificacao_label }}
+                    {% elif tipo_vista == "servico_interno" or tipo_vista == "servico_externo" %}
+                        · {{ escala_label }}
+                    {% endif %}
                 </small>
             </div>
 
             <div class="jd-legenda">
                 <span><i class="jd-square presente"></i> Presente</span>
-                <span><i class="jd-square lpf"></i> LPF</span>
-                <span><i class="jd-square lic"></i> LIC</span>
+                <span><i class="jd-square lpf"></i> Licença (Férias)</span>
+                <span><i class="jd-square lic"></i> Licença (Outras)</span>
                 <span><i class="jd-square fnd"></i> FND</span>
-                <span><i class="jd-square dgm"></i> DGM</span>
-                <span><i class="jd-square cbh"></i> CBH</span>
-                <span><i class="jd-square fds"></i> Fim semana / feriado</span>
+                <span><i class="jd-square dgm"></i> Diligência/Guia Marcha</span>
+                <span><i class="jd-square cbh"></i> Convalescença/Baixa Hospitalar</span>
+                <span><i class="jd-square outro"></i> Outros</span>
             </div>
         </div>
 
@@ -1226,7 +1338,17 @@
         {% else %}
 
             <div class="jd-empty">
-                Selecione postos/categorias e subunidades para visualizar a previsão do efetivo.
+                {% if tipo_vista == "geral" %}
+                    Selecione postos/categorias e subunidades para visualizar a previsão do efetivo.
+                {% elif tipo_vista == "impedimentos" %}
+                    Selecione postos/categorias e impedimentos para visualizar a previsão do efetivo.
+                {% elif tipo_vista == "servico_interno" %}
+                    Selecione uma escala de serviço interno para visualizar a previsão do efetivo.
+                {% elif tipo_vista == "servico_externo" %}
+                    Selecione uma escala de serviço externo para visualizar a previsão do efetivo.
+                {% else %}
+                    Selecione os filtros para visualizar a previsão do efetivo.
+                {% endif %}
             </div>
 
         {% endif %}

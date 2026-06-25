@@ -8,73 +8,87 @@ from datetime import date, timedelta
 import calendar
 
 
-@login_required(login_url="/login/")
-@user_passes_test(admin_pesquisas_previsao_efetivo_geral, login_url='/acesso_negado/')
-def previsao_efetivo_geral_imprimir(request):
+TEMPLATE_PREVISAO_GERAL = "gestao/pesquisas/previsao_efetivo/geral/previsao_efetivo_geral.html"
+
+
+# ============================================================
+# Helpers gerais
+# ============================================================
+def parametro_ativo(params, nome):
     """
-    Previsão do efetivo - Geral.
+    Verifica se um parâmetro GET/POST está ativo.
 
-    Versão ajustada para usar o mesmo modelo gráfico do Planeamento Anual de Férias,
-    mantendo as regras específicas desta previsão:
-    - máximo de 2 meses;
-    - filtros por postos/categorias;
-    - filtros por subunidade e orgânico/não orgânico;
-    - filtro por qualificação;
-    - quadradinhos com title do período: Tipo de ausência/licença - De dd/mm/aaaa até dd/mm/aaaa.
+    No teu projeto, muitos filtros usam o padrão:
+    - parâmetro existe e não está vazio = ativo;
+    - parâmetro inexistente ou vazio = inativo.
     """
+    valor = params.get(nome)
+    return valor is not None and valor != ""
 
-    params = request.POST if request.method == "POST" else request.GET
-    hoje = date.today()
 
-    def parametro_ativo(nome):
-        valor = params.get(nome)
-        return valor is not None and valor != ""
+def normalizar_texto(valor):
+    """
+    Normaliza texto para comparações simples:
+    - remove espaços antes/depois;
+    - coloca em minúsculas;
+    - remove acentuação.
+    """
+    import unicodedata
 
-    def obter_tipo_situacao(situacao_diaria):
-        """
-        Devolve o texto a apresentar no title dos quadradinhos.
+    if valor in [None, ""]:
+        return ""
 
-        Regra:
-        - usa situacao_diaria.situacao como base;
-        - junta situacao_diaria.tipo quando existir;
-        - se não existir tipo, mostra apenas a situação.
+    texto = str(valor).strip().lower()
+    texto = unicodedata.normalize("NFKD", texto)
+    texto = "".join(caracter for caracter in texto if not unicodedata.combining(caracter))
+    return texto
 
-        Exemplo:
-        situacao = "Licença"
-        tipo = "Para Férias"
-        resultado = "Licença Para Férias"
-        """
-        if not situacao_diaria:
-            return "Ausência"
 
-        def limpar_valor(valor):
-            if valor in [None, ""]:
-                return ""
+def obter_tipo_situacao(situacao_diaria):
+    """
+    Devolve o texto a apresentar no title dos quadradinhos.
 
-            texto = str(valor).strip()
+    Regra:
+    - usa situacao_diaria.situacao como base;
+    - junta situacao_diaria.tipo quando existir;
+    - se não existir tipo, mostra apenas a situação.
+    """
+    if not situacao_diaria:
+        return "Ausência"
 
-            if texto.lower() in ["none", "null", "n/a", "-"]:
-                return ""
+    def limpar_valor(valor):
+        if valor in [None, ""]:
+            return ""
 
-            return texto
+        texto = str(valor).strip()
 
-        situacao = limpar_valor(getattr(situacao_diaria, "situacao", None))
-        tipo = limpar_valor(getattr(situacao_diaria, "tipo", None))
+        if texto.lower() in ["none", "null", "n/a", "-"]:
+            return ""
 
-        if situacao and tipo:
-            return f"{situacao} {tipo}"
+        return texto
 
-        if situacao:
-            return situacao
+    situacao = limpar_valor(getattr(situacao_diaria, "situacao", None))
+    tipo = limpar_valor(getattr(situacao_diaria, "tipo", None))
 
-        if tipo:
-            return tipo
+    if situacao and tipo:
+        return f"{situacao} {tipo}"
 
-        return str(situacao_diaria).strip() or "Ausência"
+    if situacao:
+        return situacao
 
-    # ============================================================
-    # Percentagens mínimas
-    # ============================================================
+    if tipo:
+        return tipo
+
+    return str(situacao_diaria).strip() or "Ausência"
+
+
+def obter_percentagens_minimas():
+    """
+    Lê as percentagens mínimas do model GestaoEfetivosPlaneamentoFeriasThresholds.
+
+    Estas variáveis já eram usadas na Previsão Geral e são mantidas para compatibilidade
+    com o template e com os cálculos/footers existentes.
+    """
     thresholds = GestaoEfetivosPlaneamentoFeriasThresholds.objects.first()
 
     minimo_graduados = getattr(thresholds, "minimo_graduados", None) if thresholds else None
@@ -90,278 +104,24 @@ def previsao_efetivo_geral_imprimir(request):
     except (TypeError, ValueError):
         int_minimo_pracas = 70
 
-    # ============================================================
-    # Postos / Categorias
-    # ============================================================
-    """
-    Os postos/categorias apresentados no filtro são definidos no admin através do model
-    PostosCategoriasCivisFiltros.
-
-    A divisão por grupos é feita assim:
-    - Oficiais, Sargentos e Praças: através do model CategoriasMilitares, pela relação
-      ManyToMany CategoriasMilitares.postos_categorias_civis;
-    - Civis: todos os postos/categorias que estão em PostosCategoriasCivisFiltros,
-      mas que não pertencem a Oficiais, Sargentos ou Praças.
-
-    Não existe grupo "Outros". Se não for Oficial, Sargento ou Praça, entra em Civis.
-    """
-
-    def normalizar_texto(valor):
-        """
-        Normaliza texto para comparações simples:
-        - remove espaços antes/depois;
-        - coloca em minúsculas;
-        - remove acentuação.
-
-        Isto permite comparar "Praças" com "Pracas" sem problemas.
-        """
-        import unicodedata
-
-        if valor in [None, ""]:
-            return ""
-
-        texto = str(valor).strip().lower()
-        texto = unicodedata.normalize("NFKD", texto)
-        texto = "".join(caracter for caracter in texto if not unicodedata.combining(caracter))
-        return texto
-
-    def obter_key_categoria_militar(categoria):
-        """
-        Devolve a key interna do grupo com base no extenso/abreviatura
-        da Categoria Militar.
-        """
-        texto = " ".join([
-            normalizar_texto(getattr(categoria, "extenso", "")),
-            normalizar_texto(getattr(categoria, "abreviatura", "")),
-        ])
-
-        if "oficial" in texto or "oficiais" in texto:
-            return "oficiais"
-
-        if "sargento" in texto or "sargentos" in texto:
-            return "sargentos"
-
-        if "praca" in texto or "pracas" in texto:
-            return "pracas"
-
-        return ""
-
-    grupos_postos_dict = {
-        "oficiais": {
-            "key": "oficiais",
-            "titulo": "Oficiais",
-            "classe": "text-danger",
-            "postos": [],
-        },
-        "sargentos": {
-            "key": "sargentos",
-            "titulo": "Sargentos",
-            "classe": "text-navy",
-            "postos": [],
-        },
-        "pracas": {
-            "key": "pracas",
-            "titulo": "Praças",
-            "classe": "text-warning",
-            "postos": [],
-        },
-        "civis": {
-            "key": "civis",
-            "titulo": "Civis",
-            "classe": "text-success",
-            "postos": [],
-        },
+    return {
+        "minimo_graduados": minimo_graduados,
+        "minimo_pracas": minimo_pracas,
+        "int_minimo_graduados": int_minimo_graduados,
+        "int_minimo_pracas": int_minimo_pracas,
     }
 
-    postos_filtro_config = PostosCategoriasCivisFiltros.objects.first()
 
-    if postos_filtro_config:
-        postos_visiveis_filtro = (
-            postos_filtro_config.postos_categorias_civis
-            .filter(abreviatura__isnull=False)
-            .exclude(abreviatura="")
-            .order_by("ordem", "id")
-        )
-    else:
-        postos_visiveis_filtro = []
+def obter_anos_meses_dias(params, hoje):
+    """
+    Constrói o contexto comum de ano, meses, dias, feriados e colspans.
 
-    # Mapa: id do PostosCategoriasCivis -> grupo militar.
-    # Exemplo: posto.id 10 -> "oficiais".
-    mapa_posto_para_grupo_militar = {}
-
-    categorias_militares = (
-        CategoriasMilitares.objects
-        .prefetch_related("postos_categorias_civis")
-        .order_by("ordem", "id")
-    )
-
-    for categoria in categorias_militares:
-        grupo_key = obter_key_categoria_militar(categoria)
-
-        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
-            continue
-
-        for posto_categoria_civil in categoria.postos_categorias_civis.all():
-            mapa_posto_para_grupo_militar[posto_categoria_civil.id] = grupo_key
-
-    postos_selecionados = []
-    abreviaturas_por_grupo = {
-        "oficiais": [],
-        "sargentos": [],
-        "pracas": [],
-        "civis": [],
-    }
-
-    for posto in postos_visiveis_filtro:
-        abreviatura = (posto.abreviatura or "").strip()
-
-        if not abreviatura:
-            continue
-
-        grupo_key = mapa_posto_para_grupo_militar.get(posto.id, "civis")
-
-        # Não existe grupo "Outros".
-        # Regra pedida: se o posto/categoria não estiver ligado a Oficiais,
-        # Sargentos ou Praças no model CategoriasMilitares, entra automaticamente em Civis.
-        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
-            grupo_key = "civis"
-
-        param = f"get_posto_{posto.id}"
-        selecionado = parametro_ativo(param)
-
-        grupos_postos_dict[grupo_key]["postos"].append({
-            "id": posto.id,
-            "param": param,
-            "abreviatura": abreviatura,
-            "ordem": posto.ordem,
-            "selecionado": selecionado,
-        })
-
-        abreviaturas_por_grupo[grupo_key].append(abreviatura)
-
-        if selecionado:
-            postos_selecionados.append(abreviatura)
-
-    grupos_postos = []
-
-    for key in ["oficiais", "sargentos", "pracas", "civis"]:
-        grupo = grupos_postos_dict[key]
-
-        if not grupo["postos"]:
-            continue
-
-        grupo["algum"] = any(posto["selecionado"] for posto in grupo["postos"])
-        grupo["todos"] = all(posto["selecionado"] for posto in grupo["postos"])
-        grupos_postos.append(grupo)
-
-    oficiais_config = abreviaturas_por_grupo["oficiais"]
-    sargentos_config = abreviaturas_por_grupo["sargentos"]
-    pracas_config = abreviaturas_por_grupo["pracas"]
-    civis_config = abreviaturas_por_grupo["civis"]
-
-    oficiais_ou = 1 if any(posto in postos_selecionados for posto in oficiais_config) else 0
-    oficiais_e = 1 if oficiais_config and all(posto in postos_selecionados for posto in oficiais_config) else 0
-    sargentos_ou = 1 if any(posto in postos_selecionados for posto in sargentos_config) else 0
-    sargentos_e = 1 if sargentos_config and all(posto in postos_selecionados for posto in sargentos_config) else 0
-    pracas_ou = 1 if any(posto in postos_selecionados for posto in pracas_config) else 0
-    pracas_e = 1 if pracas_config and all(posto in postos_selecionados for posto in pracas_config) else 0
-    civis_ou = 1 if any(posto in postos_selecionados for posto in civis_config) else 0
-    civis_e = 1 if civis_config and all(posto in postos_selecionados for posto in civis_config) else 0
-
-    # Variáveis antigas mantidas para compatibilidade com código/template que ainda as use.
-    # Mesmo sendo antigas, agora só ficam ativas se a respetiva abreviatura existir
-    # no PostosCategoriasCivisFiltros e tiver sido selecionada.
-    cor = "Cor" if "Cor" in postos_selecionados else "NCor"
-    tcor = "TCor" if "TCor" in postos_selecionados else "NTCor"
-    maj = "Maj" if "Maj" in postos_selecionados else "NMaj"
-    cap = "Cap" if "Cap" in postos_selecionados else "NCap"
-    ten = "Ten" if "Ten" in postos_selecionados else "NTen"
-    alf = "Alf" if "Alf" in postos_selecionados else "NAlf"
-    aspof = "AspOf" if "AspOf" in postos_selecionados else "NAspOf"
-
-    smor = "SMor" if "SMor" in postos_selecionados else "NSMor"
-    sch = "SCh" if "SCh" in postos_selecionados else "NSCh"
-    saj = "SAj" if "SAj" in postos_selecionados else "NSAj"
-    prsarg = "1Sarg" if "1Sarg" in postos_selecionados else "N1Sarg"
-    sesarg = "2Sarg" if "2Sarg" in postos_selecionados else "N2Sarg"
-    furr = "Furr" if "Furr" in postos_selecionados else "NFurr"
-    sefurr = "2Furr" if "2Furr" in postos_selecionados else "N2Furr"
-
-    cbmor = "CbMor" if "CbMor" in postos_selecionados else "NCbMor"
-    cbsec = "CbSec" if "CbSec" in postos_selecionados else "NCbSec"
-    cbadj = "CbAdj" if "CbAdj" in postos_selecionados else "NCbAdj"
-    prcb = "1Cb" if "1Cb" in postos_selecionados else "N1Cb"
-    secb = "2Cb" if "2Cb" in postos_selecionados else "N2Cb"
-    sold = "Sold" if "Sold" in postos_selecionados else "NSold"
-
-    asstec = "AssTec" if "AssTec" in postos_selecionados else "NAssTec"
-    assop = "AssOp" if "AssOp" in postos_selecionados else "NAssOp"
-    tia = "TIA" if "TIA" in postos_selecionados else "NTIA"
-
-    # ============================================================
-    # Subunidades
-    # ============================================================
-    subunidades_config = [
-        ("get_ccs", "CCS", "CCS"),
-        ("get_compge", "CompGE", "CompGE"),
-        ("get_ccs_btm", "BTm/CCS", "CCS/BTm"),
-        ("get_ctm", "BTm/CTm", "CTm"),
-        ("get_ctmap", "BTm/CTmAp", "CTmAp"),
-    ]
-
-    subunidades = []
-    subunidades_selecionadas = []
-
-    for param, valor, label in subunidades_config:
-        selecionado = parametro_ativo(param)
-
-        subunidades.append({
-            "param": param,
-            "valor": valor,
-            "label": label,
-            "selecionado": selecionado,
-        })
-
-        if selecionado:
-            subunidades_selecionadas.append(valor)
-
-    ccs = "CCS" if "CCS" in subunidades_selecionadas else "NCCS"
-    compge = "CompGE" if "CompGE" in subunidades_selecionadas else "NCompGE"
-    ccs_btm = "BTm/CCS" if "BTm/CCS" in subunidades_selecionadas else "NBTm/CCS"
-    ctm = "BTm/CTm" if "BTm/CTm" in subunidades_selecionadas else "NBTm/CTm"
-    ctmap = "BTm/CTmAp" if "BTm/CTmAp" in subunidades_selecionadas else "NBTm/CTmAp"
-
-    # ============================================================
-    # Orgânico / Não Orgânico
-    # ============================================================
-    get_org_sim = params.get("get_org_sim")
-    get_org_nao = params.get("get_org_nao")
-
-    if get_org_nao != "" and get_org_nao is not None:
-        if ccs == "CCS" or ccs_btm == "BTm/CCS":
-            organico_sim = True
-            organico_nao = True
-        elif compge == "CompGE" or ctm == "BTm/CTm" or ctmap == "BTm/CTmAp":
-            organico_sim = True
-            organico_nao = True
-        else:
-            organico_sim = True
-            organico_nao = False
-    else:
-        if get_org_sim != "" and get_org_sim is not None:
-            organico_sim = False
-            organico_nao = False
-        else:
-            organico_sim = True
-            organico_nao = False
-
-    # ============================================================
-    # Ano / meses / dias
-    # ============================================================
+    Regra mantida da Pesquisa Geral:
+    - seleção máxima permitida no template: 2 meses;
+    - por defeito abre Janeiro;
+    - anos disponíveis: 2019 até 10 anos à frente do ano atual.
+    """
     ano_atual = hoje.year
-
-    # A pesquisa por anos começa sempre em 2019 e termina 10 anos à frente do ano atual.
-    # Exemplo: em 2026 mostra de 2019 até 2036; em 2027 mostra de 2019 até 2037.
     ano_inicio_pesquisa = 2019
     ano_fim_pesquisa = ano_atual + 10
     anos = list(range(ano_inicio_pesquisa, ano_fim_pesquisa + 1))
@@ -418,46 +178,283 @@ def previsao_efetivo_geral_imprimir(request):
             "colspan": len(dias_mes),
         })
 
-    feriados = list(FeriadosGlobal.objects.filter(data__year=ano_selecionado).values_list("data", flat=True))
-    bissexto = 1 if calendar.isleap(ano_selecionado) else 0
+    feriados = list(
+        FeriadosGlobal.objects
+        .filter(data__year=ano_selecionado)
+        .values_list("data", flat=True)
+    )
 
+    bissexto = 1 if calendar.isleap(ano_selecionado) else 0
     total_dias_meses = sum(calendar.monthrange(ano_selecionado, int(mes))[1] for mes in meses_selecionados)
     tit_colspan = total_dias_meses + 1
-
     meses_label = ", ".join([nomes_meses.get(mes, mes) for mes in meses_selecionados])
 
-    # ============================================================
-    # Qualificações
-    # ============================================================
-    qualificacao = params.get("get_qualificacao", "")
-    if qualificacao is None:
-        qualificacao = ""
-    qualificacao = str(qualificacao).strip()
+    data_inicio_filtro = min(dias) if dias else date(ano_selecionado, 1, 1)
+    data_fim_filtro = max(dias) if dias else date(ano_selecionado, 12, 31)
 
-    qualif_ofi_qp = QualificacoesOficiaisQP.objects.all()
-    qualif_sar_qp = QualificacoesSargentosQP.objects.all()
-    qualif_pra_qp = QualificacoesPracasQP.objects.all()
-    qualif_ofi_rv_rc = QualificacoesOficiaisRCRV.objects.all()
-    qualif_sar_rv_rc = QualificacoesSargentosRCRV.objects.all()
-    qualif_pra_rv_rc = QualificacoesPracasRCRV.objects.all()
+    return {
+        "anos": anos,
+        "ano_selecionado": ano_selecionado,
+        "meses": meses,
+        "meses_selecionados": meses_selecionados,
+        "meses_cabecalho": meses_cabecalho,
+        "meses_label": meses_label,
+        "nomes_meses": nomes_meses,
+        "dias": dias,
+        "feriados": feriados,
+        "bissexto": bissexto,
+        "total_dias_meses": total_dias_meses,
+        "tit_colspan": tit_colspan,
+        "data_inicio_filtro": data_inicio_filtro,
+        "data_fim_filtro": data_fim_filtro,
+    }
 
-    # ============================================================
-    # Labels do cabeçalho
-    # ============================================================
+
+# ============================================================
+# Helpers: Postos / Categorias
+# ============================================================
+def obter_key_categoria_militar(categoria):
+    """
+    Devolve a key interna do grupo com base no extenso/abreviatura
+    do model CategoriasMilitares.
+    """
+    texto = " ".join([
+        normalizar_texto(getattr(categoria, "extenso", "")),
+        normalizar_texto(getattr(categoria, "abreviatura", "")),
+    ])
+
+    if "oficial" in texto or "oficiais" in texto:
+        return "oficiais"
+
+    if "sargento" in texto or "sargentos" in texto:
+        return "sargentos"
+
+    if "praca" in texto or "pracas" in texto:
+        return "pracas"
+
+    return ""
+
+
+def construir_contexto_postos_categorias_filtro(params):
+    """
+    Constrói o filtro dinâmico de Postos / Categorias.
+
+    Regras:
+    1. Só aparecem no filtro os postos/categorias escolhidos em PostosCategoriasCivisFiltros.
+    2. A abreviatura usada é PostosCategoriasCivis.abreviatura.
+    3. A ordenação usada é PostosCategoriasCivis.ordem.
+    4. A divisão por Oficiais, Sargentos e Praças vem do model CategoriasMilitares.
+    5. Se o posto/categoria não estiver em Oficiais, Sargentos ou Praças, entra em Civis.
+    """
+    grupos_postos_dict = {
+        "oficiais": {"key": "oficiais", "titulo": "Oficiais", "classe": "text-danger", "postos": []},
+        "sargentos": {"key": "sargentos", "titulo": "Sargentos", "classe": "text-navy", "postos": []},
+        "pracas": {"key": "pracas", "titulo": "Praças", "classe": "text-warning", "postos": []},
+        "civis": {"key": "civis", "titulo": "Civis", "classe": "text-success", "postos": []},
+    }
+
+    postos_filtro_config = PostosCategoriasCivisFiltros.objects.first()
+
+    if postos_filtro_config:
+        postos_visiveis_filtro = (
+            postos_filtro_config.postos_categorias_civis
+            .filter(abreviatura__isnull=False)
+            .exclude(abreviatura="")
+            .order_by("ordem", "id")
+        )
+    else:
+        postos_visiveis_filtro = []
+
+    mapa_posto_para_grupo_militar = {}
+
+    categorias_militares = (
+        CategoriasMilitares.objects
+        .prefetch_related("postos_categorias_civis")
+        .order_by("ordem", "id")
+    )
+
+    for categoria in categorias_militares:
+        grupo_key = obter_key_categoria_militar(categoria)
+
+        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
+            continue
+
+        for posto_categoria_civil in categoria.postos_categorias_civis.all():
+            mapa_posto_para_grupo_militar[posto_categoria_civil.id] = grupo_key
+
+    postos_selecionados = []
+    abreviaturas_por_grupo = {"oficiais": [], "sargentos": [], "pracas": [], "civis": []}
+
+    for posto in postos_visiveis_filtro:
+        abreviatura = (posto.abreviatura or "").strip()
+
+        if not abreviatura:
+            continue
+
+        grupo_key = mapa_posto_para_grupo_militar.get(posto.id, "civis")
+
+        if grupo_key not in ["oficiais", "sargentos", "pracas"]:
+            grupo_key = "civis"
+
+        param = f"get_posto_{posto.id}"
+        selecionado = parametro_ativo(params, param)
+
+        grupos_postos_dict[grupo_key]["postos"].append({
+            "id": posto.id,
+            "param": param,
+            "abreviatura": abreviatura,
+            "ordem": posto.ordem,
+            "selecionado": selecionado,
+        })
+
+        abreviaturas_por_grupo[grupo_key].append(abreviatura)
+
+        if selecionado:
+            postos_selecionados.append(abreviatura)
+
+    grupos_postos = []
+
+    for key in ["oficiais", "sargentos", "pracas", "civis"]:
+        grupo = grupos_postos_dict[key]
+
+        if not grupo["postos"]:
+            continue
+
+        grupo["algum"] = any(posto["selecionado"] for posto in grupo["postos"])
+        grupo["todos"] = all(posto["selecionado"] for posto in grupo["postos"])
+        grupos_postos.append(grupo)
+
+    oficiais_config = abreviaturas_por_grupo["oficiais"]
+    sargentos_config = abreviaturas_por_grupo["sargentos"]
+    pracas_config = abreviaturas_por_grupo["pracas"]
+    civis_config = abreviaturas_por_grupo["civis"]
+
+    contexto_postos = {
+        "grupos_postos": grupos_postos,
+        "postos_selecionados": postos_selecionados,
+        "oficiais_config": oficiais_config,
+        "sargentos_config": sargentos_config,
+        "pracas_config": pracas_config,
+        "civis_config": civis_config,
+        "oficiais_ou": 1 if any(posto in postos_selecionados for posto in oficiais_config) else 0,
+        "oficiais_e": 1 if oficiais_config and all(posto in postos_selecionados for posto in oficiais_config) else 0,
+        "sargentos_ou": 1 if any(posto in postos_selecionados for posto in sargentos_config) else 0,
+        "sargentos_e": 1 if sargentos_config and all(posto in postos_selecionados for posto in sargentos_config) else 0,
+        "pracas_ou": 1 if any(posto in postos_selecionados for posto in pracas_config) else 0,
+        "pracas_e": 1 if pracas_config and all(posto in postos_selecionados for posto in pracas_config) else 0,
+        "civis_ou": 1 if any(posto in postos_selecionados for posto in civis_config) else 0,
+        "civis_e": 1 if civis_config and all(posto in postos_selecionados for posto in civis_config) else 0,
+    }
+
+    variaveis_antigas = {
+        "cor": "Cor" if "Cor" in postos_selecionados else "NCor",
+        "tcor": "TCor" if "TCor" in postos_selecionados else "NTCor",
+        "maj": "Maj" if "Maj" in postos_selecionados else "NMaj",
+        "cap": "Cap" if "Cap" in postos_selecionados else "NCap",
+        "ten": "Ten" if "Ten" in postos_selecionados else "NTen",
+        "alf": "Alf" if "Alf" in postos_selecionados else "NAlf",
+        "aspof": "AspOf" if "AspOf" in postos_selecionados else "NAspOf",
+        "smor": "SMor" if "SMor" in postos_selecionados else "NSMor",
+        "sch": "SCh" if "SCh" in postos_selecionados else "NSCh",
+        "saj": "SAj" if "SAj" in postos_selecionados else "NSAj",
+        "prsarg": "1Sarg" if "1Sarg" in postos_selecionados else "N1Sarg",
+        "sesarg": "2Sarg" if "2Sarg" in postos_selecionados else "N2Sarg",
+        "furr": "Furr" if "Furr" in postos_selecionados else "NFurr",
+        "sefurr": "2Furr" if "2Furr" in postos_selecionados else "N2Furr",
+        "cbmor": "CbMor" if "CbMor" in postos_selecionados else "NCbMor",
+        "cbsec": "CbSec" if "CbSec" in postos_selecionados else "NCbSec",
+        "cbadj": "CbAdj" if "CbAdj" in postos_selecionados else "NCbAdj",
+        "prcb": "1Cb" if "1Cb" in postos_selecionados else "N1Cb",
+        "secb": "2Cb" if "2Cb" in postos_selecionados else "N2Cb",
+        "sold": "Sold" if "Sold" in postos_selecionados else "NSold",
+        "asstec": "AssTec" if "AssTec" in postos_selecionados else "NAssTec",
+        "assop": "AssOp" if "AssOp" in postos_selecionados else "NAssOp",
+        "tia": "TIA" if "TIA" in postos_selecionados else "NTIA",
+    }
+
+    contexto_postos.update(variaveis_antigas)
+    return contexto_postos
+
+
+def construir_label_postos(grupos_postos):
+    """
+    Constrói o texto curto do cabeçalho com os postos selecionados.
+    Quando o grupo inteiro está selecionado, mostra o nome do grupo.
+    """
     postos_label_partes = []
+
     for grupo in grupos_postos:
         selecionados_grupo = [p["abreviatura"] for p in grupo["postos"] if p["selecionado"]]
-        if len(selecionados_grupo) == len(grupo["postos"]):
+
+        if selecionados_grupo and len(selecionados_grupo) == len(grupo["postos"]):
             postos_label_partes.append(grupo["titulo"])
         elif selecionados_grupo:
             postos_label_partes.extend(selecionados_grupo)
 
-    postos_label = ", ".join(postos_label_partes) if postos_label_partes else "Sem postos/categorias selecionados"
+    return ", ".join(postos_label_partes) if postos_label_partes else "Sem postos/categorias selecionados"
+
+
+# ============================================================
+# Helpers: Subunidades / Impedimentos / Qualificações
+# ============================================================
+def construir_contexto_subunidades(params):
+    """
+    Constrói o filtro das subunidades e mantém as variáveis antigas
+    usadas pelo código/template.
+    """
+    subunidades_config = [
+        ("get_ccs", "CCS", "CCS"),
+        ("get_compge", "CompGE", "CompGE"),
+        ("get_ccs_btm", "BTm/CCS", "CCS/BTm"),
+        ("get_ctm", "BTm/CTm", "CTm"),
+        ("get_ctmap", "BTm/CTmAp", "CTmAp"),
+    ]
+
+    subunidades = []
+    subunidades_selecionadas = []
+
+    for param, valor, label in subunidades_config:
+        selecionado = parametro_ativo(params, param)
+
+        subunidades.append({
+            "param": param,
+            "valor": valor,
+            "label": label,
+            "selecionado": selecionado,
+        })
+
+        if selecionado:
+            subunidades_selecionadas.append(valor)
+
+    ccs = "CCS" if "CCS" in subunidades_selecionadas else "NCCS"
+    compge = "CompGE" if "CompGE" in subunidades_selecionadas else "NCompGE"
+    ccs_btm = "BTm/CCS" if "BTm/CCS" in subunidades_selecionadas else "NBTm/CCS"
+    ctm = "BTm/CTm" if "BTm/CTm" in subunidades_selecionadas else "NBTm/CTm"
+    ctmap = "BTm/CTmAp" if "BTm/CTmAp" in subunidades_selecionadas else "NBTm/CTmAp"
+
+    get_org_sim = params.get("get_org_sim")
+    get_org_nao = params.get("get_org_nao")
+
+    if get_org_nao != "" and get_org_nao is not None:
+        if ccs == "CCS" or ccs_btm == "BTm/CCS":
+            organico_sim = True
+            organico_nao = True
+        elif compge == "CompGE" or ctm == "BTm/CTm" or ctmap == "BTm/CTmAp":
+            organico_sim = True
+            organico_nao = True
+        else:
+            organico_sim = True
+            organico_nao = False
+    else:
+        if get_org_sim != "" and get_org_sim is not None:
+            organico_sim = False
+            organico_nao = False
+        else:
+            organico_sim = True
+            organico_nao = False
 
     subunidades_label = ", ".join([
-        sub["label"]
-        for sub in subunidades
-        if sub["selecionado"]
+        sub["label"] for sub in subunidades if sub["selecionado"]
     ]) if subunidades_selecionadas else "Sem subunidades selecionadas"
 
     if organico_sim is False and organico_nao is False:
@@ -467,65 +464,154 @@ def previsao_efetivo_geral_imprimir(request):
     else:
         organico_label = "Geral"
 
-    qualificacao_label = qualificacao if qualificacao else "Todas as qualificações"
+    return {
+        "subunidades": subunidades,
+        "subunidades_selecionadas": subunidades_selecionadas,
+        "subunidades_label": subunidades_label,
+        "ccs": ccs,
+        "compge": compge,
+        "ccs_btm": ccs_btm,
+        "ctm": ctm,
+        "ctmap": ctmap,
+        "organico_sim": organico_sim,
+        "organico_nao": organico_nao,
+        "organico_label": organico_label,
+    }
 
-    # ============================================================
-    # Query principal
-    # ============================================================
-    dados = {}
-    periodos_por_dia = {}
-    pessoas = User.objects.none()
 
-    tem_filtros_base = bool(
-        postos_selecionados
-        and subunidades_selecionadas
-        and len(meses_selecionados) <= 2
+def construir_contexto_impedimentos(params):
+    """
+    Constrói o filtro de Impedimentos igual ao usado na Previsão de Férias.
+
+    Existem dois tipos de filtro:
+    - dependência da função;
+    - nome da função.
+    """
+    impedimentos_config = [
+        {"param": "get_secpes", "valor": "SecPes", "label": "Secção Pessoal", "tipo": "dependencia"},
+        {"param": "get_sois", "valor": "SOIS", "label": "SOIS", "tipo": "dependencia"},
+        {"param": "get_seclog", "valor": "SecLog", "label": "Secção Logística", "tipo": "dependencia"},
+        {"param": "get_secform", "valor": "SecForm", "label": "Secção Formação", "tipo": "dependencia"},
+        {"param": "get_secrcmd", "valor": "Secretaria de Comando", "label": "Secretaria Comando", "tipo": "funcao"},
+        {"param": "get_subsecfin", "valor": "SubSecção Financeira", "label": "SubSecção Financeira", "tipo": "funcao"},
+        {"param": "get_scsi", "valor": "Secção Informática - SCSI", "label": "Secção Informática", "tipo": "funcao"},
+        {"param": "get_unisaude", "valor": "Unidade de Saúde", "label": "Unidade Saúde", "tipo": "funcao"},
+        {"param": "get_secalim", "valor": "Secção de Alimentação", "label": "Secção Alimentação", "tipo": "funcao"},
+        {"param": "get_secobras", "valor": "Secção de Conservação e Obras", "label": "Secção Obras", "tipo": "funcao"},
+        {"param": "get_ofauto", "valor": "Oficinas Auto", "label": "Oficinas Auto", "tipo": "funcao"},
+        {"param": "get_pqautoun", "valor": "Parque Auto Un", "label": "Parque Auto Un", "tipo": "funcao"},
+    ]
+
+    impedimentos = []
+    impedimentos_dependencia_selecionados = []
+    impedimentos_funcao_selecionados = []
+    impedimentos_labels_selecionados = []
+
+    for item in impedimentos_config:
+        selecionado = parametro_ativo(params, item["param"])
+
+        if selecionado:
+            impedimentos_labels_selecionados.append(item["label"])
+
+            if item["tipo"] == "dependencia":
+                impedimentos_dependencia_selecionados.append(item["valor"])
+            else:
+                impedimentos_funcao_selecionados.append(item["valor"])
+
+        impedimentos.append({
+            "param": item["param"],
+            "valor": item["valor"],
+            "label": item["label"],
+            "tipo": item["tipo"],
+            "selecionado": selecionado,
+        })
+
+    impedimentos_label = ", ".join(impedimentos_labels_selecionados) if impedimentos_labels_selecionados else "Sem impedimentos selecionados"
+
+    return {
+        "impedimentos": impedimentos,
+        "impedimentos_dependencia_selecionados": impedimentos_dependencia_selecionados,
+        "impedimentos_funcao_selecionados": impedimentos_funcao_selecionados,
+        "impedimentos_labels_selecionados": impedimentos_labels_selecionados,
+        "impedimentos_label": impedimentos_label,
+        "secpes": "SecPes" if "SecPes" in impedimentos_dependencia_selecionados else "NSecPes",
+        "sois": "SOIS" if "SOIS" in impedimentos_dependencia_selecionados else "NSOIS",
+        "seclog": "SecLog" if "SecLog" in impedimentos_dependencia_selecionados else "NSecLog",
+        "secform": "SecForm" if "SecForm" in impedimentos_dependencia_selecionados else "NSecForm",
+        "secrcmd": "Secretaria de Comando" if "Secretaria de Comando" in impedimentos_funcao_selecionados else "NSecretaria de Comando",
+        "subsecfin": "SubSecção Financeira" if "SubSecção Financeira" in impedimentos_funcao_selecionados else "NSubSecção Financeira",
+        "scsi": "Secção Informática - SCSI" if "Secção Informática - SCSI" in impedimentos_funcao_selecionados else "NSecção Informática - SCSI",
+        "unisaude": "Unidade de Saúde" if "Unidade de Saúde" in impedimentos_funcao_selecionados else "NUnidade de Saúde",
+        "secalim": "Secção de Alimentação" if "Secção de Alimentação" in impedimentos_funcao_selecionados else "NSecção de Alimentação",
+        "secobras": "Secção de Conservação e Obras" if "Secção de Conservação e Obras" in impedimentos_funcao_selecionados else "NSecção de Conservação e Obras",
+        "ofauto": "Oficinas Auto" if "Oficinas Auto" in impedimentos_funcao_selecionados else "NOficinas Auto",
+        "pqautoun": "Parque Auto Un" if "Parque Auto Un" in impedimentos_funcao_selecionados else "NParque Auto Un",
+    }
+
+
+def construir_contexto_qualificacoes(params):
+    """
+    Constrói o filtro de qualificação da Pesquisa Geral.
+
+    Mantive este filtro também nas vistas de Impedimentos, porque faz parte da Pesquisa Geral.
+    Nas vistas de Serviço Interno/Externo ele não aparece, porque a seleção é feita pela escala.
+    """
+    qualificacao = params.get("get_qualificacao", "")
+
+    if qualificacao is None:
+        qualificacao = ""
+
+    qualificacao = str(qualificacao).strip()
+
+    return {
+        "qualificacao": qualificacao,
+        "qualificacao_label": qualificacao if qualificacao else "Todas as qualificações",
+        "qualif_ofi_qp": QualificacoesOficiaisQP.objects.all(),
+        "qualif_sar_qp": QualificacoesSargentosQP.objects.all(),
+        "qualif_pra_qp": QualificacoesPracasQP.objects.all(),
+        "qualif_ofi_rv_rc": QualificacoesOficiaisRCRV.objects.all(),
+        "qualif_sar_rv_rc": QualificacoesSargentosRCRV.objects.all(),
+        "qualif_pra_rv_rc": QualificacoesPracasRCRV.objects.all(),
+    }
+
+
+def construir_filtro_qualificacao(qualificacao):
+    """
+    Devolve o Q() da qualificação selecionada.
+    Se não houver qualificação selecionada, devolve Q() sem efeito.
+    """
+    if not qualificacao:
+        return Q()
+
+    return (
+        Q(pessoa_vinculada_carreira_qualificacao__qualificacao_oficial_qp__extenso=qualificacao) |
+        Q(pessoa_vinculada_carreira_qualificacao__qualificacao_sargento_qp__extenso=qualificacao) |
+        Q(pessoa_vinculada_carreira_qualificacao__qualificacao_praca_qp__extenso=qualificacao) |
+        Q(pessoa_vinculada_carreira_qualificacao__qualificacao_oficial_rc_rv__extenso=qualificacao) |
+        Q(pessoa_vinculada_carreira_qualificacao__qualificacao_sargento_rc_rv__extenso=qualificacao) |
+        Q(pessoa_vinculada_carreira_qualificacao__qualificacao_praca_rc_rv__extenso=qualificacao)
     )
 
-    if tem_filtros_base:
-        filtro_qualificacao = Q()
 
-        if qualificacao:
-            filtro_qualificacao = (
-                Q(pessoa_vinculada_carreira_qualificacao__qualificacao_oficial_qp__extenso=qualificacao) |
-                Q(pessoa_vinculada_carreira_qualificacao__qualificacao_sargento_qp__extenso=qualificacao) |
-                Q(pessoa_vinculada_carreira_qualificacao__qualificacao_praca_qp__extenso=qualificacao) |
-                Q(pessoa_vinculada_carreira_qualificacao__qualificacao_oficial_rc_rv__extenso=qualificacao) |
-                Q(pessoa_vinculada_carreira_qualificacao__qualificacao_sargento_rc_rv__extenso=qualificacao) |
-                Q(pessoa_vinculada_carreira_qualificacao__qualificacao_praca_rc_rv__extenso=qualificacao)
-            )
+# ============================================================
+# Helpers: ausências da Pesquisa Geral
+# ============================================================
+def preencher_dados_previsao_geral(pessoas, dias, data_inicio_filtro, data_fim_filtro):
+    """
+    Preenche os dados da tabela da Pesquisa Geral.
 
-        pessoas = (
-            User.objects
-            .filter(
-                Q(pessoa_vinculada__conta_administrativa=False) &
-                Q(pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-                (
-                    Q(pessoa_vinculada_colocacao__cmd_seccmd=organico_sim) |
-                    Q(pessoa_vinculada_colocacao__cmd_seccmd=organico_nao)
-                ) &
-                Q(pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_selecionadas) &
-                Q(pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-                Q(pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura__in=postos_selecionados) &
-                filtro_qualificacao &
-                (
-                    Q(pessoa_vinculada_identificacao__em_formacao__isnull=True) |
-                    Q(pessoa_vinculada_identificacao__em_formacao=False)
-                )
-            )
-            .select_related(
-                "pessoa_vinculada",
-                "pessoa_vinculada_identificacao",
-                "pessoa_vinculada_identificacao__posto_categoria_civil",
-                "pessoa_vinculada_colocacao",
-                "pessoa_vinculada_colocacao__subunidade",
-            )
-            .distinct()
-            .order_by("pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
-        )
+    Esta é a regra central da Pesquisa Geral:
+    - mostra todas as situações não-presentes;
+    - ignora registos anulados;
+    - ignora registos transitados;
+    - exclui situações cuja situacao_diaria.presente seja "True".
 
-    data_inicio_filtro = min(dias) if dias else date(ano_selecionado, 1, 1)
-    data_fim_filtro = max(dias) if dias else date(ano_selecionado, 12, 31)
+    Também mantém a lógica antiga do início ao fim do dia:
+    - se começa às 14h/14h30/15h/15h30/16h/16h30/17h, não marca o primeiro dia,
+      exceto se a situação começa e acaba no mesmo dia.
+    """
+    dados = {}
+    periodos_por_dia = {}
 
     for pessoa in pessoas:
         dados[pessoa] = []
@@ -550,25 +636,20 @@ def previsao_efetivo_geral_imprimir(request):
             fim_real = periodo.data_hora_fim.date()
             mesmo_dia = inicio == fim_real
 
-            # Regra do title:
-            # - se a situação começa e acaba no mesmo dia, o title mostra esse mesmo dia no início e no fim;
-            # - nos restantes casos mantém-se a lógica anterior de retirar 1 dia ao fim real,
-            #   porque muitos registos fecham tecnicamente no dia seguinte.
             if mesmo_dia:
                 fim_title = fim_real
             else:
                 fim_title = fim_real - timedelta(days=1)
 
-                # Segurança para nunca aparecer um fim anterior ao início.
                 if fim_title < inicio:
                     fim_title = fim_real
 
             if (
-                periodo.artigo and
-                periodo.artigo.observacoes and
-                "toque de ordem do dia útil anterior" in periodo.artigo.observacoes.lower() and
-                not periodo.continuacao_licenca and
-                not mesmo_dia
+                    periodo.artigo and
+                    periodo.artigo.observacoes and
+                    "toque de ordem do dia útil anterior" in periodo.artigo.observacoes.lower() and
+                    not periodo.continuacao_licenca and
+                    not mesmo_dia
             ):
                 inicio_title = inicio + timedelta(days=1)
             else:
@@ -577,24 +658,21 @@ def previsao_efetivo_geral_imprimir(request):
             tipo_licenca = obter_tipo_situacao(periodo.situacao_diaria)
             title_periodo = f"{tipo_licenca} - De {inicio_title.strftime('%d/%m/%Y')} até {fim_title.strftime('%d/%m/%Y')}"
 
-            for dia in dias:
-                comeca_ao_fim_do_dia = (
+            comeca_ao_fim_do_dia = (
                     periodo.data_hora_inicio.hour == 14 and periodo.data_hora_inicio.minute in [0, 30] or
                     periodo.data_hora_inicio.hour == 15 and periodo.data_hora_inicio.minute in [0, 30] or
                     periodo.data_hora_inicio.hour == 16 and periodo.data_hora_inicio.minute in [0, 30] or
                     periodo.data_hora_inicio.hour == 17 and periodo.data_hora_inicio.minute == 0
-                )
+            )
 
+            for dia in dias:
                 marcar_dia = False
 
                 if inicio == dia:
-                    # Se começa e acaba no mesmo dia, esse dia deve aparecer sempre com quadradinho.
-                    # A exceção das 14h/15h/16h/17h só se aplica a ausências que continuam para outro dia.
                     if mesmo_dia:
                         marcar_dia = True
                     elif not comeca_ao_fim_do_dia:
                         marcar_dia = True
-
                 elif inicio < dia < fim_real:
                     marcar_dia = True
 
@@ -615,103 +693,370 @@ def previsao_efetivo_geral_imprimir(request):
 
                     periodo_existente = periodos_por_dia[pessoa].get(dia)
 
-                    # Se houver mais do que uma situação no mesmo dia, damos prioridade
-                    # à situação que começa e acaba nesse mesmo dia, para evitar que o title
-                    # seja substituído por outro período mais longo.
                     if (
-                        not periodo_existente or
-                        novo_periodo["prioridade_title"] >= periodo_existente.get("prioridade_title", 0)
+                            not periodo_existente or
+                            novo_periodo["prioridade_title"] >= periodo_existente.get("prioridade_title", 0)
                     ):
                         periodos_por_dia[pessoa][dia] = novo_periodo
 
-    context = {
-        "hoje": hoje,
-        "qualificacao": qualificacao,
-        "qualificacao_label": qualificacao_label,
+    return dados, periodos_por_dia
 
-        "qualif_ofi_qp": qualif_ofi_qp,
-        "qualif_sar_qp": qualif_sar_qp,
-        "qualif_pra_qp": qualif_pra_qp,
-        "qualif_ofi_rv_rc": qualif_ofi_rv_rc,
-        "qualif_sar_rv_rc": qualif_sar_rv_rc,
-        "qualif_pra_rv_rc": qualif_pra_rv_rc,
 
-        "int_minimo_graduados": int_minimo_graduados,
-        "int_minimo_pracas": int_minimo_pracas,
-        "minimo_graduados": minimo_graduados,
-        "minimo_pracas": minimo_pracas,
+def construir_contexto_base_previsao(params, hoje):
+    """
+    Contexto comum às 4 vistas da Pesquisa Geral.
+    """
+    contexto = {}
+    contexto.update(obter_percentagens_minimas())
+    contexto.update(obter_anos_meses_dias(params, hoje))
+    contexto.update(construir_contexto_qualificacoes(params))
 
+    contexto["hoje"] = hoje
+    return contexto
+
+
+def construir_contexto_comum_final(contexto, dados, periodos_por_dia, tem_filtros_base, total_pessoas, tipo_vista, titulo_pagina):
+    """
+    Junta os dados finais que todas as views enviam para o template.
+    """
+    contexto.update({
         "dados": dados,
         "periodos_por_dia": periodos_por_dia,
-        "total_pessoas": len(dados),
+        "total_pessoas": total_pessoas,
         "tem_filtros_base": tem_filtros_base,
+        "tipo_vista": tipo_vista,
+        "titulo_pagina": titulo_pagina,
+    })
 
-        "anos": anos,
-        "ano_selecionado": ano_selecionado,
-        "meses": meses,
-        "meses_selecionados": meses_selecionados,
-        "meses_cabecalho": meses_cabecalho,
-        "meses_label": meses_label,
-        "nomes_meses": nomes_meses,
-        "dias": dias,
-        "feriados": feriados,
-        "bissexto": bissexto,
-        "total_dias_meses": total_dias_meses,
-        "tit_colspan": tit_colspan,
+    return contexto
 
-        "grupos_postos": grupos_postos,
-        "subunidades": subunidades,
-        "postos_selecionados": postos_selecionados,
-        "subunidades_selecionadas": subunidades_selecionadas,
 
-        "postos_label": postos_label,
-        "subunidades_label": subunidades_label,
-        "organico_label": organico_label,
+# ============================================================
+# View 1: Pesquisa Geral - Geral
+# ============================================================
+@login_required(login_url="/login/")
+@user_passes_test(admin_pesquisas_previsao_efetivo_geral, login_url='/acesso_negado/')
+def previsao_efetivo_geral_imprimir(request):
+    """
+    Pesquisa Geral - Geral.
 
-        "oficiais_ou": oficiais_ou,
-        "oficiais_e": oficiais_e,
-        "sargentos_ou": sargentos_ou,
-        "sargentos_e": sargentos_e,
-        "pracas_ou": pracas_ou,
-        "pracas_e": pracas_e,
-        "civis_ou": civis_ou,
-        "civis_e": civis_e,
+    Mostra todas as situações não-presentes para os postos/categorias e subunidades selecionados.
+    """
+    params = request.POST if request.method == "POST" else request.GET
+    hoje = date.today()
 
-        "cor": cor,
-        "tcor": tcor,
-        "maj": maj,
-        "cap": cap,
-        "ten": ten,
-        "alf": alf,
-        "aspof": aspof,
-        "smor": smor,
-        "sch": sch,
-        "saj": saj,
-        "prsarg": prsarg,
-        "sesarg": sesarg,
-        "furr": furr,
-        "sefurr": sefurr,
-        "cbmor": cbmor,
-        "cbsec": cbsec,
-        "cbadj": cbadj,
-        "prcb": prcb,
-        "secb": secb,
-        "sold": sold,
-        "asstec": asstec,
-        "assop": assop,
-        "tia": tia,
+    contexto = construir_contexto_base_previsao(params, hoje)
+    contexto_postos = construir_contexto_postos_categorias_filtro(params)
+    contexto_subunidades = construir_contexto_subunidades(params)
 
-        "ccs": ccs,
-        "compge": compge,
-        "ccs_btm": ccs_btm,
-        "ctm": ctm,
-        "ctmap": ctmap,
-        "organico_sim": organico_sim,
-        "organico_nao": organico_nao,
-    }
+    contexto.update(contexto_postos)
+    contexto.update(contexto_subunidades)
 
-    return render(
-        request,
-        "gestao/pesquisas/previsao_efetivo/geral/previsao_efetivo_geral.html",
-        context,
+    postos_selecionados = contexto_postos["postos_selecionados"]
+    subunidades_selecionadas = contexto_subunidades["subunidades_selecionadas"]
+    qualificacao = contexto["qualificacao"]
+
+    contexto["postos_label"] = construir_label_postos(contexto_postos["grupos_postos"])
+
+    tem_filtros_base = bool(
+        postos_selecionados and
+        subunidades_selecionadas and
+        len(contexto["meses_selecionados"]) <= 2
+    )
+
+    pessoas = User.objects.none()
+
+    if tem_filtros_base:
+        pessoas = (
+            User.objects
+            .filter(
+                Q(pessoa_vinculada__conta_administrativa=False) &
+                Q(pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
+                (
+                        Q(pessoa_vinculada_colocacao__cmd_seccmd=contexto_subunidades["organico_sim"]) |
+                        Q(pessoa_vinculada_colocacao__cmd_seccmd=contexto_subunidades["organico_nao"])
+                ) &
+                Q(pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_selecionadas) &
+                Q(pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
+                Q(pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura__in=postos_selecionados) &
+                construir_filtro_qualificacao(qualificacao) &
+                (
+                        Q(pessoa_vinculada_identificacao__em_formacao__isnull=True) |
+                        Q(pessoa_vinculada_identificacao__em_formacao=False)
+                )
+            )
+            .select_related(
+                "pessoa_vinculada",
+                "pessoa_vinculada_identificacao",
+                "pessoa_vinculada_identificacao__posto_categoria_civil",
+                "pessoa_vinculada_colocacao",
+                "pessoa_vinculada_colocacao__subunidade",
+            )
+            .distinct()
+            .order_by("pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+        )
+
+    dados, periodos_por_dia = preencher_dados_previsao_geral(
+        pessoas,
+        contexto["dias"],
+        contexto["data_inicio_filtro"],
+        contexto["data_fim_filtro"],
+    )
+
+    contexto = construir_contexto_comum_final(
+        contexto=contexto,
+        dados=dados,
+        periodos_por_dia=periodos_por_dia,
+        tem_filtros_base=tem_filtros_base,
+        total_pessoas=len(dados),
+        tipo_vista="geral",
+        titulo_pagina="Previsão do Efetivo",
+    )
+
+    return render(request, TEMPLATE_PREVISAO_GERAL, contexto)
+
+
+# ============================================================
+# View 2: Pesquisa Geral - Impedimentos
+# ============================================================
+@login_required(login_url="/login/")
+@user_passes_test(admin_pesquisas_previsao_efetivo_geral, login_url='/acesso_negado/')
+def previsao_efetivo_geral_impedimentos_imprimir(request):
+    """
+    Pesquisa Geral - Impedimentos.
+
+    Igual à vista Geral da Pesquisa Geral, mas troca o filtro de Subunidades/Orgânico
+    pelo filtro de Impedimentos. Continua a mostrar todas as situações não-presentes.
+    """
+    params = request.POST if request.method == "POST" else request.GET
+    hoje = date.today()
+
+    contexto = construir_contexto_base_previsao(params, hoje)
+    contexto_postos = construir_contexto_postos_categorias_filtro(params)
+    contexto_impedimentos = construir_contexto_impedimentos(params)
+
+    contexto.update(contexto_postos)
+    contexto.update(contexto_impedimentos)
+
+    postos_selecionados = contexto_postos["postos_selecionados"]
+    impedimentos_dependencia_selecionados = contexto_impedimentos["impedimentos_dependencia_selecionados"]
+    impedimentos_funcao_selecionados = contexto_impedimentos["impedimentos_funcao_selecionados"]
+    qualificacao = contexto["qualificacao"]
+
+    contexto["postos_label"] = construir_label_postos(contexto_postos["grupos_postos"])
+
+    tem_filtros_base = bool(
+        postos_selecionados and
+        (impedimentos_dependencia_selecionados or impedimentos_funcao_selecionados) and
+        len(contexto["meses_selecionados"]) <= 2
+    )
+
+    pessoas = User.objects.none()
+
+    if tem_filtros_base:
+        filtro_impedimentos = Q()
+
+        if impedimentos_dependencia_selecionados:
+            filtro_impedimentos |= Q(
+                pessoa_vinculada_impedimento_funcao_cargo__funcao__dependencia__nome__in=impedimentos_dependencia_selecionados
+            )
+
+        if impedimentos_funcao_selecionados:
+            filtro_impedimentos |= Q(
+                pessoa_vinculada_impedimento_funcao_cargo__funcao__nome__in=impedimentos_funcao_selecionados
+            )
+
+        pessoas = (
+            User.objects
+            .filter(
+                Q(pessoa_vinculada__conta_administrativa=False) &
+                Q(pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
+                Q(pessoa_vinculada_colocacao__subunidade__abreviatura__in=["CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp"]) &
+                Q(pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
+                Q(pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura__in=postos_selecionados) &
+                filtro_impedimentos &
+                construir_filtro_qualificacao(qualificacao) &
+                (
+                        Q(pessoa_vinculada_identificacao__em_formacao__isnull=True) |
+                        Q(pessoa_vinculada_identificacao__em_formacao=False)
+                )
+            )
+            .select_related(
+                "pessoa_vinculada",
+                "pessoa_vinculada_identificacao",
+                "pessoa_vinculada_identificacao__posto_categoria_civil",
+                "pessoa_vinculada_colocacao",
+                "pessoa_vinculada_colocacao__subunidade",
+            )
+            .distinct()
+            .order_by("pessoa_vinculada_identificacao__codigo_antiguidade_relativa")
+        )
+
+    dados, periodos_por_dia = preencher_dados_previsao_geral(
+        pessoas,
+        contexto["dias"],
+        contexto["data_inicio_filtro"],
+        contexto["data_fim_filtro"],
+    )
+
+    contexto = construir_contexto_comum_final(
+        contexto=contexto,
+        dados=dados,
+        periodos_por_dia=periodos_por_dia,
+        tem_filtros_base=tem_filtros_base,
+        total_pessoas=len(dados),
+        tipo_vista="impedimentos",
+        titulo_pagina="Previsão do Efetivo - Impedimentos",
+    )
+
+    return render(request, TEMPLATE_PREVISAO_GERAL, contexto)
+
+
+# ============================================================
+# Helper das views de Serviço Interno / Serviço Externo
+# ============================================================
+def previsao_efetivo_geral_servico_imprimir(request, tipo_servico_nome, tipo_vista, titulo_pagina):
+    """
+    Base comum para:
+    - Pesquisa Geral - Serviço Interno;
+    - Pesquisa Geral - Serviço Externo.
+
+    A seleção é feita por uma escala ativa. Depois são listadas as pessoas vinculadas
+    a essa escala e marcadas todas as situações não-presentes no período escolhido.
+    """
+    params = request.POST if request.method == "POST" else request.GET
+    hoje = date.today()
+
+    contexto = construir_contexto_base_previsao(params, hoje)
+
+    escalas_disponiveis = (
+        EscalasServico.objects
+        .filter(ativa=True, tipo_servico__nome=tipo_servico_nome)
+        .order_by("nome")
+    )
+
+    escala_selecionada_id_raw = params.get("escala_selecionada")
+    escala_selecionada_id = None
+    escala_selecionada = None
+
+    if escala_selecionada_id_raw:
+        try:
+            escala_selecionada_id = int(escala_selecionada_id_raw)
+            escala_selecionada = escalas_disponiveis.filter(id=escala_selecionada_id).first()
+        except (TypeError, ValueError):
+            escala_selecionada_id = None
+            escala_selecionada = None
+
+    escala_foi_filtrada = escala_selecionada is not None
+    escala_label = escala_selecionada.nome if escala_selecionada else "Sem escala selecionada"
+
+    escala_nome_normalizado = escala_label.lower()
+    if any(palavra in escala_nome_normalizado for palavra in ["praça", "praças", "cabo", "cabos", "sold", "soldado"]):
+        minimo_percentagem = contexto["int_minimo_pracas"]
+    else:
+        minimo_percentagem = contexto["int_minimo_graduados"]
+
+    vinculacoes = []
+    pessoas = []
+
+    if escala_selecionada:
+        vinculacoes = (
+            PessoaVinculadaEscalasServico.objects
+            .filter(
+                escala_servico=escala_selecionada,
+                data_inicio__lte=hoje,
+            )
+            .filter(Q(data_fim__gte=hoje) | Q(data_fim__isnull=True))
+            .select_related(
+                "pessoa_vinculada",
+                "pessoa_vinculada__user",
+                "pessoa_vinculada__user__pessoa_vinculada",
+                "pessoa_vinculada__user__pessoa_vinculada_identificacao",
+                "pessoa_vinculada__user__pessoa_vinculada_identificacao__posto_categoria_civil",
+                "pessoa_vinculada__user__pessoa_vinculada_colocacao",
+                "pessoa_vinculada__user__pessoa_vinculada_colocacao__subunidade",
+            )
+        )
+
+        for vinculo in vinculacoes:
+            if vinculo.pessoa_vinculada and hasattr(vinculo.pessoa_vinculada, "user") and vinculo.pessoa_vinculada.user:
+                user = vinculo.pessoa_vinculada.user
+
+                identificacao = getattr(user, "pessoa_vinculada_identificacao", None)
+
+                if identificacao and getattr(identificacao, "situacao_atual", None):
+                    if identificacao.situacao_atual.situacao_atual != "Ativo":
+                        continue
+
+                if identificacao and getattr(identificacao, "em_formacao", None) is True:
+                    continue
+
+                pessoas.append(user)
+
+        pessoas = sorted(
+            pessoas,
+            key=lambda u: getattr(
+                getattr(u, "pessoa_vinculada_identificacao", None),
+                "codigo_antiguidade_relativa",
+                999999,
+            ) or 999999,
+        )
+
+    dados, periodos_por_dia = preencher_dados_previsao_geral(
+        pessoas,
+        contexto["dias"],
+        contexto["data_inicio_filtro"],
+        contexto["data_fim_filtro"],
+    )
+
+    tem_filtros_base = bool(escala_selecionada and len(contexto["meses_selecionados"]) <= 2)
+
+    contexto.update({
+        "minimo_percentagem": minimo_percentagem,
+        "escalas_disponiveis": escalas_disponiveis,
+        "escala_selecionada_id": escala_selecionada_id,
+        "escala_selecionada": escala_selecionada,
+        "escala_foi_filtrada": escala_foi_filtrada,
+        "escala_label": escala_label,
+        "postos_label": "",
+    })
+
+    contexto = construir_contexto_comum_final(
+        contexto=contexto,
+        dados=dados,
+        periodos_por_dia=periodos_por_dia,
+        tem_filtros_base=tem_filtros_base,
+        total_pessoas=len(dados),
+        tipo_vista=tipo_vista,
+        titulo_pagina=titulo_pagina,
+    )
+
+    return render(request, TEMPLATE_PREVISAO_GERAL, contexto)
+
+
+# ============================================================
+# View 3: Pesquisa Geral - Serviço Interno
+# ============================================================
+@login_required(login_url="/login/")
+@user_passes_test(admin_pesquisas_previsao_efetivo_geral, login_url='/acesso_negado/')
+def previsao_efetivo_geral_servico_interno_imprimir(request):
+    return previsao_efetivo_geral_servico_imprimir(
+        request=request,
+        tipo_servico_nome="Serviço Interno",
+        tipo_vista="servico_interno",
+        titulo_pagina="Previsão do Efetivo - Serviço Interno",
+    )
+
+
+# ============================================================
+# View 4: Pesquisa Geral - Serviço Externo
+# ============================================================
+@login_required(login_url="/login/")
+@user_passes_test(admin_pesquisas_previsao_efetivo_geral, login_url='/acesso_negado/')
+def previsao_efetivo_geral_servico_externo_imprimir(request):
+    return previsao_efetivo_geral_servico_imprimir(
+        request=request,
+        tipo_servico_nome="Serviço Exterior",
+        tipo_vista="servico_externo",
+        titulo_pagina="Previsão do Efetivo - Serviço Externo",
     )
