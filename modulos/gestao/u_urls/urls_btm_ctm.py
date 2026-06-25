@@ -748,16 +748,6 @@ urlpatterns = [
          views_btm_ctm_mapa_diario.btm_ctm_situacoes_diarias_mapa_diario,
          name='btm_ctm_situacoes_diarias_mapa_diario'),
 
-    # Secretaria - Situações Diárias - Mapa Diário Manual
-    path('btm/ctm/secretaria/situacoes_diarias/mapa_diario/manual/',
-         views_btm_ctm_mapa_diario.btm_ctm_situacoes_diarias_mapa_diario_manual,
-         name='btm_ctm_situacoes_diarias_mapa_diario_manual'),
-
-    # Secretaria - Situações Diárias - Mapa Diário - Anexo Extra
-    path('btm/ctm/secretaria/situacoes_diarias/mapa_diario/folha_extra/',
-         views_btm_ctm_mapa_diario.btm_ctm_situacoes_diarias_mapa_diario_folha_extra,
-         name='btm_ctm_situacoes_diarias_mapa_diario_folha_extra'),
-
     # Secretaria - Situações Diárias - Autorizar/Verificar
     path('btm/ctm/secretaria/<int:pk>/situacoes_diarias/<int:pkk>/autorizar_verificar/',
          views_btm_ctm.btm_ctm_situacoes_diarias_autorizar_verificar,

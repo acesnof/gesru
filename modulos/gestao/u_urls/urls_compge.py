@@ -750,16 +750,6 @@ urlpatterns = [
          views_compge_mapa_diario.compge_situacoes_diarias_mapa_diario,
          name='compge_situacoes_diarias_mapa_diario'),
 
-    # Secretaria - Situações Diárias - Mapa Diário Manual
-    path('compge/secretaria/situacoes_diarias/mapa_diario/manual/',
-         views_compge_mapa_diario.compge_situacoes_diarias_mapa_diario_manual,
-         name='compge_situacoes_diarias_mapa_diario_manual'),
-
-    # Secretaria - Situações Diárias - Mapa Diário - Anexo Extra
-    path('compge/secretaria/situacoes_diarias/mapa_diario/folha_extra/',
-         views_compge_mapa_diario.compge_situacoes_diarias_mapa_diario_folha_extra,
-         name='compge_situacoes_diarias_mapa_diario_folha_extra'),
-
     # Secretaria - Situações Diárias - Autorizar/Verificar
     path('compge/secretaria/<int:pk>/situacoes_diarias/<int:pkk>/autorizar_verificar/',
          views_compge.compge_situacoes_diarias_autorizar_verificar,

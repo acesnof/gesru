@@ -749,16 +749,6 @@ urlpatterns = [
          views_ccs_mapa_diario.ccs_situacoes_diarias_mapa_diario,
          name='ccs_situacoes_diarias_mapa_diario'),
 
-    # Secretaria - Situações Diárias - Mapa Diário Manual
-    path('ccs/secretaria/situacoes_diarias/mapa_diario/manual/',
-         views_ccs_mapa_diario.ccs_situacoes_diarias_mapa_diario_manual,
-         name='ccs_situacoes_diarias_mapa_diario_manual'),
-
-    # Secretaria - Situações Diárias - Mapa Diário - Anexo Extra
-    path('ccs/secretaria/situacoes_diarias/mapa_diario/folha_extra/',
-         views_ccs_mapa_diario.ccs_situacoes_diarias_mapa_diario_folha_extra,
-         name='ccs_situacoes_diarias_mapa_diario_folha_extra'),
-
     # Secretaria - Situações Diárias - Autorizar/Verificar
     path('ccs/secretaria/<int:pk>/situacoes_diarias/<int:pkk>/autorizar_verificar/',
          views_ccs.ccs_situacoes_diarias_autorizar_verificar,
