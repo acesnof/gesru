@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db.models import Q
 from django.utils import timezone
 import datetime as dt
+from datetime import timedelta
 
 from modulos.gestao.filters import *
 from modulos.gestao.decorators import *
@@ -113,6 +114,10 @@ def btm_ctm_situacoes_diarias_mapa_diario(request):
             Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") &
             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=estados_validos)
     )
+
+
+    def pessoas_base():
+        return PessoaVinculada.objects.filter(base_pessoas_q)
 
     base_situacoes_q = (
             Q(user__pessoa_vinculada__conta_administrativa=False) &
@@ -311,163 +316,335 @@ def btm_ctm_situacoes_diarias_mapa_diario(request):
     ])
 
     # ---------------------------------------------------------------------
-    # Efetivo e indisponíveis
+    # Efetivo, indisponíveis, refeições e serviços
+    # Otimizado sem alterar a lógica das contas antigas.
     # ---------------------------------------------------------------------
 
-    def pessoas_base():
-        return PessoaVinculada.objects.filter(base_pessoas_q)
+    CAMPO_SITUACAO = "user__pessoa_vinculada_situacao_diaria_individual__"
+    CAMPO_CODIGO_SITUACAO = CAMPO_SITUACAO + "situacao_diaria__codigo_situacao"
+    CAMPO_NOME_SITUACAO = CAMPO_SITUACAO + "situacao_diaria__situacao"
+    CAMPO_INICIO = CAMPO_SITUACAO + "data_hora_inicio"
+    CAMPO_FIM = CAMPO_SITUACAO + "data_hora_fim"
+    CAMPO_ANULADO = CAMPO_SITUACAO + "anulado"
+    CAMPO_TRANSITAR = CAMPO_SITUACAO + "transitar"
+    CAMPO_VERIFICACAO = CAMPO_SITUACAO + "verificacao"
 
-    def pessoas_categoria(categoria):
-        return pessoas_base().filter(
-            user__pessoa_vinculada_identificacao__categoria_militar__extenso=categoria
-        )
+    def q_categoria(categoria):
+        """
+        Base de militares da BTm/CTm por categoria.
 
-    def pessoas_com_situacao_ativa(categoria, filtro_situacao):
+        Usa o mesmo filtro base já definido acima:
+        - não administrativos;
+        - Regimento de Transmissões;
+        - subunidade BTm/CTm;
+        - situação atual dentro dos estados válidos.
+        """
         return (
-            pessoas_categoria(categoria)
-            .filter(filtro_situacao)
-            .filter(
-                user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida,
-                user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida,
-                user__pessoa_vinculada_situacao_diaria_individual__anulado=False,
-                user__pessoa_vinculada_situacao_diaria_individual__transitar=False,
-            )
-            .distinct()
-            .count()
+                base_pessoas_q &
+                Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso=categoria)
         )
 
-    def pessoas_com_licenca_ativa(categoria):
-        qs = (
-            pessoas_categoria(categoria)
-            .filter(
-                user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__situacao="Licença",
-                user__pessoa_vinculada_situacao_diaria_individual__anulado=False,
-                user__pessoa_vinculada_situacao_diaria_individual__transitar=False,
-                user__pessoa_vinculada_situacao_diaria_individual__data_hora_inicio__lte=data_convertida,
-                user__pessoa_vinculada_situacao_diaria_individual__data_hora_fim__gt=data_convertida,
-            )
+    def q_situacao_atual(valor):
+        return Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual=valor)
+
+    def q_situacao_atual_adidos():
+        return (
+                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
+                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente")
+        )
+
+    def q_periodo_ativo():
+        """
+        Situação ativa no momento filtrado.
+        Mantém a regra antiga:
+        data_hora_inicio <= data_convertida
+        data_hora_fim > data_convertida
+        """
+        return (
+                Q(**{f"{CAMPO_INICIO}__lte": data_convertida}) &
+                Q(**{f"{CAMPO_FIM}__gt": data_convertida})
+        )
+
+    def q_codigo_situacao(codigo):
+        return Q(**{CAMPO_CODIGO_SITUACAO: codigo})
+
+    def q_codigos_situacao(codigos):
+        return Q(**{f"{CAMPO_CODIGO_SITUACAO}__in": codigos})
+
+    def q_nome_situacao(nome):
+        return Q(**{CAMPO_NOME_SITUACAO: nome})
+
+    def q_nomes_situacao(nomes):
+        return Q(**{f"{CAMPO_NOME_SITUACAO}__in": nomes})
+
+    def pessoas_qs(categoria, *filtros):
+        """
+        QuerySet base para uma categoria, recebendo filtros Q adicionais.
+
+        Importante:
+        - não usa distinct(), porque a view antiga também não usava nestas contas;
+        - não acrescenta anulado/transitar nas situações que a view antiga não filtrava;
+        - preserva os códigos de situação antigos.
+        """
+        filtro_final = q_categoria(categoria)
+
+        for filtro in filtros:
+            filtro_final &= filtro
+
+        return PessoaVinculada.objects.filter(filtro_final)
+
+    def contar_pessoas(categoria, *filtros):
+        return pessoas_qs(categoria, *filtros).count()
+
+    def contar_licencas_ativas(categoria):
+        """
+        Conta licenças ativas.
+
+        Mantém a regra antiga:
+        - em previsão, não exige verificação;
+        - fora de previsão, exige verificação=True;
+        - filtra anulado=False e transitar=False.
+        """
+        filtro_licenca = (
+                q_nome_situacao("Licença") &
+                Q(**{CAMPO_ANULADO: False}) &
+                Q(**{CAMPO_TRANSITAR: False}) &
+                q_periodo_ativo()
         )
 
         if not previsao:
-            qs = qs.filter(
-                user__pessoa_vinculada_situacao_diaria_individual__verificacao=True
-            )
+            filtro_licenca &= Q(**{CAMPO_VERIFICACAO: True})
 
-        return qs.distinct().count()
+        return contar_pessoas(categoria, filtro_licenca)
 
-    def efetivo_categoria(categoria):
-        organico = pessoas_categoria(categoria).filter(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"
-        ).distinct().count()
+    def calcular_categoria(categoria, codigos_entram_servico):
+        """
+        Calcula o bloco completo de efetivo, indisponíveis e refeições
+        para Oficiais, Sargentos ou Praças.
 
-        adidos = pessoas_categoria(categoria).filter(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=[
-                "Adido",
-                "Adido Permanente",
-            ]
-        ).distinct().count()
+        As fórmulas das refeições são as da view antiga:
+        3.ª e 1.ª refeição:
+            Soldado Recruta + Entram Serviço + Cursos/Estágios
+            + Presos/Detidos + Doentes/Convalescentes na Unidade
 
-        sold_recruta = pessoas_categoria(categoria).filter(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"
-        ).distinct().count()
+        2.ª refeição:
+            Efetivo Total - Diligência - Ausentes S/L
+            - Doentes/Convalescentes - Licença
+            + Doentes/Convalescentes na Unidade
+        """
+        efetivo_organico = contar_pessoas(categoria, q_situacao_atual("Ativo"))
+        efetivo_adidos = contar_pessoas(categoria, q_situacao_atual_adidos())
+        efetivos_sold_recruta = contar_pessoas(categoria, q_situacao_atual("Soldado Recruta"))
+        efetivo_total = contar_pessoas(categoria)
 
-        total = organico + adidos + sold_recruta
-
-        diligencia = pessoas_com_situacao_ativa(
+        indisponiveis_diligencia = contar_pessoas(
             categoria,
-            Q(user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__situacao__in=[
-                "Diligência",
-                "Guia de Marcha",
-            ])
+            q_nomes_situacao(["Diligência", "Guia de Marcha"]),
+            q_periodo_ativo(),
         )
 
-        ausentes_sl = pessoas_com_situacao_ativa(
+        indisponiveis_ausentes_sl = contar_pessoas(
             categoria,
-            Q(user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="ASL01")
+            q_codigo_situacao("ASL01"),
+            q_periodo_ativo(),
         )
 
-        doentes_convalescentes = pessoas_com_situacao_ativa(
+        indisponiveis_doentes_convalescentes = contar_pessoas(
             categoria,
-            Q(user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao__in=[
-                "CO01",
-                "CO02",
-                "CIT1",
-                "BH01",
-            ])
+            q_codigos_situacao(["CO01", "CO02", "CIT1", "BH01"]),
+            q_periodo_ativo(),
         )
 
-        licenca = pessoas_com_licenca_ativa(categoria)
-
-        entram_servico = pessoas_com_situacao_ativa(
+        indisponiveis_doentes_convalescentes_unidade = contar_pessoas(
             categoria,
-            Q(user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao__in=[
-                "SI02",
-                "SI022",
-            ])
+            q_codigo_situacao("CO01"),
+            q_periodo_ativo(),
         )
 
-        cursos_estagios = pessoas_com_situacao_ativa(
+        indisponiveis_licenca = contar_licencas_ativas(categoria)
+
+        indisponiveis_entram_servico = contar_pessoas(
             categoria,
-            Q(user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__situacao__in=[
-                "Curso",
-                "Estágio",
-            ])
+            q_codigos_situacao(codigos_entram_servico),
+            q_periodo_ativo(),
         )
 
-        presos_detidos = pessoas_com_situacao_ativa(
+        indisponiveis_cursos_estagios = contar_pessoas(
             categoria,
-            Q(user__pessoa_vinculada_situacao_diaria_individual__situacao_diaria__codigo_situacao="PRDT")
+            q_codigo_situacao("CE01"),
+            q_periodo_ativo(),
+        )
+
+        indisponiveis_presos_detidos = contar_pessoas(
+            categoria,
+            q_codigo_situacao("PRDT"),
+            q_periodo_ativo(),
         )
 
         indisponiveis_total = (
-                diligencia +
-                ausentes_sl +
-                doentes_convalescentes +
-                licenca +
-                entram_servico +
-                cursos_estagios +
-                presos_detidos
+                indisponiveis_diligencia +
+                indisponiveis_ausentes_sl +
+                indisponiveis_doentes_convalescentes +
+                indisponiveis_licenca +
+                indisponiveis_entram_servico +
+                indisponiveis_cursos_estagios +
+                indisponiveis_presos_detidos
         )
 
-        disponivel = total - indisponiveis_total
+        efetivo_disponivel = efetivo_total - indisponiveis_total
+
+        refeicoes_refeitorios_3 = (
+                efetivos_sold_recruta +
+                indisponiveis_entram_servico +
+                indisponiveis_cursos_estagios +
+                indisponiveis_presos_detidos +
+                indisponiveis_doentes_convalescentes_unidade
+        )
+
+        refeicoes_refeitorios_1 = refeicoes_refeitorios_3
+
+        refeicoes_refeitorios_2 = (
+                efetivo_total -
+                indisponiveis_diligencia -
+                indisponiveis_ausentes_sl -
+                indisponiveis_doentes_convalescentes -
+                indisponiveis_licenca +
+                indisponiveis_doentes_convalescentes_unidade
+        )
 
         return {
-            "efetivo_organico": organico,
-            "efetivo_adidos": adidos,
-            "efetivos_sold_recruta": sold_recruta,
-            "efetivo_total": total,
-            "indisponiveis_diligencia": diligencia,
-            "indisponiveis_ausentes_sl": ausentes_sl,
-            "indisponiveis_doentes_convalescentes": doentes_convalescentes,
-            "indisponiveis_licenca": licenca,
-            "indisponiveis_entram_servico": entram_servico,
-            "indisponiveis_cursos_estagios": cursos_estagios,
-            "indisponiveis_presos_detidos": presos_detidos,
+            "efetivo_organico": efetivo_organico,
+            "efetivo_adidos": efetivo_adidos,
+            "efetivos_sold_recruta": efetivos_sold_recruta,
+            "efetivo_total": efetivo_total,
+            "indisponiveis_diligencia": indisponiveis_diligencia,
+            "indisponiveis_ausentes_sl": indisponiveis_ausentes_sl,
+            "indisponiveis_doentes_convalescentes": indisponiveis_doentes_convalescentes,
+            "indisponiveis_doentes_convalescentes_unidade": indisponiveis_doentes_convalescentes_unidade,
+            "indisponiveis_licenca": indisponiveis_licenca,
+            "indisponiveis_entram_servico": indisponiveis_entram_servico,
+            "indisponiveis_cursos_estagios": indisponiveis_cursos_estagios,
+            "indisponiveis_presos_detidos": indisponiveis_presos_detidos,
             "indisponiveis_total": indisponiveis_total,
-            "efetivo_disponivel": disponivel,
+            "efetivo_disponivel": efetivo_disponivel,
+            "refeicoes_refeitorios_3": refeicoes_refeitorios_3,
+            "refeicoes_refeitorios_1": refeicoes_refeitorios_1,
+            "refeicoes_refeitorios_2": refeicoes_refeitorios_2,
         }
 
-    oficiais = efetivo_categoria("Oficial")
-    sargentos = efetivo_categoria("Sargento")
-    pracas = efetivo_categoria("Praça")
+    oficiais = calcular_categoria(
+        categoria="Oficial",
+        codigos_entram_servico=["SI02", "SI022"],
+    )
 
-    # ---------------------------------------------------------------------
-    # Refeições
-    # Mantém a lógica simples: efetivo disponível por categoria.
-    # Se tiveres uma regra própria para 3.ª, 1.ª e 2.ª refeição, podemos afinar.
-    # ---------------------------------------------------------------------
+    sargentos = calcular_categoria(
+        categoria="Sargento",
+        codigos_entram_servico=["SI03", "SI04", "SI022"],
+    )
 
-    oficiais_nr_refeicoes_refeitorios_3 = oficiais["efetivo_disponivel"]
-    oficiais_nr_refeicoes_refeitorios_1 = oficiais["efetivo_disponivel"]
-    oficiais_nr_refeicoes_refeitorios_2 = oficiais["efetivo_disponivel"]
+    pracas = calcular_categoria(
+        categoria="Praça",
+        codigos_entram_servico=["SI05", "SI06", "SI07", "SI08", "SI09", "SI10", "SI11", "SI12"],
+    )
 
-    sargentos_nr_refeicoes_refeitorios_3 = sargentos["efetivo_disponivel"]
-    sargentos_nr_refeicoes_refeitorios_1 = sargentos["efetivo_disponivel"]
-    sargentos_nr_refeicoes_refeitorios_2 = sargentos["efetivo_disponivel"]
+    nr_oficiais_efetivo_organico = oficiais["efetivo_organico"]
+    nr_oficiais_efetivo_adidos = oficiais["efetivo_adidos"]
+    nr_oficiais_efetivos_sold_recruta = oficiais["efetivos_sold_recruta"]
+    nr_oficiais_efetivo_total = oficiais["efetivo_total"]
+    nr_oficiais_indisponiveis_diligencia = oficiais["indisponiveis_diligencia"]
+    nr_oficiais_indisponiveis_ausentes_sl = oficiais["indisponiveis_ausentes_sl"]
+    nr_oficiais_indisponiveis_doentes_convalescentes = oficiais["indisponiveis_doentes_convalescentes"]
+    nr_oficiais_indisponiveis_licenca = oficiais["indisponiveis_licenca"]
+    nr_oficiais_indisponiveis_entram_servico = oficiais["indisponiveis_entram_servico"]
+    nr_oficiais_indisponiveis_cursos_estagios = oficiais["indisponiveis_cursos_estagios"]
+    nr_oficiais_indisponiveis_presos_detidos = oficiais["indisponiveis_presos_detidos"]
+    nr_oficiais_indisponiveis_total = oficiais["indisponiveis_total"]
+    nr_oficiais_efetivo_disponivel = oficiais["efetivo_disponivel"]
+    oficiais_nr_refeicoes_refeitorios_3 = oficiais["refeicoes_refeitorios_3"]
+    oficiais_nr_refeicoes_refeitorios_1 = oficiais["refeicoes_refeitorios_1"]
+    oficiais_nr_refeicoes_refeitorios_2 = oficiais["refeicoes_refeitorios_2"]
 
-    pracas_nr_refeicoes_refeitorios_3 = pracas["efetivo_disponivel"]
-    pracas_nr_refeicoes_refeitorios_1 = pracas["efetivo_disponivel"]
-    pracas_nr_refeicoes_refeitorios_2 = pracas["efetivo_disponivel"]
+    nr_sargentos_efetivo_organico = sargentos["efetivo_organico"]
+    nr_sargentos_efetivo_adidos = sargentos["efetivo_adidos"]
+    nr_sargentos_efetivos_sold_recruta = sargentos["efetivos_sold_recruta"]
+    nr_sargentos_efetivo_total = sargentos["efetivo_total"]
+    nr_sargentos_indisponiveis_diligencia = sargentos["indisponiveis_diligencia"]
+    nr_sargentos_indisponiveis_ausentes_sl = sargentos["indisponiveis_ausentes_sl"]
+    nr_sargentos_indisponiveis_doentes_convalescentes = sargentos["indisponiveis_doentes_convalescentes"]
+    nr_sargentos_indisponiveis_licenca = sargentos["indisponiveis_licenca"]
+    nr_sargentos_indisponiveis_entram_servico = sargentos["indisponiveis_entram_servico"]
+    nr_sargentos_indisponiveis_cursos_estagios = sargentos["indisponiveis_cursos_estagios"]
+    nr_sargentos_indisponiveis_presos_detidos = sargentos["indisponiveis_presos_detidos"]
+    nr_sargentos_indisponiveis_total = sargentos["indisponiveis_total"]
+    nr_sargentos_efetivo_disponivel = sargentos["efetivo_disponivel"]
+    sargentos_nr_refeicoes_refeitorios_3 = sargentos["refeicoes_refeitorios_3"]
+    sargentos_nr_refeicoes_refeitorios_1 = sargentos["refeicoes_refeitorios_1"]
+    sargentos_nr_refeicoes_refeitorios_2 = sargentos["refeicoes_refeitorios_2"]
+
+    nr_pracas_efetivo_organico = pracas["efetivo_organico"]
+    nr_pracas_efetivo_adidos = pracas["efetivo_adidos"]
+    nr_pracas_efetivos_sold_recruta = pracas["efetivos_sold_recruta"]
+    nr_pracas_efetivo_total = pracas["efetivo_total"]
+    nr_pracas_indisponiveis_diligencia = pracas["indisponiveis_diligencia"]
+    nr_pracas_indisponiveis_ausentes_sl = pracas["indisponiveis_ausentes_sl"]
+    nr_pracas_indisponiveis_doentes_convalescentes = pracas["indisponiveis_doentes_convalescentes"]
+    nr_pracas_indisponiveis_licenca = pracas["indisponiveis_licenca"]
+    nr_pracas_indisponiveis_entram_servico = pracas["indisponiveis_entram_servico"]
+    nr_pracas_indisponiveis_cursos_estagios = pracas["indisponiveis_cursos_estagios"]
+    nr_pracas_indisponiveis_presos_detidos = pracas["indisponiveis_presos_detidos"]
+    nr_pracas_indisponiveis_total = pracas["indisponiveis_total"]
+    nr_pracas_efetivo_disponivel = pracas["efetivo_disponivel"]
+    pracas_nr_refeicoes_refeitorios_3 = pracas["refeicoes_refeitorios_3"]
+    pracas_nr_refeicoes_refeitorios_1 = pracas["refeicoes_refeitorios_1"]
+    pracas_nr_refeicoes_refeitorios_2 = pracas["refeicoes_refeitorios_2"]
+
+    servico_oficial_dia = pessoas_qs(
+        "Oficial",
+        q_codigo_situacao("SI02"),
+        q_periodo_ativo(),
+    )
+
+    servico_cmdt_guarda = pessoas_qs(
+        "Sargento",
+        q_codigo_situacao("SI04"),
+        q_periodo_ativo(),
+    )
+
+    servico_sargento_dia = pessoas_qs(
+        "Sargento",
+        q_codigo_situacao("SI03"),
+        q_periodo_ativo(),
+    )
+
+    servico_cabo_guarda = pessoas_qs(
+        "Praça",
+        q_codigo_situacao("SI09"),
+        q_periodo_ativo(),
+    )
+
+    servico_condutor_dia = pessoas_qs(
+        "Praça",
+        q_codigo_situacao("SI06"),
+        q_periodo_ativo(),
+    )
+
+    servico_guarda_policia_ou_reforco = pessoas_qs(
+        "Praça",
+        q_codigos_situacao(["SI05", "SI10"]),
+        q_periodo_ativo(),
+    )
+
+    servico_plantao = pessoas_qs(
+        "Praça",
+        q_codigo_situacao("SI07"),
+        q_periodo_ativo(),
+    )
+
+    servico_quarteleiro = pessoas_qs(
+        "Praça",
+        q_codigo_situacao("SI08"),
+        q_periodo_ativo(),
+    )
 
     # ---------------------------------------------------------------------
     # Identificação de Presos - Detidos - Convalescentes
@@ -540,56 +717,65 @@ def btm_ctm_situacoes_diarias_mapa_diario(request):
         "inicio": inicio,
         "apresentacao": apresentacao,
 
-        "nr_oficiais_efetivo_organico": oficiais["efetivo_organico"],
-        "nr_oficiais_efetivo_adidos": oficiais["efetivo_adidos"],
-        "nr_oficiais_efetivos_sold_recruta": oficiais["efetivos_sold_recruta"],
-        "nr_oficiais_efetivo_total": oficiais["efetivo_total"],
-        "nr_oficiais_indisponiveis_diligencia": oficiais["indisponiveis_diligencia"],
-        "nr_oficiais_indisponiveis_ausentes_sl": oficiais["indisponiveis_ausentes_sl"],
-        "nr_oficiais_indisponiveis_doentes_convalescentes": oficiais["indisponiveis_doentes_convalescentes"],
-        "nr_oficiais_indisponiveis_licenca": oficiais["indisponiveis_licenca"],
-        "nr_oficiais_indisponiveis_entram_servico": oficiais["indisponiveis_entram_servico"],
-        "nr_oficiais_indisponiveis_cursos_estagios": oficiais["indisponiveis_cursos_estagios"],
-        "nr_oficiais_indisponiveis_presos_detidos": oficiais["indisponiveis_presos_detidos"],
-        "nr_oficiais_indisponiveis_total": oficiais["indisponiveis_total"],
-        "nr_oficiais_efetivo_disponivel": oficiais["efetivo_disponivel"],
+        "nr_oficiais_efetivo_organico": nr_oficiais_efetivo_organico,
+        "nr_oficiais_efetivo_adidos": nr_oficiais_efetivo_adidos,
+        "nr_oficiais_efetivos_sold_recruta": nr_oficiais_efetivos_sold_recruta,
+        "nr_oficiais_efetivo_total": nr_oficiais_efetivo_total,
+        "nr_oficiais_indisponiveis_diligencia": nr_oficiais_indisponiveis_diligencia,
+        "nr_oficiais_indisponiveis_ausentes_sl": nr_oficiais_indisponiveis_ausentes_sl,
+        "nr_oficiais_indisponiveis_doentes_convalescentes": nr_oficiais_indisponiveis_doentes_convalescentes,
+        "nr_oficiais_indisponiveis_licenca": nr_oficiais_indisponiveis_licenca,
+        "nr_oficiais_indisponiveis_entram_servico": nr_oficiais_indisponiveis_entram_servico,
+        "nr_oficiais_indisponiveis_cursos_estagios": nr_oficiais_indisponiveis_cursos_estagios,
+        "nr_oficiais_indisponiveis_presos_detidos": nr_oficiais_indisponiveis_presos_detidos,
+        "nr_oficiais_indisponiveis_total": nr_oficiais_indisponiveis_total,
+        "nr_oficiais_efetivo_disponivel": nr_oficiais_efetivo_disponivel,
         "oficiais_nr_refeicoes_refeitorios_3": oficiais_nr_refeicoes_refeitorios_3,
         "oficiais_nr_refeicoes_refeitorios_1": oficiais_nr_refeicoes_refeitorios_1,
         "oficiais_nr_refeicoes_refeitorios_2": oficiais_nr_refeicoes_refeitorios_2,
 
-        "nr_sargentos_efetivo_organico": sargentos["efetivo_organico"],
-        "nr_sargentos_efetivo_adidos": sargentos["efetivo_adidos"],
-        "nr_sargentos_efetivos_sold_recruta": sargentos["efetivos_sold_recruta"],
-        "nr_sargentos_efetivo_total": sargentos["efetivo_total"],
-        "nr_sargentos_indisponiveis_diligencia": sargentos["indisponiveis_diligencia"],
-        "nr_sargentos_indisponiveis_ausentes_sl": sargentos["indisponiveis_ausentes_sl"],
-        "nr_sargentos_indisponiveis_doentes_convalescentes": sargentos["indisponiveis_doentes_convalescentes"],
-        "nr_sargentos_indisponiveis_licenca": sargentos["indisponiveis_licenca"],
-        "nr_sargentos_indisponiveis_entram_servico": sargentos["indisponiveis_entram_servico"],
-        "nr_sargentos_indisponiveis_cursos_estagios": sargentos["indisponiveis_cursos_estagios"],
-        "nr_sargentos_indisponiveis_presos_detidos": sargentos["indisponiveis_presos_detidos"],
-        "nr_sargentos_indisponiveis_total": sargentos["indisponiveis_total"],
-        "nr_sargentos_efetivo_disponivel": sargentos["efetivo_disponivel"],
+        "nr_sargentos_efetivo_organico": nr_sargentos_efetivo_organico,
+        "nr_sargentos_efetivo_adidos": nr_sargentos_efetivo_adidos,
+        "nr_sargentos_efetivos_sold_recruta": nr_sargentos_efetivos_sold_recruta,
+        "nr_sargentos_efetivo_total": nr_sargentos_efetivo_total,
+        "nr_sargentos_indisponiveis_diligencia": nr_sargentos_indisponiveis_diligencia,
+        "nr_sargentos_indisponiveis_ausentes_sl": nr_sargentos_indisponiveis_ausentes_sl,
+        "nr_sargentos_indisponiveis_doentes_convalescentes": nr_sargentos_indisponiveis_doentes_convalescentes,
+        "nr_sargentos_indisponiveis_licenca": nr_sargentos_indisponiveis_licenca,
+        "nr_sargentos_indisponiveis_entram_servico": nr_sargentos_indisponiveis_entram_servico,
+        "nr_sargentos_indisponiveis_cursos_estagios": nr_sargentos_indisponiveis_cursos_estagios,
+        "nr_sargentos_indisponiveis_presos_detidos": nr_sargentos_indisponiveis_presos_detidos,
+        "nr_sargentos_indisponiveis_total": nr_sargentos_indisponiveis_total,
+        "nr_sargentos_efetivo_disponivel": nr_sargentos_efetivo_disponivel,
         "sargentos_nr_refeicoes_refeitorios_3": sargentos_nr_refeicoes_refeitorios_3,
         "sargentos_nr_refeicoes_refeitorios_1": sargentos_nr_refeicoes_refeitorios_1,
         "sargentos_nr_refeicoes_refeitorios_2": sargentos_nr_refeicoes_refeitorios_2,
 
-        "nr_pracas_efetivo_organico": pracas["efetivo_organico"],
-        "nr_pracas_efetivo_adidos": pracas["efetivo_adidos"],
-        "nr_pracas_efetivos_sold_recruta": pracas["efetivos_sold_recruta"],
-        "nr_pracas_efetivo_total": pracas["efetivo_total"],
-        "nr_pracas_indisponiveis_diligencia": pracas["indisponiveis_diligencia"],
-        "nr_pracas_indisponiveis_ausentes_sl": pracas["indisponiveis_ausentes_sl"],
-        "nr_pracas_indisponiveis_doentes_convalescentes": pracas["indisponiveis_doentes_convalescentes"],
-        "nr_pracas_indisponiveis_licenca": pracas["indisponiveis_licenca"],
-        "nr_pracas_indisponiveis_entram_servico": pracas["indisponiveis_entram_servico"],
-        "nr_pracas_indisponiveis_cursos_estagios": pracas["indisponiveis_cursos_estagios"],
-        "nr_pracas_indisponiveis_presos_detidos": pracas["indisponiveis_presos_detidos"],
-        "nr_pracas_indisponiveis_total": pracas["indisponiveis_total"],
-        "nr_pracas_efetivo_disponivel": pracas["efetivo_disponivel"],
+        "nr_pracas_efetivo_organico": nr_pracas_efetivo_organico,
+        "nr_pracas_efetivo_adidos": nr_pracas_efetivo_adidos,
+        "nr_pracas_efetivos_sold_recruta": nr_pracas_efetivos_sold_recruta,
+        "nr_pracas_efetivo_total": nr_pracas_efetivo_total,
+        "nr_pracas_indisponiveis_diligencia": nr_pracas_indisponiveis_diligencia,
+        "nr_pracas_indisponiveis_ausentes_sl": nr_pracas_indisponiveis_ausentes_sl,
+        "nr_pracas_indisponiveis_doentes_convalescentes": nr_pracas_indisponiveis_doentes_convalescentes,
+        "nr_pracas_indisponiveis_licenca": nr_pracas_indisponiveis_licenca,
+        "nr_pracas_indisponiveis_entram_servico": nr_pracas_indisponiveis_entram_servico,
+        "nr_pracas_indisponiveis_cursos_estagios": nr_pracas_indisponiveis_cursos_estagios,
+        "nr_pracas_indisponiveis_presos_detidos": nr_pracas_indisponiveis_presos_detidos,
+        "nr_pracas_indisponiveis_total": nr_pracas_indisponiveis_total,
+        "nr_pracas_efetivo_disponivel": nr_pracas_efetivo_disponivel,
         "pracas_nr_refeicoes_refeitorios_3": pracas_nr_refeicoes_refeitorios_3,
         "pracas_nr_refeicoes_refeitorios_1": pracas_nr_refeicoes_refeitorios_1,
         "pracas_nr_refeicoes_refeitorios_2": pracas_nr_refeicoes_refeitorios_2,
+
+        "servico_oficial_dia": servico_oficial_dia,
+        "servico_cmdt_guarda": servico_cmdt_guarda,
+        "servico_sargento_dia": servico_sargento_dia,
+        "servico_cabo_guarda": servico_cabo_guarda,
+        "servico_condutor_dia": servico_condutor_dia,
+        "servico_guarda_policia_ou_reforco": servico_guarda_policia_ou_reforco,
+        "servico_plantao": servico_plantao,
+        "servico_quarteleiro": servico_quarteleiro,
 
         "lancamento_os_licencas_inicio_to_dia_util_anterior": lancamento_os_licencas_inicio_to_dia_util_anterior,
         "lancamento_os_licencas_inicio_to_dia_util_anterior_feriado": lancamento_os_licencas_inicio_to_dia_util_anterior_feriado,

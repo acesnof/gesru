@@ -2,7 +2,7 @@ from modulos.gestao.v_views import views_compge, views_compge_gestao_ferias, vie
     views_compge_gestao_dias_merito_dispensa, views_compge_gestao_paf, views_compge_gestao_contratual, \
     views_compge_alimentacao, \
     views_compge_pesquisas, views_compge_previsao_semanal, views_compge_mdu, views_compge_mapa_diario, \
-    views_compge_previsao_efetivo, views_compge_abono_diaria, views_compge_guias_marcha
+    views_compge_previsao_efetivo, views_compge_abono_diaria, views_compge_guias_marcha, views_compge_pauta_chamada
 from django.urls import path
 
 urlpatterns = [
@@ -42,10 +42,10 @@ urlpatterns = [
          views_compge.compge_secretaria_gestao_impedimentos_apagar,
          name='compge_secretaria_gestao_impedimentos_apagar'),
 
-    # Secretaria - Previsão Semanal - Geral - Imprimir
-    path('compge/secretaria/previsao_semanal/imprimir/',
-         views_compge_previsao_semanal.compge_secretaria_previsao_semanal_imprimir,
-         name='compge_secretaria_previsao_semanal_imprimir'),
+    # Secretaria - Pauta Chamada
+    path('compge/secretaria/pauta_chamada/',
+         views_compge_pauta_chamada.compge_secretaria_pauta_chamada,
+         name='compge_secretaria_pauta_chamada'),
 
     # Secretaria - Previsão Semanal - Chamada
     path('compge/secretaria/previsao_semanal/global/chamada/seg/semana_atual/',

@@ -4,7 +4,7 @@ from modulos.gestao.v_views import views_ccs, views_ccs_gestao_ferias, views_ccs
     views_ccs_gestao_dias_merito_dispensa, views_ccs_gestao_paf, views_ccs_gestao_contratual, \
     views_ccs_alimentacao, \
     views_ccs_pesquisas, views_ccs_previsao_semanal, views_ccs_mdu, views_ccs_mapa_diario, \
-    views_ccs_previsao_efetivo, views_ccs_prs, views_ccs_prs_seccao_alimentacao, views_ccs_controlo_faltas_civis, views_ccs_abono_diaria, views_ccs_guias_marcha, views_ccs_controlo
+    views_ccs_previsao_efetivo, views_ccs_prs, views_ccs_prs_seccao_alimentacao, views_ccs_controlo_faltas_civis, views_ccs_abono_diaria, views_ccs_guias_marcha, views_ccs_controlo, views_ccs_pauta_chamada
 
 urlpatterns = [
 
@@ -47,6 +47,11 @@ urlpatterns = [
     path('ccs/secretaria/previsao_semanal/imprimir/',
          views_ccs_previsao_semanal.ccs_secretaria_previsao_semanal_imprimir,
          name='ccs_secretaria_previsao_semanal_imprimir'),
+
+    # Secretaria - Pauta Chamada
+    path('ccs/secretaria/pauta_chamada/',
+         views_ccs_pauta_chamada.ccs_secretaria_pauta_chamada,
+         name='ccs_secretaria_pauta_chamada'),
 
     # Secretaria - Previsão Semanal - Chamada
     path('ccs/secretaria/previsao_semanal/global/chamada/seg/semana_atual/',

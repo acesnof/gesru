@@ -2,7 +2,7 @@ from modulos.gestao.v_views import views_btm_ctm, views_btm_ctm_gestao_ferias, v
     views_btm_ctm_gestao_dias_merito_dispensa, views_btm_ctm_gestao_paf, views_btm_ctm_gestao_contratual, \
     views_btm_ctm_alimentacao, \
     views_btm_ctm_pesquisas, views_btm_ctm_previsao_semanal, views_btm_ctm_mdu, views_btm_ctm_mapa_diario, \
-    views_btm_ctm_previsao_efetivo, views_btm_ctm_abono_diaria, views_btm_ctm_guias_marcha
+    views_btm_ctm_previsao_efetivo, views_btm_ctm_abono_diaria, views_btm_ctm_guias_marcha, views_btm_ctm_pauta_chamada
 from django.urls import path
 
 urlpatterns = [
@@ -46,6 +46,11 @@ urlpatterns = [
     path('btm/ctm/secretaria/previsao_semanal/imprimir/',
          views_btm_ctm_previsao_semanal.btm_ctm_secretaria_previsao_semanal_imprimir,
          name='btm_ctm_secretaria_previsao_semana_imprimir'),
+
+    # Secretaria - Pauta Chamada
+    path('btm/ctm/secretaria/pauta_chamada/',
+         views_btm_ctm_pauta_chamada.btm_ctm_secretaria_pauta_chamada,
+         name='btm_ctm_secretaria_pauta_chamada'),
 
     # Secretaria - Previsão Semanal - Chamada
     path('btm/ctm/secretaria/previsao_semanal/global/chamada/seg/semana_atual/',

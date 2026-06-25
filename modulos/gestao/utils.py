@@ -837,3 +837,612 @@ def construir_contexto_carreira_jd(pk):
     context.update(grupos)
 
     return context
+
+
+# =============================================================================
+# PAUTA DE CHAMADA - UTILITÁRIOS COMUNS
+# =============================================================================
+
+from datetime import datetime, time, timedelta
+import unicodedata
+
+from django.db.models import Q
+from django.utils import timezone
+from django.utils.timezone import localtime
+
+from modulos.gestao.models import (
+    User,
+    FeriadosGlobal,
+    PessoaVinculadaImpedimentoFuncaoCargo,
+    PessoaVinculadaSituacaoDiariaIndividual,
+)
+
+TIPOS_PAUTA_VALIDOS = ["pracas", "graduados", "todos"]
+
+NOMES_DIAS_SEMANA_PAUTA = [
+    {"nome": "Segunda-feira", "abreviado": "Seg"},
+    {"nome": "Terça-feira", "abreviado": "Ter"},
+    {"nome": "Quarta-feira", "abreviado": "Qua"},
+    {"nome": "Quinta-feira", "abreviado": "Qui"},
+    {"nome": "Sexta-feira", "abreviado": "Sex"},
+]
+
+LEGENDA_BASE_PAUTA = [
+    {"abreviatura": "LIC", "situacao": "Licença"},
+    {"abreviatura": "DIS", "situacao": "Dispensa"},
+    {"abreviatura": "DIL", "situacao": "Diligência"},
+    {"abreviatura": "CVL", "situacao": "Convalescença"},
+    {"abreviatura": "SVÇ", "situacao": "Serviço"},
+    {"abreviatura": "C/E", "situacao": "Curso/Estágio"},
+    {"abreviatura": "CIT", "situacao": "Certificado de Incapacidade Temporária"},
+    {"abreviatura": "FND", "situacao": "Força Nacional Destacada"},
+    {"abreviatura": "JHI", "situacao": "Junta Hospitalar de Inspeção"},
+    {"abreviatura": "GM", "situacao": "Guia de Marcha"},
+    {"abreviatura": "CON", "situacao": "Consulta"},
+    {"abreviatura": "AUS", "situacao": "Ausente"},
+    {"abreviatura": "BH", "situacao": "Baixa Hospitalar"},
+    {"abreviatura": "P/D", "situacao": "Preso/Detido"},
+    {"abreviatura": "FAL", "situacao": "Falta (Civis)"},
+]
+
+
+def pauta_chamada_segunda_feira_da_semana(data_base):
+    """
+    Recebe uma data e devolve a segunda-feira dessa semana.
+
+    Exemplo:
+        quarta-feira 26/06/2026 -> segunda-feira 22/06/2026
+    """
+    return data_base - timedelta(days=data_base.weekday())
+
+
+def pauta_chamada_parse_semana_get(valor):
+    """
+    Lê o parâmetro GET ?semana=YYYY-MM-DD.
+
+    Se vier vazio ou inválido, devolve a segunda-feira da semana atual.
+    """
+    hoje = timezone.localdate()
+
+    if not valor:
+        return pauta_chamada_segunda_feira_da_semana(hoje)
+
+    try:
+        data_recebida = datetime.strptime(valor, "%Y-%m-%d").date()
+        return pauta_chamada_segunda_feira_da_semana(data_recebida)
+    except (TypeError, ValueError):
+        return pauta_chamada_segunda_feira_da_semana(hoje)
+
+
+def pauta_chamada_get_feriados_da_semana(data_inicio_semana, data_fim_semana):
+    """
+    Devolve os feriados existentes entre segunda e sexta-feira.
+
+    Estrutura devolvida:
+        {
+            date(2026, 6, 24): "São João",
+        }
+
+    Isto permite ao template pintar a coluna inteira do feriado.
+    """
+    feriados = (
+        FeriadosGlobal.objects
+        .filter(data__gte=data_inicio_semana, data__lte=data_fim_semana)
+        .values("data", "descricao")
+    )
+
+    return {
+        feriado["data"]: feriado.get("descricao") or "Feriado"
+        for feriado in feriados
+    }
+
+
+def pauta_chamada_normalizar_texto(valor):
+    """
+    Normaliza texto para comparações:
+      - remove espaços laterais;
+      - passa para maiúsculas;
+      - remove acentuação.
+
+    Assim, SVÇ e SVC são tratados da mesma forma.
+    """
+    valor = (valor or "").strip().upper()
+    valor = unicodedata.normalize("NFKD", valor)
+    return "".join(c for c in valor if not unicodedata.combining(c))
+
+
+def pauta_chamada_eh_servico(abreviatura):
+    """
+    Serviço é identificado por SVÇ/SVC.
+    """
+    return pauta_chamada_normalizar_texto(abreviatura) == "SVC"
+
+
+def pauta_chamada_intervalos_periodo_do_dia(dia):
+    """
+    Define os períodos da pauta.
+
+    Manhã:
+        08h30 até 14h30
+
+    Tarde:
+        14h30 até 00h00 do dia seguinte
+    """
+    tz = timezone.get_current_timezone()
+
+    inicio_manha = timezone.make_aware(datetime.combine(dia, time(8, 30)), tz)
+    fim_manha = timezone.make_aware(datetime.combine(dia, time(14, 30)), tz)
+
+    inicio_tarde = timezone.make_aware(datetime.combine(dia, time(14, 30)), tz)
+    fim_tarde = timezone.make_aware(datetime.combine(dia + timedelta(days=1), time(0, 0)), tz)
+
+    return {
+        "manha": (inicio_manha, fim_manha),
+        "tarde": (inicio_tarde, fim_tarde),
+    }
+
+
+def pauta_chamada_situacao_sobrepoe_periodo(situacao, dia, inicio_periodo, fim_periodo):
+    """
+    Verifica se uma situação deve aparecer numa célula M/T.
+
+    Regra especial do SVÇ:
+      - só aparece no dia de início;
+      - marca manhã e tarde desse dia;
+      - não passa para os dias seguintes.
+
+    Restantes situações:
+      - aparecem por sobreposição de intervalo.
+    """
+    if not situacao or not situacao.data_hora_inicio or not situacao.data_hora_fim:
+        return False
+
+    abreviatura = getattr(situacao.situacao_diaria, "abreviatura", "") or ""
+
+    inicio_situacao = localtime(situacao.data_hora_inicio)
+    fim_situacao = localtime(situacao.data_hora_fim)
+
+    if pauta_chamada_eh_servico(abreviatura):
+        return inicio_situacao.date() == dia
+
+    return inicio_situacao < fim_periodo and fim_situacao > inicio_periodo
+
+
+def pauta_chamada_classe_cor_situacao(abreviatura):
+    """
+    Define a classe CSS da célula.
+
+    SVÇ:
+        pauta-celula-servico
+
+    Todas as outras situações, incluindo CON:
+        pauta-celula-situacao
+    """
+    if pauta_chamada_eh_servico(abreviatura):
+        return "pauta-celula-servico"
+
+    return "pauta-celula-situacao"
+
+
+def pauta_chamada_texto_funcao_dependencia(impedimento):
+    """
+    Monta o texto do impedimento/função/cargo.
+
+    Exemplo:
+        Arrecadação Material de Guerra - CCS
+    """
+    if not impedimento or not impedimento.funcao:
+        return ""
+
+    nome_funcao = getattr(impedimento.funcao, "nome", "") or str(impedimento.funcao)
+    dependencia = getattr(getattr(impedimento.funcao, "dependencia", None), "nome", "") or ""
+
+    if dependencia:
+        return f"{nome_funcao} - {dependencia}"
+
+    return nome_funcao
+
+
+def pauta_chamada_get_impedimentos_por_user(user_ids):
+    """
+    Devolve um dicionário com os impedimentos por user.
+
+    Estrutura:
+        {
+            10: "Arrecadação Material de Guerra - CCS; Parque Auto - CCS",
+            11: "",
+        }
+    """
+    impedimentos_por_user = {user_id: "" for user_id in user_ids}
+
+    impedimentos = (
+        PessoaVinculadaImpedimentoFuncaoCargo.objects
+        .filter(user_id__in=user_ids, funcao__isnull=False)
+        .select_related("funcao", "funcao__dependencia")
+        .order_by("user_id", "funcao__ordem", "funcao__nome")
+    )
+
+    temp = {}
+
+    for impedimento in impedimentos:
+        texto = pauta_chamada_texto_funcao_dependencia(impedimento)
+
+        if not texto:
+            continue
+
+        temp.setdefault(impedimento.user_id, []).append(texto)
+
+    for user_id, lista in temp.items():
+        impedimentos_por_user[user_id] = "; ".join(lista)
+
+    return impedimentos_por_user
+
+
+def pauta_chamada_get_pessoas_base(
+        tipo,
+        data_inicio_semana,
+        data_fim_semana,
+        subunidade,
+        unidade,
+):
+    """
+    Devolve as pessoas que entram na pauta.
+
+    tipo:
+        pracas:
+            apenas categoria militar Praça
+
+        graduados:
+            Oficiais e Sargentos
+
+        todos:
+            todas as pessoas ativas da subunidade, incluindo civis
+
+    Regras:
+        - unidade indicada;
+        - subunidade indicada;
+        - situação atual Ativo;
+        - não conta administrativa;
+        - não em formação;
+        - exclui quem está numa formação em curso na semana.
+    """
+    filtros = (
+            Q(pessoa_vinculada__conta_administrativa=False) &
+            Q(pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso=unidade) &
+            Q(pessoa_vinculada_colocacao__subunidade__abreviatura=subunidade) &
+            Q(pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
+            (
+                    Q(pessoa_vinculada_identificacao__em_formacao=False) |
+                    Q(pessoa_vinculada_identificacao__em_formacao__isnull=True)
+            )
+    )
+
+    if tipo == "pracas":
+        filtros &= Q(pessoa_vinculada_identificacao__categoria_militar__extenso="Praça")
+
+    elif tipo == "graduados":
+        filtros &= Q(
+            pessoa_vinculada_identificacao__categoria_militar__extenso__in=[
+                "Oficial",
+                "Sargento",
+            ]
+        )
+
+    elif tipo == "todos":
+        pass
+
+    pessoas = (
+        User.objects
+        .filter(filtros)
+        .exclude(
+            formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=data_fim_semana,
+            formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=data_inicio_semana,
+        )
+        .select_related(
+            "pessoa_vinculada",
+            "pessoa_vinculada_identificacao",
+            "pessoa_vinculada_identificacao__posto_categoria_civil",
+            "pessoa_vinculada_identificacao__categoria_militar",
+            "pessoa_vinculada_identificacao__situacao_atual",
+            "pessoa_vinculada_colocacao",
+            "pessoa_vinculada_colocacao__subunidade",
+        )
+        .order_by(
+            "pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+            "pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+            "username",
+        )
+        .distinct()
+    )
+
+    return pessoas
+
+
+def pauta_chamada_get_situacoes_por_user(user_ids, data_inicio_semana, data_fim_semana):
+    """
+    Vai buscar todas as situações que cruzam a semana selecionada.
+    """
+    tz = timezone.get_current_timezone()
+
+    inicio_semana = timezone.make_aware(datetime.combine(data_inicio_semana, time(0, 0)), tz)
+    fim_semana = timezone.make_aware(datetime.combine(data_fim_semana + timedelta(days=1), time(0, 0)), tz)
+
+    situacoes = (
+        PessoaVinculadaSituacaoDiariaIndividual.objects
+        .filter(
+            user_id__in=user_ids,
+            data_hora_inicio__lt=fim_semana,
+            data_hora_fim__gt=inicio_semana,
+            anulado=False,
+            transitar=False,
+        )
+        .select_related("user", "situacao_diaria")
+        .order_by("user_id", "data_hora_inicio", "id")
+    )
+
+    situacoes_por_user = {user_id: [] for user_id in user_ids}
+
+    for situacao in situacoes:
+        situacoes_por_user.setdefault(situacao.user_id, []).append(situacao)
+
+    return situacoes_por_user
+
+
+def pauta_chamada_celula_periodo(situacoes_user, dia, inicio_periodo, fim_periodo):
+    """
+    Escolhe UMA e só UMA situação para cada célula M/T.
+
+    Regra:
+        - Nunca aparecem duas situações na mesma manhã ou tarde.
+        - Se houver várias, fica a que começou primeiro.
+    """
+    situacoes_na_celula = []
+
+    for situacao in situacoes_user:
+        if not pauta_chamada_situacao_sobrepoe_periodo(
+                situacao,
+                dia,
+                inicio_periodo,
+                fim_periodo,
+        ):
+            continue
+
+        abreviatura = getattr(situacao.situacao_diaria, "abreviatura", "") or ""
+        abreviatura = abreviatura.strip()
+
+        if not abreviatura:
+            continue
+
+        inicio_local = localtime(situacao.data_hora_inicio)
+        fim_local = localtime(situacao.data_hora_fim)
+
+        situacoes_na_celula.append({
+            "abreviatura": abreviatura,
+            "situacao": getattr(situacao.situacao_diaria, "situacao", "") or "",
+            "inicio_dt": inicio_local,
+            "fim_dt": fim_local,
+            "inicio": inicio_local.strftime("%d/%m/%Y %H:%M"),
+            "fim": fim_local.strftime("%d/%m/%Y %H:%M"),
+            "classe": pauta_chamada_classe_cor_situacao(abreviatura),
+        })
+
+    if not situacoes_na_celula:
+        return {
+            "texto": "",
+            "classe": "",
+            "title": "",
+        }
+
+    situacoes_na_celula.sort(key=lambda item: item["inicio_dt"])
+    item = situacoes_na_celula[0]
+
+    return {
+        "texto": item["abreviatura"],
+        "classe": item["classe"],
+        "title": f"{item['abreviatura']} - {item['situacao']} | De {item['inicio']} até {item['fim']}",
+    }
+
+
+def pauta_chamada_construir_linhas(
+        pessoas,
+        dias_semana,
+        impedimentos_por_user,
+        situacoes_por_user,
+):
+    """
+    Constrói a lista final das linhas que o template vai desenhar.
+    """
+    linhas = []
+    legenda_temp = {}
+
+    for user in pessoas:
+        pessoa_vinculada = getattr(user, "pessoa_vinculada", None)
+        identificacao = getattr(pessoa_vinculada, "nim_posto_forma_arma_nome_abreviado", "") or ""
+
+        if not identificacao:
+            identificacao = getattr(pessoa_vinculada, "nim_posto_nome_apelido_em_uso", "") or str(user)
+
+        situacoes_user = situacoes_por_user.get(user.id, [])
+        dias = []
+
+        for dia in dias_semana:
+            intervalos = pauta_chamada_intervalos_periodo_do_dia(dia["data"])
+
+            celula_manha = pauta_chamada_celula_periodo(
+                situacoes_user,
+                dia["data"],
+                intervalos["manha"][0],
+                intervalos["manha"][1],
+            )
+
+            celula_tarde = pauta_chamada_celula_periodo(
+                situacoes_user,
+                dia["data"],
+                intervalos["tarde"][0],
+                intervalos["tarde"][1],
+            )
+
+            for celula in [celula_manha, celula_tarde]:
+                if not celula["texto"]:
+                    continue
+
+                for situacao in situacoes_user:
+                    sit_abrev = getattr(situacao.situacao_diaria, "abreviatura", "") or ""
+
+                    if sit_abrev.strip() == celula["texto"]:
+                        legenda_temp[celula["texto"]] = getattr(
+                            situacao.situacao_diaria,
+                            "situacao",
+                            "",
+                        ) or ""
+                        break
+
+            dias.append({
+                "data": dia["data"],
+                "is_feriado": dia.get("is_feriado", False),
+                "feriado_descricao": dia.get("feriado_descricao", ""),
+                "manha": celula_manha,
+                "tarde": celula_tarde,
+            })
+
+        linhas.append({
+            "user_id": user.id,
+            "identificacao": identificacao,
+            "impedimento": impedimentos_por_user.get(user.id, ""),
+            "dias": dias,
+            "observacoes": "",
+        })
+
+    legenda_base_por_abreviatura = {
+        item["abreviatura"]: item["situacao"]
+        for item in LEGENDA_BASE_PAUTA
+    }
+
+    abreviaturas_usadas = set(legenda_temp.keys())
+
+    legenda = [
+        {
+            "abreviatura": item["abreviatura"],
+            "situacao": legenda_base_por_abreviatura.get(
+                item["abreviatura"],
+                legenda_temp.get(item["abreviatura"], ""),
+            ),
+        }
+        for item in LEGENDA_BASE_PAUTA
+        if item["abreviatura"] in abreviaturas_usadas
+    ]
+
+    extras = sorted(
+        abrev
+        for abrev in abreviaturas_usadas
+        if abrev not in legenda_base_por_abreviatura
+    )
+
+    for abrev in extras:
+        legenda.append({
+            "abreviatura": abrev,
+            "situacao": legenda_temp.get(abrev, ""),
+        })
+
+    return linhas, legenda
+
+
+def construir_contexto_pauta_chamada(
+        request,
+        subunidade,
+        subunidade_extenso,
+        subunidade_logo,
+        unidade="Regimento de Transmissões",
+):
+    """
+    Função principal reutilizável para as Pautas de Chamada.
+
+    Deve ser chamada pelas views específicas de cada subunidade.
+
+    Exemplo:
+        context = construir_contexto_pauta_chamada(
+            request=request,
+            subunidade="CCS",
+            subunidade_extenso="Companhia de Comando e Serviços",
+            subunidade_logo="img/logos/ccs_logo.png",
+        )
+    """
+    tipo = request.GET.get("tipo", "pracas")
+
+    if tipo not in TIPOS_PAUTA_VALIDOS:
+        tipo = "pracas"
+
+    segunda = pauta_chamada_parse_semana_get(request.GET.get("semana"))
+    sexta = segunda + timedelta(days=4)
+
+    feriados_semana = pauta_chamada_get_feriados_da_semana(segunda, sexta)
+
+    dias_semana = []
+
+    for indice in range(5):
+        dia = segunda + timedelta(days=indice)
+        descricao_feriado = feriados_semana.get(dia, "")
+
+        dias_semana.append({
+            "data": dia,
+            "nome": NOMES_DIAS_SEMANA_PAUTA[indice]["nome"],
+            "abreviado": NOMES_DIAS_SEMANA_PAUTA[indice]["abreviado"],
+            "is_feriado": dia in feriados_semana,
+            "feriado_descricao": descricao_feriado,
+        })
+
+    pessoas = list(
+        pauta_chamada_get_pessoas_base(
+            tipo=tipo,
+            data_inicio_semana=segunda,
+            data_fim_semana=sexta,
+            subunidade=subunidade,
+            unidade=unidade,
+        )
+    )
+
+    user_ids = [pessoa.id for pessoa in pessoas]
+
+    impedimentos_por_user = pauta_chamada_get_impedimentos_por_user(user_ids)
+
+    situacoes_por_user = pauta_chamada_get_situacoes_por_user(
+        user_ids=user_ids,
+        data_inicio_semana=segunda,
+        data_fim_semana=sexta,
+    )
+
+    linhas, legenda_situacoes = pauta_chamada_construir_linhas(
+        pessoas=pessoas,
+        dias_semana=dias_semana,
+        impedimentos_por_user=impedimentos_por_user,
+        situacoes_por_user=situacoes_por_user,
+    )
+
+    context = {
+        "tipo": tipo,
+        "tipo_label": {
+            "pracas": "Praças",
+            "graduados": "Graduados",
+            "todos": "Todos",
+        }.get(tipo, "Praças"),
+
+        "dias_semana": dias_semana,
+        "linhas": linhas,
+        "legenda_situacoes": legenda_situacoes,
+
+        "semana_inicio": segunda,
+        "semana_fim": sexta,
+        "semana_anterior": segunda - timedelta(days=7),
+        "semana_seguinte": segunda + timedelta(days=7),
+
+        "hoje": timezone.localdate(),
+
+        "subunidade": subunidade,
+        "subunidade_extenso": subunidade_extenso,
+        "subunidade_logo": subunidade_logo,
+        "unidade": unidade,
+
+        "total_linhas": len(linhas),
+    }
+
+    return context

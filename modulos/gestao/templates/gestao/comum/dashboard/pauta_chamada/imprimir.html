@@ -1,0 +1,674 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+{% load custom_filters %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pauta de Chamada - {{ subunidade }} - {{ semana_inicio|date:'d/m/Y' }} a {{ semana_fim|date:'d/m/Y' }}</title>
+
+    {% include 'css.html' %}
+
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 15mm 15mm 15mm 15mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background-color: rgba(0, 0, 0, 0.10);
+            color: rgba(35, 35, 35, 1);
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11px;
+            padding-top: 46px;
+        }
+
+        /* Cabeçalho exterior igual ao modelo de impressão: barra no topo,
+           de fora a fora, sem cartão grande nem título solto. */
+        .landscape_tit {
+            width: 100%;
+            margin: 0;
+            padding: 7px 18px;
+            border: none;
+            border-top: 3px solid #1ab394;
+            background: #f8f8f8;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+            overflow: visible;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 9999;
+        }
+
+        .landscape_tit .row {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            margin: 0;
+        }
+
+        .barra-filtros-esquerda {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .barra-filtros-centro {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .barra-filtros-direita {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+        }
+
+        .label-filtro-pauta {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #111827;
+        }
+
+        .semana-filtro-box {
+            height: 28px;
+            min-width: 190px;
+            padding: 5px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #111827;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 16px;
+            text-align: center;
+            display: inline-block;
+        }
+
+        .info-total {
+            font-size: 11px;
+            color: #4b5563;
+            white-space: nowrap;
+            margin-left: 4px;
+        }
+
+        /* Folha no ecrã: igual ao exemplo — sem border, com radius e shadow. */
+        .landscape {
+            width: 280mm;
+            min-height: 340mm;
+            max-width: calc(100% - 30px);
+            margin: 36px auto;
+            padding: 12mm 10mm;
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .cabecalho-documento table {
+            width: 100%;
+            border-collapse: collapse;
+            color: #111827;
+            text-align: center;
+        }
+
+        .cabecalho-documento h5,
+        .cabecalho-documento h4,
+        .cabecalho-documento h3,
+        .cabecalho-documento h2 {
+            margin: 0;
+            padding: 1px 0;
+        }
+
+        .cabecalho-documento h5 {
+            font-size: 9px;
+            font-weight: 500;
+        }
+
+        .cabecalho-documento h4 {
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .cabecalho-documento h3 {
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .cabecalho-documento h2 {
+            margin-top: 14px;
+            font-size: 20px;
+            font-weight: 400;
+            letter-spacing: 1px;
+            color: #555;
+        }
+
+        .cabecalho-documento .subtitulo-semana {
+            margin-top: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            color: #222;
+        }
+
+        .visto-box {
+            width: 70px;
+            text-align: center;
+            font-size: 11px;
+            color: #555;
+            vertical-align: top;
+            padding-top: 2px;
+        }
+
+        .visto-linha {
+            display: block;
+            margin: 8px auto 0 auto;
+            width: 34px;
+            border-bottom: 1px solid #222;
+            height: 9px;
+        }
+
+        .visto-linha-curta {
+            display: block;
+            margin: 8px auto 0 auto;
+            width: 20px;
+            border-bottom: 1px solid #222;
+            height: 9px;
+        }
+
+        .tb-pauta {
+            margin-top: 16px;
+            width: 100%;
+            overflow: visible;
+        }
+
+        .tb-pauta table {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+            width: 100%;
+            max-width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+            color: #111827;
+            font-size: 13px;
+        }
+
+        .tb-pauta th,
+        .tb-pauta td {
+            border: 1px solid #9ca3af;
+            padding: 2px 3px;
+            vertical-align: middle;
+        }
+
+        .tb-pauta col.col-identificacao-real {
+            width: 1%;
+        }
+
+        .tb-pauta col.col-periodo-real {
+            width: 8.5mm;
+            min-width: 8.5mm;
+        }
+
+        .tb-pauta col.col-observacoes-real {
+            width: 50mm;
+            min-width: 50mm;
+        }
+
+        .tb-pauta thead th {
+            background: #e5e7eb;
+            color: #111827;
+            font-weight: 700;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .tb-pauta .col-identificacao {
+            width: 1%;
+            white-space: nowrap;
+        }
+
+        .tb-pauta .col-impedimento {
+            width: auto;
+        }
+
+        .tb-pauta .col-dia {
+            width: 17mm;
+            min-width: 17mm;
+        }
+
+        .tb-pauta .col-observacoes {
+            width: 25mm;
+            min-width: 25mm;
+        }
+
+        .tb-pauta tbody tr {
+            min-height: 24px;
+        }
+
+        .tb-pauta tbody td {
+            height: 24px;
+            line-height: 1.12;
+        }
+
+        .td-identificacao {
+            width: 1%;
+            font-size: 12.7px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: visible;
+            text-overflow: clip;
+            padding-left: 5px !important;
+            padding-right: 5px !important;
+        }
+
+        .td-impedimento {
+            font-size: 10px;
+            line-height: 1.10;
+            white-space: normal;
+            word-break: normal;
+        }
+
+        .td-periodo {
+            text-align: center;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 0 !important;
+        }
+
+        .periodo-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            color: #374151;
+            background: #f3f4f6;
+            padding: 1px 0;
+        }
+
+        .dia-numero {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        .dia-nome {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: none;
+            line-height: 1.1;
+        }
+
+        .feriado-dia {
+            background-color: rgba(255, 178, 178, 0.3) !important;
+        }
+
+        .feriado-dia .periodo-label {
+            background-color: rgba(255, 178, 178, 0.3) !important;
+        }
+
+        .tb-pauta tbody td.feriado-dia {
+            background-color: rgba(255, 178, 178, 0.3) !important;
+        }
+
+        .tb-pauta tbody td.feriado-dia.pauta-celula-servico {
+            background-color: #fcec9f !important;
+        }
+
+        .tb-pauta tbody td.feriado-dia.pauta-celula-situacao {
+            background-color: #ffb2b2 !important;
+        }
+
+        .pauta-celula-servico {
+            background-color: #fcec9f !important;
+        }
+
+        .pauta-celula-situacao {
+            background-color: #ffb2b2 !important;
+        }
+
+        .td-observacoes {
+            background: #ffffff !important;
+            padding: 1px 2px !important;
+        }
+
+        .observacao-input {
+            width: 100%;
+            height: 20px;
+            border: 1px solid #cbd5e1;
+            border-radius: 3px;
+            background: #eef4ff;
+            font-size: 12px;
+            padding: 1px 4px;
+            outline: none;
+        }
+
+        .observacao-input:focus {
+            border-color: #0d6efd;
+            background: #ffffff;
+            box-shadow: 0 0 0 1px rgba(13, 110, 253, 0.12);
+        }
+
+        .inicio-dia {
+            border-left: 3px solid #4b5563 !important;
+        }
+
+        .fim-dia {
+            border-right: 3px solid #4b5563 !important;
+        }
+
+        .tb-pauta thead tr:first-child th.inicio-dia {
+            border-left: 3px solid #4b5563 !important;
+        }
+
+        .tb-pauta thead tr:first-child th.fim-dia {
+            border-right: 3px solid #4b5563 !important;
+        }
+
+        .tb-pauta thead tr:nth-child(2) th.inicio-dia {
+            border-left: 3px solid #4b5563 !important;
+        }
+
+        .tb-pauta thead tr:nth-child(2) th.fim-dia {
+            border-right: 3px solid #4b5563 !important;
+        }
+
+        .rodape-documento {
+            margin-top: 18px;
+            display: grid;
+            grid-template-columns: 36% 64%;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .legenda-situacoes {
+            font-size: 10px;
+            line-height: 1.35;
+        }
+
+        .legenda-situacoes div {
+            white-space: nowrap;
+        }
+
+        .assinatura-box {
+            text-align: center;
+            font-size: 14px;
+            color: #374151;
+            padding-top: 30px;
+        }
+
+        .assinatura-linha-grande {
+            width: 40%;
+            margin: 54px auto 0 auto;
+            border-bottom: 1px solid #222;
+            height: 1px;
+        }
+
+        .assinatura-linha-pequena {
+            width: 10%;
+            margin: 42px auto 0 auto;
+            border-bottom: 1px solid #222;
+            height: 1px;
+        }
+
+        .sem-dados {
+            text-align: center;
+            padding: 18px !important;
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+                margin: 0;
+            }
+
+            #nao_imprimir {
+                display: none !important;
+            }
+
+            .landscape {
+                width: auto;
+                max-width: none;
+                margin: 0;
+                padding: 0;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+                background: #ffffff;
+                overflow: visible;
+            }
+
+            .tb-pauta {
+                width: 100%;
+                margin-left: auto;
+                margin-right: auto;
+                overflow: visible;
+            }
+
+            .tb-pauta table {
+                width: 100%;
+                max-width: 100%;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tfoot {
+                display: table-footer-group;
+            }
+
+            tr {
+                page-break-inside: avoid;
+                page-break-after: auto;
+            }
+
+            .observacao-input {
+                border: none !important;
+                background: transparent !important;
+                box-shadow: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <div class="row">
+        <div class="col-sm-4">
+            <div class="barra-filtros-esquerda">
+                <label class="label-filtro-pauta">Semana:</label>
+
+                <a class="btn btn-primary btn-outline btn-xs"
+                   href="?semana={{ semana_anterior|date:'Y-m-d' }}&tipo={{ tipo }}"
+                   title="Semana anterior">
+                    <i class="fa-solid fa-angles-left"></i>
+                </a>
+
+                <span class="semana-filtro-box">
+                    {{ semana_inicio|date:'d/m/Y' }} a {{ semana_fim|date:'d/m/Y' }}
+                </span>
+
+                <a class="btn btn-primary btn-outline btn-xs"
+                   href="?semana={{ semana_seguinte|date:'Y-m-d' }}&tipo={{ tipo }}"
+                   title="Próxima semana">
+                    <i class="fa-solid fa-angles-right"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="col-sm-4">
+            <div class="barra-filtros-centro">
+                <a class="btn {% if tipo == 'pracas' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs"
+                   href="?semana={{ semana_inicio|date:'Y-m-d' }}&tipo=pracas">
+                    Praças
+                </a>
+                <a class="btn {% if tipo == 'graduados' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs"
+                   href="?semana={{ semana_inicio|date:'Y-m-d' }}&tipo=graduados">
+                    Graduados
+                </a>
+                <a class="btn {% if tipo == 'todos' %}btn-danger{% else %}btn-danger btn-outline{% endif %} btn-xs"
+                   href="?semana={{ semana_inicio|date:'Y-m-d' }}&tipo=todos">
+                    Todos
+                </a>
+                <span class="info-total">Universo: <b>{{ tipo_label }}</b> · Total: <b>{{ total_linhas }}</b></span>
+            </div>
+        </div>
+
+        <div class="col-sm-4">
+            <div class="barra-filtros-direita">
+                <button class="btn btn-danger btn-xs" type="button" onclick="window.close();">
+                    <i class="fas fa-times"></i> Fechar
+                </button>
+                <button class="btn btn-primary btn-xs" type="button" onclick="window.print();">
+                    <i class="fa fa-print"></i> Imprimir
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="landscape">
+    <div class="cabecalho-documento">
+        <table>
+            <tr>
+                <td style="width: 12%; vertical-align: top;">
+                    <img src="{% static subunidade_logo %}" width="100px">
+                </td>
+                <td style="width: 76%;">
+                    <h5>COMANDO DAS FORÇAS TERRESTRES</h5>
+                    <h5>REGIMENTO DE TRANSMISSÕES</h5>
+                    <h3 style="text-transform: uppercase;">{{ subunidade_extenso }}</h3>
+                    <h2>PAUTA DE CHAMADA</h2>
+                    <div class="subtitulo-semana">
+                        {{ semana_inicio|date:'d/m/Y' }} a {{ semana_fim|date:'d/m/Y' }} · {{ tipo_label }}
+                    </div>
+                </td>
+                <td class="visto-box" style="width: 12%;">
+                    Visto
+                    <span class="visto-linha"></span>
+                    <span class="visto-linha-curta"></span>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <div class="tb-pauta">
+        <table>
+            <colgroup>
+                <col class="col-identificacao-real">
+                <col>
+                {% for dia in dias_semana %}
+                    <col class="col-periodo-real">
+                    <col class="col-periodo-real">
+                {% endfor %}
+                <col class="col-observacoes-real">
+            </colgroup>
+            <thead>
+            <tr>
+                <th rowspan="2" class="col-identificacao">Identificação</th>
+                <th rowspan="2" class="col-impedimento">Impedimento</th>
+                {% for dia in dias_semana %}
+                    <th colspan="2"
+                        class="col-dia inicio-dia fim-dia {% if dia.is_feriado %}feriado-dia{% endif %}"
+                        {% if dia.is_feriado %}title="Feriado: {{ dia.feriado_descricao }}"{% endif %}>
+                        <span class="dia-numero">{{ dia.data|date:'d' }}</span>
+                        <span class="dia-nome">{{ dia.abreviado }}</span>
+                    </th>
+                {% endfor %}
+                <th rowspan="2" class="col-observacoes">Observações</th>
+            </tr>
+            <tr>
+                {% for dia in dias_semana %}
+                    <th class="td-periodo inicio-dia {% if dia.is_feriado %}feriado-dia{% endif %}"
+                        {% if dia.is_feriado %}title="Feriado: {{ dia.feriado_descricao }}"{% endif %}>
+                        <span class="periodo-label">M</span>
+                    </th>
+                    <th class="td-periodo fim-dia {% if dia.is_feriado %}feriado-dia{% endif %}"
+                        {% if dia.is_feriado %}title="Feriado: {{ dia.feriado_descricao }}"{% endif %}>
+                        <span class="periodo-label">T</span>
+                    </th>
+                {% endfor %}
+            </tr>
+            </thead>
+
+            <tbody>
+            {% for linha in linhas %}
+                <tr>
+                    <td class="td-identificacao" title="{{ linha.identificacao }}">
+                        {{ linha.identificacao }}
+                    </td>
+                    <td class="td-impedimento">
+                        {{ linha.impedimento }}
+                    </td>
+
+                    {% for dia in linha.dias %}
+                        <td class="td-periodo inicio-dia {% if dia.is_feriado %}feriado-dia{% endif %} {{ dia.manha.classe }}"
+                            title="{% if dia.manha.title %}{{ dia.manha.title }}{% elif dia.is_feriado %}Feriado: {{ dia.feriado_descricao }}{% endif %}">
+                            {{ dia.manha.texto }}
+                        </td>
+                        <td class="td-periodo fim-dia {% if dia.is_feriado %}feriado-dia{% endif %} {{ dia.tarde.classe }}"
+                            title="{% if dia.tarde.title %}{{ dia.tarde.title }}{% elif dia.is_feriado %}Feriado: {{ dia.feriado_descricao }}{% endif %}">
+                            {{ dia.tarde.texto }}
+                        </td>
+                    {% endfor %}
+
+                    <td class="td-observacoes">
+                        <input class="observacao-input"
+                               type="text"
+                               name="observacao_{{ linha.user_id }}"
+                               autocomplete="off">
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="13" class="sem-dados">
+                        Sem dados para mostrar para esta semana e este filtro.
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="rodape-documento">
+        <div class="legenda-situacoes">
+            {% for item in legenda_situacoes %}
+                <div><b>{{ item.abreviatura }}</b>: {{ item.situacao }}</div>
+            {% endfor %}
+        </div>
+
+        <div class="assinatura-box">
+            Quartel em Porto, <b>{{ hoje|date:'d' }}</b> de <b>{{ hoje|date:'F'|lower }}</b> de <b>{{ hoje|date:'Y' }}</b>
+            <div class="assinatura-linha-grande"></div>
+            <div class="assinatura-linha-pequena"></div>
+        </div>
+    </div>
+</div>
+
+<div id="nao_imprimir"><br><br></div>
+
+{% include 'js.html' %}
+
+</body>
+</html>
