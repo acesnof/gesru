@@ -2132,3 +2132,301 @@ class PlanoGeralManutencaoUnidadePlaneamento(models.Model):
 
 
 auditlog.register(PlanoGeralManutencaoUnidadePlaneamento)
+
+
+class PlanoGeralManutencaoUnidadeExecucao(models.Model):
+    class Meta:
+        ordering = [
+            'planeamento__ano',
+            'planeamento__plano__designacao',
+            'planeamento__ordem_repeticao',
+        ]
+        verbose_name = 'PGMUn - Execução'
+        verbose_name_plural = 'PGMUn - Execuções'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['planeamento'],
+                name='unique_pgmun_execucao_planeamento'
+            )
+        ]
+
+    planeamento = models.ForeignKey(
+        PlanoGeralManutencaoUnidadePlaneamento,
+        related_name='execucao_planeamento',
+        null=True,
+        blank=False,
+        verbose_name='Planeamento',
+        on_delete=models.PROTECT
+    )
+
+    efetivo_oficiais = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Oficiais'
+    )
+
+    efetivo_sargentos = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Sargentos'
+    )
+
+    efetivo_pracas = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Praças'
+    )
+
+    efetivo_civis = models.PositiveIntegerField(
+        default=0,
+        verbose_name='Efetivo Civis'
+    )
+
+    cursos_especificos = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Cursos/Formações específica(s)'
+    )
+
+    material_necessario = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Material/Equipamento necessário'
+    )
+
+    data_inicio = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name='Data Início'
+    )
+
+    data_fim = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name='Data Fim'
+    )
+
+    iniciado = models.BooleanField(
+        null=True,
+        default=False,
+        verbose_name='Iniciado'
+    )
+
+    percentagem_concluida = models.PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name='Percentagem Concluída'
+    )
+
+    executado = models.BooleanField(
+        null=True,
+        default=False,
+        verbose_name='Executado'
+    )
+
+    observacoes = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Observações'
+    )
+
+    relatorio = models.FileField(
+        upload_to='files_relatorios_pgmun/',
+        null=True,
+        blank=True,
+        verbose_name='Relatório'
+    )
+
+    date_stamp = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Data de criação'
+    )
+
+    update_stamp = models.DateTimeField(
+        auto_now=True,
+        verbose_name='Data de atualização'
+    )
+
+    @property
+    def efetivo_total(self):
+        return (
+                (self.efetivo_oficiais or 0) +
+                (self.efetivo_sargentos or 0) +
+                (self.efetivo_pracas or 0) +
+                (self.efetivo_civis or 0)
+        )
+
+    @property
+    def efetivo_resumo(self):
+        oficiais = self.efetivo_oficiais or 0
+        sargentos = self.efetivo_sargentos or 0
+        pracas = self.efetivo_pracas or 0
+        civis = self.efetivo_civis or 0
+
+        if civis > 0:
+            return f'{oficiais}/{sargentos}/{pracas}/{civis}'
+
+        return f'{oficiais}/{sargentos}/{pracas}'
+
+    @property
+    def planeamento_texto(self):
+        if not self.planeamento:
+            return ''
+
+        texto = f'{self.planeamento.ordem_repeticao}/{self.planeamento.ano}'
+
+        if self.planeamento.plano:
+            texto += f' - {self.planeamento.plano.designacao}'
+
+        if self.planeamento.data_inicio:
+            texto += f' - Início: {self.planeamento.data_inicio.strftime("%d/%m/%Y")}'
+
+        if self.planeamento.data_fim:
+            texto += f' Fim: {self.planeamento.data_fim.strftime("%d/%m/%Y")}'
+
+        if self.planeamento.execucao_entidade_externa:
+            texto += ' - Entidade Externa'
+
+            if self.planeamento.nome_entidade_externa:
+                texto += f': {self.planeamento.nome_entidade_externa}'
+
+        return texto
+
+    @property
+    def efetivo_total(self):
+        return (
+                (self.efetivo_oficiais or 0) +
+                (self.efetivo_sargentos or 0) +
+                (self.efetivo_pracas or 0) +
+                (self.efetivo_civis or 0)
+        )
+
+    @property
+    def efetivo_resumo(self):
+        oficiais = self.efetivo_oficiais or 0
+        sargentos = self.efetivo_sargentos or 0
+        pracas = self.efetivo_pracas or 0
+        civis = self.efetivo_civis or 0
+
+        if civis > 0:
+            return f'{oficiais}/{sargentos}/{pracas}/{civis}'
+
+        return f'{oficiais}/{sargentos}/{pracas}'
+
+    def clean(self):
+        super().clean()
+
+        if self.data_inicio and self.data_fim and self.data_fim < self.data_inicio:
+            raise ValidationError({
+                'data_fim': 'A data de fim não pode ser anterior à data de início.'
+            })
+
+        if self.iniciado and not self.data_inicio:
+            raise ValidationError({
+                'data_inicio': 'Para iniciar a execução tem de indicar a data de início.'
+            })
+
+        if self.executado and not self.data_fim:
+            raise ValidationError({
+                'data_fim': 'Para marcar a execução como executada tem de indicar a data de fim.'
+            })
+
+        if self.percentagem_concluida is not None:
+            if self.percentagem_concluida < 0 or self.percentagem_concluida > 100:
+                raise ValidationError({
+                    'percentagem_concluida': 'A percentagem concluída tem de estar entre 0 e 100.'
+                })
+
+        if self.executado:
+            self.iniciado = True
+
+            if self.percentagem_concluida is None:
+                self.percentagem_concluida = 100
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+
+        if self.data_inicio and self.data_fim and self.data_fim < self.data_inicio:
+            raise ValidationError({
+                'data_fim': 'A data de fim não pode ser anterior à data de início.'
+            })
+
+        if self.iniciado and not self.data_inicio:
+            raise ValidationError({
+                'data_inicio': 'Para iniciar a execução tem de indicar a data de início.'
+            })
+
+        if self.percentagem_concluida is not None:
+            if self.percentagem_concluida < 0 or self.percentagem_concluida > 100:
+                raise ValidationError({
+                    'percentagem_concluida': 'A percentagem concluída tem de estar entre 0 e 100.'
+                })
+
+        if self.executado:
+            self.iniciado = True
+
+            if self.percentagem_concluida is None:
+                self.percentagem_concluida = 100
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return '{}'.format(self.planeamento)
+
+
+auditlog.register(PlanoGeralManutencaoUnidadeExecucao)
+
+
+class PlanoGeralManutencaoUnidadeExecucaoAtualizacao(models.Model):
+    class Meta:
+        ordering = ['execucao', '-data', '-id']
+        verbose_name = 'PGMUn - Execução - Atualização'
+        verbose_name_plural = 'PGMUn - Execuções - Atualizações'
+
+    execucao = models.ForeignKey(
+        PlanoGeralManutencaoUnidadeExecucao,
+        related_name='execucao_atualizacoes',
+        null=True,
+        blank=False,
+        verbose_name='Execução',
+        on_delete=models.CASCADE
+    )
+
+    data = models.DateField(
+        null=True,
+        blank=False,
+        verbose_name='Data'
+    )
+
+    atualizacao = models.CharField(
+        max_length=255,
+        null=True,
+        blank=False,
+        verbose_name='Atualização'
+    )
+
+    date_stamp = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Data de criação'
+    )
+
+    update_stamp = models.DateTimeField(
+        auto_now=True,
+        verbose_name='Data de atualização'
+    )
+
+    def __str__(self):
+        return '{} - {} - {}'.format(
+            self.execucao,
+            self.data,
+            self.atualizacao
+        )
+
+
+auditlog.register(PlanoGeralManutencaoUnidadeExecucaoAtualizacao)

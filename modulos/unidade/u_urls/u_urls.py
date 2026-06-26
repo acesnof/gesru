@@ -855,7 +855,6 @@ urlpatterns = [
     path("pgmun/", views_unidade_pgmun.unidade_pgmun_dashboard, name="unidade_pgmun_dashboard"),
     path("pgmun/administracao/", views_unidade_pgmun.unidade_pgmun_administracao, name="unidade_pgmun_administracao"),
     path("pgmun/planeamento/", views_unidade_pgmun.unidade_pgmun_planeamento, name="unidade_pgmun_planeamento"),
-    path("pgmun/execucao/", views_unidade_pgmun.unidade_pgmun_execucao, name="unidade_pgmun_execucao"),
 
     # PGMUn - Administração - Planos
     path(
@@ -1064,4 +1063,87 @@ urlpatterns = [
         views_unidade_pgmun.unidade_pgmun_planeamento_apagar_ano,
         name="unidade_pgmun_planeamento_apagar_ano"
     ),
+
+    path("pgmun/execucao/",
+         views_unidade_pgmun.unidade_pgmun_execucao,
+         name="unidade_pgmun_execucao"),
+
+    path(
+        "pgmun/execucao/tabela/",
+        views_unidade_pgmun.unidade_pgmun_execucao_tabela,
+        name="unidade_pgmun_execucao_tabela"
+    ),
+
+    path(
+        "pgmun/execucao/planeamento/<int:planeamento_id>/modal/",
+        views_unidade_pgmun.unidade_pgmun_execucao_modal,
+        name="unidade_pgmun_execucao_modal"
+    ),
+
+    path(
+        "pgmun/execucao/planeamento/<int:planeamento_id>/guardar/",
+        views_unidade_pgmun.unidade_pgmun_execucao_guardar,
+        name="unidade_pgmun_execucao_guardar"
+    ),
+
+    path(
+        "pgmun/execucao/<int:execucao_id>/apagar/modal/",
+        views_unidade_pgmun.unidade_pgmun_execucao_apagar_modal,
+        name="unidade_pgmun_execucao_apagar_modal"
+    ),
+
+    path(
+        "pgmun/execucao/<int:execucao_id>/apagar/",
+        views_unidade_pgmun.unidade_pgmun_execucao_apagar,
+        name="unidade_pgmun_execucao_apagar"
+    ),
+
+    path(
+        "pgmun/execucao/<int:execucao_id>/atualizacao/modal/",
+        views_unidade_pgmun.unidade_pgmun_execucao_atualizacao_modal,
+        name="unidade_pgmun_execucao_atualizacao_modal"
+    ),
+
+    path(
+        "pgmun/execucao/<int:execucao_id>/atualizacao/<int:atualizacao_id>/modal/",
+        views_unidade_pgmun.unidade_pgmun_execucao_atualizacao_modal,
+        name="unidade_pgmun_execucao_atualizacao_editar_modal"
+    ),
+
+    path(
+        "pgmun/execucao/<int:execucao_id>/atualizacao/guardar/",
+        views_unidade_pgmun.unidade_pgmun_execucao_atualizacao_guardar,
+        name="unidade_pgmun_execucao_atualizacao_guardar"
+    ),
+
+    path(
+        "pgmun/execucao/<int:execucao_id>/atualizacao/<int:atualizacao_id>/guardar/",
+        views_unidade_pgmun.unidade_pgmun_execucao_atualizacao_guardar,
+        name="unidade_pgmun_execucao_atualizacao_editar_guardar"
+    ),
+
+    path(
+        "pgmun/execucao/atualizacao/<int:atualizacao_id>/apagar/modal/",
+        views_unidade_pgmun.unidade_pgmun_execucao_atualizacao_apagar_modal,
+        name="unidade_pgmun_execucao_atualizacao_apagar_modal"
+    ),
+
+    path(
+        "pgmun/execucao/atualizacao/<int:atualizacao_id>/apagar/",
+        views_unidade_pgmun.unidade_pgmun_execucao_atualizacao_apagar,
+        name="unidade_pgmun_execucao_atualizacao_apagar"
+    ),
+
+    path(
+        "pgmun/execucao/planeamento/<int:planeamento_id>/relatorio/modal/",
+        views_unidade_pgmun.unidade_pgmun_execucao_relatorio_modal,
+        name="unidade_pgmun_execucao_relatorio_modal"
+    ),
+
+    path(
+        "pgmun/execucao/planeamento/<int:planeamento_id>/relatorio/guardar/",
+        views_unidade_pgmun.unidade_pgmun_execucao_relatorio_guardar,
+        name="unidade_pgmun_execucao_relatorio_guardar"
+    ),
+
 ]

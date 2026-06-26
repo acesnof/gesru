@@ -4,7 +4,7 @@
     {% csrf_token %}
 
     <div class="modal-header">
-        <h4 class="modal-title text-danger">
+        <h4 class="modal-title text-white">
             <i class="fa fa-trash"></i> Apagar Planeamento
         </h4>
 
@@ -14,19 +14,92 @@
     </div>
 
     <div class="modal-body">
-        <p style="font-size: 12px;">
-            Tem a certeza que pretende apagar esta linha do planeamento?
-        </p>
 
-        <div class="alert alert-warning" style="font-size: 12px;">
-            <strong>Ano:</strong> {{ planeamento.ano }}<br>
-            <strong>Plano:</strong> {{ planeamento.plano.designacao }}<br>
-            <strong>Atribuição:</strong> {{ planeamento.atribuicao_nome }}<br>
-            <strong>Data início:</strong>
-            {% if planeamento.data_inicio %}
-                {{ planeamento.data_inicio|date:"d/m/Y" }}
-            {% endif %}
-        </div>
+        <style>
+            #modal-pgmun-planeamento .modal-pgmun-xl {
+                max-width: 1280px !important;
+                width: 96% !important;
+            }
+
+            #modal-pgmun-planeamento .modal-content {
+                border-radius: 8px;
+                overflow: hidden;
+                border: none;
+                box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+            }
+
+            #modal-pgmun-planeamento .modal-header {
+                background: #ed5565;
+                color: #ffffff;
+                border-bottom: 1px solid rgba(0, 0, 0, 0.18);
+                padding: 10px 14px;
+            }
+
+            #modal-pgmun-planeamento .modal-header .modal-title {
+                color: #ffffff;
+                font-size: 15px;
+                font-weight: 800;
+                line-height: 1.2;
+                margin: 0;
+            }
+
+            #modal-pgmun-planeamento .modal-header .close {
+                color: #ffffff !important;
+                opacity: .9;
+                text-shadow: none;
+            }
+
+            #modal-pgmun-planeamento .modal-body {
+                background: #ffffff;
+            }
+
+            #modal-pgmun-planeamento .modal-footer {
+                background: #f7f7f7;
+                border-top: 1px solid rgba(0, 0, 0, 0.12);
+            }
+
+            .pgmun-planeamento-confirm-card {
+                background: rgba(255, 255, 255, 0.86);
+                border: 1px solid rgba(0, 0, 0, 0.12);
+                border-radius: 8px;
+                padding: 10px;
+                font-size: 12px;
+                line-height: 1.45;
+            }
+
+            .pgmun-planeamento-confirm-card-danger {
+                background: rgba(237, 85, 101, 0.10);
+                border-color: rgba(237, 85, 101, 0.35);
+            }
+
+            .pgmun-planeamento-confirm-card-warning {
+                background: rgba(248, 172, 89, 0.12);
+                border-color: rgba(248, 172, 89, 0.35);
+            }
+        </style>
+
+        {% if bloqueado_por_execucao %}
+            <div class="pgmun-planeamento-confirm-card pgmun-planeamento-confirm-card-danger">
+                <strong><i class="fa fa-lock"></i> Este planeamento não pode ser apagado.</strong>
+                <br><br>
+                Já existe uma execução iniciada ou executada associada a esta linha de planeamento.
+                <br>
+                Para manter a integridade dos dados, a eliminação está bloqueada.
+            </div>
+        {% else %}
+            <div class="pgmun-planeamento-confirm-card pgmun-planeamento-confirm-card-warning">
+                <p style="font-size: 12px; margin-bottom: 8px;">
+                    Tem a certeza que pretende apagar esta linha do planeamento?
+                </p>
+                <strong>Ano:</strong> {{ planeamento.ano }}<br>
+                <strong>Plano:</strong> {{ planeamento.plano.designacao }}<br>
+                <strong>Atribuição:</strong> {{ planeamento.atribuicao_nome }}<br>
+                <strong>Data início:</strong>
+                {% if planeamento.data_inicio %}
+                    {{ planeamento.data_inicio|date:"d/m/Y" }}
+                {% endif %}
+            </div>
+        {% endif %}
     </div>
 
     <div class="modal-footer">
@@ -34,8 +107,10 @@
             Cancelar
         </button>
 
-        <button type="submit" class="btn btn-danger btn-sm">
-            <i class="fa fa-trash"></i> Apagar
-        </button>
+        {% if not bloqueado_por_execucao %}
+            <button type="submit" class="btn btn-danger btn-sm">
+                <i class="fa fa-trash"></i> Apagar
+            </button>
+        {% endif %}
     </div>
 </form>

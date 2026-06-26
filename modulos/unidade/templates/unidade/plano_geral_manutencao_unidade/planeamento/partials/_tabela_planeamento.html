@@ -10,8 +10,12 @@
         <th rowspan="2" style="width: 90px;">Início</th>
         <th rowspan="2" style="width: 90px;">Fim</th>
 
-        <th colspan="4" class="pgmun-th-necessidades">
+        <th colspan="3" class="pgmun-th-necessidades">
             Necessidades
+        </th>
+
+        <th rowspan="2" class="pgmun-necessidade-col">
+            Obs.
         </th>
 
         {% if can_manage_pgmun %}
@@ -23,30 +27,41 @@
         <th class="pgmun-necessidade-col">Efetivo</th>
         <th class="pgmun-necessidade-col">Cursos</th>
         <th class="pgmun-necessidade-col">Material</th>
-        <th class="pgmun-necessidade-col">Obs.</th>
     </tr>
 
     <tr class="pgmun-planeamento-filtros">
         <th>
-            <select class="form-control filtro-pgmun-planeamento" data-campo="designacao" multiple></select>
+            <select class="form-control filtro-pgmun-planeamento"
+                    data-campo="designacao">
+                <option value=""></option>
+            </select>
         </th>
 
         <th>
-            <select class="form-control filtro-pgmun-planeamento" data-campo="equipamento" multiple></select>
+            <select class="form-control filtro-pgmun-planeamento"
+                    data-campo="equipamento">
+                <option value=""></option>
+            </select>
         </th>
 
         <th>
-            <select class="form-control filtro-pgmun-planeamento" data-campo="periodicidade" multiple></select>
+            <select class="form-control filtro-pgmun-planeamento"
+                    data-campo="periodicidade">
+                <option value=""></option>
+            </select>
         </th>
 
         <th>
-            <select class="form-control filtro-pgmun-planeamento" data-campo="atribuicao" multiple></select>
+            <select class="form-control filtro-pgmun-planeamento"
+                    data-campo="atribuicao">
+                <option value=""></option>
+            </select>
         </th>
 
         <th>
             <select class="form-control filtro-pgmun-planeamento filtro-pgmun-entidade-externa"
-                    data-campo="entidadeExterna"
-                    multiple>
+                    data-campo="entidadeExterna">
+                <option value=""></option>
                 <option value="SIM">SIM</option>
                 <option value="NÃO">NÃO</option>
             </select>
@@ -75,16 +90,22 @@
             data-atribuicao="{{ item.atribuicao_nome }}"
             data-entidade-exterior="{% if item.execucao_entidade_externa %}SIM{% else %}NÃO{% endif %}"
             data-entidade-externa="{% if item.execucao_entidade_externa %}SIM{% else %}NÃO{% endif %}"
+            data-bloqueado-execucao="{% if item.execucao_bloqueia_planeamento %}SIM{% else %}NÃO{% endif %}"
                 {% if item.cancelado %}
             style="background: rgba(237, 85, 101, 0.3);"
             title="{% if item.motivo_cancelamento %}Cancelado - {{ item.motivo_cancelamento }}{% else %}Cancelado{% endif %}"
+                {% elif item.execucao_tem_registo %}
+            style="background: rgba(245, 173, 97, 0.2);"
+            title="Execução associada"
                 {% endif %}>
 
             <td>
-                <strong>{{ item.plano.designacao }}</strong>
+                {{ item.plano.designacao }}
             </td>
 
-            <td>{{ item.equipamento_nome }}</td>
+            <td>
+                {{ item.equipamento_nome }}
+            </td>
 
             <td>
                 {{ item.periodicidade_nome }}
@@ -179,19 +200,29 @@
 
             {% if can_manage_pgmun %}
                 <td class="pgmun-planeamento-acoes" style="text-align: center; white-space: nowrap;">
-                    <a href="#"
-                       class="js-editar-planeamento"
-                       data-url="{% url 'unidade_pgmun_planeamento_editar_modal' item.pk %}"
-                       title="Editar">
-                        <i class="fas fa-pen-square text-navy"></i>
-                    </a>
+                    {% if item.execucao_tem_registo %}
+                        <a href="{{ item.execucao_ver_url }}"
+                           target="_blank"
+                           class="btn btn-warning btn-outline btn-xs"
+                           title="Ver execução associada">
+                            <i class="fa fa-eye"></i> Ver
+                        </a>
+                    {% else %}
 
-                    <a href="#"
-                       class="js-apagar-planeamento"
-                       data-url="{% url 'unidade_pgmun_planeamento_apagar_modal' item.pk %}"
-                       title="Apagar">
-                        <i class="fas fa-times-square text-danger"></i>
-                    </a>
+                        <a href="javascript:void(0);"
+                           class="btn btn-primary btn-outline btn-xs js-editar-planeamento"
+                           data-url="{% url 'unidade_pgmun_planeamento_editar_modal' item.pk %}">
+                            <i class="fa fa-edit"></i> Editar
+                        </a>
+
+                        <a href="javascript:void(0);"
+                           class="btn btn-danger btn-outline btn-xs js-apagar-planeamento"
+                           data-url="{% url 'unidade_pgmun_planeamento_apagar_modal' item.pk %}"
+                           title="Apagar planeamento">
+                            <i class="fa fa-times"></i>
+                        </a>
+
+                    {% endif %}
                 </td>
             {% endif %}
         </tr>

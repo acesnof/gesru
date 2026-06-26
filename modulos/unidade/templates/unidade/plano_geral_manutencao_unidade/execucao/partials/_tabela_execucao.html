@@ -1,0 +1,355 @@
+<table class="tabela-pgmun-execucao">
+    <thead>
+    <tr>
+        <th colspan="2" class="pgmun-th-grupo-planeamento">
+            Planeamento
+        </th>
+
+        <th colspan="{% if pode_gerir_execucao %}12{% else %}11{% endif %}"
+            class="pgmun-th-grupo-execucao">
+            Execução
+        </th>
+    </tr>
+
+    <tr>
+        <th class="pgmun-th-planeamento pgmun-th-sort js-ordenar-execucao"
+            data-ordenar="planeamento"
+            style="min-width: 280px;">
+            Planeamento <i class="fa fa-sort"></i>
+        </th>
+
+        <th class="pgmun-th-planeamento" style="width: 120px;">
+            Atribuição
+        </th>
+
+        <th class="pgmun-th-execucao pgmun-th-sort js-ordenar-execucao"
+            data-ordenar="inicio"
+            style="width: 90px; min-width: 90px; max-width: 90px;">
+            Início <i class="fa fa-sort"></i>
+        </th>
+
+        <th class="pgmun-th-execucao pgmun-th-sort js-ordenar-execucao"
+            data-ordenar="fim"
+            style="width: 90px; min-width: 90px; max-width: 90px;">
+            Fim <i class="fa fa-sort"></i>
+        </th>
+
+        <th class="pgmun-th-execucao" style="width: 70px;">Efetivo</th>
+        <th class="pgmun-th-execucao" style="width: 65px;">Cursos</th>
+        <th class="pgmun-th-execucao" style="width: 65px;">Material</th>
+        <th class="pgmun-th-execucao" style="width: 70px;">Iniciado</th>
+        <th class="pgmun-th-execucao" style="width: 85px;">% Concluída</th>
+        <th class="pgmun-th-execucao" style="min-width: 230px;">Atualizações</th>
+        <th class="pgmun-th-execucao" style="width: 75px;">Executado</th>
+        <th class="pgmun-th-execucao" style="width: 65px;">Obs.</th>
+        <th class="pgmun-th-execucao" style="width: 75px;">Relatório</th>
+
+        {% if pode_gerir_execucao %}
+            <th class="pgmun-th-execucao" style="width: 125px;">Ações</th>
+        {% endif %}
+    </tr>
+
+    <tr class="pgmun-execucao-filtros">
+        <th>
+            <select class="form-control filtro-pgmun-execucao"
+                    data-campo="planeamento">
+                <option value=""></option>
+            </select>
+        </th>
+
+        <th>
+            <select class="form-control filtro-pgmun-execucao"
+                    data-campo="atribuicao">
+                <option value=""></option>
+            </select>
+        </th>
+
+        <th></th>
+        <th></th>
+        <th></th>
+        <th></th>
+        <th></th>
+
+        <th>
+            <select class="form-control filtro-pgmun-execucao filtro-pgmun-sim-nao"
+                    data-campo="iniciado">
+                <option value=""></option>
+                <option value="SIM">SIM</option>
+                <option value="NÃO">NÃO</option>
+            </select>
+        </th>
+
+        <th></th>
+        <th></th>
+
+        <th>
+            <select class="form-control filtro-pgmun-execucao filtro-pgmun-sim-nao"
+                    data-campo="executado">
+                <option value=""></option>
+                <option value="SIM">SIM</option>
+                <option value="NÃO">NÃO</option>
+            </select>
+        </th>
+
+        <th></th>
+        <th></th>
+
+        {% if pode_gerir_execucao %}
+            <th></th>
+        {% endif %}
+    </tr>
+    </thead>
+
+    <tbody>
+    {% for linha in linhas %}
+        {% with planeamento=linha.planeamento execucao=linha.execucao %}
+            <tr data-planeamento="{{ planeamento.plano.designacao|default_if_none:'' }}"
+                data-atribuicao="{{ planeamento.atribuicao_nome }}"
+                data-entidade-externa="{% if planeamento.execucao_entidade_externa %}SIM{% else %}NÃO{% endif %}"
+                data-iniciado="{% if execucao and execucao.iniciado %}SIM{% else %}NÃO{% endif %}"
+                data-executado="{% if execucao and execucao.executado %}SIM{% else %}NÃO{% endif %}"
+                {% if execucao and execucao.executado %}
+                    style="background: rgba(46, 179, 149, 0.2);"
+                {% elif execucao and execucao.iniciado %}
+                    style="background: rgba(245, 173, 97, 0.2);"
+                {% endif %}>
+
+                <td>
+                    <strong>{{ planeamento.ordem_repeticao }}/{{ planeamento.ano }}</strong>
+                    -
+                    {{ planeamento.plano.designacao }}
+
+                    {% if planeamento.data_inicio %}
+                        <br>
+                        <small>
+                            <strong>Início:</strong> {{ planeamento.data_inicio|date:"d/m/Y" }}
+                        </small>
+                    {% endif %}
+
+                    {% if planeamento.data_fim %}
+                        <small>
+                            <strong>Fim:</strong> {{ planeamento.data_fim|date:"d/m/Y" }}
+                        </small>
+                    {% endif %}
+
+                    {% if planeamento.execucao_entidade_externa %}
+                        <br>
+                        <small class="text-danger">
+                            <strong>Entidade Externa:</strong>
+                            {% if planeamento.nome_entidade_externa %}
+                                {{ planeamento.nome_entidade_externa }}
+                            {% else %}
+                                Sim
+                            {% endif %}
+                        </small>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {{ planeamento.atribuicao_nome }}
+                </td>
+
+                <td style="text-align: center;">
+                    {% if execucao and execucao.data_inicio %}
+                        {{ execucao.data_inicio|date:"d/m/Y" }}
+                    {% endif %}
+                </td>
+
+                <td style="text-align: center;">
+                    {% if execucao and execucao.data_fim %}
+                        {{ execucao.data_fim|date:"d/m/Y" }}
+                    {% endif %}
+                </td>
+
+                <td class="pgmun-efetivo-resumo" style="text-align: center;">
+                    {% if execucao and execucao.efetivo_total > 0 %}
+                        {{ execucao.efetivo_resumo }}
+                    {% endif %}
+                </td>
+
+                <td style="text-align: center;">
+                    {% if execucao and execucao.cursos_especificos %}
+                        <a href="javascript:void(0);"
+                           class="js-info-execucao"
+                           data-titulo="Cursos/Formações específicas"
+                           data-conteudo="{{ execucao.cursos_especificos|escape }}"
+                           title="Ver cursos/formações">
+                            <i style="font-size: 20px;" class="fa-solid fa-circle-info text-success"></i>
+                        </a>
+                    {% endif %}
+                </td>
+
+                <td style="text-align: center;">
+                    {% if execucao and execucao.material_necessario %}
+                        <a href="javascript:void(0);"
+                           class="js-info-execucao"
+                           data-titulo="Material/Equipamento necessário"
+                           data-conteudo="{{ execucao.material_necessario|escape }}"
+                           title="Ver material/equipamento">
+                            <i style="font-size: 20px;" class="fa-solid fa-circle-info text-success"></i>
+                        </a>
+                    {% endif %}
+                </td>
+
+                <td style="text-align: center;">
+                    {% if execucao and execucao.iniciado %}
+                        <span class="pgmun-label-sim text-warning">SIM</span>
+                    {% else %}
+                        <span class="pgmun-label-nao">NÃO</span>
+                    {% endif %}
+                </td>
+
+                <td style="text-align: center;">
+                    {% if execucao and execucao.percentagem_concluida != None %}
+                        <strong>{{ execucao.percentagem_concluida }}%</strong>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if execucao %}
+                        {% if pode_gerir_execucao %}
+                            <a href="javascript:void(0);"
+                               class="btn btn-primary btn-outline btn-xs btn-atualizacao-mini js-adicionar-atualizacao"
+                               data-url="{% url 'unidade_pgmun_execucao_atualizacao_modal' execucao.pk %}">
+                                <i class="fa fa-plus"></i> Adicionar
+                            </a>
+                        {% endif %}
+
+                        {% if linha.atualizacoes %}
+                            <table class="pgmun-atualizacoes-mini-table" style="margin-top: 3px;">
+                                <thead>
+                                <tr>
+                                    <th style="width: 62px;">Data</th>
+                                    <th>Atualização</th>
+
+                                    {% if pode_gerir_execucao %}
+                                        <th style="width: 42px;">Ações</th>
+                                    {% endif %}
+                                </tr>
+                                </thead>
+
+                                <tbody>
+                                {% for atualizacao in linha.atualizacoes %}
+                                    <tr>
+                                        <td style="text-align: center;">
+                                            {% if atualizacao.data %}
+                                                {{ atualizacao.data|date:"d/m/Y" }}
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            {{ atualizacao.atualizacao }}
+                                        </td>
+
+                                        {% if pode_gerir_execucao %}
+                                            <td class="pgmun-atualizacao-acoes"
+                                                style="text-align: center; white-space: nowrap;">
+                                                <a href="javascript:void(0);"
+                                                   class="js-editar-atualizacao"
+                                                   data-url="{% url 'unidade_pgmun_execucao_atualizacao_editar_modal' execucao.pk atualizacao.pk %}"
+                                                   title="Editar atualização">
+                                                    <i class="fas fa-pen-square text-navy"></i>
+                                                </a>
+
+                                                <a href="javascript:void(0);"
+                                                   class="js-apagar-atualizacao"
+                                                   data-url="{% url 'unidade_pgmun_execucao_atualizacao_apagar_modal' atualizacao.pk %}"
+                                                   title="Apagar atualização">
+                                                    <i class="fas fa-times-square text-danger"></i>
+                                                </a>
+                                            </td>
+                                        {% endif %}
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        {% endif %}
+                    {% endif %}
+                </td>
+
+                <td style="text-align: center;">
+                    {% if execucao and execucao.executado %}
+                        <span class="pgmun-label-sim text-navy">SIM</span>
+                    {% else %}
+                        <span class="pgmun-label-nao">NÃO</span>
+                    {% endif %}
+                </td>
+
+                <td style="text-align: center;">
+                    {% if execucao and execucao.observacoes %}
+                        <a href="javascript:void(0);"
+                           class="js-info-execucao"
+                           data-titulo="Observações"
+                           data-conteudo="{{ execucao.observacoes|escape }}"
+                           title="Ver observações">
+                            <i style="font-size: 20px;" class="fa-solid fa-circle-info text-success"></i>
+                        </a>
+                    {% endif %}
+                </td>
+
+                <td class="pgmun-relatorio-acoes" style="text-align: center; white-space: nowrap;">
+                    {% if execucao and execucao.relatorio %}
+                        <a href="{{ execucao.relatorio.url }}"
+                           download
+                           class="pgmun-relatorio-link"
+                           title="Descarregar relatório">
+                            <i class="fa-solid fa-file-pdf text-danger pgmun-relatorio-icone-pdf"></i>
+                        </a>
+
+                        {% if pode_gerir_execucao %}
+                            <a href="javascript:void(0);"
+                               class="js-relatorio-execucao"
+                               data-url="{% url 'unidade_pgmun_execucao_relatorio_modal' planeamento.pk %}"
+                               title="Editar relatório">
+                                <i class="fas fa-pen-square text-warning pgmun-relatorio-icone-editar"></i>
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        {% if pode_gerir_execucao %}
+                            <a href="javascript:void(0);"
+                               class="btn btn-success btn-outline btn-xs js-relatorio-execucao"
+                               data-url="{% url 'unidade_pgmun_execucao_relatorio_modal' planeamento.pk %}"
+                               title="Adicionar relatório">
+                                <i class="fa fa-plus"></i>
+                            </a>
+                        {% endif %}
+                    {% endif %}
+                </td>
+
+                {% if pode_gerir_execucao %}
+                    <td class="pgmun-execucao-acoes" style="text-align: center; white-space: nowrap;">
+                        {% if execucao %}
+                            <a href="javascript:void(0);"
+                               class="btn btn-info btn-outline btn-xs js-editar-execucao"
+                               data-url="{% url 'unidade_pgmun_execucao_modal' planeamento.pk %}">
+                                <i class="fa fa-edit"></i> Editar
+                            </a>
+
+                            <a href="javascript:void(0);"
+                               class="btn btn-danger btn-outline btn-xs js-apagar-execucao"
+                               data-url="{% url 'unidade_pgmun_execucao_apagar_modal' execucao.pk %}"
+                               title="Apagar execução">
+                                <i class="fa fa-times"></i>
+                            </a>
+                        {% else %}
+                            <a href="javascript:void(0);"
+                               class="btn btn-success btn-outline btn-xs js-iniciar-execucao"
+                               data-url="{% url 'unidade_pgmun_execucao_modal' planeamento.pk %}">
+                                <i class="fa fa-play"></i> Iniciar
+                            </a>
+                        {% endif %}
+                    </td>
+                {% endif %}
+            </tr>
+        {% endwith %}
+    {% empty %}
+        <tr>
+            <td colspan="{% if pode_gerir_execucao %}14{% else %}13{% endif %}">
+                <div class="pgmun-execucao-alerta-vazio">
+                    Não existem planeamentos para execução.
+                </div>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>

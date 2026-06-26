@@ -2,6 +2,7 @@ from django.db.models import Q
 from django.db.models.deletion import ProtectedError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.template.loader import render_to_string
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db.models import Prefetch
@@ -936,6 +937,9 @@ def _pgmun_planeamento_queryset_visivel(request, ano):
             'plano__nivel_comprometimento',
             'plano__criticidade',
         )
+        .prefetch_related(
+            'execucao_planeamento',
+        )
         .order_by(
             'plano__designacao',
             'plano__atribuicao__nome',
@@ -955,6 +959,124 @@ def _pgmun_planeamento_queryset_visivel(request, ano):
         )
         .distinct()
     )
+
+
+def _pgmun_execucao_bloqueia_planeamento_q():
+    """
+    Condição usada em todo o Planeamento.
+
+    Se uma execução já foi iniciada ou executada,
+    o respetivo planeamento deixa de poder ser editado ou apagado.
+    """
+    return Q(execucao_planeamento__iniciado=True) | Q(execucao_planeamento__executado=True)
+
+
+def _pgmun_planeamento_execucao_bloqueante(planeamento):
+    """
+    Devolve a execução que bloqueia o planeamento, se existir.
+    """
+    if not planeamento:
+        return None
+
+    execucoes = getattr(planeamento, 'execucao_planeamento', None)
+
+    if not execucoes:
+        return None
+
+    try:
+        lista_execucoes = list(execucoes.all())
+    except Exception:
+        lista_execucoes = []
+
+    for execucao in lista_execucoes:
+        if execucao.iniciado or execucao.executado:
+            return execucao
+
+    return None
+
+
+def _pgmun_preparar_planeamentos_bloqueios(planeamentos):
+    """
+    Acrescenta atributos temporários aos objetos para o template.
+    """
+    for planeamento in planeamentos:
+        execucoes = []
+
+        try:
+            execucoes = list(planeamento.execucao_planeamento.all())
+        except Exception:
+            execucoes = []
+
+        execucao_bloqueante = None
+
+        for execucao in execucoes:
+            if execucao.iniciado or execucao.executado:
+                execucao_bloqueante = execucao
+                break
+
+        planeamento.execucao_tem_registo = len(execucoes) > 0
+        planeamento.execucao_impede_apagar = len(execucoes) > 0
+        planeamento.execucao_bloqueia_planeamento = bool(execucao_bloqueante)
+        planeamento.execucao_bloqueante = execucao_bloqueante
+        planeamento.execucao_ver_url = (
+            f"{reverse('unidade_pgmun_execucao')}?ano={planeamento.ano}&planeamento_id={planeamento.pk}"
+            if planeamento.execucao_tem_registo else ''
+        )
+
+        if execucao_bloqueante:
+            if execucao_bloqueante.executado:
+                planeamento.execucao_bloqueio_mensagem = (
+                    'Este planeamento não pode ser alterado porque a execução já está executada.'
+                )
+            else:
+                planeamento.execucao_bloqueio_mensagem = (
+                    'Este planeamento não pode ser alterado porque a execução já está iniciada.'
+                )
+        else:
+            planeamento.execucao_bloqueio_mensagem = ''
+
+        if planeamento.execucao_impede_apagar:
+            planeamento.execucao_apagar_mensagem = (
+                'Este planeamento não pode ser apagado porque já tem uma execução associada.'
+            )
+        else:
+            planeamento.execucao_apagar_mensagem = ''
+
+    return planeamentos
+
+
+def _pgmun_planeamento_tem_execucao_bloqueante(planeamento):
+    if not planeamento or not planeamento.pk:
+        return False
+
+    return PlanoGeralManutencaoUnidadeExecucao.objects.filter(
+        planeamento=planeamento
+    ).filter(
+        Q(iniciado=True) | Q(executado=True)
+    ).exists()
+
+
+def _pgmun_planeamento_tem_execucao(planeamento):
+    if not planeamento or not planeamento.pk:
+        return False
+
+    return PlanoGeralManutencaoUnidadeExecucao.objects.filter(
+        planeamento=planeamento
+    ).exists()
+
+
+def _pgmun_total_execucoes_ano(ano):
+    return PlanoGeralManutencaoUnidadeExecucao.objects.filter(
+        planeamento__ano=ano
+    ).count()
+
+
+def _pgmun_total_execucoes_bloqueantes_ano(ano):
+    return PlanoGeralManutencaoUnidadeExecucao.objects.filter(
+        planeamento__ano=ano
+    ).filter(
+        Q(iniciado=True) | Q(executado=True)
+    ).count()
 
 
 @login_required(login_url="/login/")
@@ -1017,6 +1139,10 @@ def unidade_pgmun_planeamento_tabela(request):
     else:
         tem_planeamento_ano = planeamentos.exists()
 
+    planeamentos = _pgmun_preparar_planeamentos_bloqueios(
+        list(planeamentos)
+    )
+
     html = render_to_string(
         'unidade/plano_geral_manutencao_unidade/planeamento/partials/_tabela_planeamento.html',
         {
@@ -1031,7 +1157,7 @@ def unidade_pgmun_planeamento_tabela(request):
     return JsonResponse({
         'html': html,
         'tem_planeamento': tem_planeamento_ano,
-        'total': planeamentos.count(),
+        'total': len(planeamentos),
     })
 
 
@@ -1176,6 +1302,30 @@ def unidade_pgmun_planeamento_modal(request, pk=None):
             """
             return JsonResponse({'html_form': html_form})
 
+        if _pgmun_planeamento_tem_execucao_bloqueante(planeamento):
+            html_form = """
+                <div class="modal-header" style="background:#ed5565;color:#fff;">
+                    <h4 class="modal-title text-white">
+                        <i class="fa fa-lock"></i> Planeamento bloqueado
+                    </h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Fechar" style="color:#fff;opacity:.9;text-shadow:none;">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger" style="font-size: 12px;">
+                        Este planeamento já tem uma execução iniciada ou executada.
+                        <br>Por esse motivo, não é permitido alterar os dados do planeamento.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white btn-sm" data-dismiss="modal">
+                        Fechar
+                    </button>
+                </div>
+            """
+            return JsonResponse({'html_form': html_form})
+
         titulo = 'Editar Planeamento'
     else:
         planeamento = None
@@ -1223,6 +1373,12 @@ def unidade_pgmun_planeamento_guardar(request, pk=None):
                 'ok': False,
                 'erro': 'Não tem permissão para editar esta linha do planeamento.'
             })
+
+        if _pgmun_planeamento_tem_execucao_bloqueante(planeamento):
+            return JsonResponse({
+                'ok': False,
+                'erro': 'Este planeamento já tem execução iniciada ou executada e não pode ser alterado.'
+            })
     else:
         planeamento = None
 
@@ -1249,6 +1405,7 @@ def unidade_pgmun_planeamento_guardar(request, pk=None):
                 plano=planeamento_guardado.plano,
             )
             .exclude(pk=planeamento_guardado.pk)
+            .exclude(_pgmun_execucao_bloqueia_planeamento_q())
         )
 
         if not _pgmun_user_is_admin_planeamento(request.user):
@@ -1329,10 +1486,13 @@ def unidade_pgmun_planeamento_apagar_modal(request, pk):
         """
         return JsonResponse({'html_form': html_form})
 
+    bloqueado_por_execucao = _pgmun_planeamento_tem_execucao(planeamento)
+
     html_form = render_to_string(
         'unidade/plano_geral_manutencao_unidade/planeamento/modals/_modal_planeamento_apagar.html',
         {
             'planeamento': planeamento,
+            'bloqueado_por_execucao': bloqueado_por_execucao,
         },
         request=request
     )
@@ -1360,6 +1520,12 @@ def unidade_pgmun_planeamento_apagar(request, pk):
     if request.method != 'POST':
         return JsonResponse({'ok': False})
 
+    if _pgmun_planeamento_tem_execucao(planeamento):
+        return JsonResponse({
+            'ok': False,
+            'erro': 'Este planeamento já tem execução associada e não pode ser apagado.'
+        })
+
     planeamento.delete()
 
     return JsonResponse({'ok': True})
@@ -1370,13 +1536,22 @@ def unidade_pgmun_planeamento_apagar(request, pk):
 def unidade_pgmun_planeamento_apagar_ano_modal(request):
     ano = int(request.GET.get('ano') or timezone.now().year)
 
+    total = PlanoGeralManutencaoUnidadePlaneamento.objects.filter(
+        ano=ano
+    ).count()
+
+    total_execucoes = _pgmun_total_execucoes_ano(ano)
+    total_execucoes_bloqueantes = _pgmun_total_execucoes_bloqueantes_ano(ano)
+
     html_form = render_to_string(
         'unidade/plano_geral_manutencao_unidade/planeamento/modals/_modal_apagar_planeamento_ano.html',
         {
             'ano': ano,
-            'total': PlanoGeralManutencaoUnidadePlaneamento.objects.filter(
-                ano=ano
-            ).count(),
+            'total': total,
+            'total_execucoes': total_execucoes,
+            'total_execucoes_bloqueantes': total_execucoes_bloqueantes,
+            'bloqueado_por_execucoes': total_execucoes > 0,
+            'execucao_ano_url': f"{reverse('unidade_pgmun_execucao')}?ano={ano}&apenas_execucoes=1",
         },
         request=request
     )
@@ -1391,6 +1566,17 @@ def unidade_pgmun_planeamento_apagar_ano(request):
         return JsonResponse({'ok': False})
 
     ano = int(request.POST.get('ano') or timezone.now().year)
+
+    total_execucoes = _pgmun_total_execucoes_ano(ano)
+
+    if total_execucoes > 0:
+        return JsonResponse({
+            'ok': False,
+            'erro': (
+                f'Não é possível apagar o planeamento anual de {ano}, porque existem '
+                f'{total_execucoes} execução(ões) associada(s).'
+            )
+        })
 
     confirmar_1 = request.POST.get('confirmar_1') == 'on'
     confirmar_2 = request.POST.get('confirmar_2') == 'on'
@@ -1415,13 +1601,730 @@ def unidade_pgmun_planeamento_apagar_ano(request):
     })
 
 
+# =========================================================
+# EXECUÇÃO
+# =========================================================
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
 def unidade_pgmun_execucao(request):
-    context = {}
+    try:
+        ano_atual = int(request.GET.get('ano') or timezone.now().year)
+    except (TypeError, ValueError):
+        ano_atual = timezone.now().year
+
+    if ano_atual < 2026:
+        ano_atual = 2026
+
+    context = {
+        'ano_atual': ano_atual,
+        'anos_execucao': _pgmun_anos_planeamento(),
+        'is_admin_pgmun': _pgmun_user_is_admin_planeamento(request.user),
+        'pode_gerir_execucao': _pgmun_user_pode_gerir_planeamento(request.user),
+    }
 
     return render(
         request,
         'unidade/plano_geral_manutencao_unidade/execucao/execucao.html',
         context
     )
+
+
+def _pgmun_execucao_planeamentos_visiveis(request, mostrar_todos=False, ano=None, planeamento_id=None, apenas_com_execucao=False):
+    qs = (
+        PlanoGeralManutencaoUnidadePlaneamento.objects
+        .select_related(
+            'plano',
+            'plano__equipamento',
+            'plano__periodicidade',
+            'plano__atribuicao',
+        )
+        .prefetch_related(
+            'execucao_planeamento',
+            'execucao_planeamento__execucao_atualizacoes',
+        )
+        .order_by(
+            'ano',
+            'plano__designacao',
+            'plano__atribuicao__nome',
+            'plano__periodicidade__nome',
+            'data_inicio',
+            'ordem_repeticao',
+        )
+    )
+
+    if ano:
+        qs = qs.filter(ano=ano)
+
+    # Regra geral: planeamentos cancelados nunca aparecem na Execução.
+    qs = qs.filter(cancelado=False)
+
+    if planeamento_id:
+        qs = qs.filter(pk=planeamento_id)
+
+    if apenas_com_execucao:
+        qs = qs.filter(execucao_planeamento__isnull=False).distinct()
+
+    if not _pgmun_user_is_admin_planeamento(request.user):
+        qs = (
+            qs
+            .filter(
+                plano__atribuicao__pgmun_pessoas_atribuicao__pessoas__user=request.user
+            )
+            .distinct()
+        )
+
+    if not mostrar_todos:
+        qs = qs.exclude(
+            execucao_planeamento__executado=True
+        )
+
+    return qs
+
+
+def _pgmun_execucao_linhas(request, mostrar_todos=False, pesquisa='', ordenar='default', direcao='asc', ano=None, planeamento_id=None, apenas_com_execucao=False):
+    planeamentos = _pgmun_execucao_planeamentos_visiveis(
+        request=request,
+        mostrar_todos=mostrar_todos,
+        ano=ano,
+        planeamento_id=planeamento_id,
+        apenas_com_execucao=apenas_com_execucao,
+    )
+
+    if pesquisa:
+        pesquisa_lower = pesquisa.lower()
+
+        filtro = (
+                Q(plano__designacao__icontains=pesquisa) |
+                Q(plano__atribuicao__nome__icontains=pesquisa) |
+                Q(plano__equipamento__nome__icontains=pesquisa) |
+                Q(plano__periodicidade__nome__icontains=pesquisa) |
+                Q(nome_entidade_externa__icontains=pesquisa) |
+                Q(execucao_planeamento__cursos_especificos__icontains=pesquisa) |
+                Q(execucao_planeamento__material_necessario__icontains=pesquisa) |
+                Q(execucao_planeamento__observacoes__icontains=pesquisa) |
+                Q(execucao_planeamento__execucao_atualizacoes__atualizacao__icontains=pesquisa)
+        )
+
+        if pesquisa_lower in ['iniciado', 'iniciada', 'iniciados', 'iniciadas']:
+            filtro = filtro | Q(execucao_planeamento__iniciado=True)
+
+        if pesquisa_lower in ['executado', 'executada', 'executados', 'executadas']:
+            filtro = filtro | Q(execucao_planeamento__executado=True)
+
+        if pesquisa_lower in ['entidade externa', 'externa', 'externo']:
+            filtro = filtro | Q(execucao_entidade_externa=True)
+
+        planeamentos = planeamentos.filter(filtro).distinct()
+
+    linhas = []
+
+    for planeamento in planeamentos:
+        execucao = None
+        execucoes = list(planeamento.execucao_planeamento.all())
+
+        if execucoes:
+            execucao = execucoes[0]
+
+        if apenas_com_execucao and not execucao:
+            continue
+
+        linhas.append({
+            'planeamento': planeamento,
+            'execucao': execucao,
+            'atualizacoes': list(execucao.execucao_atualizacoes.all()) if execucao else [],
+        })
+
+    reverse = direcao == 'desc'
+
+    def designacao_plano(planeamento):
+        if planeamento and planeamento.plano and planeamento.plano.designacao:
+            return planeamento.plano.designacao.lower()
+        return ''
+
+    def chave_planeamento_base(linha):
+        planeamento = linha['planeamento']
+        return (
+            planeamento.ordem_repeticao or 0,
+            planeamento.ano or 0,
+            designacao_plano(planeamento),
+        )
+
+    def data_inicio_execucao_ou_planeamento(linha):
+        planeamento = linha['planeamento']
+        execucao = linha['execucao']
+
+        if execucao and execucao.data_inicio:
+            return execucao.data_inicio
+
+        if planeamento and planeamento.data_inicio:
+            return planeamento.data_inicio
+
+        return None
+
+    def data_inicio_planeamento(linha):
+        planeamento = linha['planeamento']
+        return planeamento.data_inicio if planeamento and planeamento.data_inicio else None
+
+    def data_inicio_execucao(linha):
+        execucao = linha['execucao']
+        return execucao.data_inicio if execucao and execucao.data_inicio else None
+
+    def data_fim_execucao(linha):
+        execucao = linha['execucao']
+        return execucao.data_fim if execucao and execucao.data_fim else None
+
+    def separar_com_data_e_sem_data(linhas_base, func_data):
+        linhas_com_data = []
+        linhas_sem_data = []
+
+        for linha in linhas_base:
+            if func_data(linha):
+                linhas_com_data.append(linha)
+            else:
+                linhas_sem_data.append(linha)
+
+        return linhas_com_data, linhas_sem_data
+
+    def ordenar_por_data_real(func_data):
+        linhas_com_data, linhas_sem_data = separar_com_data_e_sem_data(linhas, func_data)
+
+        linhas_com_data.sort(
+            key=lambda linha: (
+                func_data(linha),
+                chave_planeamento_base(linha),
+            ),
+            reverse=reverse
+        )
+
+        linhas_sem_data.sort(key=chave_planeamento_base)
+
+        return linhas_com_data + linhas_sem_data
+
+    if ordenar == 'planeamento':
+        linhas_com_data, linhas_sem_data = separar_com_data_e_sem_data(linhas, data_inicio_planeamento)
+
+        linhas_com_data.sort(
+            key=lambda linha: (
+                data_inicio_planeamento(linha),
+                chave_planeamento_base(linha),
+            ),
+            reverse=reverse
+        )
+
+        linhas_sem_data.sort(key=chave_planeamento_base)
+
+        return linhas_com_data + linhas_sem_data
+
+    if ordenar == 'inicio':
+        return ordenar_por_data_real(data_inicio_execucao)
+
+    if ordenar == 'fim':
+        return ordenar_por_data_real(data_fim_execucao)
+
+    linhas_com_data, linhas_sem_data = separar_com_data_e_sem_data(
+        linhas,
+        data_inicio_execucao_ou_planeamento
+    )
+
+    linhas_com_data.sort(
+        key=lambda linha: (
+            data_inicio_execucao_ou_planeamento(linha),
+            chave_planeamento_base(linha),
+        ),
+        reverse=reverse
+    )
+
+    linhas_sem_data.sort(key=chave_planeamento_base)
+
+    return linhas_com_data + linhas_sem_data
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_tabela(request):
+    ano = int(request.GET.get('ano') or timezone.now().year)
+
+    if ano < 2026:
+        ano = 2026
+
+    mostrar_todos = request.GET.get('mostrar_todos') == '1'
+    pesquisa = request.GET.get('pesquisa', '').strip()
+    ordenar = request.GET.get('ordenar') or 'default'
+    direcao = request.GET.get('direcao') or 'asc'
+
+    try:
+        planeamento_id = int(request.GET.get('planeamento_id') or 0) or None
+    except (TypeError, ValueError):
+        planeamento_id = None
+
+    apenas_com_execucao = request.GET.get('apenas_execucoes') == '1'
+
+    if planeamento_id or apenas_com_execucao:
+        mostrar_todos = True
+        apenas_com_execucao = True
+
+    if ordenar not in ['default', 'planeamento', 'inicio', 'fim']:
+        ordenar = 'default'
+
+    if direcao not in ['asc', 'desc']:
+        direcao = 'asc'
+
+    linhas = _pgmun_execucao_linhas(
+        request=request,
+        mostrar_todos=mostrar_todos,
+        pesquisa=pesquisa,
+        ordenar=ordenar,
+        direcao=direcao,
+        ano=ano,
+        planeamento_id=planeamento_id,
+        apenas_com_execucao=apenas_com_execucao,
+    )
+
+    html = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/execucao/partials/_tabela_execucao.html',
+        {
+            'linhas': linhas,
+            'mostrar_todos': mostrar_todos,
+            'ordenar': ordenar,
+            'direcao': direcao,
+            'pode_gerir_execucao': _pgmun_user_pode_gerir_planeamento(request.user),
+            'ano': ano,
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        'html': html,
+        'total': len(linhas),
+        'ordenar': ordenar,
+        'direcao': direcao,
+        'ano': ano,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_modal(request, planeamento_id):
+    planeamento = get_object_or_404(
+        PlanoGeralManutencaoUnidadePlaneamento.objects.select_related(
+            'plano',
+            'plano__equipamento',
+            'plano__periodicidade',
+            'plano__atribuicao',
+        ),
+        pk=planeamento_id
+    )
+
+    if not _pgmun_user_pode_gerir_planeamento_item(request.user, planeamento):
+        return JsonResponse({
+            'erro': 'Não tem permissão para gerir esta execução.'
+        })
+
+    execucao = PlanoGeralManutencaoUnidadeExecucao.objects.filter(
+        planeamento=planeamento
+    ).first()
+
+    if execucao:
+        titulo = 'Editar Execução'
+    else:
+        titulo = 'Iniciar Execução'
+        execucao = PlanoGeralManutencaoUnidadeExecucao(
+            planeamento=planeamento,
+            efetivo_oficiais=planeamento.efetivo_oficiais or 0,
+            efetivo_sargentos=planeamento.efetivo_sargentos or 0,
+            efetivo_pracas=planeamento.efetivo_pracas or 0,
+            efetivo_civis=planeamento.efetivo_civis or 0,
+            cursos_especificos=planeamento.cursos_especificos,
+            material_necessario=planeamento.material_necessario,
+            data_inicio=planeamento.data_inicio,
+            data_fim=planeamento.data_fim,
+        )
+
+    form = PlanoGeralManutencaoUnidadeExecucaoForm(instance=execucao)
+
+    html_form = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/execucao/modals/_modal_execucao_form.html',
+        {
+            'form': form,
+            'planeamento': planeamento,
+            'execucao': execucao if execucao.pk else None,
+            'titulo': titulo,
+        },
+        request=request
+    )
+
+    return JsonResponse({'html_form': html_form})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_guardar(request, planeamento_id):
+    planeamento = get_object_or_404(
+        PlanoGeralManutencaoUnidadePlaneamento.objects.select_related(
+            'plano',
+            'plano__atribuicao',
+        ),
+        pk=planeamento_id
+    )
+
+    if not _pgmun_user_pode_gerir_planeamento_item(request.user, planeamento):
+        return JsonResponse({
+            'ok': False,
+            'erro': 'Não tem permissão para gerir esta execução.'
+        })
+
+    if request.method != 'POST':
+        return JsonResponse({'ok': False})
+
+    execucao = PlanoGeralManutencaoUnidadeExecucao.objects.filter(
+        planeamento=planeamento
+    ).first()
+
+    if not execucao:
+        execucao = PlanoGeralManutencaoUnidadeExecucao(planeamento=planeamento)
+
+    form = PlanoGeralManutencaoUnidadeExecucaoForm(
+        request.POST,
+        request.FILES,
+        instance=execucao
+    )
+
+    if form.is_valid():
+        execucao_guardada = form.save(commit=False)
+        execucao_guardada.planeamento = planeamento
+        execucao_guardada.save()
+        return JsonResponse({'ok': True})
+
+    html_form = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/execucao/modals/_modal_execucao_form.html',
+        {
+            'form': form,
+            'planeamento': planeamento,
+            'execucao': execucao,
+            'titulo': 'Editar Execução' if execucao.pk else 'Iniciar Execução',
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        'ok': False,
+        'html_form': html_form,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_apagar_modal(request, execucao_id):
+    execucao = get_object_or_404(
+        PlanoGeralManutencaoUnidadeExecucao.objects.select_related(
+            'planeamento',
+            'planeamento__plano',
+            'planeamento__plano__atribuicao',
+        ),
+        pk=execucao_id
+    )
+
+    planeamento = execucao.planeamento
+
+    if not _pgmun_user_pode_gerir_planeamento_item(request.user, planeamento):
+        return JsonResponse({
+            'erro': 'Não tem permissão para apagar esta execução.'
+        })
+
+    atualizacoes_total = execucao.execucao_atualizacoes.count()
+    action_url = reverse('unidade_pgmun_execucao_apagar', args=[execucao.pk])
+    plano_texto = ''
+
+    if planeamento and planeamento.plano:
+        plano_texto = f"{planeamento.ordem_repeticao}/{planeamento.ano} - {planeamento.plano.designacao}"
+
+    html_form = f"""
+        <form method="post" action="{action_url}">
+            <input type="hidden" name="csrfmiddlewaretoken" value="{request.META.get('CSRF_COOKIE', '')}">
+
+            <div class="modal-header" style="background:#ed5565;color:#fff;">
+                <h4 class="modal-title text-white" style="color:#fff;margin:0;font-weight:800;font-size:15px;">
+                    <i class="fa fa-trash"></i> Apagar Execução
+                </h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Fechar" style="color:#fff;opacity:.9;text-shadow:none;">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="alert alert-danger" style="font-size:12px;margin-bottom:10px;">
+                    <strong>Tem a certeza que pretende apagar esta execução?</strong><br><br>
+                    Esta ação apaga a execução associada ao planeamento indicado.
+                    As atualizações da execução também serão apagadas.
+                </div>
+
+                <div style="border:1px solid rgba(0,0,0,.12);border-radius:6px;padding:10px;font-size:12px;line-height:1.5;background:#fafafa;">
+                    <strong>Planeamento:</strong> {plano_texto}<br>
+                    <strong>Atribuição:</strong> {planeamento.atribuicao_nome if planeamento else ''}<br>
+                    <strong>Atualizações associadas:</strong> {atualizacoes_total}
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-white btn-sm" data-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-danger btn-sm">
+                    <i class="fa fa-trash"></i> Apagar Execução
+                </button>
+            </div>
+        </form>
+    """
+
+    return JsonResponse({'html_form': html_form})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_apagar(request, execucao_id):
+    execucao = get_object_or_404(
+        PlanoGeralManutencaoUnidadeExecucao.objects.select_related(
+            'planeamento',
+            'planeamento__plano',
+            'planeamento__plano__atribuicao',
+        ),
+        pk=execucao_id
+    )
+
+    if not _pgmun_user_pode_gerir_planeamento_item(request.user, execucao.planeamento):
+        return JsonResponse({
+            'ok': False,
+            'erro': 'Não tem permissão para apagar esta execução.'
+        })
+
+    if request.method != 'POST':
+        return JsonResponse({'ok': False})
+
+    execucao.delete()
+
+    return JsonResponse({'ok': True})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_atualizacao_modal(request, execucao_id, atualizacao_id=None):
+    execucao = get_object_or_404(
+        PlanoGeralManutencaoUnidadeExecucao.objects.select_related(
+            'planeamento',
+            'planeamento__plano',
+            'planeamento__plano__atribuicao',
+        ),
+        pk=execucao_id
+    )
+
+    if not _pgmun_user_pode_gerir_planeamento_item(request.user, execucao.planeamento):
+        return JsonResponse({'erro': 'Não tem permissão para gerir esta atualização.'})
+
+    atualizacao = None
+
+    if atualizacao_id:
+        atualizacao = get_object_or_404(
+            PlanoGeralManutencaoUnidadeExecucaoAtualizacao,
+            pk=atualizacao_id,
+            execucao=execucao
+        )
+
+    form = PlanoGeralManutencaoUnidadeExecucaoAtualizacaoForm(instance=atualizacao)
+
+    html_form = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/execucao/modals/_modal_execucao_atualizacao_form.html',
+        {
+            'form': form,
+            'execucao': execucao,
+            'atualizacao': atualizacao,
+            'titulo': 'Editar Atualização' if atualizacao else 'Adicionar Atualização',
+        },
+        request=request
+    )
+
+    return JsonResponse({'html_form': html_form})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_atualizacao_guardar(request, execucao_id, atualizacao_id=None):
+    execucao = get_object_or_404(
+        PlanoGeralManutencaoUnidadeExecucao.objects.select_related(
+            'planeamento',
+            'planeamento__plano',
+            'planeamento__plano__atribuicao',
+        ),
+        pk=execucao_id
+    )
+
+    if not _pgmun_user_pode_gerir_planeamento_item(request.user, execucao.planeamento):
+        return JsonResponse({'ok': False, 'erro': 'Não tem permissão para gerir esta atualização.'})
+
+    if request.method != 'POST':
+        return JsonResponse({'ok': False})
+
+    atualizacao = None
+
+    if atualizacao_id:
+        atualizacao = get_object_or_404(
+            PlanoGeralManutencaoUnidadeExecucaoAtualizacao,
+            pk=atualizacao_id,
+            execucao=execucao
+        )
+
+    form = PlanoGeralManutencaoUnidadeExecucaoAtualizacaoForm(
+        request.POST,
+        instance=atualizacao
+    )
+
+    if form.is_valid():
+        obj = form.save(commit=False)
+        obj.execucao = execucao
+        obj.save()
+        return JsonResponse({'ok': True})
+
+    html_form = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/execucao/modals/_modal_execucao_atualizacao_form.html',
+        {
+            'form': form,
+            'execucao': execucao,
+            'atualizacao': atualizacao,
+            'titulo': 'Editar Atualização' if atualizacao else 'Adicionar Atualização',
+        },
+        request=request
+    )
+
+    return JsonResponse({'ok': False, 'html_form': html_form})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_atualizacao_apagar_modal(request, atualizacao_id):
+    atualizacao = get_object_or_404(
+        PlanoGeralManutencaoUnidadeExecucaoAtualizacao.objects.select_related(
+            'execucao',
+            'execucao__planeamento',
+            'execucao__planeamento__plano',
+        ),
+        pk=atualizacao_id
+    )
+
+    if not _pgmun_user_pode_gerir_planeamento_item(request.user, atualizacao.execucao.planeamento):
+        return JsonResponse({'erro': 'Não tem permissão para apagar esta atualização.'})
+
+    html_form = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/execucao/modals/_modal_execucao_atualizacao_apagar.html',
+        {
+            'atualizacao': atualizacao,
+            'execucao': atualizacao.execucao,
+        },
+        request=request
+    )
+
+    return JsonResponse({'html_form': html_form})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_atualizacao_apagar(request, atualizacao_id):
+    atualizacao = get_object_or_404(
+        PlanoGeralManutencaoUnidadeExecucaoAtualizacao.objects.select_related(
+            'execucao',
+            'execucao__planeamento',
+            'execucao__planeamento__plano',
+        ),
+        pk=atualizacao_id
+    )
+
+    if not _pgmun_user_pode_gerir_planeamento_item(request.user, atualizacao.execucao.planeamento):
+        return JsonResponse({'ok': False, 'erro': 'Não tem permissão para apagar esta atualização.'})
+
+    if request.method != 'POST':
+        return JsonResponse({'ok': False})
+
+    atualizacao.delete()
+    return JsonResponse({'ok': True})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_relatorio_modal(request, planeamento_id):
+    planeamento = get_object_or_404(
+        PlanoGeralManutencaoUnidadePlaneamento.objects.select_related(
+            'plano',
+            'plano__atribuicao',
+        ),
+        pk=planeamento_id
+    )
+
+    if not _pgmun_user_pode_gerir_planeamento_item(request.user, planeamento):
+        return JsonResponse({'erro': 'Não tem permissão para gerir o relatório desta execução.'})
+
+    execucao = PlanoGeralManutencaoUnidadeExecucao.objects.filter(
+        planeamento=planeamento
+    ).first()
+
+    if not execucao:
+        execucao = PlanoGeralManutencaoUnidadeExecucao(planeamento=planeamento)
+
+    form = PlanoGeralManutencaoUnidadeExecucaoRelatorioForm(instance=execucao)
+
+    html_form = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/execucao/modals/_modal_execucao_relatorio_form.html',
+        {
+            'form': form,
+            'planeamento': planeamento,
+            'execucao': execucao if execucao.pk else None,
+        },
+        request=request
+    )
+
+    return JsonResponse({'html_form': html_form})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
+def unidade_pgmun_execucao_relatorio_guardar(request, planeamento_id):
+    planeamento = get_object_or_404(
+        PlanoGeralManutencaoUnidadePlaneamento.objects.select_related(
+            'plano',
+            'plano__atribuicao',
+        ),
+        pk=planeamento_id
+    )
+
+    if not _pgmun_user_pode_gerir_planeamento_item(request.user, planeamento):
+        return JsonResponse({'ok': False, 'erro': 'Não tem permissão para gerir o relatório desta execução.'})
+
+    if request.method != 'POST':
+        return JsonResponse({'ok': False})
+
+    execucao = PlanoGeralManutencaoUnidadeExecucao.objects.filter(
+        planeamento=planeamento
+    ).first()
+
+    if not execucao:
+        execucao = PlanoGeralManutencaoUnidadeExecucao(planeamento=planeamento)
+
+    form = PlanoGeralManutencaoUnidadeExecucaoRelatorioForm(
+        request.POST,
+        request.FILES,
+        instance=execucao
+    )
+
+    if form.is_valid():
+        obj = form.save(commit=False)
+        obj.planeamento = planeamento
+        obj.save()
+        return JsonResponse({'ok': True})
+
+    html_form = render_to_string(
+        'unidade/plano_geral_manutencao_unidade/execucao/modals/_modal_execucao_relatorio_form.html',
+        {
+            'form': form,
+            'planeamento': planeamento,
+            'execucao': execucao if execucao.pk else None,
+        },
+        request=request
+    )
+
+    return JsonResponse({'ok': False, 'html_form': html_form})

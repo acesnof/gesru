@@ -1,0 +1,665 @@
+<form method="post"
+      enctype="multipart/form-data"
+      action="{% url 'unidade_pgmun_execucao_relatorio_guardar' planeamento.pk %}">
+
+    {% csrf_token %}
+
+    <div class="modal-header">
+        <h4 class="modal-title">
+            <i class="fa fa-file"></i> Relatório da Execução
+        </h4>
+
+        <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+
+    <div class="modal-body">
+
+        <style>
+            #modal-pgmun-execucao .modal-pgmun-xl {
+                max-width: 1180px !important;
+                width: 94%;
+            }
+
+            /*
+             * CARTÃO DA EXECUÇÃO
+             */
+            .pgmun-execucao-resumo-card {
+                background: linear-gradient(135deg, rgba(245, 173, 97, 0.22), rgba(255, 255, 255, 0.96));
+                border: 1px solid rgba(245, 173, 97, 0.48);
+                border-radius: 8px;
+                margin-bottom: 14px;
+                overflow: hidden;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            }
+
+            .pgmun-execucao-resumo-header {
+                background: #f5ad61;
+                color: #ffffff;
+                padding: 7px 10px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+
+            .pgmun-execucao-resumo-header-left {
+                min-width: 0;
+            }
+
+            .pgmun-execucao-label-topo {
+                font-size: 9px;
+                text-transform: uppercase;
+                letter-spacing: .8px;
+                opacity: .95;
+                line-height: 1;
+                margin-bottom: 3px;
+                font-weight: 700;
+            }
+
+            .pgmun-execucao-titulo {
+                font-size: 14px;
+                font-weight: 800;
+                line-height: 1.2;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .pgmun-execucao-titulo span {
+                font-weight: 900;
+            }
+
+            .pgmun-execucao-badge {
+                background: rgba(255, 255, 255, 0.22);
+                border: 1px solid rgba(255, 255, 255, 0.42);
+                border-radius: 20px;
+                padding: 4px 9px;
+                font-size: 10px;
+                font-weight: 800;
+                white-space: nowrap;
+            }
+
+            .pgmun-execucao-resumo-body {
+                display: flex;
+                gap: 12px;
+                padding: 10px;
+            }
+
+            .pgmun-execucao-main {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .pgmun-execucao-kpi-row {
+                display: grid;
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                gap: 7px;
+                margin-bottom: 8px;
+            }
+
+            .pgmun-execucao-kpi {
+                background: rgba(255, 255, 255, 0.84);
+                border: 1px solid rgba(245, 173, 97, 0.28);
+                border-radius: 6px;
+                padding: 6px 7px;
+                min-width: 0;
+            }
+
+            .pgmun-execucao-kpi-label {
+                font-size: 9px;
+                color: #777;
+                text-transform: uppercase;
+                letter-spacing: .4px;
+                font-weight: 800;
+                line-height: 1;
+                margin-bottom: 4px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .pgmun-execucao-kpi-value {
+                font-size: 11px;
+                color: #333;
+                font-weight: 800;
+                line-height: 1.15;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .pgmun-execucao-muted {
+                color: #aaa;
+                font-weight: 600;
+            }
+
+            .pgmun-execucao-status-sim {
+                color: #1ab394;
+                font-weight: 900;
+            }
+
+            .pgmun-execucao-status-nao {
+                color: #999;
+                font-weight: 700;
+            }
+
+            .pgmun-execucao-extra-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px 8px;
+            }
+
+            .pgmun-execucao-extra-item {
+                background: rgba(255, 255, 255, 0.72);
+                border-left: 3px solid rgba(245, 173, 97, 0.7);
+                border-radius: 4px;
+                padding: 5px 7px;
+                font-size: 11px;
+                line-height: 1.25;
+                min-width: 0;
+            }
+
+            .pgmun-execucao-extra-item-full {
+                grid-column: 1 / -1;
+            }
+
+            .pgmun-execucao-extra-label {
+                font-weight: 900;
+                color: #555;
+                margin-right: 4px;
+            }
+
+            .pgmun-execucao-extra-value {
+                color: #333;
+            }
+
+            .pgmun-execucao-progress-panel {
+                width: 140px;
+                min-width: 140px;
+                border-left: 1px solid rgba(245, 173, 97, 0.35);
+                padding-left: 10px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .pgmun-execucao-progress-box {
+                width: 118px;
+                min-height: 92px;
+                background: rgba(255, 255, 255, 0.85);
+                border: 1px solid rgba(0, 0, 0, 0.12);
+                border-radius: 8px;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 8px;
+                text-align: center;
+            }
+
+            .pgmun-execucao-progress-number {
+                font-size: 28px;
+                font-weight: 900;
+                color: #9a5a10;
+                line-height: 1;
+            }
+
+            .pgmun-execucao-progress-label {
+                font-size: 9px;
+                color: #777;
+                text-transform: uppercase;
+                letter-spacing: .5px;
+                font-weight: 800;
+                margin-top: 4px;
+            }
+
+            .pgmun-execucao-ref-planeamento {
+                margin-top: 8px;
+                padding: 6px 8px;
+                background: rgba(43, 131, 195, 0.08);
+                border: 1px solid rgba(43, 131, 195, 0.18);
+                border-radius: 5px;
+                font-size: 10px;
+                color: #555;
+            }
+
+            .pgmun-execucao-ref-planeamento strong {
+                color: #1c84c6;
+            }
+
+            /*
+             * BLOCO RELATÓRIO
+             */
+            .pgmun-relatorio-card-pro {
+                background: rgba(245, 173, 97, 0.2);
+                border: 1px solid rgba(245, 173, 97, 0.45);
+                border-radius: 8px;
+                padding: 10px;
+                margin-top: 8px;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            }
+
+            .pgmun-relatorio-card-title {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                border-bottom: 1px solid rgba(245, 173, 97, 0.55);
+                padding-bottom: 6px;
+                margin-bottom: 10px;
+            }
+
+            .pgmun-relatorio-card-title h5 {
+                margin: 0;
+                font-size: 13px;
+                font-weight: 800;
+                color: #9a5a10;
+                text-transform: uppercase;
+                letter-spacing: .5px;
+            }
+
+            .pgmun-relatorio-card-title small {
+                color: #8a6d3b;
+                font-size: 10px;
+                font-weight: 600;
+            }
+
+            .pgmun-relatorio-atual-box {
+                background: rgba(255, 255, 255, 0.78);
+                border: 1px solid rgba(0, 0, 0, 0.12);
+                border-radius: 7px;
+                padding: 8px 10px;
+                margin-bottom: 10px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+
+            .pgmun-relatorio-atual-info {
+                font-size: 12px;
+                color: #333;
+                font-weight: 700;
+            }
+
+            .pgmun-relatorio-atual-info i {
+                color: #1c84c6;
+                font-size: 18px;
+                margin-right: 6px;
+            }
+
+            .pgmun-relatorio-atual-link {
+                font-size: 11px;
+                font-weight: 700;
+                border-radius: 20px !important;
+                padding: 4px 10px !important;
+            }
+
+            .pgmun-mini-label {
+                font-size: 10px;
+                text-transform: uppercase;
+                letter-spacing: .3px;
+                color: #555;
+                font-weight: 700;
+                margin-bottom: 3px;
+            }
+
+            .pgmun-form-control {
+                height: 32px !important;
+                min-height: 32px !important;
+                font-size: 12px !important;
+                padding: 5px 8px !important;
+                border-radius: 4px !important;
+            }
+
+            /*
+             * CHECKBOX PRO
+             */
+            .pgmun-check-card {
+                position: relative;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                background: rgba(255, 255, 255, 0.78);
+                border: 1px solid rgba(237, 85, 101, 0.35);
+                border-radius: 7px;
+                padding: 7px 9px;
+                min-height: 42px;
+                cursor: pointer;
+                transition: all .15s ease-in-out;
+                user-select: none;
+                margin-top: 8px;
+            }
+
+            .pgmun-check-card:hover {
+                border-color: rgba(237, 85, 101, 0.65);
+                box-shadow: 0 1px 5px rgba(0, 0, 0, 0.08);
+            }
+
+            .pgmun-check-card input[type="checkbox"] {
+                position: absolute;
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            .pgmun-check-toggle {
+                width: 34px;
+                min-width: 34px;
+                height: 18px;
+                border-radius: 20px;
+                background: #cfd4da;
+                position: relative;
+                transition: all .15s ease-in-out;
+            }
+
+            .pgmun-check-toggle::after {
+                content: "";
+                width: 14px;
+                height: 14px;
+                border-radius: 50%;
+                background: #ffffff;
+                position: absolute;
+                left: 2px;
+                top: 2px;
+                transition: all .15s ease-in-out;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            }
+
+            .pgmun-check-card input[type="checkbox"]:checked + .pgmun-check-toggle {
+                background: #ed5565;
+            }
+
+            .pgmun-check-card input[type="checkbox"]:checked + .pgmun-check-toggle::after {
+                left: 18px;
+            }
+
+            .pgmun-check-title {
+                display: block;
+                font-size: 11px;
+                font-weight: 800;
+                color: #ed5565;
+                line-height: 1.1;
+            }
+
+            .pgmun-check-subtitle {
+                display: block;
+                font-size: 9px;
+                color: #777;
+                line-height: 1.1;
+                margin-top: 2px;
+            }
+
+            @media (max-width: 1100px) {
+                .pgmun-execucao-kpi-row {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                }
+
+                .pgmun-execucao-extra-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            @media (max-width: 900px) {
+                .pgmun-execucao-resumo-body {
+                    display: block;
+                }
+
+                .pgmun-execucao-progress-panel {
+                    display: none;
+                }
+            }
+        </style>
+
+        <div class="pgmun-execucao-resumo-card">
+
+            <div class="pgmun-execucao-resumo-header">
+                <div class="pgmun-execucao-resumo-header-left">
+                    <div class="pgmun-execucao-label-topo">
+                        Execução associada ao relatório
+                    </div>
+
+                    <div class="pgmun-execucao-titulo">
+                        <span>{{ planeamento.ordem_repeticao }}/{{ planeamento.ano }}</span>
+                        —
+                        {{ planeamento.plano.designacao }}
+                    </div>
+                </div>
+
+                <div class="pgmun-execucao-badge">
+                    {% if execucao and execucao.executado %}
+                        Executado
+                    {% elif execucao and execucao.iniciado %}
+                        Em execução
+                    {% else %}
+                        Execução por iniciar
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="pgmun-execucao-resumo-body">
+                <div class="pgmun-execucao-main">
+
+                    <div class="pgmun-execucao-kpi-row">
+
+                        <div class="pgmun-execucao-kpi">
+                            <div class="pgmun-execucao-kpi-label">Início execução</div>
+                            <div class="pgmun-execucao-kpi-value">
+                                {% if execucao and execucao.data_inicio %}
+                                    {{ execucao.data_inicio|date:"d/m/Y" }}
+                                {% else %}
+                                    <span class="pgmun-execucao-muted">—</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="pgmun-execucao-kpi">
+                            <div class="pgmun-execucao-kpi-label">Fim execução</div>
+                            <div class="pgmun-execucao-kpi-value">
+                                {% if execucao and execucao.data_fim %}
+                                    {{ execucao.data_fim|date:"d/m/Y" }}
+                                {% else %}
+                                    <span class="pgmun-execucao-muted">—</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="pgmun-execucao-kpi">
+                            <div class="pgmun-execucao-kpi-label">Efetivo execução</div>
+                            <div class="pgmun-execucao-kpi-value">
+                                {% if execucao and execucao.efetivo_total > 0 %}
+                                    {{ execucao.efetivo_resumo }}
+                                {% else %}
+                                    <span class="pgmun-execucao-muted">—</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="pgmun-execucao-kpi">
+                            <div class="pgmun-execucao-kpi-label">Iniciado</div>
+                            <div class="pgmun-execucao-kpi-value">
+                                {% if execucao and execucao.iniciado %}
+                                    <span class="pgmun-execucao-status-sim">SIM</span>
+                                {% else %}
+                                    <span class="pgmun-execucao-status-nao">NÃO</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="pgmun-execucao-kpi">
+                            <div class="pgmun-execucao-kpi-label">Executado</div>
+                            <div class="pgmun-execucao-kpi-value">
+                                {% if execucao and execucao.executado %}
+                                    <span class="pgmun-execucao-status-sim">SIM</span>
+                                {% else %}
+                                    <span class="pgmun-execucao-status-nao">NÃO</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="pgmun-execucao-kpi">
+                            <div class="pgmun-execucao-kpi-label">Relatório</div>
+                            <div class="pgmun-execucao-kpi-value">
+                                {% if execucao and execucao.relatorio %}
+                                    <span class="pgmun-execucao-status-sim">Anexado</span>
+                                {% else %}
+                                    <span class="pgmun-execucao-status-nao">Sem ficheiro</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="pgmun-execucao-extra-grid">
+
+                        <div class="pgmun-execucao-extra-item">
+                            <span class="pgmun-execucao-extra-label">Percentagem:</span>
+                            <span class="pgmun-execucao-extra-value">
+                                {% if execucao and execucao.percentagem_concluida != None %}
+                                    {{ execucao.percentagem_concluida }}%
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </span>
+                        </div>
+
+                        <div class="pgmun-execucao-extra-item">
+                            <span class="pgmun-execucao-extra-label">Atribuição:</span>
+                            <span class="pgmun-execucao-extra-value">
+                                {{ planeamento.atribuicao_nome }}
+                            </span>
+                        </div>
+
+                        {% if execucao and execucao.cursos_especificos %}
+                            <div class="pgmun-execucao-extra-item pgmun-execucao-extra-item-full">
+                                <span class="pgmun-execucao-extra-label">Cursos/Formações executados:</span>
+                                <span class="pgmun-execucao-extra-value">
+                                    {{ execucao.cursos_especificos }}
+                                </span>
+                            </div>
+                        {% endif %}
+
+                        {% if execucao and execucao.material_necessario %}
+                            <div class="pgmun-execucao-extra-item pgmun-execucao-extra-item-full">
+                                <span class="pgmun-execucao-extra-label">Material/Equipamento usado:</span>
+                                <span class="pgmun-execucao-extra-value">
+                                    {{ execucao.material_necessario }}
+                                </span>
+                            </div>
+                        {% endif %}
+
+                        {% if execucao and execucao.observacoes %}
+                            <div class="pgmun-execucao-extra-item pgmun-execucao-extra-item-full">
+                                <span class="pgmun-execucao-extra-label">Observações da execução:</span>
+                                <span class="pgmun-execucao-extra-value">
+                                    {{ execucao.observacoes }}
+                                </span>
+                            </div>
+                        {% endif %}
+
+                        <div class="pgmun-execucao-ref-planeamento pgmun-execucao-extra-item-full">
+                            <strong>Referência do planeamento:</strong>
+                            {{ planeamento.ordem_repeticao }}/{{ planeamento.ano }}
+                            —
+                            {{ planeamento.plano.designacao }}
+
+                            {% if planeamento.data_inicio %}
+                                · Previsto início: {{ planeamento.data_inicio|date:"d/m/Y" }}
+                            {% endif %}
+
+                            {% if planeamento.data_fim %}
+                                · Previsto fim: {{ planeamento.data_fim|date:"d/m/Y" }}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pgmun-execucao-progress-panel">
+                    <div class="pgmun-execucao-progress-box">
+                        <div class="pgmun-execucao-progress-number">
+                            {% if execucao and execucao.percentagem_concluida != None %}
+                                {{ execucao.percentagem_concluida }}%
+                            {% else %}
+                                0%
+                            {% endif %}
+                        </div>
+
+                        <div class="pgmun-execucao-progress-label">
+                            concluído
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="pgmun-relatorio-card-pro">
+            <div class="pgmun-relatorio-card-title">
+                <h5>
+                    <i class="fa fa-file"></i> Relatório
+                </h5>
+
+                <small>
+                    Anexar, substituir ou remover o relatório da execução.
+                </small>
+            </div>
+
+            {% if execucao and execucao.relatorio %}
+                <div class="pgmun-relatorio-atual-box">
+                    <div class="pgmun-relatorio-atual-info">
+                        <i class="fa fa-file text-navy"></i>
+                        Relatório atualmente associado à execução.
+                    </div>
+
+                    <a href="{{ execucao.relatorio.url }}"
+                       target="_blank"
+                       class="btn btn-primary btn-outline btn-xs pgmun-relatorio-atual-link">
+                        <i class="fa fa-download"></i> Abrir relatório
+                    </a>
+                </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label class="pgmun-mini-label">{{ form.relatorio.label }}</label>
+                {{ form.relatorio }}
+
+                {% for error in form.relatorio.errors %}
+                    <small class="text-danger">{{ error }}</small>
+                {% endfor %}
+            </div>
+
+            {% if execucao and execucao.relatorio %}
+                <label class="pgmun-check-card">
+                    {{ form.remover_relatorio }}
+                    <span class="pgmun-check-toggle"></span>
+
+                    <span class="pgmun-check-text">
+                        <span class="pgmun-check-title">Remover relatório atual</span>
+                        <span class="pgmun-check-subtitle">Ao gravar, o ficheiro associado será limpo da execução</span>
+                    </span>
+                </label>
+
+                {% for error in form.remover_relatorio.errors %}
+                    <small class="text-danger" style="display:block;">{{ error }}</small>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-white btn-sm" data-dismiss="modal">
+            Cancelar
+        </button>
+
+        <button type="submit" class="btn btn-success btn-sm">
+            <i class="fa fa-save"></i> Guardar
+        </button>
+    </div>
+</form>

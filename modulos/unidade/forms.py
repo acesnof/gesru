@@ -1168,9 +1168,9 @@ class PlanoGeralManutencaoUnidadePlaneamentoForm(forms.ModelForm):
 
         if ano and plano and ordem_repeticao:
             if qs.filter(
-                ano=ano,
-                plano=plano,
-                ordem_repeticao=ordem_repeticao
+                    ano=ano,
+                    plano=plano,
+                    ordem_repeticao=ordem_repeticao
             ).exists():
                 self.add_error(
                     'ordem_repeticao',
@@ -1178,3 +1178,194 @@ class PlanoGeralManutencaoUnidadePlaneamentoForm(forms.ModelForm):
                 )
 
         return cleaned_data
+
+
+class PlanoGeralManutencaoUnidadeExecucaoForm(forms.ModelForm):
+    class Meta:
+        model = PlanoGeralManutencaoUnidadeExecucao
+        fields = [
+            'efetivo_oficiais',
+            'efetivo_sargentos',
+            'efetivo_pracas',
+            'efetivo_civis',
+            'cursos_especificos',
+            'material_necessario',
+            'data_inicio',
+            'data_fim',
+            'iniciado',
+            'percentagem_concluida',
+            'executado',
+            'observacoes',
+        ]
+
+        widgets = {
+            'efetivo_oficiais': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '0'
+            }),
+            'efetivo_sargentos': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '0'
+            }),
+            'efetivo_pracas': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '0'
+            }),
+            'efetivo_civis': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'min': '0'
+            }),
+            'cursos_especificos': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'material_necessario': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+            'data_inicio': forms.DateInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'type': 'date'
+            }),
+            'data_fim': forms.DateInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'type': 'date'
+            }),
+            'iniciado': forms.CheckboxInput(attrs={
+                'class': 'i-checks pgmun-check-iniciado'
+            }),
+            'percentagem_concluida': forms.NumberInput(attrs={
+                'class': 'form-control pgmun-form-control pgmun-percentagem-input',
+                'min': '0',
+                'max': '100',
+                'step': '10'
+            }),
+            'executado': forms.CheckboxInput(attrs={
+                'class': 'i-checks pgmun-check-executado'
+            }),
+            'observacoes': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+        }
+
+        labels = {
+            'percentagem_concluida': 'Percentagem Concluída',
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        data_inicio = cleaned_data.get('data_inicio')
+        data_fim = cleaned_data.get('data_fim')
+        iniciado = cleaned_data.get('iniciado')
+        executado = cleaned_data.get('executado')
+        percentagem_concluida = cleaned_data.get('percentagem_concluida')
+
+        if iniciado and not data_inicio:
+            self.add_error(
+                'data_inicio',
+                'Para iniciar a execução tem de indicar a data de início.'
+            )
+
+        if data_inicio and data_fim and data_fim < data_inicio:
+            self.add_error(
+                'data_fim',
+                'A data de fim não pode ser anterior à data de início.'
+            )
+
+        if executado and not data_fim:
+            self.add_error(
+                'data_fim',
+                'Para marcar a execução como executada tem de indicar a data de fim.'
+            )
+
+        if percentagem_concluida is not None:
+            if percentagem_concluida < 0 or percentagem_concluida > 100:
+                self.add_error(
+                    'percentagem_concluida',
+                    'A percentagem concluída tem de estar entre 0 e 100.'
+                )
+
+        if executado:
+            cleaned_data['iniciado'] = True
+
+            if percentagem_concluida is None:
+                cleaned_data['percentagem_concluida'] = 100
+
+        return cleaned_data
+
+
+class PlanoGeralManutencaoUnidadeExecucaoAtualizacaoForm(forms.ModelForm):
+    class Meta:
+        model = PlanoGeralManutencaoUnidadeExecucaoAtualizacao
+        fields = [
+            'data',
+            'atualizacao',
+        ]
+
+        widgets = {
+            'data': forms.DateInput(attrs={
+                'class': 'form-control pgmun-form-control',
+                'type': 'date'
+            }),
+            'atualizacao': forms.TextInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+        }
+
+
+class PlanoGeralManutencaoUnidadeExecucaoRelatorioForm(forms.ModelForm):
+    remover_relatorio = forms.BooleanField(
+        required=False,
+        label='Remover relatório atual',
+        widget=forms.CheckboxInput(attrs={
+            'class': 'pgmun-check-remover-relatorio'
+        })
+    )
+
+    class Meta:
+        model = PlanoGeralManutencaoUnidadeExecucao
+        fields = [
+            'relatorio',
+        ]
+
+        widgets = {
+            'relatorio': forms.FileInput(attrs={
+                'class': 'form-control pgmun-form-control'
+            }),
+        }
+
+        labels = {
+            'relatorio': 'Relatório',
+        }
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        remover_relatorio = cleaned_data.get('remover_relatorio')
+        novo_relatorio = self.files.get('relatorio')
+
+        if remover_relatorio and novo_relatorio:
+            self.add_error(
+                'remover_relatorio',
+                'Não pode remover o relatório atual e escolher um novo relatório ao mesmo tempo.'
+            )
+
+        return cleaned_data
+
+    def save(self, commit=True):
+        execucao = super().save(commit=False)
+
+        if self.cleaned_data.get('remover_relatorio'):
+            if execucao.pk:
+                execucao_antiga = PlanoGeralManutencaoUnidadeExecucao.objects.filter(
+                    pk=execucao.pk
+                ).first()
+
+                if execucao_antiga and execucao_antiga.relatorio:
+                    execucao_antiga.relatorio.delete(save=False)
+
+            execucao.relatorio = None
+
+        if commit:
+            execucao.save()
+
+        return execucao

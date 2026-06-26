@@ -1,0 +1,904 @@
+<form method="post"
+      enctype="multipart/form-data"
+      action="{% url 'unidade_pgmun_execucao_guardar' planeamento.pk %}">
+
+    {% csrf_token %}
+
+    <div class="modal-header">
+        <h4 class="modal-title">
+            <i class="fa fa-play"></i> {{ titulo }}
+        </h4>
+
+        <button type="button" class="close" data-dismiss="modal" aria-label="Fechar">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+
+    <div class="modal-body">
+
+        <style>
+            /*
+             * Alargar ligeiramente o modal da execução.
+             * Esta regra atua sobre o modal pai que já existe no execucao.html.
+             */
+            #modal-pgmun-execucao .modal-pgmun-xl {
+                max-width: 1280px !important;
+                width: 96%;
+            }
+
+            /*
+             * CARTÃO DO PLANEAMENTO
+             */
+            .pgmun-planeamento-card-pro {
+                background: linear-gradient(135deg, rgba(43, 131, 195, 0.12), rgba(255, 255, 255, 0.95));
+                border: 1px solid rgba(43, 131, 195, 0.28);
+                border-radius: 8px;
+                margin-bottom: 14px;
+                overflow: hidden;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            }
+
+            .pgmun-planeamento-card-header {
+                background: #2b83c3;
+                color: #ffffff;
+                padding: 7px 10px;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+            }
+
+            .pgmun-planeamento-card-header-left {
+                min-width: 0;
+            }
+
+            .pgmun-planeamento-label-topo {
+                font-size: 9px;
+                text-transform: uppercase;
+                letter-spacing: .8px;
+                opacity: .9;
+                line-height: 1;
+                margin-bottom: 3px;
+            }
+
+            .pgmun-planeamento-titulo-pro {
+                font-size: 14px;
+                font-weight: 700;
+                line-height: 1.2;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .pgmun-planeamento-titulo-pro span {
+                font-weight: 800;
+            }
+
+            .pgmun-planeamento-badge {
+                background: rgba(255, 255, 255, 0.18);
+                border: 1px solid rgba(255, 255, 255, 0.35);
+                border-radius: 20px;
+                padding: 4px 9px;
+                font-size: 10px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+
+            .pgmun-planeamento-card-body {
+                display: flex;
+                gap: 12px;
+                padding: 10px;
+            }
+
+            .pgmun-planeamento-main {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .pgmun-planeamento-kpi-row {
+                display: grid;
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                gap: 7px;
+                margin-bottom: 8px;
+            }
+
+            .pgmun-planeamento-kpi {
+                background: rgba(255, 255, 255, 0.85);
+                border: 1px solid rgba(43, 131, 195, 0.14);
+                border-radius: 6px;
+                padding: 6px 7px;
+                min-width: 0;
+            }
+
+            .pgmun-planeamento-kpi-label {
+                font-size: 9px;
+                color: #777;
+                text-transform: uppercase;
+                letter-spacing: .4px;
+                font-weight: 700;
+                line-height: 1;
+                margin-bottom: 4px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .pgmun-planeamento-kpi-value {
+                font-size: 11px;
+                color: #333;
+                font-weight: 700;
+                line-height: 1.15;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+            .pgmun-planeamento-kpi-value-muted {
+                color: #aaa;
+                font-weight: 600;
+            }
+
+            .pgmun-planeamento-extra-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 6px 8px;
+            }
+
+            .pgmun-planeamento-extra-item {
+                background: rgba(255, 255, 255, 0.7);
+                border-left: 3px solid rgba(43, 131, 195, 0.45);
+                border-radius: 4px;
+                padding: 5px 7px;
+                font-size: 11px;
+                line-height: 1.25;
+                min-width: 0;
+            }
+
+            .pgmun-planeamento-extra-item-full {
+                grid-column: 1 / -1;
+            }
+
+            .pgmun-planeamento-extra-label {
+                font-weight: 800;
+                color: #555;
+                margin-right: 4px;
+            }
+
+            .pgmun-planeamento-extra-value {
+                color: #333;
+            }
+
+            .pgmun-planeamento-extra-danger {
+                color: #ed5565;
+                font-weight: 800;
+            }
+
+            .pgmun-planeamento-image-panel {
+                width: 132px;
+                min-width: 132px;
+                border-left: 1px solid rgba(43, 131, 195, 0.18);
+                padding-left: 10px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+
+            .pgmun-planeamento-image-box {
+                width: 118px;
+                height: 92px;
+                background: #ffffff;
+                border: 1px solid rgba(0, 0, 0, 0.14);
+                border-radius: 7px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 4px;
+                overflow: hidden;
+                box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+            }
+
+            .pgmun-planeamento-image-box img {
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain;
+            }
+
+            .pgmun-planeamento-sem-imagem {
+                color: #bbb;
+                font-size: 10px;
+                text-align: center;
+                line-height: 1.2;
+            }
+
+            /*
+             * BOTÃO CÓPIA
+             */
+            .pgmun-copy-row {
+                display: flex;
+                justify-content: flex-end;
+                margin-bottom: 10px;
+            }
+
+            .pgmun-copy-btn-pro {
+                border-radius: 20px !important;
+                padding: 4px 12px !important;
+                font-size: 11px !important;
+                font-weight: 700 !important;
+            }
+
+            /*
+             * BLOCO DA EXECUÇÃO
+             */
+            .pgmun-execucao-card-pro {
+                background: rgba(245, 173, 97, 0.2);
+                border: 1px solid rgba(245, 173, 97, 0.45);
+                border-radius: 8px;
+                padding: 10px;
+                margin-top: 8px;
+                margin-bottom: 10px;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            }
+
+            .pgmun-execucao-card-title {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                border-bottom: 1px solid rgba(245, 173, 97, 0.55);
+                padding-bottom: 6px;
+                margin-bottom: 10px;
+            }
+
+            .pgmun-execucao-card-title h5 {
+                margin: 0;
+                font-size: 13px;
+                font-weight: 800;
+                color: #9a5a10;
+                text-transform: uppercase;
+                letter-spacing: .5px;
+            }
+
+            .pgmun-execucao-card-title small {
+                color: #8a6d3b;
+                font-size: 10px;
+                font-weight: 600;
+            }
+
+            .pgmun-form-control {
+                height: 32px !important;
+                min-height: 32px !important;
+                font-size: 12px !important;
+                padding: 5px 8px !important;
+                border-radius: 4px !important;
+            }
+
+            .pgmun-mini-label {
+                font-size: 10px;
+                text-transform: uppercase;
+                letter-spacing: .3px;
+                color: #555;
+                font-weight: 700;
+                margin-bottom: 3px;
+            }
+
+            /*
+             * CHECKBOX PRO
+             */
+            .pgmun-check-card {
+                position: relative;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                background: rgba(255, 255, 255, 0.78);
+                border: 1px solid rgba(0, 0, 0, 0.12);
+                border-radius: 7px;
+                padding: 7px 9px;
+                min-height: 42px;
+                cursor: pointer;
+                transition: all .15s ease-in-out;
+                user-select: none;
+            }
+
+            .pgmun-check-card:hover {
+                border-color: rgba(28, 132, 198, 0.45);
+                box-shadow: 0 1px 5px rgba(0, 0, 0, 0.08);
+            }
+
+            .pgmun-check-card input[type="checkbox"] {
+                position: absolute;
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            .pgmun-check-toggle {
+                width: 34px;
+                min-width: 34px;
+                height: 18px;
+                border-radius: 20px;
+                background: #cfd4da;
+                position: relative;
+                transition: all .15s ease-in-out;
+            }
+
+            .pgmun-check-toggle::after {
+                content: "";
+                width: 14px;
+                height: 14px;
+                border-radius: 50%;
+                background: #ffffff;
+                position: absolute;
+                left: 2px;
+                top: 2px;
+                transition: all .15s ease-in-out;
+                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+            }
+
+            .pgmun-check-card input[type="checkbox"]:checked + .pgmun-check-toggle {
+                background: #1c84c6;
+            }
+
+            .pgmun-check-card input[type="checkbox"]:checked + .pgmun-check-toggle::after {
+                left: 18px;
+            }
+
+            .pgmun-check-card-executado input[type="checkbox"]:checked + .pgmun-check-toggle {
+                background: #1ab394;
+            }
+
+            .pgmun-check-text {
+                min-width: 0;
+            }
+
+            .pgmun-check-title {
+                display: block;
+                font-size: 11px;
+                font-weight: 800;
+                color: #333;
+                line-height: 1.1;
+            }
+
+            .pgmun-check-subtitle {
+                display: block;
+                font-size: 9px;
+                color: #777;
+                line-height: 1.1;
+                margin-top: 2px;
+            }
+
+            /*
+             * PERCENTAGEM
+             */
+            .pgmun-percentagem-box {
+                background: rgba(255, 255, 255, 0.78);
+                border: 1px solid rgba(0, 0, 0, 0.12);
+                border-radius: 7px;
+                padding: 8px 9px;
+            }
+
+            .pgmun-percentagem-wrapper {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+            }
+
+            .pgmun-percentagem-range {
+                flex: 1;
+                accent-color: #f5ad61;
+            }
+
+            .pgmun-percentagem-valor {
+                width: 58px;
+                font-weight: 800;
+                color: #9a5a10;
+                font-size: 15px;
+                text-align: right;
+            }
+
+            .pgmun-percentagem-input-wrapper input {
+                text-align: center;
+                font-weight: 800;
+                color: #9a5a10;
+            }
+
+            .pgmun-observacoes-execucao {
+                margin-top: 8px;
+            }
+
+            @media (max-width: 1100px) {
+                .pgmun-planeamento-kpi-row {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                }
+
+                .pgmun-planeamento-extra-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+
+            @media (max-width: 900px) {
+                .pgmun-planeamento-card-body {
+                    display: block;
+                }
+
+                .pgmun-planeamento-image-panel {
+                    display: none;
+                }
+            }
+        </style>
+
+        <div class="pgmun-planeamento-card-pro">
+
+            <div class="pgmun-planeamento-card-header">
+                <div class="pgmun-planeamento-card-header-left">
+                    <div class="pgmun-planeamento-label-topo">
+                        Planeamento selecionado
+                    </div>
+
+                    <div class="pgmun-planeamento-titulo-pro">
+                        <span>{{ planeamento.ordem_repeticao }}/{{ planeamento.ano }}</span>
+                        — {{ planeamento.plano.designacao }}
+                    </div>
+                </div>
+
+                <div class="pgmun-planeamento-badge">
+                    {% if planeamento.plano.equipamento %}
+                        {{ planeamento.plano.equipamento.nome }}
+                    {% else %}
+                        Sem equipamento
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="pgmun-planeamento-card-body">
+                <div class="pgmun-planeamento-main">
+
+                    <div class="pgmun-planeamento-kpi-row">
+
+                        <div class="pgmun-planeamento-kpi">
+                            <div class="pgmun-planeamento-kpi-label">Atribuição</div>
+                            <div class="pgmun-planeamento-kpi-value">
+                                {{ planeamento.atribuicao_nome }}
+                            </div>
+                        </div>
+
+                        <div class="pgmun-planeamento-kpi">
+                            <div class="pgmun-planeamento-kpi-label">Periodicidade</div>
+                            <div class="pgmun-planeamento-kpi-value">
+                                {{ planeamento.periodicidade_nome }}
+                                {% if planeamento.plano.periodicidade and planeamento.plano.periodicidade.repeticoes_por_ano %}
+                                    · {{ planeamento.plano.periodicidade.repeticoes_por_ano }}/ano
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="pgmun-planeamento-kpi">
+                            <div class="pgmun-planeamento-kpi-label">Início previsto</div>
+                            <div class="pgmun-planeamento-kpi-value">
+                                {% if planeamento.data_inicio %}
+                                    {{ planeamento.data_inicio|date:"d/m/Y" }}
+                                {% else %}
+                                    <span class="pgmun-planeamento-kpi-value-muted">—</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="pgmun-planeamento-kpi">
+                            <div class="pgmun-planeamento-kpi-label">Fim previsto</div>
+                            <div class="pgmun-planeamento-kpi-value">
+                                {% if planeamento.data_fim %}
+                                    {{ planeamento.data_fim|date:"d/m/Y" }}
+                                {% else %}
+                                    <span class="pgmun-planeamento-kpi-value-muted">—</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="pgmun-planeamento-kpi">
+                            <div class="pgmun-planeamento-kpi-label">Efetivo previsto</div>
+                            <div class="pgmun-planeamento-kpi-value">
+                                {{ planeamento.efetivo_resumo }}
+                            </div>
+                        </div>
+
+                        <div class="pgmun-planeamento-kpi">
+                            <div class="pgmun-planeamento-kpi-label">Criticidade</div>
+                            <div class="pgmun-planeamento-kpi-value">
+                                {% if planeamento.plano.criticidade %}
+                                    {{ planeamento.plano.criticidade_texto }}
+                                {% else %}
+                                    <span class="pgmun-planeamento-kpi-value-muted">—</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="pgmun-planeamento-extra-grid">
+
+                        <div class="pgmun-planeamento-extra-item">
+                            <span class="pgmun-planeamento-extra-label">Nível:</span>
+                            <span class="pgmun-planeamento-extra-value">
+                                {% if planeamento.plano.nivel_comprometimento %}
+                                    {{ planeamento.plano.nivel_comprometimento.nome }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </span>
+                        </div>
+
+                        <div class="pgmun-planeamento-extra-item">
+                            <span class="pgmun-planeamento-extra-label">Entidade externa:</span>
+
+                            {% if planeamento.execucao_entidade_externa %}
+                                <span class="pgmun-planeamento-extra-danger">
+                                    SIM
+                                    {% if planeamento.nome_entidade_externa %}
+                                        — {{ planeamento.nome_entidade_externa }}
+                                    {% endif %}
+                                </span>
+                            {% else %}
+                                <span class="pgmun-planeamento-extra-value">NÃO</span>
+                            {% endif %}
+                        </div>
+
+                        {% if planeamento.cursos_especificos %}
+                            <div class="pgmun-planeamento-extra-item pgmun-planeamento-extra-item-full">
+                                <span class="pgmun-planeamento-extra-label">Cursos/Formações:</span>
+                                <span class="pgmun-planeamento-extra-value">
+                                    {{ planeamento.cursos_especificos }}
+                                </span>
+                            </div>
+                        {% endif %}
+
+                        {% if planeamento.material_necessario %}
+                            <div class="pgmun-planeamento-extra-item pgmun-planeamento-extra-item-full">
+                                <span class="pgmun-planeamento-extra-label">Material/Equipamento:</span>
+                                <span class="pgmun-planeamento-extra-value">
+                                    {{ planeamento.material_necessario }}
+                                </span>
+                            </div>
+                        {% endif %}
+
+                        {% if planeamento.observacoes %}
+                            <div class="pgmun-planeamento-extra-item pgmun-planeamento-extra-item-full">
+                                <span class="pgmun-planeamento-extra-label">Observações:</span>
+                                <span class="pgmun-planeamento-extra-value">
+                                    {{ planeamento.observacoes }}
+                                </span>
+                            </div>
+                        {% endif %}
+
+                        {% if planeamento.cancelado %}
+                            <div class="pgmun-planeamento-extra-item pgmun-planeamento-extra-item-full">
+                                <span class="pgmun-planeamento-extra-label pgmun-planeamento-extra-danger">
+                                    Cancelado:
+                                </span>
+                                <span class="pgmun-planeamento-extra-danger">
+                                    {% if planeamento.motivo_cancelamento %}
+                                        {{ planeamento.motivo_cancelamento }}
+                                    {% else %}
+                                        Sim
+                                    {% endif %}
+                                </span>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="pgmun-planeamento-image-panel">
+                    <div class="pgmun-planeamento-image-box">
+                        {% if planeamento.plano.imagem %}
+                            <a href="{{ planeamento.plano.imagem.url }}" target="_blank" title="Abrir imagem">
+                                <img src="{{ planeamento.plano.imagem.url }}" alt="Imagem do plano">
+                            </a>
+                        {% else %}
+                            <div class="pgmun-planeamento-sem-imagem">
+                                Sem<br>imagem
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="pgmun-copy-row">
+            <button type="button"
+                    id="btn-execucao-igual-planeamento"
+                    class="btn btn-success btn-xs pgmun-copy-btn-pro"
+                    data-efetivo-oficiais="{{ planeamento.efetivo_oficiais }}"
+                    data-efetivo-sargentos="{{ planeamento.efetivo_sargentos }}"
+                    data-efetivo-pracas="{{ planeamento.efetivo_pracas }}"
+                    data-efetivo-civis="{{ planeamento.efetivo_civis }}"
+                    data-cursos="{{ planeamento.cursos_especificos|default_if_none:'' }}"
+                    data-material="{{ planeamento.material_necessario|default_if_none:'' }}"
+                    data-data-inicio="{% if planeamento.data_inicio %}{{ planeamento.data_inicio|date:'Y-m-d' }}{% endif %}"
+                    data-data-fim="{% if planeamento.data_fim %}{{ planeamento.data_fim|date:'Y-m-d' }}{% endif %}">
+                <i class="fa fa-copy"></i> Clicar se Execução = Planeamento
+            </button>
+        </div>
+
+        <div class="pgmun-form-section-title">Datas / Efetivo</div>
+
+        <div class="row">
+            <div class="col-md-2">
+                <div class="form-group">
+                    <label class="pgmun-mini-label">{{ form.data_inicio.label }}</label>
+                    {{ form.data_inicio }}
+
+                    {% for error in form.data_inicio.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <div class="form-group">
+                    <label class="pgmun-mini-label">{{ form.data_fim.label }}</label>
+                    {{ form.data_fim }}
+
+                    {% for error in form.data_fim.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <div class="form-group">
+                    <label class="pgmun-mini-label">Oficiais</label>
+                    {{ form.efetivo_oficiais }}
+
+                    {% for error in form.efetivo_oficiais.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <div class="form-group">
+                    <label class="pgmun-mini-label">Sargentos</label>
+                    {{ form.efetivo_sargentos }}
+
+                    {% for error in form.efetivo_sargentos.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <div class="form-group">
+                    <label class="pgmun-mini-label">Praças</label>
+                    {{ form.efetivo_pracas }}
+
+                    {% for error in form.efetivo_pracas.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <div class="form-group">
+                    <label class="pgmun-mini-label">Civis</label>
+                    {{ form.efetivo_civis }}
+
+                    {% for error in form.efetivo_civis.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="pgmun-form-section-title">Cursos / Material</div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label class="pgmun-mini-label">{{ form.cursos_especificos.label }}</label>
+                    {{ form.cursos_especificos }}
+
+                    {% for error in form.cursos_especificos.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label class="pgmun-mini-label">{{ form.material_necessario.label }}</label>
+                    {{ form.material_necessario }}
+
+                    {% for error in form.material_necessario.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div class="pgmun-execucao-card-pro">
+            <div class="pgmun-execucao-card-title">
+                <h5>
+                    <i class="fa fa-tasks"></i> Execução
+                </h5>
+
+                <small>
+                    Estado, progresso e observações da execução real.
+                </small>
+            </div>
+
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="pgmun-check-card">
+                        {{ form.iniciado }}
+                        <span class="pgmun-check-toggle"></span>
+
+                        <span class="pgmun-check-text">
+                            <span class="pgmun-check-title">Iniciado</span>
+                            <span class="pgmun-check-subtitle">Execução do plano</span>
+                        </span>
+                    </label>
+
+                    {% for error in form.iniciado.errors %}
+                        <small class="text-danger" style="display:block;">{{ error }}</small>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-6">
+                    <div class="pgmun-percentagem-box">
+                        <label class="pgmun-mini-label">Percentagem concluída</label>
+
+                        <div class="pgmun-percentagem-wrapper">
+                            <input type="range"
+                                   id="pgmun-percentagem-range"
+                                   class="pgmun-percentagem-range"
+                                   min="0"
+                                   max="100"
+                                   step="10"
+                                   value="{{ form.percentagem_concluida.value|default_if_none:0 }}">
+
+                            <div id="pgmun-percentagem-valor" class="pgmun-percentagem-valor">
+                                {{ form.percentagem_concluida.value|default_if_none:0 }}%
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-1 pgmun-percentagem-input-wrapper">
+                    <label class="pgmun-mini-label">%</label>
+                    {{ form.percentagem_concluida }}
+
+                    {% for error in form.percentagem_concluida.errors %}
+                        <small class="text-danger">{{ error }}</small>
+                    {% endfor %}
+                </div>
+
+                <div class="col-md-2">
+                    <label class="pgmun-check-card pgmun-check-card-executado">
+                        {{ form.executado }}
+                        <span class="pgmun-check-toggle"></span>
+
+                        <span class="pgmun-check-text">
+                            <span class="pgmun-check-title">Executado</span>
+                            <span class="pgmun-check-subtitle">Concluído a 100%</span>
+                        </span>
+                    </label>
+
+                    {% for error in form.executado.errors %}
+                        <small class="text-danger" style="display:block;">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="form-group pgmun-observacoes-execucao">
+                <label class="pgmun-mini-label">{{ form.observacoes.label }}</label>
+                {{ form.observacoes }}
+
+                {% for error in form.observacoes.errors %}
+                    <small class="text-danger">{{ error }}</small>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-white btn-sm" data-dismiss="modal">
+            Cancelar
+        </button>
+
+        <button type="submit" class="btn btn-success btn-sm">
+            <i class="fa fa-save"></i> Guardar
+        </button>
+    </div>
+
+    <script>
+        (function () {
+            function normalizarPercentagem(valor) {
+                valor = parseInt(valor || 0);
+
+                if (isNaN(valor)) {
+                    valor = 0;
+                }
+
+                if (valor < 0) {
+                    valor = 0;
+                }
+
+                if (valor > 100) {
+                    valor = 100;
+                }
+
+                return valor;
+            }
+
+            function sincronizarExecutadoComPercentagem(valor) {
+                if (valor === 100) {
+                    $("#id_executado").prop("checked", true);
+                    $("#id_iniciado").prop("checked", true);
+                } else {
+                    $("#id_executado").prop("checked", false);
+                }
+
+                if (valor > 0) {
+                    $("#id_iniciado").prop("checked", true);
+                }
+            }
+
+            function atualizarPercentagem(valor) {
+                valor = normalizarPercentagem(valor);
+
+                $("#id_percentagem_concluida").val(valor);
+                $("#pgmun-percentagem-range").val(valor);
+                $("#pgmun-percentagem-valor").text(valor + "%");
+
+                sincronizarExecutadoComPercentagem(valor);
+            }
+
+            $("#pgmun-percentagem-range").on("input change", function () {
+                atualizarPercentagem($(this).val());
+            });
+
+            $("#id_percentagem_concluida").on("input change", function () {
+                atualizarPercentagem($(this).val());
+            });
+
+            $("#id_executado").on("change", function () {
+                if ($(this).is(":checked")) {
+                    $("#id_iniciado").prop("checked", true);
+                    atualizarPercentagem(100);
+
+                    if (!$("#id_data_fim").val()) {
+                        $("#id_data_fim").focus();
+                    }
+                } else {
+                    const valorAtual = normalizarPercentagem($("#id_percentagem_concluida").val());
+
+                    if (valorAtual === 100) {
+                        atualizarPercentagem(90);
+                    }
+                }
+            });
+
+            $("#btn-execucao-igual-planeamento").on("click", function () {
+                $("#id_efetivo_oficiais").val($(this).data("efetivo-oficiais") || 0);
+                $("#id_efetivo_sargentos").val($(this).data("efetivo-sargentos") || 0);
+                $("#id_efetivo_pracas").val($(this).data("efetivo-pracas") || 0);
+                $("#id_efetivo_civis").val($(this).data("efetivo-civis") || 0);
+
+                $("#id_cursos_especificos").val($(this).data("cursos") || "");
+                $("#id_material_necessario").val($(this).data("material") || "");
+
+                $("#id_data_inicio").val($(this).data("data-inicio") || "");
+                $("#id_data_fim").val($(this).data("data-fim") || "");
+
+                $("#id_iniciado").prop("checked", true);
+            });
+
+            const valorInicial = $("#id_percentagem_concluida").val() || 0;
+            atualizarPercentagem(valorInicial);
+        })();
+    </script>
+</form>
