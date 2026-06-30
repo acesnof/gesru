@@ -111,7 +111,7 @@ def ccs_situacoes_diarias_mapa_diario(request):
     base_pessoas_q = (
             Q(user__pessoa_vinculada__conta_administrativa=False) &
             Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") &
+            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") &
             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=estados_validos)
     )
 
@@ -122,7 +122,7 @@ def ccs_situacoes_diarias_mapa_diario(request):
     base_situacoes_q = (
             Q(user__pessoa_vinculada__conta_administrativa=False) &
             Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") &
+            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") &
             Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=estados_validos) &
             Q(anulado=False) &
             Q(transitar=False)
@@ -331,12 +331,12 @@ def ccs_situacoes_diarias_mapa_diario(request):
 
     def q_categoria(categoria):
         """
-        Base de militares da BTm/CTm por categoria.
+        Base de militares da CCS por categoria.
 
         Usa o mesmo filtro base já definido acima:
         - não administrativos;
         - Regimento de Transmissões;
-        - subunidade BTm/CTm;
+        - subunidade CCS;
         - situação atual dentro dos estados válidos.
         """
         return (
