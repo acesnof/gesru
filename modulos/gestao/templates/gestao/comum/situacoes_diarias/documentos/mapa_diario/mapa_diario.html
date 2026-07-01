@@ -513,7 +513,12 @@
         }
 
         .js-lista-horizontal-textarea {
-            display: none;
+            border: 0;
+            resize: none;
+            background-color: rgba(0, 0, 0, 0.1);
+            text-align: left;
+            overflow-y: hidden;
+            white-space: pre-wrap;
         }
 
     </style>
@@ -1426,17 +1431,7 @@ ________________________________________________________________________________
     });
 </script>
 
-
-
 <script>
-    /**
-     * Renderiza as caixas "Identificação de Presos - Detidos - Convalescentes"
-     * e "Anexos" como listas horizontais.
-     *
-     * Cada identificação fica dentro de um span com white-space: nowrap.
-     * Assim, quando a identificação não cabe no fim da linha, passa inteira
-     * para a linha seguinte, em vez de partir o NIM/Posto/Nome.
-     */
     document.addEventListener('DOMContentLoaded', function () {
         function normalizarQuebras(texto) {
             return (texto || '')
@@ -1444,90 +1439,96 @@ ________________________________________________________________________________
                 .replace(/\r/g, '\n');
         }
 
-        function limparTexto(texto) {
-            return (texto || '')
+        function limparLinhaPessoa(linha) {
+            return linha
                 .trim()
                 .replace(/\s+/g, ' ')
                 .replace(/[;.]\s*$/, '');
         }
 
-        function eLinhaTrancado(texto) {
-            return texto.includes('Trancado');
+        function tornarIdentificacaoNaoQuebravel(texto) {
+            /*
+             * Troca os espaços internos da identificação por espaço não quebrável.
+             * Exemplo:
+             * 07246122 Sold RC MARCO SOUSA
+             * passa a comportar-se como uma unidade só na quebra de linha.
+             */
+            return texto.replace(/ /g, '\u00A0');
         }
 
-        function eTituloSecao(texto) {
+        function ehLinhaTrancado(linha) {
+            return linha.includes('Trancado');
+        }
+
+        function ehTitulo(linha) {
+            const texto = linha.trim();
+
             return texto.endsWith(':');
         }
 
-        function criarSpan(classe, texto) {
-            const span = document.createElement('span');
-            span.className = classe;
-            span.textContent = texto;
-            return span;
+        function linhaVazia(linha) {
+            return linha.trim() === '';
         }
 
-        function descarregarPessoas(container, pessoas) {
-            pessoas.forEach(function (pessoa, index) {
-                const pontuacao = index === pessoas.length - 1 ? '.' : ';';
-                container.appendChild(criarSpan('item-lista', pessoa + pontuacao));
-                container.appendChild(document.createTextNode(' '));
-            });
-        }
-
-        function obterLinhasValidas(textarea) {
-            return normalizarQuebras(textarea.value)
-                .split('\n')
-                .map(function (linha) {
-                    return linha.trim();
-                })
-                .filter(function (linha) {
-                    return linha !== '';
-                });
-        }
-
-        function renderizarListaHorizontal(textarea) {
-            const linhas = obterLinhasValidas(textarea);
-            const container = document.createElement('div');
-            container.className = 'lista-horizontal-renderizada';
-
-            let pessoasDaSecao = [];
-
-            function fecharSecao() {
-                if (pessoasDaSecao.length > 0) {
-                    descarregarPessoas(container, pessoasDaSecao);
-                    pessoasDaSecao = [];
-                }
+        function descarregarPessoas(resultado, pessoas) {
+            if (pessoas.length === 0) {
+                return;
             }
 
-            linhas.forEach(function (linha) {
-                const texto = limparTexto(linha);
+            const pessoasFormatadas = pessoas.map(function (pessoa, index) {
+                const pessoaNaoQuebravel = tornarIdentificacaoNaoQuebravel(pessoa);
 
-                if (!texto) {
-                    return;
+                if (index === pessoas.length - 1) {
+                    return pessoaNaoQuebravel + '.';
                 }
 
-                if (eLinhaTrancado(texto)) {
-                    fecharSecao();
-                    container.appendChild(criarSpan('linha-trancado', linha.trim()));
-                    return;
-                }
-
-                if (eTituloSecao(texto)) {
-                    fecharSecao();
-                    container.appendChild(criarSpan('titulo-lista', texto));
-                    return;
-                }
-
-                pessoasDaSecao.push(texto);
+                return pessoaNaoQuebravel + ';';
             });
 
-            fecharSecao();
+            resultado.push(pessoasFormatadas.join(' '));
+        }
 
-            textarea.parentNode.insertBefore(container, textarea.nextSibling);
+        function formatarTextarea(textarea) {
+            const linhas = normalizarQuebras(textarea.value).split('\n');
+
+            const resultado = [];
+            let pessoas = [];
+
+            linhas.forEach(function (linha) {
+                const texto = linha.trim();
+
+                if (linhaVazia(texto)) {
+                    return;
+                }
+
+                if (ehLinhaTrancado(texto)) {
+                    descarregarPessoas(resultado, pessoas);
+                    pessoas = [];
+
+                    resultado.push(linha.trim());
+                    return;
+                }
+
+                if (ehTitulo(texto)) {
+                    descarregarPessoas(resultado, pessoas);
+                    pessoas = [];
+
+                    resultado.push(texto);
+                    return;
+                }
+
+                pessoas.push(limparLinhaPessoa(texto));
+            });
+
+            descarregarPessoas(resultado, pessoas);
+
+            textarea.value = resultado.join('\n');
+            textarea.style.overflowY = 'hidden';
+            textarea.style.resize = 'none';
         }
 
         document.querySelectorAll('.js-lista-horizontal-textarea').forEach(function (textarea) {
-            renderizarListaHorizontal(textarea);
+            formatarTextarea(textarea);
         });
     });
 </script>

@@ -1179,7 +1179,7 @@ def btm_ccs_carreira_justica_disciplina(request, pk=None):
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina - Louvores - Adicionar
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_carreira_jd_louvores_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     carreira_jd_louvores = PessoaVinculadaCarreiraJDLouvores.objects.all()
@@ -1205,7 +1205,7 @@ def btm_ccs_carreira_jd_louvores_adicionar(request, pk=None):
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina - Louvores - Adicionar
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_carreira_jd_louvores_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
@@ -1229,7 +1229,7 @@ def btm_ccs_carreira_jd_louvores_adicionar(request, pk=None):
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina - Louvores - Editar
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_carreira_jd_louvores_editar(request, pk=None, pkk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
@@ -1253,7 +1253,7 @@ def btm_ccs_carreira_jd_louvores_editar(request, pk=None, pkk=None):
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_carreira_jd_louvores_apagar(request, pk=None, pkk=None):
     louvor = get_object_or_404(PessoaVinculadaCarreiraJDLouvores, user_id=pk, id=pkk).delete()
     context = {
@@ -1264,7 +1264,7 @@ def btm_ccs_carreira_jd_louvores_apagar(request, pk=None, pkk=None):
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina - Condecoracoes - Adicionar
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_carreira_jd_condecoracoes_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
@@ -1288,7 +1288,7 @@ def btm_ccs_carreira_jd_condecoracoes_adicionar(request, pk=None):
 
 # Pessoas Vinculadas - Carreira - Justiça e Disciplina - Condecoracoes - Editar
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_carreira_jd_condecoracoes_editar(request, pk=None, pkk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
     user = get_object_or_404(User, id=pk)
@@ -1312,7 +1312,7 @@ def btm_ccs_carreira_jd_condecoracoes_editar(request, pk=None, pkk=None):
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_btm_ccs_secretaria, login_url='/acesso_negado/')
 def btm_ccs_carreira_jd_condecoracoes_apagar(request, pk=None, pkk=None):
     condecoracao = get_object_or_404(PessoaVinculadaCarreiraJDCondecoracoes, user_id=pk, id=pkk).delete()
     context = {
