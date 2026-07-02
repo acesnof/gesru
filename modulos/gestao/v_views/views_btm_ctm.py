@@ -1166,7 +1166,7 @@ def btm_ctm_carreira_certificacoes_apagar(request, pk=None, pkk=None):
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_btm_secretaria, login_url='/acesso_negado/')
+@user_passes_test(admin_btm_ctm_secretaria, login_url='/acesso_negado/')
 def btm_ctm_carreira_justica_disciplina(request, pk=None):
 
     context = construir_contexto_carreira_jd(pk)

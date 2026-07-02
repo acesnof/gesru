@@ -2430,3 +2430,87 @@ class PlanoGeralManutencaoUnidadeExecucaoAtualizacao(models.Model):
 
 
 auditlog.register(PlanoGeralManutencaoUnidadeExecucaoAtualizacao)
+
+
+from django.db import models
+
+class ImportLog(models.Model):
+    export_date = models.DateTimeField()
+    imported_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        get_latest_by = 'imported_at'
+
+class AppUser(models.Model):
+    id = models.UUIDField(primary_key=True)
+    username = models.CharField(max_length=150)
+    pin = models.CharField(max_length=10, blank=True, null=True)
+    description = models.TextField(blank=True, null=True)
+    full_name = models.CharField(max_length=255, blank=True, null=True)
+    photo_url = models.URLField(max_length=500, blank=True, null=True)
+    role = models.CharField(max_length=50)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.full_name or self.username
+
+class AppGroup(models.Model):
+    id = models.UUIDField(primary_key=True)
+    name = models.CharField(max_length=255)
+    created_at = models.DateTimeField()
+
+    def __str__(self):
+        return self.name
+
+class AppCompartment(models.Model):
+    id = models.UUIDField(primary_key=True)
+    name = models.CharField(max_length=255)
+    group = models.ForeignKey(AppGroup, on_delete=models.SET_NULL, null=True, blank=True, related_name='compartments')
+    description = models.TextField(blank=True, null=True)
+    qr_code_key = models.CharField(max_length=255, blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField()
+
+    def __str__(self):
+        return self.name
+
+class AppTask(models.Model):
+    id = models.UUIDField(primary_key=True)
+    name = models.CharField(max_length=255)
+    description = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField()
+
+    def __str__(self):
+        return self.name
+
+class AppIndication(models.Model):
+    id = models.UUIDField(primary_key=True)
+    compartment = models.ForeignKey(AppCompartment, on_delete=models.CASCADE, related_name='indications')
+    urgency = models.CharField(max_length=50)
+    instructions = models.TextField(blank=True, null=True)
+    scheduled_date = models.DateField()
+    is_completed = models.BooleanField(default=False)
+    created_at = models.DateTimeField()
+    users = models.ManyToManyField(AppUser, related_name='indications')
+    tasks = models.ManyToManyField(AppTask, related_name='indications')
+
+class AppCleaning(models.Model):
+    id = models.UUIDField(primary_key=True)
+    user = models.ForeignKey(AppUser, on_delete=models.CASCADE, related_name='cleanings')
+    compartment = models.ForeignKey(AppCompartment, on_delete=models.CASCADE, related_name='cleanings')
+    indication = models.ForeignKey(AppIndication, on_delete=models.SET_NULL, null=True, blank=True, related_name='cleanings')
+    start_time = models.DateTimeField()
+    end_time = models.DateTimeField()
+    pause_duration_seconds = models.IntegerField(default=0)
+    observations = models.TextField(blank=True, null=True)
+    created_at = models.DateTimeField()
+    performed_tasks = models.ManyToManyField(AppTask, related_name='performed_cleanings')
+
+    @property
+    def duration_minutes(self):
+        total_seconds = (self.end_time - self.start_time).total_seconds()
+        effective_seconds = max(0, total_seconds - self.pause_duration_seconds)
+        return round(effective_seconds / 60, 1)
+
+
+    

@@ -3,139 +3,607 @@
 {% load admin_tags %}
 
 {% block content %}
-    <div id="wrapper">
-    {% if request.user|has_group:'ADMIN Administradores' %}
-        {% include 'administracao/pessoas_nao_vinculadas/barra_lateral.html' %}
-    {% else %}
-        {% include 'barra_lateral/barra_lateral.html' %}
-    {% endif %}
+
+    <style>
+        .pnv-page {
+            --theme-green: #2eb395;
+            --theme-green-dark: #24977d;
+            --theme-dark: #2f4050;
+            --theme-border: #d7dde2;
+            --theme-soft: #f8fafc;
+            --theme-danger: #ed5565;
+            --theme-warning: #f8ac59;
+        }
+
+        .pnv-header {
+            background: linear-gradient(135deg, var(--theme-dark) 0%, var(--theme-green) 100%);
+            color: #fff;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            border-left: 5px solid var(--theme-green);
+            box-shadow: 0 6px 18px rgba(47, 64, 80, 0.18);
+        }
+
+        .pnv-header h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 900;
+            letter-spacing: .2px;
+            color: #fff;
+        }
+
+        .pnv-header p {
+            margin: 4px 0 0 0;
+            font-size: 12px;
+            opacity: .92;
+            color: #fff;
+        }
+
+        .pnv-card {
+            background: #fff;
+            border: 1px solid var(--theme-border);
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+            margin-bottom: 16px;
+        }
+
+        .pnv-card-header {
+            background: #fbfcfd;
+            border-bottom: 1px solid var(--theme-border);
+            padding: 14px 16px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .pnv-card-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 900;
+            color: var(--theme-dark);
+        }
+
+        .pnv-card-title i {
+            color: var(--theme-green);
+        }
+
+        .pnv-card-subtitle {
+            font-size: 11px;
+            color: #7a8792;
+            margin-top: 3px;
+        }
+
+        .pnv-card-body {
+            padding: 14px;
+        }
+
+        .pnv-actions {
+            display: flex;
+            gap: 7px;
+            justify-content: flex-end;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .pnv-btn {
+            border: 1px solid transparent;
+            padding: 8px 11px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .18s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            line-height: 1;
+        }
+
+        .pnv-btn-green {
+            background: var(--theme-green);
+            color: #fff;
+            border-color: var(--theme-green);
+        }
+
+        .pnv-btn-green:hover {
+            background: var(--theme-green-dark);
+            border-color: var(--theme-green-dark);
+            color: #fff;
+        }
+
+        .pnv-btn-light {
+            background: #eef3f7;
+            color: var(--theme-dark);
+            border-color: var(--theme-border);
+        }
+
+        .pnv-btn-light:hover {
+            background: #e2e8ed;
+            color: var(--theme-dark);
+        }
+
+        .pnv-btn-red {
+            background: var(--theme-danger);
+            color: #fff;
+            border-color: var(--theme-danger);
+        }
+
+        .pnv-btn-red:hover {
+            background: #c94150;
+            color: #fff;
+            border-color: #c94150;
+        }
+
+        .pnv-stats-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .pnv-stat {
+            background: #fff;
+            border: 1px solid var(--theme-border);
+            padding: 9px 12px;
+            min-width: 135px;
+            box-shadow: 0 3px 9px rgba(0, 0, 0, .04);
+        }
+
+        .pnv-stat-value {
+            display: block;
+            color: var(--theme-green);
+            font-weight: 900;
+            font-size: 19px;
+            line-height: 1;
+        }
+
+        .pnv-stat-label {
+            display: block;
+            font-size: 10px;
+            color: #7a8792;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        .pnv-note {
+            background: #fff5f5;
+            border: 1px solid #ffd4d8;
+            color: #a94442;
+            padding: 9px 11px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .pnv-note i {
+            color: var(--theme-danger);
+        }
+
+        .pnv-table-wrap {
+            border: 1px solid var(--theme-border);
+            overflow: auto;
+            background: #fff;
+        }
+
+
+        .pnv-hidden-sort {
+            display: none !important;
+        }
+
+        table.pnv-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 0;
+            font-size: 11px;
+        }
+
+        .pnv-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: linear-gradient(180deg, rgba(46, 179, 149, 0.16) 0%, rgba(46, 179, 149, 0.28) 100%);
+            color: #1f6f60;
+            border-bottom: 1px solid rgba(46, 179, 149, 0.45);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .25px;
+            font-weight: 900;
+            padding: 10px 9px;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .pnv-table tbody td {
+            padding: 9px;
+            border-bottom: 1px solid #edf1f4;
+            vertical-align: middle;
+            color: var(--theme-dark);
+        }
+
+        .pnv-table tbody tr:hover td {
+            background: rgba(46, 179, 149, 0.055);
+        }
+
+        .pnv-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .pnv-photo {
+            width: 42px;
+            height: 42px;
+            object-fit: cover;
+            border: 1px solid var(--theme-border);
+            background: #f3f6f8;
+        }
+
+        .pnv-main-name {
+            font-weight: 900;
+            color: #263743;
+        }
+
+        .pnv-muted {
+            color: #7a8792;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .pnv-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            font-size: 10px;
+            font-weight: 900;
+            white-space: nowrap;
+            border: 1px solid rgba(46, 179, 149, .35);
+            background: rgba(46, 179, 149, .12);
+            color: #1f6f60;
+        }
+
+        .pnv-badge-danger {
+            background: #fff0f2;
+            color: #b73342;
+            border-color: #ffd1d7;
+        }
+
+        .pnv-table-actions {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            align-items: center;
+            white-space: nowrap;
+        }
+
+        .pnv-action-btn {
+            width: 29px;
+            height: 29px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: .16s;
+            border: 1px solid transparent;
+        }
+
+        .pnv-action-edit {
+            color: var(--theme-green);
+            background: rgba(46, 179, 149, 0.10);
+            border-color: rgba(46, 179, 149, 0.30);
+        }
+
+        .pnv-action-edit:hover {
+            color: #fff;
+            background: var(--theme-green);
+            border-color: var(--theme-green);
+        }
+
+        .pnv-action-delete {
+            color: var(--theme-danger);
+            background: #fff0f2;
+            border-color: #ffd1d7;
+        }
+
+        .pnv-action-delete:hover {
+            color: #fff;
+            background: var(--theme-danger);
+            border-color: var(--theme-danger);
+        }
+
+        .pnv-empty {
+            text-align: center;
+            padding: 32px;
+            color: #7a8792;
+            font-size: 13px;
+        }
+
+        .pnv-form-section {
+            border: 1px solid var(--theme-border);
+            background: #fff;
+            margin-bottom: 12px;
+        }
+
+        .pnv-form-section-header {
+            background: linear-gradient(180deg, rgba(46, 179, 149, 0.12) 0%, rgba(46, 179, 149, 0.20) 100%);
+            border-bottom: 1px solid rgba(46, 179, 149, 0.35);
+            color: #1f6f60;
+            padding: 10px 12px;
+            font-size: 12px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .pnv-form-section-body {
+            padding: 14px;
+        }
+
+        .pnv-form-help {
+            background: rgba(46, 179, 149, 0.08);
+            border-left: 4px solid var(--theme-green);
+            color: #1f6f60;
+            padding: 8px 10px;
+            font-size: 11px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .pnv-save-bar {
+            position: sticky;
+            bottom: 0;
+            background: rgba(255, 255, 255, .97);
+            border: 1px solid var(--theme-border);
+            padding: 10px 12px;
+            margin-top: 15px;
+            box-shadow: 0 -5px 18px rgba(0, 0, 0, .08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            z-index: 60;
+        }
+
+        .pnv-save-info {
+            font-size: 12px;
+            color: #6c757d;
+            font-weight: 700;
+        }
+
+        .pnv-save-actions {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .pnv-page .form-control,
+        .pnv-page input,
+        .pnv-page select,
+        .pnv-page textarea,
+        .pnv-page .btn,
+        .pnv-page .label,
+        .pnv-page .badge,
+        .pnv-page .alert,
+        .pnv-page .ibox,
+        .pnv-page .ibox-title,
+        .pnv-page .ibox-content,
+        .pnv-page .pnv-header,
+        .pnv-page .pnv-card,
+        .pnv-page .pnv-card-header,
+        .pnv-page .pnv-card-body,
+        .pnv-page .pnv-btn,
+        .pnv-page .pnv-stat,
+        .pnv-page .pnv-note,
+        .pnv-page .pnv-table-wrap,
+        .pnv-page .pnv-photo,
+        .pnv-page .pnv-badge,
+        .pnv-page .pnv-action-btn,
+        .pnv-page .pnv-form-section,
+        .pnv-page .pnv-form-section-header,
+        .pnv-page .pnv-form-section-body,
+        .pnv-page .pnv-form-help,
+        .pnv-page .pnv-save-bar {
+            border-radius: 0 !important;
+        }
+
+        .pnv-page .form-control:focus,
+        .pnv-page input:focus,
+        .pnv-page select:focus,
+        .pnv-page textarea:focus {
+            border-color: var(--theme-green) !important;
+            box-shadow: 0 0 0 3px rgba(46, 179, 149, .14) !important;
+            outline: none !important;
+        }
+
+        @media (max-width: 991px) {
+            .pnv-card-header {
+                grid-template-columns: 1fr;
+            }
+
+            .pnv-actions {
+                justify-content: flex-start;
+            }
+
+            .pnv-save-bar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+
+    <div id="wrapper" class="pnv-page">
+        {% if request.user|has_group:'ADMIN Administradores' %}
+            {% include 'administracao/pessoas_nao_vinculadas/barra_lateral.html' %}
+        {% else %}
+            {% include 'barra_lateral/barra_lateral.html' %}
+        {% endif %}
 
         <div id="page-wrapper" class="gray-bg dashbard-1">
-
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
 
             <div class="row wrapper border-bottom white-bg page-heading">
                 <div class="col-lg-10">
                     <h2>ADMINISTRAÇÃO</h2>
                     <ol class="breadcrumb">
                         <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/administracao/">Administração</a>
+                        <li class="breadcrumb-item"><a href="/administracao/">Administração</a></li>
                         <li class="breadcrumb-item active"><strong>Pessoas Não Vinculadas</strong></li>
                     </ol>
                 </div>
-                <div class="col-lg-2">
-                </div>
+                <div class="col-lg-2"></div>
             </div>
 
             <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="pnv-header">
+                    <h1><i class="fa fa-user-friends"></i> Pessoas Não Vinculadas</h1>
+                    <p>Lista de pessoas sem vínculo à Unidade.</p>
+                </div>
 
-                <div class="ibox">
-                    <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                        <h4>PESSOAS NÃO VINCULADAS
-                            <small class="m-l-sm"> Lista de Pessaos sem vínculo à Unidade</small>
-                        </h4>
+                {% if messages %}
+                    <div class="alert alert-success alert-dismissable">
+                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
+                        {% for message in messages %}
+                            <div><i class="fas fa-check"></i> {{ message }}</div>
+                        {% endfor %}
                     </div>
-                    <div class="ibox-content" style="">
+                {% endif %}
 
-                        {% if messages %}
-                            <div class="alert alert-success alert-dismissable">
-                                <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
-                                </button>
-                                {% for message in messages %}
-                                    <i class="fas fa-check"></i> {{ message }}
-                                {% endfor %}
-                            </div>
-                        {% endif %}
+                <div class="pnv-stats-row">
+                    <div class="pnv-stat">
+                        <span class="pnv-stat-value">{{ lista.count }}</span>
+                        <span class="pnv-stat-label">Pessoas listadas</span>
+                    </div>
+                </div>
 
-                        <div class="row">
-                            <div class="col-sm-12">
-                                <span class="text-danger"><i class="fas fa-exclamation-triangle fa-2x"></i> Para apagar um perfil deve contactar o administrador do GesRHU (ESI/SCSI) </span>
-                                <button class="btn btn-danger btn-circle btn-lg float-right" type="button"
-                                        title="Adicionar"
-                                        onclick="location.href = '/administracao/pessoas_nao_vinculadas/adicionar/';">
-                                    <i class="fas fa-plus"></i>
-                                </button>
+                <div class="pnv-card">
+                    <div class="pnv-card-header">
+                        <div>
+                            <h3 class="pnv-card-title">
+                                <i class="fa fa-list"></i> Lista
+                            </h3>
+                            <div class="pnv-card-subtitle">
+                                Consulta e gestão de pessoas sem vínculo à unidade.
                             </div>
                         </div>
-                        <hr>
-                        <div class="table-responsive">
-                            <table id="tabela_pessoas_nao_vinculadas_admin"
-                                   class="table table-hover" style="width: 99.5%">
-                                <thead style="background-color: rgba(95,184,154,0.3)">
+
+                        <div class="pnv-actions">
+                            <button class="pnv-btn pnv-btn-green"
+                                    type="button"
+                                    onclick="location.href = '/administracao/pessoas_nao_vinculadas/adicionar/';">
+                                <i class="fas fa-plus"></i> Adicionar
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pnv-card-body">
+                        <div class="pnv-note">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Para apagar um perfil deve contactar o administrador do GesRU (ESI/SCSI).
+                        </div>
+
+                        <div class="pnv-table-wrap">
+                            <table id="tabela_pessoas_nao_vinculadas_admin" class="pnv-table">
+                                <thead>
                                 <tr>
-                                    <th></th>
-                                    <th style="width: 2%;"></th>
-                                    <th style="width: 5%;">NIM</th>
-                                    <th style="width: 15%;">Posto/Pronome</th>
-                                    <th style="">Nome</th>
-                                    <th style="width: 10%;">Apelido em Uso</th>
-                                    <th style="width: 10%;"></th>
+                                    <th class="pnv-hidden-sort"></th>
+                                    <th style="width: 55px;">Foto</th>
+                                    <th style="width: 8%;">NIM</th>
+                                    <th style="width: 18%;">Posto/Pronome</th>
+                                    <th>Nome</th>
+                                    <th style="width: 14%;">Apelido em Uso</th>
+                                    <th style="width: 90px; text-align: center;">Ações</th>
                                 </tr>
                                 </thead>
+
                                 <tbody>
                                 {% for pessoa_nao_vinculada in lista %}
                                     <tr>
-                                        <td></td>
+                                        <td class="pnv-hidden-sort">{{ forloop.counter }}</td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if pessoa_nao_vinculada.foto %}
-                                                <img style="border-radius: 5px"
-                                                     src="/mediafiles/{{ pessoa_nao_vinculada.foto }}"
-                                                     class="" width="40px"
-                                                     height="40px"
+                                                <img class="pnv-photo"
+                                                     src="{{ pessoa_nao_vinculada.foto.url }}"
+                                                     width="42"
+                                                     height="42"
                                                      alt="Foto">
                                             {% else %}
-                                                <img style="border-radius: 5px"
+                                                <img class="pnv-photo"
                                                      src="{% static "img/fotos/user.png" %}"
-                                                     class="" width="40px"
-                                                     height="40px"
+                                                     width="42"
+                                                     height="42"
                                                      alt="Utilizador">
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if pessoa_nao_vinculada.nim %}
-                                                <b>{{ pessoa_nao_vinculada.nim }}</b>
+                                                <span class="pnv-badge">{{ pessoa_nao_vinculada.nim }}</span>
+                                            {% else %}
+                                                <span class="pnv-muted">—</span>
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if pessoa_nao_vinculada.posto_categoria_civil %}
-                                                <b>{{ pessoa_nao_vinculada.posto_categoria_civil.extenso|upper }}</b>
+                                                <strong>{{ pessoa_nao_vinculada.posto_categoria_civil.extenso|upper }}</strong>
                                             {% elif pessoa_nao_vinculada.pronome_tratamento %}
-                                                <b>{{ pessoa_nao_vinculada.pronome_tratamento.extenso|upper }}</b>
+                                                <strong>{{ pessoa_nao_vinculada.pronome_tratamento.extenso|upper }}</strong>
+                                            {% else %}
+                                                <span class="pnv-muted">—</span>
                                             {% endif %}
-                                        {% if pessoa_nao_vinculada.chefe_da_bmp == True %}
-                                            <br>
-                                            <b class="text-danger">Chefe da Banda Militar Porto</b>
-                                        {% endif %}
+
+                                            {% if pessoa_nao_vinculada.chefe_da_bmp == True %}
+                                                <br>
+                                                <span class="pnv-badge pnv-badge-danger">
+                                                    <i class="fa fa-music"></i> Chefe da Banda Militar Porto
+                                                </span>
+                                            {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if pessoa_nao_vinculada.nome %}
-                                                {{ pessoa_nao_vinculada.nome }}
+                                                <span class="pnv-main-name">{{ pessoa_nao_vinculada.nome }}</span>
+                                            {% else %}
+                                                <span class="pnv-muted">—</span>
                                             {% endif %}
                                         </td>
 
-                                        <td style="vertical-align: middle; ">
+                                        <td>
                                             {% if pessoa_nao_vinculada.apelido_em_uso %}
-                                                {{ pessoa_nao_vinculada.apelido_em_uso }}
+                                                <strong>{{ pessoa_nao_vinculada.apelido_em_uso }}</strong>
+                                            {% else %}
+                                                <span class="pnv-muted">—</span>
                                             {% endif %}
                                         </td>
 
-                                        <td align="center" style="vertical-align: middle;">
-                                            <a title="Editar"
-                                               class="btn btn-primary btn-circle btn-outline"
-                                               href="/administracao/pessoas_nao_vinculadas/{{ pessoa_nao_vinculada.id }}/editar/"><span
-                                                    class="fa fa-edit"></span></a>
-                                            {% if request.user|has_group:'ADMIN Administradores' %}
-                                            <a title="Apagar"
-                                               class="btn btn-danger btn-circle btn-outline"
-                                               onclick="return confirm('Tem a certeza que deseja apagar esta pessoa não vinculada?');"
-                                               href="/administracao/pessoas_nao_vinculadas/{{ pessoa_nao_vinculada.id }}/apagar/">
-                                                <i class="fa fa-times"></i>
-                                            </a>
-                                            {% endif %}
+                                        <td>
+                                            <div class="pnv-table-actions">
+                                                <a title="Editar"
+                                                   class="pnv-action-btn pnv-action-edit"
+                                                   href="/administracao/pessoas_nao_vinculadas/{{ pessoa_nao_vinculada.id }}/editar/">
+                                                    <span class="fa fa-edit"></span>
+                                                </a>
+
+                                                {% if request.user|has_group:'ADMIN Administradores' %}
+                                                    <a title="Apagar"
+                                                       class="pnv-action-btn pnv-action-delete"
+                                                       onclick="return confirm('Tem a certeza que deseja apagar esta pessoa não vinculada?');"
+                                                       href="/administracao/pessoas_nao_vinculadas/{{ pessoa_nao_vinculada.id }}/apagar/">
+                                                        <i class="fa fa-times"></i>
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% empty %}
+                                    <tr>
+                                        <td colspan="7">
+                                            <div class="pnv-empty">
+                                                <i class="fa fa-search"></i>
+                                                Não existem pessoas não vinculadas para apresentar.
+                                            </div>
                                         </td>
                                     </tr>
                                 {% endfor %}
@@ -145,6 +613,7 @@
                     </div>
                 </div>
             </div>
+
             {% include 'footer.html' %}
         </div>
     </div>

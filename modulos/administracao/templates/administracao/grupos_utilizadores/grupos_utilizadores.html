@@ -2,102 +2,826 @@
 {% load static %}
 {% load admin_tags %}
 
-
 {% block content %}
-    <div id="wrapper">
+
+    <style>
+        .grupos-page {
+            --theme-green: #2eb395;
+            --theme-green-dark: #24977d;
+            --theme-dark: #2f4050;
+            --theme-border: #d7dde2;
+            --theme-soft: #f8fafc;
+            --theme-danger: #ed5565;
+            --theme-warning: #f8ac59;
+        }
+
+        .grupos-header {
+            background: linear-gradient(135deg, var(--theme-dark) 0%, var(--theme-green) 100%);
+            color: #fff;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            border-left: 5px solid var(--theme-green);
+            box-shadow: 0 6px 18px rgba(47, 64, 80, 0.18);
+        }
+
+        .grupos-header h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 900;
+            letter-spacing: .2px;
+            color: #fff;
+        }
+
+        .grupos-header p {
+            margin: 4px 0 0 0;
+            font-size: 12px;
+            opacity: .92;
+            color: #fff;
+        }
+
+        .grupos-card {
+            background: #fff;
+            border: 1px solid var(--theme-border);
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+            margin-bottom: 16px;
+        }
+
+        .grupos-card-header {
+            background: #fbfcfd;
+            border-bottom: 1px solid var(--theme-border);
+            padding: 14px 16px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .grupos-card-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 900;
+            color: var(--theme-dark);
+        }
+
+        .grupos-card-title i {
+            color: var(--theme-green);
+        }
+
+        .grupos-card-subtitle {
+            font-size: 11px;
+            color: #7a8792;
+            margin-top: 3px;
+        }
+
+        .grupos-card-body {
+            padding: 14px;
+        }
+
+        .grupos-stats-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .grupos-stat {
+            background: #fff;
+            border: 1px solid var(--theme-border);
+            padding: 9px 12px;
+            min-width: 135px;
+            box-shadow: 0 3px 9px rgba(0, 0, 0, .04);
+        }
+
+        .grupos-stat-value {
+            display: block;
+            color: var(--theme-green);
+            font-weight: 900;
+            font-size: 19px;
+            line-height: 1;
+        }
+
+        .grupos-stat-label {
+            display: block;
+            font-size: 10px;
+            color: #7a8792;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        .grupos-filter {
+            background: #fff;
+            border: 1px solid var(--theme-border);
+            padding: 12px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .05);
+        }
+
+        .grupos-filter-grid {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 8px;
+            align-items: end;
+        }
+
+        .grupos-field-label {
+            font-size: 10px;
+            font-weight: 900;
+            color: #1f6f60;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .grupos-filter input {
+            height: 34px;
+            border: 1px solid #cfd8df;
+            padding: 5px 9px;
+            font-size: 12px;
+            width: 100%;
+            outline: none;
+        }
+
+        .grupos-filter input:focus {
+            border-color: var(--theme-green);
+            box-shadow: 0 0 0 3px rgba(46, 179, 149, .14);
+        }
+
+        .grupos-actions {
+            display: flex;
+            gap: 7px;
+            justify-content: flex-end;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .grupos-btn {
+            border: 1px solid transparent;
+            padding: 8px 11px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .18s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .grupos-btn-green {
+            background: var(--theme-green);
+            color: #fff;
+            border-color: var(--theme-green);
+        }
+
+        .grupos-btn-green:hover {
+            background: var(--theme-green-dark);
+            border-color: var(--theme-green-dark);
+            color: #fff;
+        }
+
+        .grupos-btn-light {
+            background: #eef3f7;
+            color: var(--theme-dark);
+            border-color: var(--theme-border);
+        }
+
+        .grupos-btn-light:hover {
+            background: #e2e8ed;
+            color: var(--theme-dark);
+        }
+
+        .grupos-layout {
+            display: grid;
+            grid-template-columns: 330px 1fr;
+            gap: 14px;
+            align-items: start;
+        }
+
+        .grupos-sidebar {
+            background: #fff;
+            border: 1px solid var(--theme-border);
+            padding: 10px;
+            position: sticky;
+            top: 78px;
+            max-height: calc(100vh - 115px);
+            overflow-y: auto;
+        }
+
+        .grupos-sidebar-title {
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #7a8792;
+            margin: 2px 4px 8px 4px;
+        }
+
+        .grupo-search-js {
+            margin-bottom: 8px;
+        }
+
+        .grupo-search-js input {
+            width: 100%;
+            height: 32px;
+            border: 1px solid #cfd8df;
+            padding: 5px 8px;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .grupo-search-js input:focus {
+            border-color: var(--theme-green);
+            box-shadow: 0 0 0 3px rgba(46, 179, 149, .14);
+        }
+
+        .grupo-link {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 8px;
+            align-items: center;
+            padding: 8px 9px;
+            margin-bottom: 4px;
+            border: 1px solid #e0e6eb;
+            background: #f9fbfc;
+            color: #33414c;
+            text-decoration: none !important;
+            transition: .16s;
+        }
+
+        .grupo-link:hover,
+        .grupo-link.active {
+            border-color: rgba(46, 179, 149, 0.55);
+            background: rgba(46, 179, 149, 0.08);
+            color: #1f6f60;
+        }
+
+        .grupo-name {
+            font-size: 11px;
+            font-weight: 800;
+            line-height: 1.25;
+            word-break: break-word;
+        }
+
+        .grupo-total {
+            font-size: 10px;
+            font-weight: 900;
+            padding: 3px 7px;
+            border: 1px solid rgba(46, 179, 149, .35);
+            background: rgba(46, 179, 149, .12);
+            color: #1f6f60;
+        }
+
+        .grupo-link.sem-grupo .grupo-total {
+            border-color: #ffd1d7;
+            background: #fff0f2;
+            color: #b73342;
+        }
+
+        .active-filter {
+            background: rgba(46, 179, 149, 0.08);
+            border-left: 4px solid var(--theme-green);
+            color: #1f6f60;
+            padding: 9px 11px;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .grupos-table-wrap {
+            border: 1px solid var(--theme-border);
+            overflow: auto;
+            background: #fff;
+        }
+
+        table.grupos-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin: 0;
+            font-size: 11px;
+        }
+
+        .grupos-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: linear-gradient(180deg, rgba(46, 179, 149, 0.16) 0%, rgba(46, 179, 149, 0.28) 100%);
+            color: #1f6f60;
+            border-bottom: 1px solid rgba(46, 179, 149, 0.45);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .25px;
+            font-weight: 900;
+            padding: 10px 9px;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .grupos-table tbody td {
+            padding: 9px;
+            border-bottom: 1px solid #edf1f4;
+            vertical-align: middle;
+            color: var(--theme-dark);
+        }
+
+        .grupos-table tbody tr:hover td {
+            background: rgba(46, 179, 149, 0.055);
+        }
+
+        .grupos-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .user-link {
+            color: #1f6f60;
+            font-weight: 900;
+        }
+
+        .user-link:hover {
+            color: var(--theme-green-dark);
+            text-decoration: underline;
+        }
+
+        .main-name {
+            font-weight: 900;
+            color: #263743;
+        }
+
+        .muted-small {
+            color: #7a8792;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .badge-green,
+        .badge-red,
+        .badge-warning {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            font-size: 10px;
+            font-weight: 900;
+            white-space: nowrap;
+            margin: 2px;
+        }
+
+        .badge-green {
+            border: 1px solid rgba(46, 179, 149, .35);
+            background: rgba(46, 179, 149, .12);
+            color: #1f6f60;
+        }
+
+        .badge-red {
+            border: 1px solid #ffd1d7;
+            background: #fff0f2;
+            color: #b73342;
+        }
+
+        .badge-warning {
+            border: 1px solid #f3ddb3;
+            background: #fff8e8;
+            color: #9b6514;
+        }
+
+
+        .groups-toggle-btn {
+            border: 1px solid rgba(46, 179, 149, 0.30);
+            background: rgba(46, 179, 149, 0.10);
+            color: var(--theme-green);
+            padding: 5px 8px;
+            font-size: 11px;
+            font-weight: 900;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: .16s;
+            white-space: nowrap;
+        }
+
+        .groups-toggle-btn:hover {
+            background: var(--theme-green);
+            border-color: var(--theme-green);
+            color: #fff;
+        }
+
+        .groups-toggle-btn.is-open {
+            background: var(--theme-green);
+            border-color: var(--theme-green);
+            color: #fff;
+        }
+
+        .groups-toggle-btn .fa {
+            width: 11px;
+            text-align: center;
+        }
+
+        .user-groups-row {
+            display: none;
+        }
+
+        .user-groups-row.is-open {
+            display: table-row;
+        }
+
+        .user-groups-row td {
+            background: #fbfcfd !important;
+            border-bottom: 1px solid #d7dde2 !important;
+            padding: 0 !important;
+        }
+
+        .user-groups-detail {
+            padding: 12px 14px;
+            border-left: 4px solid var(--theme-green);
+        }
+
+        .user-groups-detail-title {
+            font-size: 11px;
+            font-weight: 900;
+            color: #1f6f60;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+
+        .user-groups-detail-body {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .action-btn {
+            width: 29px;
+            height: 29px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: .16s;
+            border: 1px solid rgba(46, 179, 149, 0.30);
+            color: var(--theme-green);
+            background: rgba(46, 179, 149, 0.10);
+        }
+
+        .action-btn:hover {
+            color: #fff;
+            background: var(--theme-green);
+            border-color: var(--theme-green);
+        }
+
+        .empty-table {
+            text-align: center;
+            padding: 32px;
+            color: #7a8792;
+            font-size: 13px;
+        }
+
+        .grupos-page .form-control,
+        .grupos-page input,
+        .grupos-page select,
+        .grupos-page textarea,
+        .grupos-page .btn,
+        .grupos-page .label,
+        .grupos-page .badge,
+        .grupos-page .alert,
+        .grupos-page .ibox,
+        .grupos-page .ibox-title,
+        .grupos-page .ibox-content,
+        .grupos-page .grupos-header,
+        .grupos-page .grupos-card,
+        .grupos-page .grupos-card-header,
+        .grupos-page .grupos-card-body,
+        .grupos-page .grupos-filter,
+        .grupos-page .grupos-btn,
+        .grupos-page .grupos-stat,
+        .grupos-page .grupos-sidebar,
+        .grupos-page .grupo-link,
+        .grupos-page .grupo-total,
+        .grupos-page .active-filter,
+        .grupos-page .grupos-table-wrap,
+        .grupos-page .badge-green,
+        .grupos-page .badge-red,
+        .grupos-page .badge-warning,
+        .grupos-page .groups-toggle-btn,
+        .grupos-page .action-btn {
+            border-radius: 0 !important;
+        }
+
+        @media (max-width: 1100px) {
+            .grupos-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .grupos-sidebar {
+                position: relative;
+                top: auto;
+                max-height: none;
+            }
+
+            .grupos-filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .grupos-actions {
+                justify-content: flex-start;
+            }
+        }
+    </style>
+
+    <div id="wrapper" class="grupos-page">
         {% include 'administracao/grupos_utilizadores/barra_lateral.html' %}
+
         <div id="page-wrapper" class="gray-bg dashbard-1">
             <div class="row border-bottom">
                 {% include 'cabecalho_principal.html' %}
             </div>
+
             <div class="row wrapper border-bottom white-bg page-heading">
                 <div class="col-lg-10">
                     <h2>ADMINISTRAÇÃO</h2>
                     <ol class="breadcrumb">
                         <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="#">Administração</a>
+                        <li class="breadcrumb-item"><a href="#">Administração</a></li>
                         <li class="breadcrumb-item active"><strong>Grupos de Utilizadores</strong></li>
                     </ol>
                 </div>
-                <div class="col-lg-2">
-                </div>
+                <div class="col-lg-2"></div>
             </div>
+
             <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="ibox ">
-                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                                <h4>GRUPOS DE UTILIZADORES
-                                    <small class="m-l-sm">Grupo(s) em que o utilizador está inserido</small>
-                                </h4>
+                <div class="grupos-header">
+                    <h1><i class="fa fa-users-cog"></i> Grupos de Utilizadores</h1>
+                    <p>Consulta dos grupos atribuídos aos utilizadores e pesquisa rápida por grupo.</p>
+                </div>
+
+                {% if messages %}
+                    <div class="alert alert-success alert-dismissable">
+                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
+                        {% for message in messages %}
+                            <div><i class="fas fa-check"></i> {{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="grupos-stats-row">
+                    <div class="grupos-stat">
+                        <span class="grupos-stat-value">{{ total_filtrado }}</span>
+                        <span class="grupos-stat-label">Utilizadores listados</span>
+                    </div>
+
+                    <div class="grupos-stat">
+                        <span class="grupos-stat-value">{{ total_base }}</span>
+                        <span class="grupos-stat-label">Total elegível</span>
+                    </div>
+
+                    <div class="grupos-stat">
+                        <span class="grupos-stat-value">{{ total_grupos }}</span>
+                        <span class="grupos-stat-label">Grupos existentes</span>
+                    </div>
+
+                    <div class="grupos-stat">
+                        <span class="grupos-stat-value">{{ total_sem_grupo }}</span>
+                        <span class="grupos-stat-label">Sem grupo</span>
+                    </div>
+                </div>
+
+                <div class="grupos-filter">
+                    <form method="get">
+                        <div class="grupos-filter-grid">
+                            <div>
+                                <div class="grupos-field-label">Pesquisar por nome do grupo</div>
+                                <input type="text"
+                                       name="pesquisa_grupo"
+                                       value="{{ pesquisa_grupo }}"
+                                       placeholder="Ex.: ADMIN Administradores, CCS, Secretaria..."
+                                       autocomplete="off">
                             </div>
-                            <div class="ibox-content">
 
+                            <div class="grupos-actions">
+                                <button type="submit" class="grupos-btn grupos-btn-green">
+                                    <i class="fa fa-search"></i> Pesquisar
+                                </button>
+                            </div>
 
-                                {% if messages %}
-                                    <div class="alert alert-success alert-dismissable">
-                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
-                                        </button>
-                                        {% for message in messages %}
-                                            <i class="fas fa-check"></i> {{ message }}
-                                        {% endfor %}
+                            <div class="grupos-actions">
+                                <button type="button"
+                                        class="grupos-btn grupos-btn-light"
+                                        onclick="location.href='/administracao/pessoas_vinculadas/grupos_utilizadores/';">
+                                    <i class="fa fa-times"></i> Limpar
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="grupos-layout">
+                    <aside class="grupos-sidebar">
+                        <div class="grupos-sidebar-title">
+                            Grupos disponíveis
+                        </div>
+
+                        <div class="grupo-search-js">
+                            <input type="text"
+                                   id="pesquisaRapidaGrupos"
+                                   placeholder="Filtrar esta lista..."
+                                   autocomplete="off">
+                        </div>
+
+                        <a class="grupo-link {% if not grupo_selecionado and not sem_grupo and not pesquisa_grupo %}active{% endif %}"
+                           data-group-name="todos"
+                           href="/administracao/pessoas_vinculadas/grupos_utilizadores/">
+                            <span class="grupo-name">
+                                <i class="fa fa-users"></i> Todos os utilizadores
+                            </span>
+                            <span class="grupo-total">{{ total_base }}</span>
+                        </a>
+
+                        <a class="grupo-link sem-grupo {% if sem_grupo %}active{% endif %}"
+                           data-group-name="sem grupo"
+                           href="/administracao/pessoas_vinculadas/grupos_utilizadores/?sem_grupo=1">
+                            <span class="grupo-name">
+                                <i class="fa fa-exclamation-circle"></i> Sem grupo atribuído
+                            </span>
+                            <span class="grupo-total">{{ total_sem_grupo }}</span>
+                        </a>
+
+                        {% for item in grupos_resumo %}
+                            <a class="grupo-link {% if grupo_selecionado and grupo_selecionado.id == item.grupo.id %}active{% endif %}"
+                               data-group-name="{{ item.grupo.name|lower }}"
+                               href="/administracao/pessoas_vinculadas/grupos_utilizadores/?grupo={{ item.grupo.id }}">
+                                <span class="grupo-name">
+                                    {{ item.grupo.name }}
+                                </span>
+                                <span class="grupo-total">
+                                    {{ item.total }}
+                                </span>
+                            </a>
+                        {% endfor %}
+                    </aside>
+
+                    <main>
+                        <div class="grupos-card">
+                            <div class="grupos-card-header">
+                                <div>
+                                    <h3 class="grupos-card-title">
+                                        <i class="fa fa-list"></i> Utilizadores e grupos atribuídos
+                                    </h3>
+                                    <div class="grupos-card-subtitle">
+                                        As linhas ficam fechadas. Clique em “Ver grupos” para consultar os grupos atribuídos.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grupos-card-body">
+                                {% if grupo_selecionado %}
+                                    <div class="active-filter">
+                                        <i class="fa fa-filter"></i>
+                                        A mostrar utilizadores do grupo:
+                                        <strong>{{ grupo_selecionado.name }}</strong>
+                                    </div>
+                                {% elif pesquisa_grupo %}
+                                    <div class="active-filter">
+                                        <i class="fa fa-search"></i>
+                                        Pesquisa por grupo:
+                                        <strong>{{ pesquisa_grupo }}</strong>
+                                    </div>
+                                {% elif sem_grupo %}
+                                    <div class="active-filter">
+                                        <i class="fa fa-exclamation-circle"></i>
+                                        A mostrar utilizadores sem qualquer grupo atribuído.
+                                    </div>
+                                {% else %}
+                                    <div class="active-filter">
+                                        <i class="fa fa-info-circle"></i>
+                                        A mostrar todos os utilizadores elegíveis.
                                     </div>
                                 {% endif %}
 
-                                <div class="table-responsive">
-                                    <table id="tabela_grupos_utilizadores"
-                                           class="table table-hover">
-                                        <thead style="background-color: rgba(95,184,154,0.3)">
+                                <div class="grupos-table-wrap">
+                                    <table class="grupos-table">
+                                        <thead>
                                         <tr>
-                                            <th>Antiguidade</th>
-                                            <th>NIM</th>
-                                            <th>Posto/Categoria Civil</th>
+                                            <th style="width: 8%;">Antiguidade</th>
+                                            <th style="width: 8%;">NIM</th>
+                                            <th style="width: 8%;">Posto</th>
                                             <th>Nome</th>
-                                            <th>Grupo(s)</th>
-                                            <th></th>
+                                            <th style="width: 12%;">Subunidade</th>
+                                            <th style="width: 16%; text-align: center;">Grupos</th>
+                                            <th style="width: 70px; text-align: center;">Ações</th>
                                         </tr>
                                         </thead>
+
                                         <tbody>
                                         {% for pessoa_vinculada in pessoas_vinculadas %}
                                             <tr>
                                                 <td>
                                                     {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
-                                                        <span style="color: rgba(255,0,0,1)"> {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}</span>
+                                                        <span class="badge-warning">
+                                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="muted-small">—</span>
                                                     {% endif %}
                                                 </td>
 
                                                 <td>
-                                                    <a href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/dados_biograficos/geral/"><b>{{ pessoa_vinculada.user.username }}</b></a>
+                                                    <a class="user-link"
+                                                       href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/dados_biograficos/geral/">
+                                                        {{ pessoa_vinculada.user.username }}
+                                                    </a>
                                                 </td>
 
                                                 <td>
                                                     {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
-                                                        {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                                                        <strong>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</strong>
+                                                    {% else %}
+                                                        <span class="muted-small">—</span>
                                                     {% endif %}
                                                 </td>
 
                                                 <td>
                                                     {% if pessoa_vinculada.nome %}
-                                                    {{ pessoa_vinculada.nome }}
+                                                        <span class="main-name">{{ pessoa_vinculada.nome }}</span>
+                                                    {% else %}
+                                                        <span class="muted-small">—</span>
                                                     {% endif %}
                                                 </td>
 
                                                 <td>
-                                                    {% for grupo in pessoa_vinculada.user.groups.all %}
-                                                        {% if grupo %}
-                                                            <li>{{ grupo }}</li>
-                                                        {% else %}
-                                                            <i class="fa fa-circle text-danger"></i>
-                                                        {% endif %}
-                                                    {% endfor %}
+                                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                                        <span class="badge-green">
+                                                            {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}
+                                                        </span>
+                                                    {% else %}
+                                                        <span class="muted-small">—</span>
+                                                    {% endif %}
                                                 </td>
 
-                                                <td align="center">
-                                                    <a title="Editar"
-                                                       class="btn btn-primary btn-circle btn-outline"
-                                                       href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/editar/"><span
-                                                            class="fa fa-edit"></span>
+                                                <td style="text-align: center;">
+                                                    {% if pessoa_vinculada.user.groups.count %}
+                                                        <button type="button"
+                                                                class="groups-toggle-btn"
+                                                                onclick="toggleUserGroups(this, 'user_groups_{{ pessoa_vinculada.id }}');">
+                                                            <i class="fa fa-plus"></i>
+                                                            Ver grupos
+                                                            <span class="badge-green">
+                                                                {{ pessoa_vinculada.user.groups.count }}
+                                                            </span>
+                                                        </button>
+                                                    {% else %}
+                                                        <button type="button"
+                                                                class="groups-toggle-btn"
+                                                                onclick="toggleUserGroups(this, 'user_groups_{{ pessoa_vinculada.id }}');">
+                                                            <i class="fa fa-plus"></i>
+                                                            Ver grupos
+                                                            <span class="badge-red">0</span>
+                                                        </button>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td style="text-align: center;">
+                                                    <a title="Editar grupos/utilizador"
+                                                       class="action-btn"
+                                                       href="/administracao/pessoas_vinculadas/{{ pessoa_vinculada.id }}/editar/">
+                                                        <span class="fa fa-edit"></span>
                                                     </a>
+                                                </td>
+                                            </tr>
+
+                                            <tr class="user-groups-row" id="user_groups_{{ pessoa_vinculada.id }}">
+                                                <td colspan="7">
+                                                    <div class="user-groups-detail">
+                                                        <div class="user-groups-detail-title">
+                                                            <i class="fa fa-shield"></i>
+                                                            Grupos atribuídos a
+                                                            {% if pessoa_vinculada.nome %}
+                                                                {{ pessoa_vinculada.nome }}
+                                                            {% else %}
+                                                                {{ pessoa_vinculada.user.username }}
+                                                            {% endif %}
+                                                        </div>
+
+                                                        <div class="user-groups-detail-body">
+                                                            {% for grupo in pessoa_vinculada.user.groups.all %}
+                                                                <span class="badge-green">
+                                                                    {{ grupo.name }}
+                                                                </span>
+                                                            {% empty %}
+                                                                <span class="badge-red">
+                                                                    <i class="fa fa-exclamation-circle"></i> Sem grupo atribuído
+                                                                </span>
+                                                            {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td colspan="7">
+                                                    <div class="empty-table">
+                                                        <i class="fa fa-search"></i>
+                                                        Não existem utilizadores para apresentar com este filtro.
+                                                    </div>
                                                 </td>
                                             </tr>
                                         {% endfor %}
@@ -106,9 +830,73 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </main>
                 </div>
             </div>
+
+            {% include 'footer.html' %}
         </div>
     </div>
+
+    <script>
+        function toggleUserGroups(button, rowId) {
+            const row = document.getElementById(rowId);
+
+            if (!row) {
+                return;
+            }
+
+            const icon = button.querySelector('i');
+
+            row.classList.toggle('is-open');
+            button.classList.toggle('is-open');
+
+            if (row.classList.contains('is-open')) {
+                if (icon) {
+                    icon.classList.remove('fa-plus');
+                    icon.classList.add('fa-minus');
+                }
+                button.childNodes.forEach(function (node) {
+                    if (node.nodeType === Node.TEXT_NODE && node.textContent.includes('Ver grupos')) {
+                        node.textContent = ' Ocultar grupos ';
+                    }
+                });
+            } else {
+                if (icon) {
+                    icon.classList.remove('fa-minus');
+                    icon.classList.add('fa-plus');
+                }
+                button.childNodes.forEach(function (node) {
+                    if (node.nodeType === Node.TEXT_NODE && node.textContent.includes('Ocultar grupos')) {
+                        node.textContent = ' Ver grupos ';
+                    }
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const input = document.getElementById('pesquisaRapidaGrupos');
+
+            if (!input) {
+                return;
+            }
+
+            input.addEventListener('keyup', function () {
+                const termo = input.value.trim().toLowerCase();
+                const links = document.querySelectorAll('.grupo-link');
+
+                links.forEach(function (link) {
+                    const nome = link.getAttribute('data-group-name') || '';
+                    const texto = link.innerText.toLowerCase();
+
+                    if (!termo || nome.includes(termo) || texto.includes(termo)) {
+                        link.style.display = '';
+                    } else {
+                        link.style.display = 'none';
+                    }
+                });
+            });
+        });
+    </script>
+
 {% endblock content %}

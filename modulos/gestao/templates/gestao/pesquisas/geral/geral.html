@@ -1,1106 +1,1196 @@
 {% load static %}
+{% load custom_filters %}
 
 <!DOCTYPE html>
 <html lang="pt">
 
 <head>
-
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pesquisas Gerais</title>
 
-    <title>Pesquisas Geral</title>
-
-    {% include 'css.html' %}
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
+    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/style.css" %}">
 
     <style>
-        label input {
-            margin-right: 5px;
-        }
-
         @page {
             size: 29.7cm 21cm;
-            margin: 10mm 10mm 10mm 15mm;
+            margin: 8mm 8mm 8mm 10mm;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: #d8d8d8;
+            font-family: Arial, sans-serif;
+            color: #111;
+            min-height: 100%;
         }
 
         body {
-            background-color: rgba(0, 0, 0, 0.1);
+            padding-top: 112px;
+            padding-bottom: 30px;
         }
 
-        ul {
-            list-style-type: none;
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, #ffffff 0%, #f1f3f5 100%);
+            border-bottom: 1px solid #b8b8b8;
+            padding: 10px 18px;
+            z-index: 999;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .22);
         }
 
-        .titulo input {
-            border: 0;
-            background-color: rgba(0, 0, 0, 0.1);
-            width: 400px;
+        .toolbar-grid {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .toolbar-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #111;
+            line-height: 1.25;
+            text-transform: uppercase;
+        }
+
+        .toolbar-subtitle {
+            font-size: 11px;
+            font-weight: 600;
+            color: #555;
+            margin-top: 2px;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .btn-premium {
+            border: none;
+            border-radius: 5px;
+            padding: 6px 10px;
+            color: #fff;
+            font-size: 12px;
+            line-height: 1;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, .18);
+            transition: .18s;
+        }
+
+        .btn-blue {
+            background: #1c84c6;
+        }
+
+        .btn-blue:hover {
+            background: #17699c;
+        }
+
+        .btn-green {
+            background: #1ab394;
+        }
+
+        .btn-green:hover {
+            background: #148f76;
+        }
+
+        .btn-red {
+            background: #ed5565;
+        }
+
+        .btn-red:hover {
+            background: #c83f4e;
+        }
+
+        .btn-dark {
+            background: #2f4050;
+        }
+
+        .btn-dark:hover {
+            background: #1d2933;
+        }
+
+        .filters-row {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-pill {
+            background: #fff;
+            border: 1px solid #d8d8d8;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            margin: 0;
+            user-select: none;
+        }
+
+        .filter-pill input {
+            margin: 0;
+        }
+
+        .filter-pill:hover {
+            border-color: #1c84c6;
+            box-shadow: 0 1px 4px rgba(28, 132, 198, .2);
+        }
+
+        .toolbar-small {
+            font-size: 11px;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .advanced-panel {
+            margin-top: 8px;
+            background: #fff;
+            border: 1px solid #d4d4d4;
+            border-radius: 8px;
+            padding: 10px;
+            display: none;
+            max-height: 270px;
+            overflow-y: auto;
+        }
+
+        .advanced-panel.open {
+            display: block;
+        }
+
+        .advanced-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #1c84c6;
+            font-weight: 800;
+            margin: 0 0 6px 0;
+        }
+
+        .advanced-section {
+            border-top: 1px solid #eee;
+            padding-top: 8px;
+            margin-top: 8px;
+        }
+
+        .advanced-section:first-child {
+            border-top: none;
+            padding-top: 0;
+            margin-top: 0;
+        }
+
+        .advanced-section label {
+            font-size: 11px;
+            margin-right: 10px;
+            margin-bottom: 4px;
+            font-weight: 500;
+        }
+
+        .advanced-section select,
+        .advanced-section input[type="text"],
+        .advanced-section input[type="number"] {
+            height: 26px;
+            font-size: 11px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            padding: 2px 6px;
+        }
+
+        .page {
+            width: 330mm;
+            min-height: 190mm;
+            margin: 12px auto;
+            padding: 10mm;
+            background: #fff;
+            border-radius: 7px;
+            box-shadow: 0 0 18px rgba(0, 0, 0, .35);
+        }
+
+        .document-header {
             text-align: center;
-            color: rgba(0, 0, 0, 0.6);
+            margin-bottom: 12px;
         }
 
-        div.landscape {
-            margin: 10px auto;
-            padding: 10mm;
-            border: solid 1px black;
-            overflow: hidden;
-            page-break-after: always;
-            background: white;
-            width: 287mm;
+        .document-header h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: .3px;
         }
 
-        div.landscape_tit {
-            background-color: rgba(0, 0, 0, 0);
-            margin: 10px auto;
-            padding: 10mm;
-            border: solid 1px black;
-            overflow: hidden;
-            page-break-after: always;
-            width: 287mm;
+        .document-header h3 {
+            margin: 4px 0 0 0;
+            font-size: 14px;
+            font-weight: 700;
         }
 
-        div.portrait {
-            margin: 10px auto;
-            padding: 10mm;
-            border: solid 1px black;
-            overflow: hidden;
-            page-break-after: always;
-            background: white;
-            width: 200mm;
+        .document-header input {
+            margin-top: 8px;
+            border: none;
+            border-bottom: 1px solid #ccc;
+            background: transparent;
+            width: 85mm;
+            text-align: center;
+            font-size: 13px;
+            color: #333;
+            outline: none;
+            font-weight: 700;
         }
 
-        .input-xs {
-            height: 24px !important;
-            padding: 2px 5px;
-            font-size: 12px;
-            line-height: 1.5;
-            border-radius: 3px;
+        .document-meta {
+            margin-top: 8px;
+            font-size: 10px;
+            color: #666;
         }
 
-        .input-group-xs > .form-control,
-        .input-group-xs > .input-group-addon,
-        .input-group-xs > .input-group-btn > .btn {
-            height: 24px;
-            padding: 1px 5px;
-            font-size: 12px;
-            line-height: 1.5;
+        .stats-bar {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin: 10px 0 12px 0;
+            flex-wrap: wrap;
         }
 
-        @media print {
-            div.landscape {
-                margin: 0;
-                padding: 0;
-                border: none;
-                background: none;
-            }
-
-            div.landscape_tit {
-                margin: 0;
-                padding: 0;
-                border: none;
-                background: none;
-            }
-
-            div.portrait {
-                margin: 0;
-                padding: 0;
-                border: none;
-                background: none;
-            }
-
-            .pagebreak {
-                page-break-before: always;
-            }
-
-            #nao_imprimir {
-                display: none;
-            }
-
-            ::-webkit-input-placeholder { /* WebKit browsers */
-                color: transparent;
-            }
-
-            :-moz-placeholder { /* Mozilla Firefox 4 to 18 */
-                color: transparent;
-            }
-
-            ::-moz-placeholder { /* Mozilla Firefox 19+ */
-                color: transparent;
-            }
-
-            :-ms-input-placeholder { /* Internet Explorer 10+ */
-                color: transparent;
-            }
-
+        .stat-card {
+            border: 1px solid #e5e5e5;
+            background: #fafafa;
+            border-radius: 8px;
+            padding: 6px 12px;
+            min-width: 90px;
+            text-align: center;
         }
 
-        .cima {
-            vertical-align: top;
+        .stat-number {
+            display: block;
+            font-size: 17px;
+            font-weight: 900;
+            color: #1c84c6;
+            line-height: 1;
         }
 
-    </style>
+        .stat-label {
+            display: block;
+            font-size: 9px;
+            color: #777;
+            text-transform: uppercase;
+            margin-top: 3px;
+            font-weight: 700;
+        }
 
-    <style>
-        .tb_geral {
-            -webkit-print-color-adjust: exact;
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .tb-pesquisa {
+            width: 100%;
             border-collapse: collapse;
             border-spacing: 0;
-            background-color: white;
+            background: #fff;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
 
-        .tb_geral td {
-            font-family: Arial, sans-serif;
-            font-size: 10px;
-            padding: 0px 0px;
-            border-style: solid;
-            border-width: 0px;
-            overflow: hidden;
-            word-break: normal;
-            border-color: red;
-        }
-
-        .tb_geral .hei6 {
-            height: 22px;
-        }
-
-        .tb_geral .fakebor {
-            width: 20mm;
-            background-color: rgba(0, 0, 0, 0.2);
-        }
-
-        .tb_geral .verticali {
-            -ms-writing-mode: tb-rl;
-            -webkit-writing-mode: vertical-rl;
-            writing-mode: vertical-rl;
-            transform: rotate(180deg);
+        .tb-pesquisa thead th {
+            background: #f3f6f8;
+            color: #1c4f70;
+            font-size: 9px;
+            text-transform: uppercase;
+            border: 1px solid #b9c4cc;
+            padding: 5px 6px;
+            vertical-align: middle;
             white-space: nowrap;
         }
 
-        .tb_geral .verticali2 {
-            -ms-writing-mode: tb-rl;
-            -webkit-writing-mode: vertical-rl;
-            writing-mode: vertical-rl;
-            transform: rotate(0deg);
-            white-space: nowrap;
+        .tb-pesquisa tbody td {
+            font-size: 9px;
+            border: 1px solid #d0d0d0;
+            padding: 5px 6px;
+            vertical-align: middle;
+            line-height: 1.25;
         }
 
-        .tb_geral .bortop {
-            height: 25px;
+        .tb-pesquisa tbody tr:nth-child(even) td {
+            background: #fbfbfb;
         }
 
-        .tb_geral .borrig {
-            width: 25px;
+        .cell-empty {
+            color: #aaa;
         }
 
-        .tb_geral .fon24 {
-            font-size: 24px;
+        .foto-pessoa {
+            width: 38px;
+            height: 38px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid #ddd;
         }
 
-        .tb_geral .fon16 {
+        .foto-placeholder {
+            width: 38px;
+            height: 38px;
+            border-radius: 6px;
+            background: #f2f2f2;
+            border: 1px solid #ddd;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #aaa;
             font-size: 16px;
         }
 
-        .tb_geral .fon14 {
-            font-size: 14px;
+        .no-results {
+            text-align: center;
+            padding: 30px;
+            color: #888;
+            font-size: 13px;
+            border: 1px dashed #ccc;
+            border-radius: 8px;
+            background: #fafafa;
         }
 
-        .tb_geral .fon12 {
-            font-size: 12px;
+        .export-only-title {
+            display: none;
         }
 
-        .tb_geral .fon11 {
+        @media print {
+            html, body {
+                background: #fff;
+                margin: 0;
+                padding: 0;
+            }
+
+            .top-bar,
+            #nao_imprimir {
+                display: none !important;
+            }
+
+            .page {
+                width: auto;
+                min-height: auto;
+                margin: 0;
+                padding: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            .table-wrap {
+                overflow: visible;
+            }
+
+            .tb-pesquisa thead th {
+                background: #f3f6f8 !important;
+            }
+
+            .tb-pesquisa tbody tr:nth-child(even) td {
+                background: #fbfbfb !important;
+            }
+
+            .document-header input {
+                border: none;
+            }
+        }
+    </style>
+    <style>
+        .advanced-panel {
+            margin-top: 10px;
+            background: #f8fafc;
+            border: 1px solid #cfd8df;
+            border-radius: 10px;
+            padding: 10px;
+            display: none;
+            max-height: 430px;
+            overflow-y: auto;
+        }
+
+        .advanced-panel.open {
+            display: block;
+        }
+
+        .filters-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 10px;
+        }
+
+        .filters-menu {
+            background: #ffffff;
+            border: 1px solid #d8e0e6;
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .filters-menu-title {
             font-size: 11px;
+            font-weight: 800;
+            color: #2f4050;
+            text-transform: uppercase;
+            margin-bottom: 7px;
         }
 
-        .tb_geral .fon10 {
-            font-size: 10px;
-        }
-
-        .tb_geral .fon9 {
-            font-size: 9px;
-        }
-
-        .tb_geral .fon8 {
-            font-size: 8px;
-        }
-
-        .tb_geral .fon9 {
-            font-size: 7px;
-        }
-
-        .tb_geral .bld {
-            font-weight: bold;
-        }
-
-        .tb_geral .ver_bot {
-            vertical-align: bottom;
-        }
-
-        .tb_geral .ver_top {
-            vertical-align: top;
-        }
-
-        .tb_geral .ver_mid {
-            vertical-align: middle;
-        }
-
-        .tb_geral .ali_rig {
-            text-align: right;
-        }
-
-        .tb_geral .ali_left {
+        .filter-tab-btn {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            border-radius: 6px;
             text-align: left;
+            padding: 7px 8px;
+            font-size: 11px;
+            color: #495057;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 3px;
         }
 
-        .tb_geral .ali_cen {
-            text-align: center;
+        .filter-tab-btn i {
+            width: 15px;
+            color: #1c84c6;
         }
 
-        .tb_geral .nrs {
-            font-size: 7px;
-            vertical-align: top;
-            text-align: left;
-            padding-left: 2px;
+        .filter-tab-btn.active,
+        .filter-tab-btn:hover {
+            background: #eaf4fb;
+            color: #1c4f70;
         }
 
-        .tb_geral .xxx {
-            font-size: 12px;
-            vertical-align: middle;
-            text-align: center;
-            font-weight: bold;
-        }
-
-        .tb_geral .bt1 {
-            border-top: 1px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .b1 {
-            border: 1px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .br1 {
-            border-right: 1px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .bb1 {
-            border-bottom: 1px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .bl1 {
-            border-left: 1px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .b2 {
-            border: 2px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .bt2 {
-            border-top: 2px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .br2 {
-            border-right: 2px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .bb2 {
-            border-bottom: 2px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .bl2 {
-            border-left: 2px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .bt3 {
-            border-top: 3px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .br3 {
-            border-right: 3px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .bb3 {
-            border-bottom: 3px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .bl3 {
-            border-left: 3px solid rgba(0, 0, 0, 1);
-        }
-
-        .tb_geral .pdt2 {
-            padding-top: 2px;
-        }
-
-        .tb_geral .pdr2 {
-            padding-right: 2px;
-        }
-
-        .tb_geral .pdb2 {
-            padding-bottom: 2px;
-        }
-
-        .tb_geral .pdl2 {
-            padding-left: 2px;
-        }
-
-        .tb_geral .pd10 {
+        .filters-content {
+            background: #ffffff;
+            border: 1px solid #d8e0e6;
+            border-radius: 8px;
             padding: 10px;
         }
 
+        .filter-tab {
+            display: none;
+        }
 
+        .filter-tab.active {
+            display: block;
+        }
+
+        .filter-card-title {
+            font-size: 12px;
+            font-weight: 900;
+            color: #1c4f70;
+            text-transform: uppercase;
+            margin-bottom: 9px;
+            border-bottom: 1px solid #e5eaee;
+            padding-bottom: 6px;
+        }
+
+        .filter-card-subtitle {
+            font-size: 10px;
+            color: #6c757d;
+            margin-top: -4px;
+            margin-bottom: 8px;
+        }
+
+        .filter-options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+            gap: 5px;
+        }
+
+        .filter-options-grid-wide {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 5px;
+        }
+
+        .filter-option {
+            background: #f9fafb;
+            border: 1px solid #e1e6ea;
+            border-radius: 6px;
+            padding: 5px 7px;
+            font-size: 11px;
+            line-height: 1.2;
+            margin: 0;
+            cursor: pointer;
+            min-height: 28px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .filter-option:hover {
+            border-color: #1c84c6;
+            background: #f0f8fd;
+        }
+
+        .filter-option input {
+            margin: 0;
+        }
+
+        .filter-mini-section {
+            margin-bottom: 12px;
+        }
+
+        .filter-mini-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .filter-mini-title {
+            font-size: 10px;
+            font-weight: 800;
+            color: #2f4050;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .filter-field-row {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            gap: 8px;
+            align-items: start;
+            margin-bottom: 8px;
+        }
+
+        .filter-field-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #2f4050;
+            padding-top: 5px;
+            text-transform: uppercase;
+        }
+
+        .filters-content select,
+        .filters-content input[type="text"],
+        .filters-content input[type="number"] {
+            width: 100%;
+            max-width: 420px;
+            height: 28px;
+            border-radius: 5px;
+            border: 1px solid #cbd3da;
+            padding: 3px 7px;
+            font-size: 11px;
+            background: #fff;
+        }
+
+        .filter-warning {
+            background: #fff8e5;
+            border: 1px solid #f3d58a;
+            color: #7a5a00;
+            border-radius: 6px;
+            padding: 7px 9px;
+            font-size: 11px;
+            margin-top: 8px;
+        }
+
+        @media print {
+            .advanced-panel {
+                display: none !important;
+            }
+        }
+
+        .descricao-documento-print {
+            display: none;
+            margin-top: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        @media print {
+            .descricao-documento {
+                display: none !important;
+            }
+
+            .descricao-documento-print {
+                display: block;
+            }
+
+            .descricao-documento-print:empty {
+                display: none !important;
+            }
+
+            .stats-bar {
+                display: none !important;
+            }
+        }
     </style>
 
 </head>
+
 <body>
 
-<div id="nao_imprimir" class="landscape_tit" style="font-size: x-small">
-
-    <form method="get" id="">
-
-        <table style="width: 100%">
-            <tr>
-                <td style="width: 16%">
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_foto"> Foto</label>
-                </td>
-                <td style="width: 16%">
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_regime"> Regime</label>
-                </td>
-                <td style="width: 16%">
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_morada"> Morada</label>
-                </td>
-                <td style="width: 17%">
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_cc"> Nº CC</label>
-                </td>
-                <td style="width: 16%">
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_bim_cim"> BIM/CIM (Val.)</label>
-                </td>
-                <td style="width: 19%">
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_aniversarios"> Aniversários Ordenados</label>
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_nim"> NIM</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_qualificacao"> Qualificação</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_telemovel_telefone">Telefone/Telemóvel</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_id_fiscal"> Nº Id. Fiscal</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_adm"> Nº ADM (Val.)</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_gmp_agpsp"> GMP/AGPSP</label>
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_posto"> Posto</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_subunidade"> Subunidade</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_email"> Email</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_seg_social"> Nº Seg. Social</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_carta_conducao_militar"> Carta Cond. Militar (Val.)</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_estatuto_trab_estudante"> Estatuto Trab./Estudante</label>
-                </td>
-            </tr>
-            <tr>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_nome"> Nome</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_funcao_organica">Função Orgânica</label>
-                </td>
-                <td>
-
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_utente"> Nº Utente</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_carta_conducao_civil"> Carta Cond. Civil (Val.)</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_hab_literarias"> Habilitações Literárias</label>
-                </td>
-            </tr>
-            <tr>
-                <td>
-
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_impedimento"> Função/Impedimento</label>
-                </td>
-                <td>
-
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_data_nascimento"> Data/Nascimento</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_lista_cat_cartas_conducao"> Lista Cartas Condução</label>
-                </td>
-                <td>
-                    <label class="i-checks"><input type="checkbox" value="1" name="get_nr_ordem"> Nº de Ordem</label>
-                </td>
-            </tr>
-        </table>
-
-        <div class="ibox collapsed">
-            <div class="ibox-title">
-                <h5><a class="collapse-link">Filtros extra</a></h5>
-                <div class="ibox-tools">
-                    <a class="collapse-link">
-                        <i class="fa fa-chevron-up"></i>
-                    </a>
-                    <a class="close-link">
-                        <i class="fa fa-times"></i>
-                    </a>
+<div class="top-bar" id="nao_imprimir">
+    <form method="get" id="formPesquisaGeral">
+        <div class="toolbar-grid">
+            <div>
+                <div class="toolbar-title">
+                    {{ titulo_unidade }} · {{ subtitulo }}
+                </div>
+                <div class="toolbar-subtitle">
+                    Pré-visualização dinâmica · Pesquisa geral
                 </div>
             </div>
-            <div class="ibox-content" style="display: none;">
-                {% if rtm == 1 or ccs == 1 %}
-                    {% for choice in pessoas_vinculadas_filter.form.postos_categorias_civis %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }} {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                {% endif %}
-                {% if btm == 1 or btm_ccs == 1 %}
-                    {% for choice in pessoas_vinculadas_filter.form.postos_categorias_civis_so_militares_btm %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }} {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                {% endif %}
-                {% if compge == 1 or btm_ctm == 1 or btm_ctmap == 1 %}
-                    {% for choice in pessoas_vinculadas_filter.form.postos_categorias_civis_sub_sem_civis %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }} {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                {% endif %}
-                <hr>
 
-                {% if rtm == 1 or ccs == 1 %}
-                    {% for choice in pessoas_vinculadas_filter.form.forma_prestacao_servico %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                {% endif %}
+            <div class="toolbar-actions">
+                <button type="submit" class="btn-premium btn-green">
+                    <i class="fa fa-search"></i> Gerar
+                </button>
 
-                {% if compge == 1 or btm == 1 or btm_ccs == 1 or btm_ctm == 1 or btm_ctmap == 1 %}
-                    {% for choice in pessoas_vinculadas_filter.form.forma_prestacao_servico_so_militares %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                {% endif %}
-                <hr>
+                <button type="button" class="btn-premium btn-dark" onclick="toggleAdvancedFilters();">
+                    <i class="fa fa-sliders-h"></i> Filtros
+                </button>
 
-                {% if rtm == 1 or ccs == 1 %}
-                    {% for choice in pessoas_vinculadas_filter.form.situacoes_atuais %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                    <hr>
-                {% endif %}
+                <button type="button" class="btn-premium btn-blue" onclick="imprimirPesquisaGeral();">
+                    <i class="fa fa-print"></i> Imprimir/PDF
+                </button>
 
-                {% if rtm == 1 %}
-                    {% for choice in pessoas_vinculadas_filter.form.subunidade_rtm_v2 %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                    <span class=" text-navy"
-                          style="vertical-align: top">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>ORGÂNICO?</b>&nbsp;&nbsp;&nbsp;</span>
-                    {% for choice in pessoas_vinculadas_filter.form.estado_maior %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                    <hr>
-                {% endif %}
+                <button type="button" class="btn-premium btn-blue" onclick="exportToWord('documentoPesquisaGeral', 'Pesquisa_Geral');">
+                    <i class="fa fa-file-word"></i> Word
+                </button>
 
+                <button type="button" class="btn-premium btn-green" onclick="exportTableToExcel('tabelaPesquisaGeral', 'Pesquisa_Geral');">
+                    <i class="fa fa-file-excel"></i> Excel
+                </button>
 
-                {% if btm == 1 %}
-                    {% for choice in pessoas_vinculadas_filter.form.subunidade_rtm_v1 %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                    <span class=" text-navy"
-                          style="vertical-align: top">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>ORGÂNICO?</b>&nbsp;&nbsp;&nbsp;</span>
-                    {% for choice in pessoas_vinculadas_filter.form.estado_maior %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                    <hr>
-                {% endif %}
-
-
-                {% if ccs == 1 or btm_ccs == 1 %}
-                    <span class=" text-navy"
-                          style="vertical-align: top">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b>ORGÂNICO?</b>&nbsp;&nbsp;&nbsp;</span>
-                    {% for choice in pessoas_vinculadas_filter.form.estado_maior %}
-                        <label class="form-check-inline">
-                            {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                        </label>
-                    {% endfor %}
-                    <hr>
-                {% endif %}
-
-                <table>
-                    <tr style="">
-                        <td class="cima" style="width: 20mm; padding-top: 5px;"> CURSO</td>
-                        <td class="" style="padding-top: 5px;">
-                            {{ pessoas_vinculadas_filter.form.curso }}
-                        </td>
-                    </tr>
-                </table>
-                <hr>
-                <table>
-                    <tr style="">
-                        <td class="cima" style="width: 48mm; padding-top: 5px;"> CARTAS CONDUÇÃO/CATEGORIA</td>
-                        <td class="" style="padding-top: 5px;">
-                            {% for choice in pessoas_vinculadas_filter.form.categoria_carta_conducao %}
-                                <label class="form-check-inline">
-                                    {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                                </label>
-                            {% endfor %}
-                        </td>
-                    </tr>
-                </table>
-                <hr>
-                <table>
-                    <tr style="">
-                        <td class="cima" style="width: 30mm; padding-top: 5px;"> ANIVERSÁRIO/MÊS</td>
-                        <td class="" style="width: 300mm; padding-top: 5px;">
-                            {% for choice in pessoas_vinculadas_filter.form.mes_aniversario %}
-                                <label class="form-check-inline">
-                                    {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                                </label>
-                            {% endfor %}
-                        </td>
-                    </tr>
-                </table>
-                <hr>
-                <table>
-                    <tr>
-                        <td style="width: 65mm;">
-                            <table>
-                                <tr style="">
-                                    <td class="cima" style="width: 15mm; padding-top: 5px;"> ESTUDA?</td>
-                                    <td class="" style="padding-top: 5px;">
-                                        {% for choice in pessoas_vinculadas_filter.form.estuda %}
-                                            <label class="form-check-inline">
-                                                {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                                            </label>
-                                        {% endfor %}
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                        <td style="width: 105mm;">
-                            <table>
-                                <tr style="">
-                                    <td class="cima" style="width: 54mm; padding-top: 5px;"> ESTATUTO TRABALHADOR/ESTUDANTE?</td>
-                                    <td class="" style="padding-top: 5px;">
-                                        {% for choice in pessoas_vinculadas_filter.form.estatuto_trabalhador_estudante %}
-                                            <label class="form-check-inline">
-                                                {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                                            </label>
-                                        {% endfor %}
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                        <td style="width: 100mm;">
-                            <table>
-                                <tr style="">
-                                    <td class="cima" style="width: 32mm; padding-top: 5px;"> DISPENSA DE HORAS?</td>
-                                    <td class="" style="padding-top: 5px;">
-                                        {% for choice in pessoas_vinculadas_filter.form.dispensa_horas %}
-                                            <label class="form-check-inline">
-                                                {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                                            </label>
-                                        {% endfor %}
-                                    </td>
-                                </tr>
-                            </table>
-                        </td>
-                    </tr>
-                </table>
+                <button type="button" class="btn-premium btn-red" onclick="limparPesquisa();">
+                    <i class="fa fa-times"></i> Limpar
+                </button>
             </div>
         </div>
 
-        <button type="submit" class="btn btn-success btn-outline btn-xs">
-            <i class="fa fa-arrow-alt-right"></i> Filtrar
-        </button>
-        <button id="limpar_campos" class="btn btn-success btn-primary btn-outline btn-xs" type="button">
-            <i class="fa fa-times"></i>
-        </button>
+        <div class="filters-row">
+            <span class="toolbar-small">
+                <i class="fa fa-columns"></i> Colunas:
+            </span>
 
-        <br>
-        <hr>
-        <a href="#" class="btn btn-success btn-xs float-right" onclick="Export2Doc('exportContent', 'Listagem');"> <i class="fa fa-file-word"></i> Exportar</a>
-        <span class="float-right">&nbsp;</span>
-        <a href="#" class="btn btn-primary btn-xs float-right" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</a>
+            {% for grupo, colunas in colunas_por_grupo.items %}
+                {% for coluna in colunas %}
+                    <label class="filter-pill">
+                        <input type="checkbox"
+                               name="{{ coluna.param }}"
+                               value="1"
+                               {% if coluna.ativa %}checked{% endif %}>
+                        {{ coluna.label }}
+                    </label>
+                {% endfor %}
+            {% endfor %}
+        </div>
+
+        <div class="advanced-panel" id="advancedPanel">
+            <div class="filters-layout">
+
+                <div class="filters-menu">
+                    <div class="filters-menu-title">
+                        <i class="fa fa-filter"></i> Filtros extra
+                    </div>
+
+                    <button type="button" class="filter-tab-btn active" data-tab="tab-postos">
+                        <i class="fa fa-user-shield"></i> Postos
+                    </button>
+
+                    <button type="button" class="filter-tab-btn" data-tab="tab-carreira">
+                        <i class="fa fa-id-badge"></i> Carreira
+                    </button>
+
+                    {% if rtm == 1 or btm == 1 or ccs == 1 or btm_ccs == 1 %}
+                        <button type="button" class="filter-tab-btn" data-tab="tab-colocacao">
+                            <i class="fa fa-sitemap"></i> Colocação
+                        </button>
+                    {% endif %}
+
+                    <button type="button" class="filter-tab-btn" data-tab="tab-formacao">
+                        <i class="fa fa-graduation-cap"></i> Formação
+                    </button>
+
+                    <button type="button" class="filter-tab-btn" data-tab="tab-cartas">
+                        <i class="fa fa-id-card"></i> Cartas
+                    </button>
+
+                    <button type="button" class="filter-tab-btn" data-tab="tab-aniversarios">
+                        <i class="fa fa-birthday-cake"></i> Aniversários
+                    </button>
+                </div>
+
+                <div class="filters-content">
+
+                    <!-- POSTOS -->
+                    <div class="filter-tab active" id="tab-postos">
+                        <div class="filter-card-title">
+                            Postos / Categorias Civis
+                        </div>
+
+                        <div class="filter-card-subtitle">
+                            Apenas aparecem aqui os postos configurados no admin em
+                            <b>Postos/Categorias Civis visíveis nos filtros</b>.
+                        </div>
+
+                        <div class="filter-options-grid">
+                            {% if rtm == 1 or ccs == 1 %}
+                                {% for choice in pessoas_vinculadas_filter.form.postos_categorias_civis %}
+                                    <label class="filter-option">
+                                        {{ choice.tag }} {{ choice.choice_label }}
+                                    </label>
+                                    {% empty %}
+                                    <div class="filter-warning">
+                                        Não existem postos configurados para aparecer nos filtros.
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+
+                            {% if btm == 1 or btm_ccs == 1 %}
+                                {% for choice in pessoas_vinculadas_filter.form.postos_categorias_civis_so_militares_btm %}
+                                    <label class="filter-option">
+                                        {{ choice.tag }} {{ choice.choice_label }}
+                                    </label>
+                                    {% empty %}
+                                    <div class="filter-warning">
+                                        Não existem postos configurados para aparecer nos filtros.
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+
+                            {% if compge == 1 or btm_ctm == 1 or btm_ctmap == 1 %}
+                                {% for choice in pessoas_vinculadas_filter.form.postos_categorias_civis_sub_sem_civis %}
+                                    <label class="filter-option">
+                                        {{ choice.tag }} {{ choice.choice_label }}
+                                    </label>
+                                    {% empty %}
+                                    <div class="filter-warning">
+                                        Não existem postos configurados para aparecer nos filtros.
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- CARREIRA -->
+                    <div class="filter-tab" id="tab-carreira">
+                        <div class="filter-card-title">
+                            Carreira / Situação
+                        </div>
+
+                        <div class="filter-mini-section">
+                            <div class="filter-mini-title">Forma de prestação de serviço</div>
+
+                            <div class="filter-options-grid-wide">
+                                {% if rtm == 1 or ccs == 1 %}
+                                    {% for choice in pessoas_vinculadas_filter.form.forma_prestacao_servico %}
+                                        <label class="filter-option">
+                                            {{ choice.tag }} {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                {% endif %}
+
+                                {% if compge == 1 or btm == 1 or btm_ccs == 1 or btm_ctm == 1 or btm_ctmap == 1 %}
+                                    {% for choice in pessoas_vinculadas_filter.form.forma_prestacao_servico_so_militares %}
+                                        <label class="filter-option">
+                                            {{ choice.tag }} {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if rtm == 1 or ccs == 1 %}
+                            <div class="filter-mini-section">
+                                <div class="filter-mini-title">Situação atual</div>
+
+                                <div class="filter-options-grid-wide">
+                                    {% for choice in pessoas_vinculadas_filter.form.situacoes_atuais %}
+                                        <label class="filter-option">
+                                            {{ choice.tag }} {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- COLOCAÇÃO -->
+                    <div class="filter-tab" id="tab-colocacao">
+                        <div class="filter-card-title">
+                            Colocação / Orgânico
+                        </div>
+
+                        {% if rtm == 1 %}
+                            <div class="filter-mini-section">
+                                <div class="filter-mini-title">Subunidade</div>
+
+                                <div class="filter-options-grid-wide">
+                                    {% for choice in pessoas_vinculadas_filter.form.subunidade_rtm_v2 %}
+                                        <label class="filter-option">
+                                            {{ choice.tag }} {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="filter-mini-section">
+                                <div class="filter-mini-title">Orgânico?</div>
+
+                                <div class="filter-options-grid-wide">
+                                    {% for choice in pessoas_vinculadas_filter.form.estado_maior %}
+                                        <label class="filter-option">
+                                            {{ choice.tag }} {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        {% if btm == 1 %}
+                            <div class="filter-mini-section">
+                                <div class="filter-mini-title">Subunidade BTM</div>
+
+                                <div class="filter-options-grid-wide">
+                                    {% for choice in pessoas_vinculadas_filter.form.subunidade_rtm_v1 %}
+                                        <label class="filter-option">
+                                            {{ choice.tag }} {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <div class="filter-mini-section">
+                                <div class="filter-mini-title">Orgânico?</div>
+
+                                <div class="filter-options-grid-wide">
+                                    {% for choice in pessoas_vinculadas_filter.form.estado_maior %}
+                                        <label class="filter-option">
+                                            {{ choice.tag }} {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        {% if ccs == 1 or btm_ccs == 1 %}
+                            <div class="filter-mini-section">
+                                <div class="filter-mini-title">Orgânico?</div>
+
+                                <div class="filter-options-grid-wide">
+                                    {% for choice in pessoas_vinculadas_filter.form.estado_maior %}
+                                        <label class="filter-option">
+                                            {{ choice.tag }} {{ choice.choice_label }}
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- FORMAÇÃO -->
+                    <div class="filter-tab" id="tab-formacao">
+                        <div class="filter-card-title">
+                            Formação / Cursos / Trabalhador-Estudante
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Curso</div>
+                            <div>
+                                {{ pessoas_vinculadas_filter.form.curso }}
+                            </div>
+                        </div>
+
+                        <div class="filter-mini-section">
+                            <div class="filter-mini-title">Estuda?</div>
+
+                            <div class="filter-options-grid-wide">
+                                {% for choice in pessoas_vinculadas_filter.form.estuda %}
+                                    <label class="filter-option">
+                                        {{ choice.tag }} {{ choice.choice_label }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="filter-mini-section">
+                            <div class="filter-mini-title">Estatuto trabalhador-estudante?</div>
+
+                            <div class="filter-options-grid-wide">
+                                {% for choice in pessoas_vinculadas_filter.form.estatuto_trabalhador_estudante %}
+                                    <label class="filter-option">
+                                        {{ choice.tag }} {{ choice.choice_label }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="filter-mini-section">
+                            <div class="filter-mini-title">Dispensa de horas?</div>
+
+                            <div class="filter-options-grid-wide">
+                                {% for choice in pessoas_vinculadas_filter.form.dispensa_horas %}
+                                    <label class="filter-option">
+                                        {{ choice.tag }} {{ choice.choice_label }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARTAS -->
+                    <div class="filter-tab" id="tab-cartas">
+                        <div class="filter-card-title">
+                            Cartas de condução / Categorias
+                        </div>
+
+                        <div class="filter-options-grid-wide">
+                            {% for choice in pessoas_vinculadas_filter.form.categoria_carta_conducao %}
+                                <label class="filter-option">
+                                    {{ choice.tag }} {{ choice.choice_label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- ANIVERSÁRIOS -->
+                    <div class="filter-tab" id="tab-aniversarios">
+                        <div class="filter-card-title">
+                            Aniversário / Mês
+                        </div>
+
+                        <div class="filter-options-grid-wide">
+                            {% for choice in pessoas_vinculadas_filter.form.mes_aniversario %}
+                                <label class="filter-option">
+                                    {{ choice.tag }} {{ choice.choice_label }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
     </form>
 </div>
 
-<div class="landscape">
+<div class="page" id="documentoPesquisaGeral">
+    <div class="document-header">
+        <h2>{{ titulo_unidade }}</h2>
+        <h3>{{ subtitulo }}</h3>
 
+        <input type="text"
+               id="tituloDocumento"
+               class="descricao-documento"
+               placeholder="Coloque aqui uma descrição..."
+               value="">
 
-    <div class="row">
-        <div class="col-sm-12" style="text-align: center">
-            <h2>REGIMENTO DE TRANSMISSÕES</h2>
-            <h3>
-                {% if btm == 1 %}BATALHÃO DE TRANSMISSÕES{% endif %}
-                {% if ccs == 1 %}COMPANHIA DE COMANDO E SERVIÇOS{% endif %}
-                {% if compge == 1 %}COMPANHIA DE GUERRA ELETRÓNICA{% endif %}
-                {% if btm_ccs == 1 %}COMPANHIA DE COMANDO E SERVIÇOS/BTM{% endif %}
-                {% if btm_ctm == 1 %}COMPANHIA DE TRANSMISSÕES{% endif %}
-                {% if btm_ctmap == 1 %}COMPANHIA DE TRANSMISSÕES DE APOIO{% endif %}
-            </h3>
-            <h4><b class="titulo"><input placeholder="Coloque aqui uma descrição..." type="text"></b></h4>
-            {% now 'l' %}, {% now 'd' %} de {% now 'F' %} de {% now 'Y' %}
-            <br>
-            <br>
+        <div id="descricaoDocumentoPrint" class="descricao-documento-print"></div>
+
+        <div class="document-meta">
+            Gerado em {% now "d/m/Y" %} às {% now "H:i" %}
         </div>
     </div>
-    <div class="row">
-        <div class="col-sm-12" id="exportContent">
-            <table class="tb_geral table table-hover" id="">
+
+    {% if linhas %}
+        <div class="table-wrap">
+            <table class="tb-pesquisa" id="tabelaPesquisaGeral">
                 <thead>
                 <tr>
-                    {% if foto == 1 %}
-                        <th class="fon12 bld ver_mid"></th>
-                    {% endif %}
-                    {% if nim == 1 %}
-                        <th class="fon12 bld ver_mid bld pd10 text-navy">NIM</th>
-                    {% endif %}
-                    {% if posto == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">POSTO</th>
-                    {% endif %}
-                    {% if nome == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">NOME</th>
-                    {% endif %}
-                    {% if subunidade == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">SUBUNIDADE</th>
-                    {% endif %}
-                    {% if regime == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">REGIME</th>
-                    {% endif %}
-                    {% if qualificacao == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">QUALIFICAÇÃO</th>
-                    {% endif %}
-                    {% if funcao_organica == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">FUNÇÃO ORGÂNICA</th>
-                    {% endif %}
-                    {% if impedimento == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">FUNÇÃO/IMPEDIMENTO</th>
-                    {% endif %}
-                    {% if morada == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">MORADA</th>
-                    {% endif %}
-                    {% if tel_telefone == 1 or email == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">CONTACTOS</th>
-                    {% endif %}
-                    {% if gmp_agpsp == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">GMP/AGPSP</th>
-                    {% endif %}
-                    {% if cc == 1 or id_fiscal == 1 or seg_social == 1 or utente == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">NÚMEROS</th>
-                    {% endif %}
-                    {% if data_nascimento == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">DATA NASCIMENTO</th>
-                    {% endif %}
-                    {% if aniversarios == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">ANIVERSÁRIOS</th>
-                    {% endif %}
-                    {% if bim_cim == 1 or adm == 1 or carta_conducao_militar == 1 or carta_conducao_civil == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">NRSº/VALIDADES</th>
-                    {% endif %}
-                    {% if lista_cat_cartas_conducao == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">CAT CARTAS CONDUÇÃO</th>
-                    {% endif %}
-                    {% if estatuto_trab_estudante == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">ESTATUTO TRAB/ESTUDANTE</th>
-                    {% endif %}
-                    {% if estatuto_hab_literarias == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">HABILITAÇÕES LITERÁRIAS</th>
-                    {% endif %}
-                    {% if nr_ordem == 1 %}
-                        <th class="fon12 bld ver_mid pd10 text-navy">NÚMERO DE ORDEM</th>
-                    {% endif %}
+                    {% for coluna in colunas_ativas %}
+                        <th>{{ coluna.label }}</th>
+                    {% endfor %}
                 </tr>
                 </thead>
-                {% for pessoa_vinculada in pessoas_vinculadas_filter.qs %}
-                    <tbody>
+
+                <tbody>
+                {% for linha in linhas %}
                     <tr>
-                        {% if foto == 1 %}
-                            <td class="ver_mid">
-                                {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
-                                    <img style="border-radius: 5px"
-                                         src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
-                                         class="" width="40px" height="40px"
-                                         alt="Utilizador">
+                        {% for cell in linha.cells %}
+                            <td>
+                                {% if cell.tipo == "foto" %}
+                                    {% if cell.valor %}
+                                        <img src="{{ cell.valor }}" class="foto-pessoa" alt="Foto">
+                                    {% else %}
+                                        <span class="foto-placeholder">
+                                            <i class="fa fa-user"></i>
+                                        </span>
+                                    {% endif %}
                                 {% else %}
-                                    <img style="border-radius: 5px"
-                                         src="{% static "img/fotos/user.png" %}"
-                                         class="" width="40px" height="40px"
-                                         alt="Utilizador">
-                                {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if nim == 1 %}
-                            <td class="ver_mid bld pd10">
-                                {% if pessoa_vinculada.user.username %}
-                                    {{ pessoa_vinculada.user.username }}
-                                {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if posto == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil %}
-                                    {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.extenso|upper }}
-                                {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if nome == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if pessoa_vinculada.nome %}{{ pessoa_vinculada.nome }}{% endif %}
-                            </td>
-                        {% endif %}
-                        {% if subunidade == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna %}
-                                    {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}
-                                {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if regime == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico %}
-                                    {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico }}
-                                {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if qualificacao == 1 %}
-                            <td class="ver_mid pd10">
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Oficial" and pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.area_funcional %}
-                                        <b>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.area_funcional.extenso }}</b>
-                                    {% endif %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_oficial_rc_rv %}
-                                        <br>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_oficial_rc_rv }}
-                                    {% endif %}
-                                {% endif %}
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Oficial" and pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.area_funcional %}
-                                        <b>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.area_funcional.extenso }}</b>
-                                    {% endif %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_oficial_rc_rv %}
-                                        <br>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_oficial_rc_rv }}
-                                    {% endif %}
-                                {% endif %}
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Sargento" and pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.area_funcional %}
-                                        <b>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.area_funcional.extenso }}</b>
-                                    {% endif %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_sargento_rc_rv %}
-                                        <br>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_sargento_rc_rv }}
-                                    {% endif %}
-                                {% endif %}
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Sargento" and pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.area_funcional %}
-                                        <b>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.area_funcional.extenso }}</b>
-                                    {% endif %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_sargento_rc_rv %}
-                                        <br>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_sargento_rc_rv }}
-                                    {% endif %}
-                                {% endif %}
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Praça" %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_praca_rc_rv %}
-                                        {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_praca_rc_rv }}
-                                    {% endif %}
-                                {% endif %}
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
-
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
-                                        <b>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.extenso }}</b>
-                                    {% endif %}
-
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Oficial" %}
-                                        {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_oficial_qp %}
-                                            <br>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_oficial_qp }}
-                                        {% endif %}
-                                    {% endif %}
-
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.categoria_militar.extenso == "Sargento" %}
-                                        {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_sargento_qp %}
-                                            <br>{{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.qualificacao_sargento_qp }}
-                                        {% endif %}
-                                    {% endif %}
-
-                                {% endif %}
-
-                            </td>
-                        {% endif %}
-                        {% if funcao_organica == 1 %}
-                            <td class="ver_mid pd10">
-                                {% for funcao_organica in funcoes_organicas %}
-                                    {% if pessoa_vinculada.user.id == funcao_organica.pessoa_vinculada.user.id %}
-                                        ({{ funcao_organica.numero_ordem }})<b> {{ funcao_organica.cargo }}</b> {% if funcao_organica.tipo_funcao_organica == "Em Acumulação" %}/acumulação{% endif %}
-                                        {% if funcao_organica.referencia.referencia %}<br><span>{{ funcao_organica.referencia|linebreaks }}</span>{% endif %}
-                                        {% if funcao_organica.qop %}<br><b class="">{{ funcao_organica.qop }}</b><br><br>{% endif %}
-                                    {% endif %}
-                                {% endfor %}
-                            </td>
-                        {% endif %}
-                        {% if impedimento == 1 %}
-                            <td class="ver_mid pd10">
-                                {% for funcao in pessoa_vinculada.user.pessoa_vinculada_impedimento_funcao_cargo.all %} <b>{{ funcao.funcao.nome }}</b> - {{ funcao.funcao.dependencia.nome }}<br> {% endfor %}
-                            </td>
-                        {% endif %}
-                        {% if morada == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if pessoa_vinculada.user.pessoa_vinculada_residencia.morada %}
-                                    {{ pessoa_vinculada.user.pessoa_vinculada_residencia.morada }}{% endif %}<br>{% if pessoa_vinculada.user.pessoa_vinculada_residencia.codigo_postal_formatado %} {{ pessoa_vinculada.user.pessoa_vinculada_residencia.codigo_postal_formatado }}{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_residencia.freguesia and pessoa_vinculada.user.pessoa_vinculada_residencia.concelho %} - {{ pessoa_vinculada.user.pessoa_vinculada_residencia.freguesia }}<br><span class="d-none"> - </span>{{ pessoa_vinculada.user.pessoa_vinculada_residencia.concelho }}{% elif pessoa_vinculada.user.pessoa_vinculada_residencia.freguesia %}<br><span class="d-none"> - </span>{{ pessoa_vinculada.user.pessoa_vinculada_residencia.freguesia }}{% elif pessoa_vinculada.user.pessoa_vinculada_residencia.concelho %}<br><span class="d-none"> - </span>{{ pessoa_vinculada.user.pessoa_vinculada_residencia.concelho }}{% elif pessoa_vinculada.user.pessoa_vinculada_residencia.distrito %}<br>
-                                <span class="d-none"> - </span>{{ pessoa_vinculada.user.pessoa_vinculada_residencia.distrito }}
-                            {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if tel_telefone == 1 or email == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if tel_telefone == 1 %}{% if pessoa_vinculada.user.pessoa_vinculada_contactos.numero_telefone %}<span class="d-none">TELEF: </span>{{ pessoa_vinculada.user.pessoa_vinculada_contactos.numero_telefone }}<br>{% endif %} {% if pessoa_vinculada.user.pessoa_vinculada_contactos.numero_telemovel %}<span class="d-none">TELEM: </span>{{ pessoa_vinculada.user.pessoa_vinculada_contactos.numero_telemovel }}<br>{% endif %}{% endif %} {% if email == 1 %}{% if pessoa_vinculada.user.pessoa_vinculada_contactos.email %}<span class="d-none">EMAIL: </span> {{ pessoa_vinculada.user.pessoa_vinculada_contactos.email }}{% endif %}{% endif %}
-                            </td>
-                        {% endif %}
-                        {% if gmp_agpsp == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.agps %}<b>AGPSP:</b> {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.agps }}{% endif %}
-                                {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.agps %}<b>AGPSP:</b> {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.agps }}{% endif %}
-                                {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.gmp %}<b>GMP:</b> {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.gmp }}{% endif %}
-                                {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if cc == 1 or id_fiscal == 1 or seg_social == 1 or utente == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if cc == 1 %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_cartao_cidadao %}<b>CCID:</b>{{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_cartao_cidadao }}{% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_cidadao < agora %} <span style="color:rgba(252, 48, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_cidadao|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_cidadao|date:'d/m/Y' }}{% endif %} </span> {% elif pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_cidadao > agora and pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_cidadao < agora_mais_30_dias %}
-                                        <span style="color:rgba(252, 169, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_cidadao|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_cidadao|date:'d/m/Y' }}{% endif %} </span> {% else %} <span style="color:rgba(62, 179, 41, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_cidadao|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_cidadao|date:'d/m/Y' }}{% endif %} </span> {% endif %} <br>{% endif %}
-                                {% endif %}
-                                {% if id_fiscal == 1 %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal %}<b>IFIS:</b> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_identificacao_fiscal }}{% endif %}
-                                    <br>
-                                {% endif %}
-                                {% if seg_social == 1 %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_seguranca_social %}<b>SSEG:</b> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_seguranca_social }}{% endif %}
-                                    <br>
-                                {% endif %}
-                                {% if utente == 1 %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_utente_saude %}<b>UTEN:</b> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_utente_saude }}{% endif %}
-                                    <br>
-                                {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if data_nascimento == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if pessoa_vinculada.user.pessoa_vinculada_naturalidade.data_nascimento %}
-                                    {{ pessoa_vinculada.user.pessoa_vinculada_naturalidade.data_nascimento|date:'d/m/Y' }}{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_naturalidade.data_nascimento %} ({{ pessoa_vinculada.user.pessoa_vinculada_naturalidade.idade_atual }} anos)
-                            {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if aniversarios == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if pessoa_vinculada.user.pessoa_vinculada_naturalidade.data_nascimento %}
-                                    {{ pessoa_vinculada.user.pessoa_vinculada_naturalidade.data_nascimento|date:'d/m/Y' }}{% endif %}{% if pessoa_vinculada.user.pessoa_vinculada_naturalidade.data_nascimento %} ({{ pessoa_vinculada.user.pessoa_vinculada_naturalidade.idade_atual }} anos)
-                            {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if bim_cim == 1 or adm == 1 or carta_conducao_militar == 1 or carta_conducao_civil == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if bim_cim == 1 %}
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
-                                        {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim %} <b>BIM:</b>
-                                            {{ pessoa_vinculada.user.username }}{% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim < agora %} <span style="color:rgba(252, 48, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' }}{% endif %} </span> {% elif pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim > agora and pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim < agora_mais_30_dias %} <span style="color:rgba(252, 169, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' }}{% endif %} </span>
-                                            {% else %} <span style="color:rgba(62, 179, 41, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' }}{% endif %} </span> {% endif %} <br> {% endif %}{% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QPCE" %}{% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim %} <b>BIM</b>
-                                        {{ pessoa_vinculada.user.username }}{% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim < agora %} <span style="color:rgba(252, 48, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' }}{% endif %} </span> {% elif pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim > agora and pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim < agora_mais_30_dias %} <span style="color:rgba(252, 169, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' }}{% endif %} </span> {% else %}
-                                            <span style="color:rgba(62, 179, 41, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_bim|date:'d/m/Y' }}{% endif %} </span> {% endif %} <br> {% endif %}{% else %}{% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cim %} <b>CIM:</b>
-                                        {{ pessoa_vinculada.user.username }}{% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cim < agora %} <span style="color:rgba(252, 48, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cim|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cim|date:'d/m/Y' }}{% endif %} </span> {% elif pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cim > agora and pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cim < agora_mais_30_dias %} <span style="color:rgba(252, 169, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cim|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cim|date:'d/m/Y' }}{% endif %} </span> {% else %}
-                                            <span style="color:rgba(62, 179, 41, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cim|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cim|date:'d/m/Y' }}{% endif %} </span> {% endif %} <br> {% endif %}
-                                    {% endif %}
-                                {% endif %}
-                                {% if adm == 1 %}
-                                    <br>
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_adm %}
-                                        <b>ADM:</b>{{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_adm }}{% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_adm < agora %} <span style="color:rgba(252, 48, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_adm|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_adm|date:'d/m/Y' }}{% endif %} </span> {% elif pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_adm > agora and pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_adm < agora_mais_30_dias %}
-                                        <span style="color:rgba(252, 169, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_adm|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_adm|date:'d/m/Y' }}{% endif %} </span> {% else %} <span style="color:rgba(62, 179, 41, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_adm|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_cartao_adm|date:'d/m/Y' }}{% endif %} </span> {% endif %} <br>
-                                    {% endif %}
-                                {% endif %}
-                                {% if carta_conducao_militar == 1 %}
-                                    <br>
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_carta_conducao_militar %}
-                                        <b>CCM:</b>{{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_carta_conducao_militar }}{% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_militar < agora %} <span style="color:rgba(252, 48, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_militar|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_militar|date:'d/m/Y' }}{% endif %} </span> {% elif pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_militar > agora and pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_militar < agora_mais_30_dias %}
-                                        <span style="color:rgba(252, 169, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_militar|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_militar|date:'d/m/Y' }}{% endif %} </span> {% else %} <span style="color:rgba(62, 179, 41, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_militar|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_militar|date:'d/m/Y' }}{% endif %} </span> {% endif %} <br>
-                                    {% endif %}
-                                {% endif %}
-                                {% if carta_conducao_civil == 1 %}
-                                    <br>
-                                    {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_carta_conducao_civil %}
-                                        <b>CCC:</b>{{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.numero_carta_conducao_civil }}{% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_civil < agora %} <span style="color:rgba(252, 48, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_civil|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_civil|date:'d/m/Y' }}{% endif %} </span> {% elif pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_civil > agora and pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_civil < agora_mais_30_dias %}
-                                        <span style="color:rgba(252, 169, 3, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_civil|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_civil|date:'d/m/Y' }}{% endif %} </span> {% else %} <span style="color:rgba(62, 179, 41, 1); font-weight: bold"> {% if pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_civil|date:'d/m/Y' %} <i class="far fa-clock"></i><span class="d-none">VAL:</span> {{ pessoa_vinculada.user.pessoa_vinculada_outros_dados.data_validade_carta_conducao_civil|date:'d/m/Y' }}{% endif %} </span> {% endif %} <br>
+                                    {% if cell.valor %}
+                                        {{ cell.valor|linebreaksbr }}
+                                    {% else %}
+                                        <span class="cell-empty">—</span>
                                     {% endif %}
                                 {% endif %}
                             </td>
-                        {% endif %}
-                        {% if lista_cat_cartas_conducao == 1 %}
-                            <td class="ver_mid pd10">
-                                {% for carta in pessoa_vinculada.user.pessoa_vinculada_cursos.all %}
-                                    {% if carta.curso.codigo == "AD93" %}<span style="border: 1px solid rgba(200, 200, 200, 1); padding: 1px; border-radius: 5px;">A</span>{% endif %}
-                                    {% if carta.curso.codigo == "AG03" %}<span style="border: 1px solid rgba(200, 200, 200, 1); padding: 1px; border-radius: 5px;">B</span>{% endif %}
-                                    {% if carta.curso.codigo == "AD91" %}<span style="border: 1px solid rgba(200, 200, 200, 1); padding: 1px; border-radius: 5px;">C</span>{% endif %}
-                                    {% if carta.curso.codigo == "D92" %}<span style="border: 1px solid rgba(200, 200, 200, 1); padding: 1px; border-radius: 5px;">C+E</span>{% endif %}
-                                    {% if carta.curso.codigo == "AD94" %}<span style="border: 1px solid rgba(200, 200, 200, 1); padding: 1px; border-radius: 5px;">D</span>{% endif %}
-                                    {% if carta.curso.codigo == "27K" %}<span style="border: 1px solid rgba(200, 200, 200, 1); padding: 1px; border-radius: 5px;">C+E FND</span>{% endif %}
-                                    {% if carta.curso.codigo == "14T" %}<span style="border: 1px solid rgba(200, 200, 200, 1); padding: 1px; border-radius: 5px;">D+E</span>{% endif %}
-                                    {% if carta.curso.codigo == "C26" %}<span style="border: 1px solid rgba(200, 200, 200, 1); padding: 1px; border-radius: 5px;">VBR PANDUR</span>{% endif %}
-                                    {% if carta.curso.codigo == "A10" %}<span style="border: 1px solid rgba(200, 200, 200, 1); padding: 1px; border-radius: 5px;">ADR</span>{% endif %}
-                                {% endfor %}
-                            </td>
-                        {% endif %}
-                        {% if estatuto_trab_estudante == 1 %}
-                            <td class="ver_mid pd10">
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_formacao_academica.estuda == True %}
-                                    <i class="fas fa-check-square text-navy"></i> Estuda
-                                {% endif %}
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_formacao_academica.estatuto_trabalhador_estudante == True %}
-                                    <br>
-                                    <i class="fas fa-check-square text-navy"></i> Estatuto Trabalhador/Estudante
-                                {% endif %}
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_formacao_academica.dispensa_horas == True %}
-                                    <br>
-                                    <i class="fas fa-check-square text-navy"></i> Dispensa de horas {% if pessoa_vinculada.user.pessoa_vinculada_formacao_academica.horas_pedidas %} - <b>{{ pessoa_vinculada.user.pessoa_vinculada_formacao_academica.horas_pedidas }} h</b>{% endif %}
-                                {% endif %}
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_formacao_academica.estabelecimento_ensino %}
-                                    <br>
-                                    <b>Estabelecimento Ensino:</b> {{ pessoa_vinculada.user.pessoa_vinculada_formacao_academica.estabelecimento_ensino }}
-                                {% endif %}
-
-                                {% if pessoa_vinculada.user.pessoa_vinculada_formacao_academica.curso %}
-                                    <br>
-                                    <b>Curso:</b> {{ pessoa_vinculada.user.pessoa_vinculada_formacao_academica.curso }}
-                                {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if hab_literarias == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if pessoa_vinculada.user.pessoa_vinculada_formacao_academica.habilitacoes_literarias %}
-                                    {{ pessoa_vinculada.user.pessoa_vinculada_formacao_academica.habilitacoes_literarias }}
-                                {% endif %}
-                            </td>
-                        {% endif %}
-                        {% if nr_ordem == 1 %}
-                            <td class="ver_mid pd10">
-                                {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.numero_ordem %}
-                                    {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.numero_ordem }}
-                                {% endif %}
-                            </td>
-                        {% endif %}
+                        {% endfor %}
                     </tr>
-                    </tbody>
                 {% endfor %}
+                </tbody>
             </table>
         </div>
-    </div>
-
-
+    {% else %}
+        <div class="no-results">
+            <i class="fa fa-search"></i>
+            Não existem resultados para os filtros selecionados.
+        </div>
+    {% endif %}
 </div>
 
-<div id="nao_imprimir">
-    <br>
-    <br>
-</div>
-
-{% include 'js.html' %}
-
+<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/bootstrap.min.js" %}"></script>
 
 <script>
-    $(document).ready(function () {
-        $('.i-checks').iCheck({
-            checkboxClass: 'icheckbox_square-green',
-            radioClass: 'iradio_square-green',
+    function toggleAdvancedFilters() {
+        const panel = document.getElementById('advancedPanel');
+        panel.classList.toggle('open');
+    }
+
+    function limparPesquisa() {
+        const url = window.location.href.split('?')[0];
+        window.location.href = url;
+    }
+
+    function exportToWord(elementId, filename = '') {
+        const tituloInput = document.getElementById('tituloDocumento');
+        const titulo = tituloInput && tituloInput.value ? tituloInput.value : 'Pesquisa Geral';
+
+        const content = document.getElementById(elementId).cloneNode(true);
+
+        const inputs = content.querySelectorAll('input');
+        inputs.forEach(function (input) {
+            const span = document.createElement('h4');
+            span.style.textAlign = 'center';
+            span.innerText = input.value || titulo;
+            input.parentNode.replaceChild(span, input);
+        });
+
+        const html = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                  xmlns:w='urn:schemas-microsoft-com:office:word'
+                  xmlns='http://www.w3.org/TR/REC-html40'>
+            <head>
+                <meta charset='utf-8'>
+                <title>${titulo}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; }
+                    table { border-collapse: collapse; width: 100%; }
+                    th { background: #f3f6f8; color: #1c4f70; font-size: 9px; text-transform: uppercase; }
+                    td { font-size: 9px; }
+                    th, td { border: 1px solid #999; padding: 4px; vertical-align: middle; }
+                    h2, h3, h4 { text-align: center; margin: 3px 0; }
+                    img { max-width: 45px; max-height: 45px; }
+                </style>
+            </head>
+            <body>${content.innerHTML}</body>
+            </html>
+        `;
+
+        const blob = new Blob(['\ufeff', html], {
+            type: 'application/msword'
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.download = `${filename || 'Pesquisa_Geral'}.doc`;
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(url);
+    }
+
+    function exportTableToExcel(tableId, filename = '') {
+        const table = document.getElementById(tableId);
+
+        if (!table) {
+            alert('Não existe tabela para exportar.');
+            return;
+        }
+
+        const clone = table.cloneNode(true);
+
+        const imgs = clone.querySelectorAll('img');
+        imgs.forEach(function (img) {
+            img.parentNode.innerText = '';
+        });
+
+        const placeholders = clone.querySelectorAll('.foto-placeholder');
+        placeholders.forEach(function (placeholder) {
+            placeholder.parentNode.innerText = '';
+        });
+
+        const html = `
+            <html>
+            <head>
+                <meta charset="utf-8">
+            </head>
+            <body>
+                ${clone.outerHTML}
+            </body>
+            </html>
+        `;
+
+        const blob = new Blob(['\ufeff', html], {
+            type: 'application/vnd.ms-excel'
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.download = `${filename || 'Pesquisa_Geral'}.xls`;
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(url);
+    }
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const tabButtons = document.querySelectorAll('.filter-tab-btn');
+        const tabs = document.querySelectorAll('.filter-tab');
+
+        tabButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                const target = button.getAttribute('data-tab');
+
+                tabButtons.forEach(function (btn) {
+                    btn.classList.remove('active');
+                });
+
+                tabs.forEach(function (tab) {
+                    tab.classList.remove('active');
+                });
+
+                button.classList.add('active');
+
+                const selectedTab = document.getElementById(target);
+
+                if (selectedTab) {
+                    selectedTab.classList.add('active');
+                }
+            });
         });
     });
 </script>
 
 <script>
-    function Export2Doc(element, filename = '') {
-        var preHtml = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'><head><meta charset='utf-8'><title>Export HTML To Doc</title></head><body>";
-        var postHtml = "</body></html>";
-        var html = preHtml + document.getElementById(element).innerHTML + postHtml;
+    function imprimirPesquisaGeral() {
+        const inputDescricao = document.getElementById('tituloDocumento');
+        const descricaoPrint = document.getElementById('descricaoDocumentoPrint');
 
-        var blob = new Blob(['\ufeff', html], {
-            type: 'application/msword'
-        });
-
-        // Specify link url
-        var url = 'data:application/vnd.ms-word;charset=utf-8,' + encodeURIComponent(html);
-
-        // Specify file name
-        filename = filename ? filename + '.doc' : 'document.doc';
-
-        // Create download link element
-        var downloadLink = document.createElement("a");
-
-        document.body.appendChild(downloadLink);
-
-        if (navigator.msSaveOrOpenBlob) {
-            navigator.msSaveOrOpenBlob(blob, filename);
-        } else {
-            // Create a link to the file
-            downloadLink.href = url;
-
-            // Setting the file name
-            downloadLink.download = filename;
-
-            //triggering the function
-            downloadLink.click();
+        if (inputDescricao && descricaoPrint) {
+            const valor = inputDescricao.value.trim();
+            descricaoPrint.innerText = valor;
         }
 
-        document.body.removeChild(downloadLink);
+        window.print();
     }
 </script>
-
-
 </body>
 </html>

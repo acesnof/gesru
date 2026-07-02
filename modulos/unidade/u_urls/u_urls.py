@@ -1,8 +1,8 @@
 from django.urls import path
 
-from modulos.unidade.v_views import views_unidade, views_unidade_gastos_mensais, views_unidade_gestao_alojamentos, views_unidade_gestao_alojamentos_messe_sargentos, \
+from modulos.unidade.v_views import views_unidade, views_unidade_gestao_alojamentos, views_unidade_gestao_alojamentos_messe_sargentos, \
     views_unidade_gestao_alojamentos_messe_oficiais, views_unidade_gestao_alojamentos_caserna_ctm, views_unidade_gestao_alojamentos_caserna_n8, \
-    views_unidade_gestao_alojamentos_caserna_ccs, views_unidade_gestao_alojamentos_caserna_ctmap, views_unidade_reuniao_comando, views_unidade_cadeia_comando, views_unidade_requisicoes, views_unidade_atividades_pendentes, views_unidade_pgmun
+    views_unidade_gestao_alojamentos_caserna_ccs, views_unidade_gestao_alojamentos_caserna_ctmap, views_unidade_reuniao_comando, views_unidade_cadeia_comando, views_unidade_requisicoes, views_unidade_atividades_pendentes, views_unidade_pgmun, views_unidade_registo_analise
 from modulos.unidade.v_views import views_unidade_gestao_parque_informatico as v
 from modulos.unidade.v_views import views_unidade_gestao_eventos_tarefas
 
@@ -10,14 +10,11 @@ urlpatterns = [
 
     path('', views_unidade.unidade, name='unidade'),
 
-    # CADEIA DE COMANDO
     path('cadeia_comando/', views_unidade_cadeia_comando.unidade_cadeia_comando, name='unidade_cadeia_comando'),
     path('cadeia_comando/imprimir/', views_unidade_cadeia_comando.unidade_cadeia_comando_imprimir, name='unidade_cadeia_comando_imprimir'),
 
-    # GASTOS MENSAIS
-    path('gastos_mensais/', views_unidade_gastos_mensais.unidade_gastos_mensais, name='unidade_gastos_mensais'),
+    path('registo_analise/gastos_mensais/', views_unidade_registo_analise.unidade_registo_analise_gastos_mensais, name='unidade_registo_analise_gastos_mensais'),
 
-    # ATAS DAS REUNIÕES DO COMANDO
     path('reuniao_comando/', views_unidade_reuniao_comando.unidade_reuniao_comando, name='unidade_reuniao_comando'),
     path('reuniao_comando/administracao/', views_unidade_reuniao_comando.unidade_reuniao_comando_administracao, name='unidade_reuniao_comando_administracao'),
     path(
@@ -1146,4 +1143,18 @@ urlpatterns = [
         name="unidade_pgmun_execucao_relatorio_guardar"
     ),
 
+    path(
+        "registo_analise/",
+        views_unidade_registo_analise.unidade_registo_analise,
+        name="unidade_registo_analise"
+    ),
+
+    path("registo_analise/limpezas/", views_unidade_registo_analise.unidade_registo_analise_limpezas, name="unidade_registo_analise_limpezas"),
+
+    path("registo_analise/limpezas/importar/", views_unidade_registo_analise.importar_json_limpezas, name="importar_json_limpezas"),
+    path("registo_analise/limpezas/api/calendario/", views_unidade_registo_analise.api_calendario_dados, name="api_calendario_dados"),
+    path("registo_analise/limpezas/api/dia/", views_unidade_registo_analise.api_limpezas_por_dia, name="api_limpezas_por_dia"),
+    path("registo_analise/limpezas/api/compartimentos/", views_unidade_registo_analise.api_compartimentos_dados, name="api_compartimentos_dados"),
+    path("registo_analise/limpezas/api/funcionarios/", views_unidade_registo_analise.api_funcionarios_dados, name="api_funcionarios_dados"),
+    path("registo_analise/limpezas/exportar/", views_unidade_registo_analise.exportar_limpezas_excel, name="exportar_limpezas_excel"),
 ]

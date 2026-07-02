@@ -3,99 +3,930 @@
 {% load admin_tags %}
 {% load crispy_forms_tags %}
 
-
 {% block content %}
-    <div id="wrapper">
+
+    <style>
+        .pv-page {
+            --theme-green: #2eb395;
+            --theme-green-dark: #24977d;
+            --theme-dark: #2f4050;
+            --theme-border: #d7dde2;
+            --theme-soft: #f8fafc;
+            --theme-danger: #ed5565;
+            --theme-warning: #f8ac59;
+        }
+
+        .pv-header {
+            background: linear-gradient(135deg, var(--theme-dark) 0%, var(--theme-green) 100%);
+            color: #fff;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            border-left: 5px solid var(--theme-green);
+            box-shadow: 0 6px 18px rgba(47, 64, 80, 0.18);
+        }
+
+        .pv-header h1 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 900;
+            letter-spacing: .2px;
+            color: #fff;
+        }
+
+        .pv-header p {
+            margin: 4px 0 0 0;
+            font-size: 12px;
+            opacity: .92;
+            color: #fff;
+        }
+
+        .pv-card {
+            background: #fff;
+            border: 1px solid var(--theme-border);
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+            margin-bottom: 16px;
+        }
+
+        .pv-card-header {
+            background: #fbfcfd;
+            border-bottom: 1px solid var(--theme-border);
+            padding: 14px 16px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .pv-card-title {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 900;
+            color: var(--theme-dark);
+        }
+
+        .pv-card-title i {
+            color: var(--theme-green);
+        }
+
+        .pv-card-subtitle {
+            font-size: 11px;
+            color: #7a8792;
+            margin-top: 3px;
+        }
+
+        .pv-card-body {
+            padding: 14px;
+        }
+
+        .pv-info-box {
+            background: rgba(46, 179, 149, 0.08);
+            border-left: 4px solid var(--theme-green);
+            color: #1f6f60;
+            padding: 10px 12px;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .pv-warning-box {
+            background: #fff5f5;
+            border-left: 4px solid var(--theme-danger);
+            color: #a94442;
+            padding: 10px 12px;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .pv-btn {
+            border: 1px solid transparent;
+            padding: 8px 11px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .18s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            line-height: 1;
+        }
+
+        .pv-btn-green {
+            background: var(--theme-green);
+            color: #fff;
+            border-color: var(--theme-green);
+        }
+
+        .pv-btn-green:hover {
+            background: var(--theme-green-dark);
+            border-color: var(--theme-green-dark);
+            color: #fff;
+        }
+
+        .pv-btn-light {
+            background: #eef3f7;
+            color: var(--theme-dark);
+            border-color: var(--theme-border);
+        }
+
+        .pv-btn-light:hover {
+            background: #e2e8ed;
+            color: var(--theme-dark);
+        }
+
+        .pv-btn-red {
+            background: var(--theme-danger);
+            color: #fff;
+            border-color: var(--theme-danger);
+        }
+
+        .pv-btn-red:hover {
+            background: #c94150;
+            border-color: #c94150;
+            color: #fff;
+        }
+
+        .pv-save-bar {
+            position: sticky;
+            bottom: 0;
+            background: rgba(255, 255, 255, .97);
+            border: 1px solid var(--theme-border);
+            padding: 10px 12px;
+            margin-top: 15px;
+            box-shadow: 0 -5px 18px rgba(0, 0, 0, .08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            z-index: 60;
+        }
+
+        .pv-save-info {
+            font-size: 12px;
+            color: #6c757d;
+            font-weight: 700;
+        }
+
+        .pv-save-actions {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .permissions-toolbar {
+            background: #ffffff;
+            border: 1px solid var(--theme-border);
+            padding: 10px;
+            margin-bottom: 14px;
+            display: grid;
+            grid-template-columns: 260px 1fr auto;
+            gap: 10px;
+            align-items: center;
+            position: sticky;
+            top: 70px;
+            z-index: 50;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.07);
+        }
+
+        .permissions-search {
+            position: relative;
+        }
+
+        .permissions-search i {
+            position: absolute;
+            top: 9px;
+            left: 10px;
+            color: var(--theme-green);
+            font-size: 12px;
+        }
+
+        .permissions-search input {
+            width: 100%;
+            height: 32px;
+            border: 1px solid #cfd8df;
+            padding: 5px 10px 5px 30px;
+            font-size: 12px;
+            outline: none;
+            transition: .18s;
+        }
+
+        .permissions-search input:focus {
+            border-color: var(--theme-green);
+            box-shadow: 0 0 0 3px rgba(46, 179, 149, .14);
+        }
+
+        .permissions-counter {
+            font-size: 12px;
+            color: #52616d;
+            font-weight: 700;
+        }
+
+        .permissions-counter strong {
+            color: var(--theme-green);
+            font-size: 14px;
+        }
+
+        .permissions-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .permissions-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 14px;
+        }
+
+        .permissions-nav {
+            background: #fff;
+            border: 1px solid var(--theme-border);
+            padding: 8px;
+            height: fit-content;
+            position: sticky;
+            top: 135px;
+        }
+
+        .permissions-nav-title {
+            font-size: 11px;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #7a8792;
+            margin: 4px 6px 8px 6px;
+        }
+
+        .permission-nav-btn {
+            width: 100%;
+            background: transparent;
+            border: none;
+            padding: 8px 9px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+            color: #52616d;
+            cursor: pointer;
+            margin-bottom: 3px;
+            transition: .18s;
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .permission-nav-btn:hover,
+        .permission-nav-btn.active {
+            background: rgba(46, 179, 149, 0.12);
+            color: #1f6f60;
+        }
+
+        .permission-nav-count {
+            font-size: 10px;
+            background: #edf1f5;
+            padding: 2px 7px;
+            color: #62727f;
+        }
+
+        .permission-nav-btn.active .permission-nav-count {
+            background: var(--theme-green);
+            color: #fff;
+        }
+
+        .permissions-content {
+            min-width: 0;
+        }
+
+        .permission-section {
+            background: #fff;
+            border: 1px solid var(--theme-border);
+            margin-bottom: 14px;
+            overflow: hidden;
+            scroll-margin-top: 150px;
+        }
+
+        .permission-section-header {
+            padding: 12px 14px;
+            background: #fbfcfd;
+            border-bottom: 1px solid var(--theme-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .permission-section-title {
+            font-size: 14px;
+            font-weight: 900;
+            color: var(--theme-dark);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .permission-section-title i {
+            color: var(--theme-green);
+        }
+
+        .permission-section-tools {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .permission-mini-btn {
+            border: 1px solid #d9e1e7;
+            background: #fff;
+            color: #52616d;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 8px;
+            cursor: pointer;
+            transition: .18s;
+        }
+
+        .permission-mini-btn:hover {
+            border-color: var(--theme-green);
+            color: var(--theme-green);
+            background: rgba(46, 179, 149, 0.06);
+        }
+
+        .permission-section-body {
+            padding: 12px;
+        }
+
+        .permissions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 8px;
+        }
+
+        .permission-item {
+            margin: 0;
+            border: 1px solid #e0e6eb;
+            background: #f9fbfc;
+            padding: 9px 10px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            cursor: pointer;
+            transition: .16s;
+            min-height: 44px;
+            position: relative;
+        }
+
+        .permission-item:hover {
+            border-color: var(--theme-green);
+            background: rgba(46, 179, 149, 0.06);
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(46, 179, 149, 0.13);
+        }
+
+        .permission-checkbox {
+            position: static !important;
+            margin: 0 !important;
+            flex: 0 0 auto;
+            width: 14px;
+            height: 14px;
+            cursor: pointer;
+            accent-color: var(--theme-green);
+        }
+
+        .permission-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: #33414c;
+            line-height: 1.25;
+            word-break: break-word;
+        }
+
+        .permission-item.is-checked {
+            border-color: rgba(46, 179, 149, 0.65);
+            background: rgba(46, 179, 149, 0.08);
+        }
+
+        .permission-item.is-checked .permission-name {
+            color: #1f6f60;
+        }
+
+        .permission-item.is-hidden-by-search {
+            display: none !important;
+        }
+
+        .empty-search {
+            display: none;
+            text-align: center;
+            padding: 22px;
+            color: #87939d;
+            font-size: 12px;
+            border: 1px dashed #ccd5dc;
+            background: #fbfcfd;
+        }
+
+        .pv-page .form-control,
+        .pv-page input,
+        .pv-page select,
+        .pv-page textarea,
+        .pv-page .btn,
+        .pv-page .label,
+        .pv-page .badge,
+        .pv-page .alert,
+        .pv-page .ibox,
+        .pv-page .ibox-title,
+        .pv-page .ibox-content,
+        .pv-page .pv-header,
+        .pv-page .pv-card,
+        .pv-page .pv-card-header,
+        .pv-page .pv-card-body,
+        .pv-page .pv-btn,
+        .pv-page .pv-info-box,
+        .pv-page .pv-warning-box,
+        .pv-page .pv-save-bar,
+        .pv-page .permissions-toolbar,
+        .pv-page .permissions-search input,
+        .pv-page .permissions-nav,
+        .pv-page .permission-nav-btn,
+        .pv-page .permission-nav-count,
+        .pv-page .permission-section,
+        .pv-page .permission-section-header,
+        .pv-page .permission-mini-btn,
+        .pv-page .permission-item,
+        .pv-page .empty-search {
+            border-radius: 0 !important;
+        }
+
+        .pv-page .form-control:focus,
+        .pv-page input:focus,
+        .pv-page select:focus,
+        .pv-page textarea:focus {
+            border-color: var(--theme-green) !important;
+            box-shadow: 0 0 0 3px rgba(46, 179, 149, .14) !important;
+            outline: none !important;
+        }
+
+        .pv-page label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #2f4050;
+        }
+
+        @media (max-width: 1200px) {
+            .permissions-toolbar,
+            .permissions-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .permissions-nav {
+                position: relative;
+                top: auto;
+            }
+        }
+
+        @media (max-width: 991px) {
+            .pv-card-header {
+                grid-template-columns: 1fr;
+            }
+
+            .pv-save-bar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+
+    <div id="wrapper" class="pv-page">
         {% include 'administracao/pessoas_vinculadas/barra_lateral.html' %}
+
         <div id="page-wrapper" class="gray-bg dashbard-1">
             <div class="row border-bottom">
                 {% include 'cabecalho_principal.html' %}
             </div>
+
             <div class="row wrapper border-bottom white-bg page-heading">
                 <div class="col-lg-10">
                     <h2>ADMINISTRAÇÃO</h2>
                     <ol class="breadcrumb">
                         <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/administracao/">Adminitração</a></li>
-                        <li class="breadcrumb-item"><a href="/administracao/pessoas_vinculadas/lista/">Pessoas
-                            Vinculadas Global</a></li>
+                        <li class="breadcrumb-item"><a href="/administracao/">Administração</a></li>
+                        <li class="breadcrumb-item">
+                            <a href="/administracao/pessoas_vinculadas/lista/">Pessoas Vinculadas Global</a>
+                        </li>
                         <li class="breadcrumb-item active"><strong>Adicionar</strong></li>
                     </ol>
                 </div>
-                <div class="col-lg-2">
-                </div>
+                <div class="col-lg-2"></div>
             </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="ibox ">
-                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                                <h4>ADMINISTRAÇÃO
-                                    <small class="m-l-sm">Adicionar um utilizador á aplicação</small>
-                                </h4>
-                            </div>
-                            <div class="ibox-content">
 
-                                {% if messages %}
-                                    <div class="alert alert-success alert-dismissable">
-                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
-                                        </button>
-                                        {% for message in messages %}
-                                            <i class="fas fa-check"></i> {{ message }}
+            <div class="wrapper wrapper-content animated fadeInRight">
+                <div class="pv-header">
+                    <h1><i class="fa fa-user-plus"></i> Adicionar utilizador</h1>
+                    <p>Criação de nova conta de acesso à aplicação.</p>
+                </div>
+
+                {% if messages %}
+                    <div class="alert alert-success alert-dismissable">
+                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
+                        {% for message in messages %}
+                            <div><i class="fas fa-check"></i> {{ message }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger alert-dismissable">
+                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
+                        {% for error in form.non_field_errors %}
+                            <div><i class="fas fa-exclamation-triangle"></i> {{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="POST" autocomplete="off" id="formAdicionarUtilizador">
+                    {% csrf_token %}
+
+                    <div class="pv-card">
+                        <div class="pv-card-header">
+                            <div>
+                                <h3 class="pv-card-title">
+                                    <i class="fa fa-id-card"></i> Dados de acesso
+                                </h3>
+                                <div class="pv-card-subtitle">
+                                    Definição do utilizador e password inicial.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pv-card-body">
+                            <div class="pv-info-box">
+                                <i class="fa fa-info-circle"></i>
+                                Deve informar o utilizador que os dados de login são:
+                                <strong>Utilizador = NIM</strong> e <strong>Password = Porto123#</strong>.
+                            </div>
+
+                            <div class="row">
+                                <div class="col-sm-2">
+                                    {{ form.username|as_crispy_field }}
+                                </div>
+
+                                <div class="col-sm-2">
+                                    {{ form.password|as_crispy_field }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if request.user|has_group:'ADMIN Administradores' %}
+                        <div class="pv-card">
+                            <div class="pv-card-header">
+                                <div>
+                                    <h3 class="pv-card-title">
+                                        <i class="fa fa-shield-alt"></i> Permissões iniciais
+                                    </h3>
+                                    <div class="pv-card-subtitle">
+                                        Seleciona os grupos de segurança iniciais da conta.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pv-card-body">
+
+                                {% if form.role.errors %}
+                                    <div class="alert alert-danger">
+                                        {% for error in form.role.errors %}
+                                            <div><i class="fa fa-exclamation-triangle"></i> {{ error }}</div>
                                         {% endfor %}
                                     </div>
                                 {% endif %}
 
-                                <form method="POST" autocomplete="off">
-                                    {% csrf_token %}
-                                    <div class="row">
-                                        <div class="col col-sm-2">{{ form.username|as_crispy_field }}</div>
-                                        <div class="col col-sm-2">{{ form.password|as_crispy_field }}</div>
-                                    </div>
-                                <br>
-                                    <div class="row">
-                                        <div class="col col-sm-12">
-                                            <h3 class="text-danger">Deve informar o utilizador que os dados de login são:</h3>
-                                            <h4>Utilizador: <b>NIM</b></h4>
-                                            <h4>Password: <b>Porto123#</b></h4><br>
+                                {% if organizacoes_grupos %}
+                                    <div class="permissions-toolbar">
+                                        <div class="permissions-search">
+                                            <i class="fa fa-search"></i>
+                                            <input type="text"
+                                                   id="permissionsSearch"
+                                                   placeholder="Pesquisar permissões/grupos..."
+                                                   autocomplete="off">
                                         </div>
-                                    </div>
-                                    {% if request.user|has_group:'ADMIN Administradores' %}
 
-                                        <div class="ibox-content">
-                                            <button class="btn btn-primary btn-sm" type="submit"
-                                                    onclick="this.disabled=true,this.form.submit();"><i
-                                                    class="fa fa fa-save"></i>
-                                                Gravar
+                                        <div class="permissions-counter">
+                                            <strong id="selectedPermissionsCount">0</strong> grupo(s) selecionado(s)
+                                        </div>
+
+                                        <div class="permissions-actions">
+                                            <button type="button" class="pv-btn pv-btn-light" onclick="selecionarVisiveis();">
+                                                <i class="fa fa-check-square"></i> Selecionar visíveis
                                             </button>
-                                            <button class="btn btn-outline btn-white btn-sm" type="button"
-                                                    onclick="location.href = '/administracao/pessoas_vinculadas/lista/';">
-                                                <i class="fa fa-undo-alt"></i> Cancelar
+
+                                            <button type="button" class="pv-btn pv-btn-light" onclick="limparVisiveis();">
+                                                <i class="fa fa-square"></i> Limpar visíveis
+                                            </button>
+
+                                            <button type="button" class="pv-btn pv-btn-red" onclick="limparTodosGrupos();">
+                                                <i class="fa fa-trash-alt"></i> Limpar todos
                                             </button>
                                         </div>
-                                        <hr>
-                                        <div class="row">
-                                            <div class="col col-sm-4">{{ form.role|as_crispy_field }}</div>
-                                        </div>
-                                    {% endif %}
-                                    <hr>
-                                    <div class="ibox-content">
-                                        <button class="btn btn-primary btn-sm" type="submit" onclick="this.disabled=true,this.form.submit();"><i lass="fa fa fa-save"></i>
-                                            Gravar
-                                        </button>
-                                        <button class="btn btn-outline btn-white btn-sm" type="button"
-                                                onclick="location.href = '/administracao/pessoas_vinculadas/lista/';">
-                                            <i
-                                                    class="fa fa-undo-alt"></i> Cancelar
-                                        </button>
                                     </div>
-                                </form>
+
+                                    <div class="permissions-layout">
+                                        <div class="permissions-nav">
+                                            <div class="permissions-nav-title">
+                                                Módulos
+                                            </div>
+
+                                            {% for organizacao in organizacoes_grupos %}
+                                                <button type="button"
+                                                        class="permission-nav-btn {% if forloop.first %}active{% endif %}"
+                                                        data-target="secao_grupo_{{ forloop.counter }}"
+                                                        onclick="irParaSecaoPermissoes(this);">
+                                                    <span>{{ organizacao.grupo_geral }}</span>
+                                                    <span class="permission-nav-count">
+                                                        {{ organizacao.grupos_seguranca.all|length }}
+                                                    </span>
+                                                </button>
+                                            {% endfor %}
+                                        </div>
+
+                                        <div class="permissions-content">
+                                            {% for organizacao in organizacoes_grupos %}
+                                                <section class="permission-section"
+                                                         id="secao_grupo_{{ forloop.counter }}"
+                                                         data-section-name="{{ organizacao.grupo_geral|lower }}">
+
+                                                    <div class="permission-section-header">
+                                                        <h3 class="permission-section-title">
+                                                            <i class="fa fa-layer-group"></i>
+                                                            {{ organizacao.grupo_geral }}
+                                                        </h3>
+
+                                                        <div class="permission-section-tools">
+                                                            <button type="button"
+                                                                    class="permission-mini-btn"
+                                                                    onclick="selecionarSecao('secao_grupo_{{ forloop.counter }}');">
+                                                                Selecionar secção
+                                                            </button>
+
+                                                            <button type="button"
+                                                                    class="permission-mini-btn"
+                                                                    onclick="limparSecao('secao_grupo_{{ forloop.counter }}');">
+                                                                Limpar secção
+                                                            </button>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="permission-section-body">
+                                                        <div class="permissions-grid">
+                                                            {% for group in organizacao.grupos_seguranca.all %}
+                                                                <label class="permission-item"
+                                                                       data-permission-name="{{ group.name|lower }}"
+                                                                       data-section-name="{{ organizacao.grupo_geral|lower }}">
+
+                                                                    <input class="js-permission-checkbox permission-checkbox"
+                                                                           type="checkbox"
+                                                                           name="role"
+                                                                           value="{{ group.id }}"
+                                                                           id="group_{{ group.id }}">
+
+                                                                    <span class="permission-name">
+                                                                        {{ group.name }}
+                                                                    </span>
+                                                                </label>
+                                                            {% empty %}
+                                                                <div class="pv-info-box">
+                                                                    <i class="fa fa-info-circle"></i>
+                                                                    Esta organização ainda não tem grupos de segurança associados.
+                                                                </div>
+                                                            {% endfor %}
+                                                        </div>
+                                                    </div>
+                                                </section>
+                                            {% endfor %}
+
+                                            <div class="empty-search" id="emptySearchBox">
+                                                <i class="fa fa-search"></i>
+                                                Não foram encontrados grupos para a pesquisa efetuada.
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% else %}
+                                    <div class="pv-warning-box">
+                                        <i class="fa fa-exclamation-triangle"></i>
+                                        A view ainda não está a enviar <strong>organizacoes_grupos</strong>.
+                                        Enquanto isso, é apresentado o campo original.
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-sm-4">
+                                            {{ form.role|as_crispy_field }}
+                                        </div>
+                                    </div>
+                                {% endif %}
                             </div>
                         </div>
+                    {% endif %}
+
+                    <div class="pv-save-bar">
+                        <div class="pv-save-info">
+                            <i class="fa fa-check-circle"></i>
+                            Depois de gravar, será encaminhado para completar os dados biográficos.
+                        </div>
+
+                        <div class="pv-save-actions">
+                            <button class="pv-btn pv-btn-green"
+                                    type="submit"
+                                    onclick="this.disabled=true; this.innerHTML='<i class=\'fa fa-spinner fa-spin\'></i> A gravar...'; this.form.submit();">
+                                <i class="fa fa-save"></i> Gravar
+                            </button>
+
+                            <button class="pv-btn pv-btn-light"
+                                    type="button"
+                                    onclick="location.href = '/administracao/pessoas_vinculadas/lista/';">
+                                <i class="fa fa-undo-alt"></i> Cancelar
+                            </button>
+                        </div>
                     </div>
-                </div>
+                </form>
             </div>
+
             {% include 'footer.html' %}
         </div>
     </div>
+
+    <script>
+        function atualizarEstadoVisualCheckboxes() {
+            const items = document.querySelectorAll('.permission-item');
+
+            items.forEach(function (item) {
+                const checkbox = item.querySelector('input[type="checkbox"]');
+
+                if (!checkbox) {
+                    return;
+                }
+
+                if (checkbox.checked) {
+                    item.classList.add('is-checked');
+                } else {
+                    item.classList.remove('is-checked');
+                }
+            });
+        }
+
+        function atualizarContadorSelecionados() {
+            const contador = document.getElementById('selectedPermissionsCount');
+
+            if (!contador) {
+                return;
+            }
+
+            const selecionados = document.querySelectorAll('.js-permission-checkbox:checked').length;
+            contador.innerText = selecionados;
+        }
+
+        function atualizarTudoPermissoes() {
+            atualizarEstadoVisualCheckboxes();
+            atualizarContadorSelecionados();
+        }
+
+        function selecionarSecao(sectionId) {
+            const section = document.getElementById(sectionId);
+
+            if (!section) {
+                return;
+            }
+
+            const checkboxes = section.querySelectorAll('.js-permission-checkbox');
+
+            checkboxes.forEach(function (checkbox) {
+                checkbox.checked = true;
+            });
+
+            atualizarTudoPermissoes();
+        }
+
+        function limparSecao(sectionId) {
+            const section = document.getElementById(sectionId);
+
+            if (!section) {
+                return;
+            }
+
+            const checkboxes = section.querySelectorAll('.js-permission-checkbox');
+
+            checkboxes.forEach(function (checkbox) {
+                checkbox.checked = false;
+            });
+
+            atualizarTudoPermissoes();
+        }
+
+        function selecionarVisiveis() {
+            const checkboxes = document.querySelectorAll('.permission-item:not(.is-hidden-by-search) .js-permission-checkbox');
+
+            checkboxes.forEach(function (checkbox) {
+                checkbox.checked = true;
+            });
+
+            atualizarTudoPermissoes();
+        }
+
+        function limparVisiveis() {
+            const checkboxes = document.querySelectorAll('.permission-item:not(.is-hidden-by-search) .js-permission-checkbox');
+
+            checkboxes.forEach(function (checkbox) {
+                checkbox.checked = false;
+            });
+
+            atualizarTudoPermissoes();
+        }
+
+        function limparTodosGrupos() {
+            const checkboxes = document.querySelectorAll('.js-permission-checkbox');
+
+            checkboxes.forEach(function (checkbox) {
+                checkbox.checked = false;
+            });
+
+            atualizarTudoPermissoes();
+        }
+
+        function irParaSecaoPermissoes(button) {
+            const targetId = button.getAttribute('data-target');
+            const target = document.getElementById(targetId);
+
+            if (!target) {
+                return;
+            }
+
+            document.querySelectorAll('.permission-nav-btn').forEach(function (btn) {
+                btn.classList.remove('active');
+            });
+
+            button.classList.add('active');
+
+            target.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+        }
+
+        function filtrarPermissoes() {
+            const input = document.getElementById('permissionsSearch');
+            const emptyBox = document.getElementById('emptySearchBox');
+
+            if (!input) {
+                return;
+            }
+
+            const termo = input.value.trim().toLowerCase();
+            const items = document.querySelectorAll('.permission-item');
+            const secoes = document.querySelectorAll('.permission-section');
+
+            let visiveis = 0;
+
+            items.forEach(function (item) {
+                const nome = item.getAttribute('data-permission-name') || '';
+                const secao = item.getAttribute('data-section-name') || '';
+
+                const corresponde = !termo || nome.includes(termo) || secao.includes(termo);
+
+                if (corresponde) {
+                    item.classList.remove('is-hidden-by-search');
+                    visiveis++;
+                } else {
+                    item.classList.add('is-hidden-by-search');
+                }
+            });
+
+            secoes.forEach(function (secao) {
+                const itensVisiveis = secao.querySelectorAll('.permission-item:not(.is-hidden-by-search)').length;
+
+                if (termo && itensVisiveis === 0) {
+                    secao.style.display = 'none';
+                } else {
+                    secao.style.display = '';
+                }
+            });
+
+            if (emptyBox) {
+                emptyBox.style.display = visiveis === 0 ? 'block' : 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            atualizarTudoPermissoes();
+
+            document.querySelectorAll('.js-permission-checkbox').forEach(function (checkbox) {
+                checkbox.addEventListener('change', atualizarTudoPermissoes);
+            });
+
+            const searchInput = document.getElementById('permissionsSearch');
+
+            if (searchInput) {
+                searchInput.addEventListener('keyup', filtrarPermissoes);
+                searchInput.addEventListener('search', filtrarPermissoes);
+            }
+        });
+    </script>
+
 {% endblock content %}
