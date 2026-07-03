@@ -508,35 +508,84 @@ def auditoria(request):
     return render(request, 'administracao/auditoria/index.html')
 
 
+# Substituir apenas esta view no teu ficheiro views.py
+# Confirma que tens estes imports no topo do views.py:
+# from django.utils import timezone
+# from datetime import timedelta
+# from django.db.models import Prefetch
+# from django.contrib.auth.models import Group
+
 @login_required(login_url="/login/")
 @user_passes_test(admin, login_url='/acesso_negado/')
 def auditoria_login_utilizadores(request):
+    NOME_GRUPO_COLABORADOR = "Colaborador"
+    hoje = timezone.localdate()
+
     pessoas_vinculadas = PessoaVinculada.objects.filter(
         Q(user__pessoa_vinculada__conta_administrativa=False)
         &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
         &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") | Q(
-            user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-        & (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") | Q(
-            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta"))
+        (
+                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
+                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
+                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
+                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+        )
+        &
+        (
+                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
+                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
+                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
+                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")
+        )
+    ).select_related(
+        "user",
+        "user__pessoa_vinculada_identificacao",
+        "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+        "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        "user__pessoa_vinculada_colocacao",
+        "user__pessoa_vinculada_colocacao__subunidade",
+    ).prefetch_related(
+        Prefetch("user__groups", queryset=Group.objects.order_by("name"))
+    ).order_by(
+        "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        "apelido_em_uso",
+        "nome",
     )
+
+    pessoas_vinculadas = list(pessoas_vinculadas)
+    total_login_hoje = 0
+
+    for pessoa_vinculada in pessoas_vinculadas:
+        pessoa_vinculada.e_colaborador = any(
+            grupo.name.strip().lower() == NOME_GRUPO_COLABORADOR.lower()
+            for grupo in pessoa_vinculada.user.groups.all()
+        )
+
+        pessoa_vinculada.login_hoje = False
+
+        if pessoa_vinculada.user.last_login:
+            data_login = timezone.localdate(pessoa_vinculada.user.last_login)
+            pessoa_vinculada.login_hoje = data_login == hoje
+
+        if pessoa_vinculada.login_hoje:
+            total_login_hoje += 1
 
     hoje_menos_10_anos = timezone.now() - timedelta(days=3650)
 
     auditoria = LogEntry.objects.all()
 
     context = {
-        'pessoas_vinculadas': pessoas_vinculadas,
-        'auditoria': auditoria,
-        'hoje_menos_10_anos': hoje_menos_10_anos,
+        "pessoas_vinculadas": pessoas_vinculadas,
+        "auditoria": auditoria,
+        "hoje_menos_10_anos": hoje_menos_10_anos,
+        "nome_grupo_colaborador": NOME_GRUPO_COLABORADOR,
+        "total_login_hoje": total_login_hoje,
     }
-    return render(request, 'administracao/auditoria/login_utilizadores.html', context)
+
+    return render(request, "administracao/auditoria/login_utilizadores.html", context)
 
 
 @login_required(login_url="/login/")
@@ -563,7 +612,8 @@ def auditoria_grupos_utilizadores(request):
                 Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
                 Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
                 Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")
+                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
+                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Colaborador")
         )
     ).select_related(
         "user",
