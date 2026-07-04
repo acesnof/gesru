@@ -5,12 +5,12 @@ from django.contrib import messages
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
-from datetime import timezone
-from django.shortcuts import render
-from datetime import date
 from auditlog.models import *
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from modulos.gestao.forms import *
+from datetime import timedelta
+from django.db.models import Q
+from django.utils import timezone
 
 
 @login_required(login_url="/login/")
@@ -508,84 +508,98 @@ def auditoria(request):
     return render(request, 'administracao/auditoria/index.html')
 
 
-# Substituir apenas esta view no teu ficheiro views.py
-# Confirma que tens estes imports no topo do views.py:
-# from django.utils import timezone
-# from datetime import timedelta
-# from django.db.models import Prefetch
-# from django.contrib.auth.models import Group
-
 @login_required(login_url="/login/")
-@user_passes_test(admin, login_url='/acesso_negado/')
+@user_passes_test(admin, login_url="/acesso_negado/")
 def auditoria_login_utilizadores(request):
-    NOME_GRUPO_COLABORADOR = "Colaborador"
     hoje = timezone.localdate()
+    hoje_menos_10_anos = timezone.now() - timedelta(days=3650)
+
+    filtro_conta_nao_administrativa = Q(
+        user__pessoa_vinculada__conta_administrativa=False
+    )
+
+    filtro_colaborador = Q(
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Colaborador"
+    )
+
+    filtro_restantes_utilizadores = (
+            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
+            &
+            (
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+            )
+            &
+            (
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")
+            )
+    )
 
     pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
+        filtro_conta_nao_administrativa
         &
         (
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
-        )
-        &
-        (
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")
+                filtro_colaborador |
+                filtro_restantes_utilizadores
         )
     ).select_related(
         "user",
         "user__pessoa_vinculada_identificacao",
         "user__pessoa_vinculada_identificacao__posto_categoria_civil",
         "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        "user__pessoa_vinculada_identificacao__situacao_atual",
         "user__pessoa_vinculada_colocacao",
         "user__pessoa_vinculada_colocacao__subunidade",
     ).prefetch_related(
         Prefetch("user__groups", queryset=Group.objects.order_by("name"))
-    ).order_by(
+    ).distinct().order_by(
         "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
         "apelido_em_uso",
         "nome",
     )
 
     pessoas_vinculadas = list(pessoas_vinculadas)
+
     total_login_hoje = 0
 
     for pessoa_vinculada in pessoas_vinculadas:
-        pessoa_vinculada.e_colaborador = any(
-            grupo.name.strip().lower() == NOME_GRUPO_COLABORADOR.lower()
-            for grupo in pessoa_vinculada.user.groups.all()
+        situacao_atual = getattr(
+            pessoa_vinculada.user.pessoa_vinculada_identificacao,
+            "situacao_atual",
+            None,
         )
 
-        pessoa_vinculada.login_hoje = False
+        pessoa_vinculada.e_colaborador = (
+                situacao_atual is not None
+                and situacao_atual.situacao_atual == "Colaborador"
+        )
 
-        if pessoa_vinculada.user.last_login:
-            data_login = timezone.localdate(pessoa_vinculada.user.last_login)
-            pessoa_vinculada.login_hoje = data_login == hoje
+        pessoa_vinculada.login_hoje = (
+                pessoa_vinculada.user.last_login is not None
+                and timezone.localtime(pessoa_vinculada.user.last_login).date() == hoje
+        )
 
         if pessoa_vinculada.login_hoje:
             total_login_hoje += 1
 
-    hoje_menos_10_anos = timezone.now() - timedelta(days=3650)
-
-    auditoria = LogEntry.objects.all()
-
     context = {
         "pessoas_vinculadas": pessoas_vinculadas,
-        "auditoria": auditoria,
-        "hoje_menos_10_anos": hoje_menos_10_anos,
-        "nome_grupo_colaborador": NOME_GRUPO_COLABORADOR,
+        "total_utilizadores": len(pessoas_vinculadas),
         "total_login_hoje": total_login_hoje,
+        "hoje_menos_10_anos": hoje_menos_10_anos,
     }
 
-    return render(request, "administracao/auditoria/login_utilizadores.html", context)
+    return render(
+        request,
+        "administracao/auditoria/login_utilizadores.html",
+        context,
+    )
 
 
 @login_required(login_url="/login/")
@@ -595,25 +609,39 @@ def auditoria_grupos_utilizadores(request):
     pesquisa_grupo = (request.GET.get("pesquisa_grupo") or "").strip()
     sem_grupo = request.GET.get("sem_grupo") == "1"
 
+    filtro_conta_nao_administrativa = Q(
+        user__pessoa_vinculada__conta_administrativa=False
+    )
+
+    filtro_colaborador = Q(
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Colaborador"
+    )
+
+    filtro_restantes_utilizadores = (
+            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
+            &
+            (
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
+                    Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
+            )
+            &
+            (
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
+                    Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta")
+            )
+    )
+
     pessoas_vinculadas_base = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False)
-        &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões")
+        filtro_conta_nao_administrativa
         &
         (
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")
-        )
-        &
-        (
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Colaborador")
+                filtro_colaborador |
+                filtro_restantes_utilizadores
         )
     ).select_related(
         "user",
@@ -629,6 +657,7 @@ def auditoria_grupos_utilizadores(request):
     grupos = Group.objects.all().order_by("name")
 
     grupos_resumo = []
+
     for grupo in grupos:
         grupos_resumo.append({
             "grupo": grupo,
@@ -640,13 +669,19 @@ def auditoria_grupos_utilizadores(request):
 
     if grupo_id:
         grupo_selecionado = get_object_or_404(Group, id=grupo_id)
-        pessoas_vinculadas = pessoas_vinculadas.filter(user__groups=grupo_selecionado)
+        pessoas_vinculadas = pessoas_vinculadas.filter(
+            user__groups=grupo_selecionado
+        )
 
     elif sem_grupo:
-        pessoas_vinculadas = pessoas_vinculadas.filter(user__groups__isnull=True)
+        pessoas_vinculadas = pessoas_vinculadas.filter(
+            user__groups__isnull=True
+        )
 
     elif pesquisa_grupo:
-        pessoas_vinculadas = pessoas_vinculadas.filter(user__groups__name__icontains=pesquisa_grupo)
+        pessoas_vinculadas = pessoas_vinculadas.filter(
+            user__groups__name__icontains=pesquisa_grupo
+        )
 
     pessoas_vinculadas = pessoas_vinculadas.distinct().order_by(
         "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
@@ -654,7 +689,9 @@ def auditoria_grupos_utilizadores(request):
         "nome",
     )
 
-    total_sem_grupo = pessoas_vinculadas_base.filter(user__groups__isnull=True).count()
+    total_sem_grupo = pessoas_vinculadas_base.filter(
+        user__groups__isnull=True
+    ).count()
 
     context = {
         "pessoas_vinculadas": pessoas_vinculadas,
@@ -668,7 +705,11 @@ def auditoria_grupos_utilizadores(request):
         "total_sem_grupo": total_sem_grupo,
     }
 
-    return render(request, 'administracao/grupos_utilizadores/grupos_utilizadores.html', context)
+    return render(
+        request,
+        'administracao/grupos_utilizadores/grupos_utilizadores.html',
+        context
+    )
 
 
 # INTEGRIDADE DAS TABELAS BASE DE DADOS

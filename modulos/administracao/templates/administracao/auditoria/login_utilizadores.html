@@ -110,6 +110,43 @@
             margin-top: 5px;
         }
 
+        .audit-filter-box {
+            background: #ffffff;
+            border: 1px solid var(--theme-border);
+            padding: 12px;
+            margin-bottom: 12px;
+            box-shadow: 0 3px 9px rgba(0, 0, 0, .04);
+        }
+
+        .audit-filter-label {
+            font-size: 10px;
+            font-weight: 900;
+            color: #1f6f60;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .audit-filter-input {
+            width: 100%;
+            height: 34px;
+            border: 1px solid #cfd8df;
+            padding: 6px 9px;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .audit-filter-input:focus {
+            border-color: var(--theme-green);
+            box-shadow: 0 0 0 3px rgba(46, 179, 149, .14);
+        }
+
+        .audit-filter-info {
+            margin-top: 6px;
+            color: #7a8792;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
         .audit-table-wrap {
             border: 1px solid var(--theme-border);
             overflow: auto;
@@ -190,6 +227,18 @@
             border-color: #ffd1d7;
         }
 
+        .audit-badge-colaborador {
+            background: rgba(237, 85, 101, 0.16);
+            color: #9f2f3b;
+            border-color: rgba(237, 85, 101, 0.45);
+        }
+
+        .audit-badge-login-hoje {
+            background: rgba(237, 221, 85, 0.28);
+            color: #756b13;
+            border-color: rgba(237, 221, 85, 0.65);
+        }
+
         .audit-muted {
             color: #7a8792;
             font-size: 10px;
@@ -240,6 +289,22 @@
             font-size: 13px;
         }
 
+        .audit-row-colaborador td {
+            background: rgba(237, 85, 101, 0.30) !important;
+        }
+
+        .audit-row-colaborador:hover td {
+            background: rgba(237, 85, 101, 0.38) !important;
+        }
+
+        .audit-row-login-hoje td {
+            background: rgba(237, 221, 85, 0.30) !important;
+        }
+
+        .audit-row-login-hoje:hover td {
+            background: rgba(237, 221, 85, 0.40) !important;
+        }
+
         .audit-page .form-control,
         .audit-page input,
         .audit-page select,
@@ -256,39 +321,12 @@
         .audit-page .audit-card-header,
         .audit-page .audit-card-body,
         .audit-page .audit-stat,
+        .audit-page .audit-filter-box,
+        .audit-page .audit-filter-input,
         .audit-page .audit-table-wrap,
         .audit-page .audit-badge,
         .audit-page .audit-action-btn {
             border-radius: 0 !important;
-        }
-
-
-        .audit-row-colaborador td {
-            background: rgba(237, 85, 101, 0.30) !important;
-        }
-
-        .audit-row-colaborador:hover td {
-            background: rgba(237, 85, 101, 0.38) !important;
-        }
-
-        .audit-badge-colaborador {
-            background: rgba(237, 85, 101, 0.16);
-            color: #9f2f3b;
-            border-color: rgba(237, 85, 101, 0.45);
-        }
-
-        .audit-row-login-hoje td {
-            background: rgba(237, 221, 85, 0.30) !important;
-        }
-
-        .audit-row-login-hoje:hover td {
-            background: rgba(237, 221, 85, 0.40) !important;
-        }
-
-        .audit-badge-login-hoje {
-            background: rgba(237, 221, 85, 0.28);
-            color: #756b13;
-            border-color: rgba(237, 221, 85, 0.65);
         }
 
         @media (max-width: 991px) {
@@ -321,7 +359,7 @@
 
             <div class="wrapper wrapper-content animated fadeInRight">
                 <div class="audit-header">
-                    <h1><i class="fas fa-clock"></i> Login dos Utilizadores</h1>
+                    <h1><i class="fa fa-clock-o"></i> Login dos Utilizadores</h1>
                     <p>Lista do último login efetuado pelos utilizadores da base de dados.</p>
                 </div>
 
@@ -329,17 +367,16 @@
                     <div class="alert alert-success alert-dismissable">
                         <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×</button>
                         {% for message in messages %}
-                            <div><i class="fas fa-check"></i> {{ message }}</div>
+                            <div><i class="fa fa-check"></i> {{ message }}</div>
                         {% endfor %}
                     </div>
                 {% endif %}
 
                 <div class="audit-stats-row">
                     <div class="audit-stat">
-                        <span class="audit-stat-value">{{ pessoas_vinculadas.count }}</span>
+                        <span class="audit-stat-value">{{ pessoas_vinculadas|length }}</span>
                         <span class="audit-stat-label">Utilizadores listados</span>
                     </div>
-
 
                     <div class="audit-stat">
                         <span class="audit-stat-value">{{ total_login_hoje }}</span>
@@ -354,14 +391,32 @@
                                 <i class="fa fa-list"></i> Último login
                             </h3>
                             <div class="audit-card-subtitle">
-                                Consulta rápida por militar/civil, subunidade e data de último acesso.
+                                Tabela simples, sem DataTables. Usa apenas o filtro rápido abaixo.
                             </div>
                         </div>
                     </div>
 
                     <div class="audit-card-body">
+
+                        <div class="audit-filter-box">
+                            <div class="audit-filter-label">
+                                Filtro rápido
+                            </div>
+
+                            <input type="text"
+                                   class="audit-filter-input js-audit-login-filter"
+                                   placeholder="Pesquisar por NIM, nome, posto, forma, subunidade ou último login..."
+                                   autocomplete="off">
+
+                            <div class="audit-filter-info">
+                                A mostrar
+                                <span id="audit-login-visible-count">{{ pessoas_vinculadas|length }}</span>
+                                de {{ pessoas_vinculadas|length }} registo(s).
+                            </div>
+                        </div>
+
                         <div class="audit-table-wrap">
-                            <table id="tabela_pessoas_vinculadas_ultimo_login" class="audit-table table-hover">
+                            <table class="audit-table table-hover">
                                 <thead>
                                 <tr>
                                     <th>Antiguidade</th>
@@ -377,7 +432,16 @@
 
                                 <tbody>
                                 {% for pessoa_vinculada in pessoas_vinculadas %}
-                                    <tr class="{% if pessoa_vinculada.e_colaborador %}audit-row-colaborador{% endif %} {% if pessoa_vinculada.login_hoje %}audit-row-login-hoje{% endif %}">
+                                    <tr class="js-audit-login-row {% if pessoa_vinculada.e_colaborador %}audit-row-colaborador{% endif %} {% if pessoa_vinculada.login_hoje %}audit-row-login-hoje{% endif %}"
+                                        data-search-text="
+                                            {{ pessoa_vinculada.user.username }}
+                                            {{ pessoa_vinculada.nome }}
+                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico }}
+                                            {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade }}
+                                            {{ pessoa_vinculada.user.last_login|date:'d/m/Y H:i' }}
+                                        ">
+
                                         <td>
                                             {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
                                                 <span class="audit-badge">
@@ -397,7 +461,9 @@
 
                                         <td>
                                             {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
-                                                <strong>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</strong>
+                                                <strong>
+                                                    {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
+                                                </strong>
                                             {% else %}
                                                 <span class="audit-muted">—</span>
                                             {% endif %}
@@ -406,20 +472,15 @@
                                         <td>
                                             {% if pessoa_vinculada.nome %}
                                                 <span class="audit-main-name">{{ pessoa_vinculada.nome }}</span>
-                                                {% if pessoa_vinculada.e_colaborador %}
-                                                    <br>
-                                                    <span class="audit-badge audit-badge-colaborador">
-                                                        <i class="fa fa-user"></i> Colaborador
-                                                    </span>
-                                                {% endif %}
                                             {% else %}
                                                 <span class="audit-muted">—</span>
-                                                {% if pessoa_vinculada.e_colaborador %}
-                                                    <br>
-                                                    <span class="audit-badge audit-badge-colaborador">
-                                                        <i class="fa fa-user"></i> Colaborador
-                                                    </span>
-                                                {% endif %}
+                                            {% endif %}
+
+                                            {% if pessoa_vinculada.e_colaborador %}
+                                                <br>
+                                                <span class="audit-badge audit-badge-colaborador">
+                                                    <i class="fa fa-user"></i> Colaborador
+                                                </span>
                                             {% endif %}
                                         </td>
 
@@ -445,7 +506,10 @@
 
                                         <td>
                                             {% if pessoa_vinculada.user.last_login %}
-                                                <strong>{{ pessoa_vinculada.user.last_login|date:'d/m/Y H:i' }}</strong>
+                                                <strong>
+                                                    {{ pessoa_vinculada.user.last_login|date:'d/m/Y H:i' }}
+                                                </strong>
+
                                                 {% if pessoa_vinculada.login_hoje %}
                                                     <br>
                                                     <span class="audit-badge audit-badge-login-hoje">
@@ -453,7 +517,9 @@
                                                     </span>
                                                 {% endif %}
                                             {% else %}
-                                                <span class="audit-hidden-sort-date">{{ hoje_menos_10_anos|date:'d/m/Y H:i' }}</span>
+                                                <span class="audit-hidden-sort-date">
+                                                    {{ hoje_menos_10_anos|date:'d/m/Y H:i' }}
+                                                </span>
                                                 <span class="audit-badge audit-badge-danger">
                                                     <i class="fa fa-exclamation-triangle"></i> Sem login
                                                 </span>
@@ -483,6 +549,7 @@
                                 </tbody>
                             </table>
                         </div>
+
                     </div>
                 </div>
             </div>
@@ -490,4 +557,49 @@
             {% include 'footer.html' %}
         </div>
     </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const inputFiltro = document.querySelector(".js-audit-login-filter");
+            const linhas = document.querySelectorAll(".js-audit-login-row");
+            const contador = document.getElementById("audit-login-visible-count");
+
+            if (!inputFiltro || !linhas.length) {
+                return;
+            }
+
+            function normalizarTexto(texto) {
+                return String(texto || "")
+                    .toLowerCase()
+                    .normalize("NFD")
+                    .replace(/[\u0300-\u036f]/g, "")
+                    .trim();
+            }
+
+            function aplicarFiltroRapido() {
+                const termo = normalizarTexto(inputFiltro.value);
+                let totalVisivel = 0;
+
+                linhas.forEach(function (linha) {
+                    const textoLinha = normalizarTexto(linha.getAttribute("data-search-text"));
+
+                    if (!termo || textoLinha.includes(termo)) {
+                        linha.style.display = "";
+                        totalVisivel += 1;
+                    } else {
+                        linha.style.display = "none";
+                    }
+                });
+
+                if (contador) {
+                    contador.innerText = totalVisivel;
+                }
+            }
+
+            inputFiltro.addEventListener("keyup", aplicarFiltroRapido);
+            inputFiltro.addEventListener("search", aplicarFiltroRapido);
+            inputFiltro.addEventListener("input", aplicarFiltroRapido);
+        });
+    </script>
+
 {% endblock content %}
