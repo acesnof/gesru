@@ -1,0 +1,117 @@
+<table class="tabela_aps_modal">
+    <thead>
+    <tr>
+        <th style="width: 80px;">Data</th>
+        <th style="width: 80px;">Repetição</th>
+        <th>Designação</th>
+        <th style="width: 120px;">Atribuição</th>
+        <th style="width: 100px;">Criticidade</th>
+        <th style="width: 100px;">Estado</th>
+        <th style="width: 100px;">Ações</th>
+    </tr>
+    </thead>
+    <tbody>
+    {% for plano in planos_manutencao %}
+        <tr id="linha-plano-{{ plano.id }}"
+            class="{% if plano.id in planos_ids_reuniao %}linha-ap-adicionada{% endif %}">
+            <td class="text-center">
+                {% with execucao=plano.execucao_planeamento.first %}
+                    {% if execucao and execucao.data_inicio %}
+                        {{ execucao.data_inicio|date:"d/m/Y" }}
+                    {% else %}
+                        {{ plano.data_inicio|date:"d/m/Y" }}
+                    {% endif %}
+                {% endwith %}
+            </td>
+            <td class="text-center">{{ plano.ordem_repeticao }}</td>
+            <td>
+                <span class="ap-designacao">{{ plano.plano.designacao }}</span>
+            </td>
+            <td>{{ plano.plano.atribuicao.nome }}</td>
+            <td class="text-center">
+                <span class="label" style="background-color: {{ plano.plano.criticidade_cor }}; color: #333;">
+                    {{ plano.plano.criticidade_total }}
+                </span>
+            </td>
+            <td class="text-center">
+                {% with execucao=plano.execucao_planeamento.first %}
+                    {% if execucao.executado %}
+                        <span class="label label-success">Executado</span>
+                    {% elif execucao.iniciado %}
+                        <span class="label label-warning">Iniciado</span>
+                    {% else %}
+                        <span class="label label-default">Planeado</span>
+                    {% endif %}
+                {% endwith %}
+            </td>
+            <td class="text-center">
+                {% if plano.id in planos_ids_reuniao %}
+                    <button type="button"
+                            class="btn btn-danger btn-xs"
+                            id="btn-plano-{{ plano.id }}"
+                            onclick="removerPlanoManutencao({{ reuniao.id }}, {{ plano.id }})">
+                        - Retirar
+                    </button>
+                {% else %}
+                    <button type="button"
+                            class="btn btn-success btn-xs"
+                            id="btn-plano-{{ plano.id }}"
+                            onclick="adicionarPlanoManutencao({{ reuniao.id }}, {{ plano.id }})">
+                        + Adicionar
+                    </button>
+                {% endif %}
+            </td>
+        </tr>
+    {% empty %}
+        <tr>
+            <td colspan="7" class="text-center" style="padding: 15px;">
+                Nenhum plano de manutenção encontrado para o ano selecionado.
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table>
+
+<script>
+    function adicionarPlanoManutencao(reuniaoId, planoId) {
+        $.ajax({
+            url: "{% url 'unidade_reuniao_comando_plano_manutencao_adicionar' %}",
+            type: "POST",
+            data: {
+                reuniao_id: reuniaoId,
+                plano_id: planoId,
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            },
+            success: function (data) {
+                if (data.success) {
+                    $("#linha-plano-" + planoId).addClass("linha-ap-adicionada");
+                    const btn = $("#btn-plano-" + planoId);
+                    btn.removeClass("btn-success").addClass("btn-danger").text("- Retirar");
+                    btn.attr("onclick", `removerPlanoManutencao(${reuniaoId}, ${planoId})`);
+                    $("#total-atividades-pendentes-" + reuniaoId).text(data.total + " Item(ns)");
+                }
+            }
+        });
+    }
+
+    function removerPlanoManutencao(reuniaoId, planoId) {
+        $.ajax({
+            url: "{% url 'unidade_reuniao_comando_plano_manutencao_remover' %}",
+            type: "POST",
+            data: {
+                reuniao_id: reuniaoId,
+                plano_id: planoId,
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            },
+            success: function (data) {
+                if (data.success) {
+                    $("#linha-plano-" + planoId).removeClass("linha-ap-adicionada");
+                    const btn = $("#btn-plano-" + planoId);
+                    btn.removeClass("btn-danger").addClass("btn-success").text("+ Adicionar");
+                    btn.attr("onclick", `adicionarPlanoManutencao(${reuniaoId}, ${planoId})`);
+                    $("#total-atividades-pendentes-" + reuniaoId).text(data.total + " Item(ns)");
+                }
+            }
+        });
+    }
+</script>

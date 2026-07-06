@@ -17,7 +17,336 @@ from django.utils import timezone
 @login_required(login_url="/login/")
 @user_passes_test(admin_unidade_pgmun, login_url='/acesso_negado/')
 def unidade_pgmun_dashboard(request):
-    context = {}
+    hoje = timezone.localdate()
+    data_30_dias = hoje + timedelta(days=30)
+    data_ultimos_30_dias = hoje - timedelta(days=30)
+    ano_atual = hoje.year
+
+    # =========================================================
+    # Planeamentos visíveis ao utilizador
+    # - Admin vê tudo
+    # - Utilizador normal vê apenas os planos cuja atribuição
+    #   está associada a ele em PGMUnAtribuicoesPessoas
+    # =========================================================
+    planeamentos_visiveis = (
+        PlanoGeralManutencaoUnidadePlaneamento.objects
+        .select_related(
+            'plano',
+            'plano__equipamento',
+            'plano__periodicidade',
+            'plano__atribuicao',
+            'plano__nivel_comprometimento',
+            'plano__criticidade',
+        )
+        .prefetch_related(
+            'execucao_planeamento',
+            'execucao_planeamento__execucao_atualizacoes',
+        )
+        .order_by(
+            'data_inicio',
+            'plano__designacao',
+            'ordem_repeticao',
+        )
+    )
+
+    if not _pgmun_user_is_admin_planeamento(request.user):
+        planeamentos_visiveis = (
+            planeamentos_visiveis
+            .filter(
+                plano__atribuicao__pgmun_pessoas_atribuicao__pessoas__user=request.user
+            )
+            .distinct()
+        )
+
+    execucoes_visiveis = (
+        PlanoGeralManutencaoUnidadeExecucao.objects
+        .filter(
+            planeamento__in=planeamentos_visiveis
+        )
+        .select_related(
+            'planeamento',
+            'planeamento__plano',
+            'planeamento__plano__equipamento',
+            'planeamento__plano__periodicidade',
+            'planeamento__plano__atribuicao',
+            'planeamento__plano__criticidade',
+            'planeamento__plano__nivel_comprometimento',
+        )
+        .prefetch_related(
+            'execucao_atualizacoes'
+        )
+        .distinct()
+    )
+
+    # =========================================================
+    # Próximos 30 dias
+    # =========================================================
+    proximos_30_qs = (
+        planeamentos_visiveis
+        .filter(
+            Q(data_inicio__range=(hoje, data_30_dias)) |
+            Q(data_fim__range=(hoje, data_30_dias)) |
+            Q(data_inicio__lte=hoje, data_fim__gte=hoje)
+        )
+        .distinct()
+    )
+
+    proximos_30 = list(
+        proximos_30_qs
+        .filter(cancelado=False)
+        .order_by(
+            'data_inicio',
+            '-plano__criticidade__pontuacao_gut',
+            'plano__designacao',
+        )
+    )
+
+    canceladas_30 = proximos_30_qs.filter(cancelado=True).count()
+
+    # =========================================================
+    # Função auxiliar para determinar o estado visual
+    # =========================================================
+    def _dashboard_estado_planeamento(planeamento):
+        execucoes = list(planeamento.execucao_planeamento.all())
+
+        if planeamento.cancelado:
+            return {
+                'key': 'cancelado',
+                'texto': 'Cancelado',
+                'classe': 'pgmun-status-cancelado',
+                'icone': 'fa-ban',
+            }
+
+        for execucao in execucoes:
+            if execucao.executado:
+                return {
+                    'key': 'executado',
+                    'texto': 'Executado',
+                    'classe': 'pgmun-status-executado',
+                    'icone': 'fa-check-circle',
+                }
+
+        for execucao in execucoes:
+            if execucao.iniciado and not execucao.executado:
+                return {
+                    'key': 'em_execucao',
+                    'texto': 'Em execução',
+                    'classe': 'pgmun-status-execucao',
+                    'icone': 'fa-play-circle',
+                }
+
+        return {
+            'key': 'planeado',
+            'texto': 'Planeado',
+            'classe': 'pgmun-status-planeado',
+            'icone': 'fa-calendar',
+        }
+
+    # =========================================================
+    # Listas enriquecidas para o template
+    # =========================================================
+    proximas_manutencoes = []
+
+    for planeamento in proximos_30[:12]:
+        estado = _dashboard_estado_planeamento(planeamento)
+
+        proximas_manutencoes.append({
+            'planeamento': planeamento,
+            'estado': estado,
+            'dias_para_inicio': (planeamento.data_inicio - hoje).days if planeamento.data_inicio else None,
+        })
+
+    # Planeadas nos próximos 30 dias
+    planeadas_30 = 0
+    em_execucao_30 = 0
+    executadas_30 = 0
+
+    for planeamento in proximos_30:
+        estado = _dashboard_estado_planeamento(planeamento)
+
+        if estado['key'] == 'planeado':
+            planeadas_30 += 1
+
+        if estado['key'] == 'em_execucao':
+            em_execucao_30 += 1
+
+        if estado['key'] == 'executado':
+            executadas_30 += 1
+
+    # =========================================================
+    # Execuções em curso
+    # =========================================================
+    execucoes_em_curso = list(
+        execucoes_visiveis
+        .filter(
+            iniciado=True,
+            executado=False,
+        )
+        .order_by(
+            'data_inicio',
+            'planeamento__plano__designacao',
+        )[:8]
+    )
+
+    # =========================================================
+    # Últimas executadas
+    # =========================================================
+    ultimas_executadas = list(
+        execucoes_visiveis
+        .filter(
+            executado=True
+        )
+        .order_by(
+            '-data_fim',
+            '-update_stamp',
+        )[:8]
+    )
+
+    executadas_ultimos_30 = (
+        execucoes_visiveis
+        .filter(
+            executado=True,
+            data_fim__gte=data_ultimos_30_dias,
+            data_fim__lte=hoje,
+        )
+        .count()
+    )
+
+    # =========================================================
+    # Atrasadas
+    # Regra:
+    # - não canceladas;
+    # - ainda não executadas;
+    # - data_fim passada OU, se não tiver fim, data_inicio passada.
+    # =========================================================
+    atrasadas_qs = (
+        planeamentos_visiveis
+        .filter(cancelado=False)
+        .exclude(execucao_planeamento__executado=True)
+        .filter(
+            Q(data_fim__lt=hoje) |
+            Q(data_fim__isnull=True, data_inicio__lt=hoje)
+        )
+        .distinct()
+        .order_by(
+            'data_fim',
+            'data_inicio',
+            '-plano__criticidade__pontuacao_gut',
+        )
+    )
+
+    atrasadas = list(atrasadas_qs[:8])
+    total_atrasadas = atrasadas_qs.count()
+
+    # =========================================================
+    # Mais críticas nos próximos 30 dias
+    # =========================================================
+    criticas_30 = list(
+        proximos_30_qs
+        .filter(cancelado=False)
+        .order_by(
+            '-plano__criticidade__pontuacao_gut',
+            'data_inicio',
+            'plano__designacao',
+        )[:8]
+    )
+
+    # =========================================================
+    # Resumo por atribuição
+    # =========================================================
+    resumo_atribuicoes_dict = {}
+
+    for planeamento in proximos_30:
+        atribuicao_nome = planeamento.atribuicao_nome or 'Sem atribuição'
+        estado = _dashboard_estado_planeamento(planeamento)
+
+        if atribuicao_nome not in resumo_atribuicoes_dict:
+            resumo_atribuicoes_dict[atribuicao_nome] = {
+                'nome': atribuicao_nome,
+                'total': 0,
+                'planeadas': 0,
+                'em_execucao': 0,
+                'executadas': 0,
+                'canceladas': 0,
+                'criticidade_total': 0,
+            }
+
+        resumo_atribuicoes_dict[atribuicao_nome]['total'] += 1
+
+        if estado['key'] == 'planeado':
+            resumo_atribuicoes_dict[atribuicao_nome]['planeadas'] += 1
+
+        if estado['key'] == 'em_execucao':
+            resumo_atribuicoes_dict[atribuicao_nome]['em_execucao'] += 1
+
+        if estado['key'] == 'executado':
+            resumo_atribuicoes_dict[atribuicao_nome]['executadas'] += 1
+
+        if estado['key'] == 'cancelado':
+            resumo_atribuicoes_dict[atribuicao_nome]['canceladas'] += 1
+
+        if planeamento.plano and planeamento.plano.criticidade:
+            resumo_atribuicoes_dict[atribuicao_nome]['criticidade_total'] += planeamento.plano.criticidade.pontuacao_gut or 0
+
+    resumo_atribuicoes = sorted(
+        resumo_atribuicoes_dict.values(),
+        key=lambda item: (-item['total'], item['nome'])
+    )
+
+    # =========================================================
+    # Indicadores globais
+    # =========================================================
+    total_visivel = planeamentos_visiveis.count()
+    total_30 = len(proximos_30)
+    total_em_curso = len(execucoes_em_curso)
+    total_ultimas_executadas = len(ultimas_executadas)
+
+    total_operacional = (
+        planeadas_30 +
+        total_em_curso +
+        executadas_ultimos_30 +
+        total_atrasadas +
+        canceladas_30
+    )
+
+    if total_operacional <= 0:
+        total_operacional = 1
+
+    dashboard = {
+        'hoje': hoje,
+        'data_30_dias': data_30_dias,
+        'data_ultimos_30_dias': data_ultimos_30_dias,
+
+        'total_visivel': total_visivel,
+        'total_30': total_30,
+        'planeadas_30': planeadas_30,
+        'em_execucao_30': em_execucao_30,
+        'total_em_curso': total_em_curso,
+        'executadas_30': executadas_30,
+        'executadas_ultimos_30': executadas_ultimos_30,
+        'total_atrasadas': total_atrasadas,
+        'canceladas_30': canceladas_30,
+        'total_ultimas_executadas': total_ultimas_executadas,
+
+        'percent_planeadas': round((planeadas_30 / total_operacional) * 100, 1),
+        'percent_em_curso': round((total_em_curso / total_operacional) * 100, 1),
+        'percent_executadas': round((executadas_ultimos_30 / total_operacional) * 100, 1),
+        'percent_atrasadas': round((total_atrasadas / total_operacional) * 100, 1),
+        'percent_canceladas': round((canceladas_30 / total_operacional) * 100, 1),
+    }
+
+    context = {
+        'ano_atual': ano_atual,
+        'dashboard': dashboard,
+        'proximas_manutencoes': proximas_manutencoes,
+        'execucoes_em_curso': execucoes_em_curso,
+        'ultimas_executadas': ultimas_executadas,
+        'atrasadas': atrasadas,
+        'criticas_30': criticas_30,
+        'resumo_atribuicoes': resumo_atribuicoes,
+        'is_admin_pgmun': _pgmun_user_is_admin_planeamento(request.user),
+        'pode_gerir_planeamento': _pgmun_user_pode_gerir_planeamento(request.user),
+    }
 
     return render(
         request,

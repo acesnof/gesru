@@ -111,6 +111,18 @@ urlpatterns = [
     ),
 
     path(
+        'reuniao_comando/plano_manutencao/adicionar/',
+        views_unidade_reuniao_comando.unidade_reuniao_comando_plano_manutencao_adicionar,
+        name='unidade_reuniao_comando_plano_manutencao_adicionar'
+    ),
+
+    path(
+        'reuniao_comando/plano_manutencao/remover/',
+        views_unidade_reuniao_comando.unidade_reuniao_comando_plano_manutencao_remover,
+        name='unidade_reuniao_comando_plano_manutencao_remover'
+    ),
+
+    path(
         'reuniao_comando/ata/itens/',
         views_unidade_reuniao_comando.unidade_reuniao_comando_ata_itens,
         name='unidade_reuniao_comando_ata_itens'

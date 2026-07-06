@@ -5,7 +5,8 @@ import datetime
 from django.contrib import messages
 from django.http import JsonResponse
 from django.template.loader import render_to_string
-from django.db.models import Q, Prefetch
+from django.db.models import Q, Prefetch, F, Case, When, Value, DateField
+from django.db.models.functions import Coalesce
 from modulos.qop.models import *
 from modulos.unidade.forms import *
 from modulos.unidade.filters import *
@@ -191,6 +192,7 @@ def unidade_reuniao_comando(request):
         data_hora_inicio__year=ano
     ).prefetch_related(
         "atividades_pendentes_reuniao",
+        "planos_manutencao_reuniao",
         "reuniaocomandoagenda_set",
     ).order_by("-data_hora_inicio", "-id")
 
@@ -228,7 +230,7 @@ def unidade_reuniao_comando(request):
 
     aps_por_reuniao = {}
     for reuniao in reunioes:
-        aps_por_reuniao[reuniao.id] = reuniao.atividades_pendentes_reuniao.count()
+        aps_por_reuniao[reuniao.id] = reuniao.atividades_pendentes_reuniao.count() + reuniao.planos_manutencao_reuniao.count()
 
     context = {
         "reunioes": reunioes,
@@ -721,9 +723,11 @@ def unidade_reuniao_comando_atividades_pendentes_modal(request, reuniao_id):
     reuniao = get_object_or_404(ReuniaoComando, id=reuniao_id)
 
     ano_atual = timezone.localdate().year
-    anos = list(range(2020, ano_atual + 11))
+    anos = list(range(2026, ano_atual + 11))
 
     mostrar = request.GET.get("mostrar", "abertas")
+    mostrar_planos = request.GET.get("mostrar_planos", "abertos")
+    aba_ativa = request.GET.get("aba", "atividades")
 
     try:
         ano = int(request.GET.get("ano", ano_atual))
@@ -759,18 +763,50 @@ def unidade_reuniao_comando_atividades_pendentes_modal(request, reuniao_id):
         numeros_formatados[atividade.id] = _formatar_numero_atividade(atividade)
         ultimas_atualizacoes[atividade.id] = _obter_ultima_atualizacao_atividade(atividade)
 
+    # Planos de Manutenção
+    planos_manutencao = PlanoGeralManutencaoUnidadePlaneamento.objects.filter(
+        ano=ano, cancelado=False
+    ).select_related(
+        "plano",
+        "plano__criticidade",
+        "plano__atribuicao"
+    ).prefetch_related(
+        "execucao_planeamento"
+    ).annotate(
+        data_ordenacao=Coalesce('execucao_planeamento__data_inicio', 'data_inicio')
+    ).order_by("data_ordenacao", "plano__designacao")
+
+    if mostrar_planos != "todos":
+        planos_manutencao = planos_manutencao.exclude(execucao_planeamento__executado=True)
+
+    planos_ids_reuniao = set(
+        ReuniaoComandoPlanoManutencao.objects.filter(
+            reuniao=reuniao
+        ).values_list("plano_manutencao_id", flat=True)
+    )
+
     context = {
         "reuniao": reuniao,
         "atividades": atividades,
         "atividades_ids_reuniao": atividades_ids_reuniao,
         "numeros_formatados": numeros_formatados,
         "ultimas_atualizacoes": ultimas_atualizacoes,
+        "planos_manutencao": planos_manutencao,
+        "planos_ids_reuniao": planos_ids_reuniao,
         "mostrar": mostrar,
+        "mostrar_planos": mostrar_planos,
         "ano": ano,
         "anos": anos,
+        "aba_ativa": aba_ativa,
     }
 
     if request.GET.get("apenas_lista") == "1":
+        if aba_ativa == "plano":
+            return render(
+                request,
+                "unidade/reuniao_comando/modals/partials/lista_planos_manutencao.html",
+                context
+            )
         return render(
             request,
             "unidade/reuniao_comando/modals/partials/lista_atividades_pendentes.html",
@@ -804,7 +840,7 @@ def unidade_reuniao_comando_atividade_pendente_adicionar(request):
         atividade_pendente=atividade
     )
 
-    total = ReuniaoComandoAtividadePendente.objects.filter(reuniao=reuniao).count()
+    total = reuniao.atividades_pendentes_reuniao.count() + reuniao.planos_manutencao_reuniao.count()
 
     return JsonResponse({
         "success": True,
@@ -833,11 +869,71 @@ def unidade_reuniao_comando_atividade_pendente_remover(request):
     if rel:
         rel.delete()
 
-    total = ReuniaoComandoAtividadePendente.objects.filter(reuniao_id=reuniao_id).count()
+    reuniao = get_object_or_404(ReuniaoComando, id=reuniao_id)
+    total = reuniao.atividades_pendentes_reuniao.count() + reuniao.planos_manutencao_reuniao.count()
 
     return JsonResponse({
         "success": True,
         "acao": "removida",
+        "total": total,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_reuniao_comando_ata_administracao)
+def unidade_reuniao_comando_plano_manutencao_adicionar(request):
+    if request.method != "POST":
+        return JsonResponse({"success": False, "erro": "Método inválido."}, status=400)
+
+    reuniao_id = request.POST.get("reuniao_id")
+    plano_id = request.POST.get("plano_id")
+
+    if not reuniao_id or not plano_id:
+        return JsonResponse({"success": False, "erro": "Dados em falta."}, status=400)
+
+    reuniao = get_object_or_404(ReuniaoComando, id=reuniao_id)
+    plano = get_object_or_404(PlanoGeralManutencaoUnidadePlaneamento, id=plano_id)
+
+    ReuniaoComandoPlanoManutencao.objects.get_or_create(
+        reuniao=reuniao,
+        plano_manutencao=plano
+    )
+
+    total = reuniao.atividades_pendentes_reuniao.count() + reuniao.planos_manutencao_reuniao.count()
+
+    return JsonResponse({
+        "success": True,
+        "acao": "adicionado",
+        "total": total,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_reuniao_comando_ata_administracao)
+def unidade_reuniao_comando_plano_manutencao_remover(request):
+    if request.method != "POST":
+        return JsonResponse({"success": False, "erro": "Método inválido."}, status=400)
+
+    reuniao_id = request.POST.get("reuniao_id")
+    plano_id = request.POST.get("plano_id")
+
+    if not reuniao_id or not plano_id:
+        return JsonResponse({"success": False, "erro": "Dados em falta."}, status=400)
+
+    rel = ReuniaoComandoPlanoManutencao.objects.filter(
+        reuniao_id=reuniao_id,
+        plano_manutencao_id=plano_id
+    ).first()
+
+    if rel:
+        rel.delete()
+
+    reuniao = get_object_or_404(ReuniaoComando, id=reuniao_id)
+    total = reuniao.atividades_pendentes_reuniao.count() + reuniao.planos_manutencao_reuniao.count()
+
+    return JsonResponse({
+        "success": True,
+        "acao": "removido",
         "total": total,
     })
 
@@ -1010,7 +1106,6 @@ def _adicionar_tabela_atividades_pendentes_word(doc, atividades_info):
     }
 
     for info in atividades_info:
-        atividade = info["obj"]
         row = tabela.add_row()
         _set_row_cant_split(row)
         row.height = Mm(9)
@@ -1023,21 +1118,21 @@ def _adicionar_tabela_atividades_pendentes_word(doc, atividades_info):
 
         _set_cell_text(
             cells[0],
-            info["numero_formatado"],
+            info.get("numero_formatado", "-"),
             align=WD_ALIGN_PARAGRAPH.CENTER,
             font_size=9
         )
 
         _set_cell_text(
             cells[1],
-            atividade.origem or "",
+            info.get("origem", ""),
             align=WD_ALIGN_PARAGRAPH.LEFT,
             font_size=9
         )
 
         _set_cell_text(
             cells[2],
-            atividade.data.strftime("%d/%m/%Y") if atividade.data else "",
+            info.get("data").strftime("%d/%m/%Y") if info.get("data") else "",
             align=WD_ALIGN_PARAGRAPH.CENTER,
             font_size=9
         )
@@ -1050,10 +1145,10 @@ def _adicionar_tabela_atividades_pendentes_word(doc, atividades_info):
         p1.paragraph_format.space_before = Pt(0)
         p1.paragraph_format.space_after = Pt(0)
 
-        r1 = p1.add_run(atividade.designacao or "")
+        r1 = p1.add_run(info.get("designacao", ""))
         _set_run_font(r1, size=9, bold=True)
 
-        if info["ultima_atualizacao"]:
+        if info.get("ultima_atualizacao"):
             p2 = cells[3].add_paragraph()
             p2.alignment = WD_ALIGN_PARAGRAPH.LEFT
             p2.paragraph_format.space_before = Pt(0)
@@ -1062,42 +1157,35 @@ def _adicionar_tabela_atividades_pendentes_word(doc, atividades_info):
             r2 = p2.add_run(info["ultima_atualizacao"])
             _set_run_font(r2, size=9, bold=False)
 
-        prioridade = atividade.prioridade or 3
-        cor_prioridade = mapa_cores_prioridade.get(prioridade, "1AB394")
-
-        prioridade = atividade.prioridade or 3
-        cor_prioridade = mapa_cores_prioridade.get(prioridade, "1AB394")
-
+        prioridade = info.get("prioridade", 3)
+        
         cells[4].text = ""
         cells[4].vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
-
         p_prioridade = cells[4].paragraphs[0]
         p_prioridade.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_prioridade.paragraph_format.space_before = Pt(0)
         p_prioridade.paragraph_format.space_after = Pt(0)
 
-        r_prioridade = p_prioridade.add_run(str(prioridade))
-        _set_run_font(r_prioridade, size=10, bold=True)
-        _set_run_font_color(r_prioridade, cor_prioridade)
+        if info.get("tipo") == "ap":
+            cor_prioridade = mapa_cores_prioridade.get(prioridade, "1AB394")
+            r_prioridade = p_prioridade.add_run(str(prioridade))
+            _set_run_font(r_prioridade, size=10, bold=True)
+            _set_run_font_color(r_prioridade, cor_prioridade)
+        else:
+            r_prioridade = p_prioridade.add_run(str(prioridade))
+            _set_run_font(r_prioridade, size=10, bold=True)
 
-        responsavel = ""
-        if atividade.pessoa_atribuicao:
-            responsavel = getattr(
-                atividade.pessoa_atribuicao,
-                "posto_forma_arma_primeiro_e_ultimo_nome",
-                ""
-            ) or str(atividade.pessoa_atribuicao)
 
         _set_cell_text(
             cells[5],
-            responsavel,
+            info.get("responsavel", ""),
             align=WD_ALIGN_PARAGRAPH.LEFT,
             font_size=9
         )
 
         _set_cell_text(
             cells[6],
-            atividade.data_limite.strftime("%d/%m/%Y") if atividade.data_limite else "",
+            info.get("data_conclusao").strftime("%d/%m/%Y") if info.get("data_conclusao") else "",
             align=WD_ALIGN_PARAGRAPH.CENTER,
             font_size=9
         )
@@ -1439,27 +1527,60 @@ def _obter_contexto_ata_reuniao(reuniao):
         data__lte=data_limite
     ).order_by("data")
 
-    atividades_pendentes = AtividadesPendentes.objects.filter(
-        reunioes_comando__reuniao=reuniao
-    ).select_related(
-        "pessoa_atribuicao",
-        "pessoa_atribuicao__user"
+    # Unificar Atividades Pendentes e Planos de Manutenção
+    itens_associados = []
+
+    # Obter Atividades Pendentes associadas
+    atividades_pendentes = reuniao.atividades_pendentes_reuniao.select_related(
+        'atividade_pendente__pessoa_atribuicao'
     ).prefetch_related(
-        "grupo_atribuicao",
         Prefetch(
-            "atualizacoes",
-            queryset=AtividadesPendentesAtualizacoes.objects.order_by("-data", "-id")
+            'atividade_pendente__atualizacoes',
+            queryset=AtividadesPendentesAtualizacoes.objects.order_by('-data', '-id')
         )
-    ).order_by("-data", "-numero", "-id").distinct()
+    )
 
-    atividades_pendentes_info = []
-
-    for atividade in atividades_pendentes:
-        atividades_pendentes_info.append({
-            "obj": atividade,
-            "numero_formatado": _formatar_numero_atividade(atividade),
-            "ultima_atualizacao": _obter_ultima_atualizacao_atividade(atividade),
+    for rel in atividades_pendentes:
+        ap = rel.atividade_pendente
+        itens_associados.append({
+            "tipo": "ap",
+            "data": ap.data,
+            "numero_formatado": _formatar_numero_atividade(ap),
+            "origem": ap.origem,
+            "designacao": ap.designacao,
+            "prioridade": ap.prioridade,
+            "responsavel": ap.pessoa_atribuicao.posto_forma_arma_primeiro_e_ultimo_nome if ap.pessoa_atribuicao else "",
+            "data_conclusao": ap.data_limite,
+            "ultima_atualizacao": _obter_ultima_atualizacao_atividade(ap),
         })
+
+    # Obter Planos de Manutenção associados
+    planos_manutencao = reuniao.planos_manutencao_reuniao.select_related(
+        'plano_manutencao__plano__atribuicao',
+        'plano_manutencao__plano__criticidade'
+    ).prefetch_related(
+        'plano_manutencao__execucao_planeamento'
+    )
+
+    for rel in planos_manutencao:
+        plano = rel.plano_manutencao
+        execucao = plano.execucao_planeamento.first()
+        data_conclusao = execucao.data_fim if execucao and execucao.data_fim else plano.data_fim
+
+        itens_associados.append({
+            "tipo": "pgm",
+            "data": execucao.data_inicio if execucao and execucao.data_inicio else plano.data_inicio,
+            "numero_formatado": "-",
+            "origem": "PGMUn",
+            "designacao": plano.plano.designacao,
+            "prioridade": plano.plano.criticidade.texto_curto if plano.plano.criticidade else None,
+            "responsavel": plano.plano.atribuicao.nome if plano.plano.atribuicao else "",
+            "data_conclusao": data_conclusao,
+            "ultima_atualizacao": None,
+        })
+
+    # Ordenar a lista unificada por data
+    itens_associados.sort(key=lambda x: x["data"] or date.min)
 
     comandante_qop = _obter_comandante_qop()
     comandante_nome = ""
@@ -1478,7 +1599,7 @@ def _obter_contexto_ata_reuniao(reuniao):
         "itens_cf": itens_cf,
         "itens_cmdt_cf": itens_cmdt_cf,
         "datas_relevantes": datas_relevantes,
-        "atividades_pendentes_info": atividades_pendentes_info,
+        "itens_associados": itens_associados,
         "cidade_data_assinatura": _data_extenso_pt(reuniao.data_hora_inicio, "Porto"),
         "comandante_nome": comandante_nome,
         "comandante_posto": comandante_posto,
@@ -1751,10 +1872,10 @@ def unidade_reuniao_comando_ata_exportar_word(request, reuniao_id):
     r = p.add_run(f"{numero_secao}. Atividades Pendentes")
     _set_run_font(r, bold=True)
 
-    if contexto["atividades_pendentes_info"]:
+    if contexto["itens_associados"]:
         _adicionar_tabela_atividades_pendentes_word(
             doc,
-            contexto["atividades_pendentes_info"]
+            contexto["itens_associados"]
         )
     else:
         p = doc.add_paragraph("Nada a referir.")

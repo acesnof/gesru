@@ -91,3 +91,47 @@
         </tbody>
     </table>
 </div>
+
+<script>
+    function adicionarAtividadePendenteReuniao(reuniaoId, atividadeId) {
+        $.ajax({
+            url: "{% url 'unidade_reuniao_comando_atividade_pendente_adicionar' %}",
+            type: "POST",
+            data: {
+                reuniao_id: reuniaoId,
+                atividade_id: atividadeId,
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            },
+            success: function (data) {
+                if (data.success) {
+                    $("#linha-ap-" + atividadeId).addClass("linha-ap-adicionada");
+                    const btn = $("#btn-ap-" + atividadeId);
+                    btn.removeClass("btn-success").addClass("btn-danger").text("- Retirar");
+                    btn.attr("onclick", `retirarAtividadePendenteReuniao(${reuniaoId}, ${atividadeId})`);
+                    $("#total-atividades-pendentes-" + reuniaoId).text(data.total + " Iten(s)");
+                }
+            }
+        });
+    }
+
+    function retirarAtividadePendenteReuniao(reuniaoId, atividadeId) {
+        $.ajax({
+            url: "{% url 'unidade_reuniao_comando_atividade_pendente_remover' %}",
+            type: "POST",
+            data: {
+                reuniao_id: reuniaoId,
+                atividade_id: atividadeId,
+                csrfmiddlewaretoken: "{{ csrf_token }}"
+            },
+            success: function (data) {
+                if (data.success) {
+                    $("#linha-ap-" + atividadeId).removeClass("linha-ap-adicionada");
+                    const btn = $("#btn-ap-" + atividadeId);
+                    btn.removeClass("btn-danger").addClass("btn-success").text("+ Adicionar");
+                    btn.attr("onclick", `adicionarAtividadePendenteReuniao(${reuniaoId}, ${atividadeId})`);
+                    $("#total-atividades-pendentes-" + reuniaoId).text(data.total + " Iten(s)");
+                }
+            }
+        });
+    }
+</script>

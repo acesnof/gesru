@@ -123,7 +123,7 @@
                                         <th>Agenda</th>
 
                                         {% if admin_ata %}
-                                            <th style="text-align: center; white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px;">Atividades Pendentes</th>
+                                            <th style="text-align: center; white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px;">Itens Associados</th>
                                         {% endif %}
 
                                         <th style="white-space: nowrap; width: 1%; padding-left: 15px; padding-right: 15px; text-align: center;">Ata</th>
@@ -193,11 +193,11 @@
                                                     {% else %}
                                                         <button class="btn btn-xs btn-success"
                                                                 onclick="abrirAtividadesPendentes({{ r.id }})">
-                                                            + Atividades Pendentes
+                                                            + Associar Itens
                                                         </button>
                                                         <br>
-                                                        <small id="contador-aps-{{ r.id }}">
-                                                            {{ aps_por_reuniao|get_item:r.id }} AP(s)
+                                                        <small id="total-atividades-pendentes-{{ r.id }}">
+                                                            {{ aps_por_reuniao|get_item:r.id }} Item(ns)
                                                         </small>
                                                     {% endif %}
                                                 </td>
@@ -368,113 +368,17 @@
     </script>
 
     <script>
-        function abrirAtividadesPendentes(reuniao_id, mostrar = 'abertas', ano = null) {
-            if (ano === null) {
-                ano = new Date().getFullYear();
-            }
+        function abrirAtividadesPendentes(reuniaoId, aba = 'atividades') {
+            const ano = new Date().getFullYear();
+            const url = `/unidade/reuniao_comando/atividades_pendentes/modal/${reuniaoId}/?ano=${ano}&aba=${aba}`;
 
-            $.get(
-                "/unidade/reuniao_comando/atividades_pendentes/modal/" + reuniao_id + "/",
-                {
-                    mostrar: mostrar,
-                    ano: ano
-                },
-                function (data) {
-                    $("#modalAtividadesPendentes .modal-content").html(data);
-                    $("#modalAtividadesPendentes").modal("show");
+            $("#modalAtividadesPendentes .modal-content").load(url, function (response, status, xhr) {
+                if (status === "error") {
+                    alert("Erro ao abrir modal: " + xhr.status + " - " + xhr.statusText);
+                    return;
                 }
-            );
-        }
-
-        function carregarListaAtividadesPendentes(reuniao_id, mostrar = null, ano = null) {
-            if (mostrar === null) {
-                mostrar = $("#modalAtividadesPendentes").data("mostrar") || "abertas";
-            }
-
-            if (ano === null) {
-                ano = $("#filtroAnoAtividadesPendentes").val();
-            }
-
-            $("#modalAtividadesPendentes").data("mostrar", mostrar);
-            $("#modalAtividadesPendentes").data("ano", ano);
-
-            $.get(
-                "/unidade/reuniao_comando/atividades_pendentes/modal/" + reuniao_id + "/",
-                {
-                    mostrar: mostrar,
-                    ano: ano,
-                    apenas_lista: 1
-                },
-                function (data) {
-                    $("#containerTabelaAtividadesPendentes").html(data);
-                }
-            );
-        }
-
-        function filtrarAtividadesPendentesAno(reuniao_id) {
-            const ano = $("#filtroAnoAtividadesPendentes").val();
-            const mostrar = $("#modalAtividadesPendentes").data("mostrar") || "abertas";
-
-            carregarListaAtividadesPendentes(reuniao_id, mostrar, ano);
-        }
-
-        function alternarListaAtividadesPendentes(reuniao_id, mostrar) {
-            const ano = $("#filtroAnoAtividadesPendentes").val();
-
-            $.get(
-                "/unidade/reuniao_comando/atividades_pendentes/modal/" + reuniao_id + "/",
-                {
-                    mostrar: mostrar,
-                    ano: ano
-                },
-                function (data) {
-                    $("#modalAtividadesPendentes .modal-content").html(data);
-                    $("#modalAtividadesPendentes").data("mostrar", mostrar);
-                    $("#modalAtividadesPendentes").data("ano", ano);
-                }
-            );
-        }
-
-        function adicionarAtividadePendenteReuniao(reuniao_id, atividade_id) {
-            $.post(
-                "/unidade/reuniao_comando/atividades_pendentes/adicionar/",
-                {
-                    csrfmiddlewaretoken: "{{ csrf_token }}",
-                    reuniao_id: reuniao_id,
-                    atividade_id: atividade_id
-                },
-                function (response) {
-                    if (response.success) {
-                        $("#contador-aps-" + reuniao_id).text(response.total + " AP(s)");
-
-                        const mostrar = $("#modalAtividadesPendentes").data("mostrar") || "abertas";
-                        const ano = $("#modalAtividadesPendentes").data("ano") || $("#filtroAnoAtividadesPendentes").val();
-
-                        carregarListaAtividadesPendentes(reuniao_id, mostrar, ano);
-                    }
-                }
-            );
-        }
-
-        function retirarAtividadePendenteReuniao(reuniao_id, atividade_id) {
-            $.post(
-                "/unidade/reuniao_comando/atividades_pendentes/remover/",
-                {
-                    csrfmiddlewaretoken: "{{ csrf_token }}",
-                    reuniao_id: reuniao_id,
-                    atividade_id: atividade_id
-                },
-                function (response) {
-                    if (response.success) {
-                        $("#contador-aps-" + reuniao_id).text(response.total + " AP(s)");
-
-                        const mostrar = $("#modalAtividadesPendentes").data("mostrar") || "abertas";
-                        const ano = $("#modalAtividadesPendentes").data("ano") || $("#filtroAnoAtividadesPendentes").val();
-
-                        carregarListaAtividadesPendentes(reuniao_id, mostrar, ano);
-                    }
-                }
-            );
+                $("#modalAtividadesPendentes").modal("show");
+            });
         }
     </script>
 

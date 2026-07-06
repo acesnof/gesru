@@ -1250,6 +1250,32 @@ class ReuniaoComandoAtividadePendente(models.Model):
 auditlog.register(ReuniaoComandoAtividadePendente)
 
 
+class ReuniaoComandoPlanoManutencao(models.Model):
+    class Meta:
+        ordering = ['plano_manutencao__data_inicio', 'plano_manutencao__plano__designacao']
+        verbose_name = 'Reunião do Comando - Plano de Manutenção'
+        verbose_name_plural = 'Reunião do Comando - Planos de Manutenção'
+        unique_together = ('reuniao', 'plano_manutencao')
+
+    reuniao = models.ForeignKey(
+        ReuniaoComando,
+        on_delete=models.CASCADE,
+        related_name='planos_manutencao_reuniao'
+    )
+
+    plano_manutencao = models.ForeignKey(
+        'PlanoGeralManutencaoUnidadePlaneamento',
+        on_delete=models.CASCADE,
+        related_name='reunioes_comando'
+    )
+
+    def __str__(self):
+        return f"Ata {self.reuniao.numero} - PGMUn {self.plano_manutencao.id}"
+
+
+auditlog.register(ReuniaoComandoPlanoManutencao)
+
+
 # =========================================================
 # Gestão de Eventos e Tarefas
 # =========================================================
@@ -2511,6 +2537,3 @@ class AppCleaning(models.Model):
         total_seconds = (self.end_time - self.start_time).total_seconds()
         effective_seconds = max(0, total_seconds - self.pause_duration_seconds)
         return round(effective_seconds / 60, 1)
-
-
-    

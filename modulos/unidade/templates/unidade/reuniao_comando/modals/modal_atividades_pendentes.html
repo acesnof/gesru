@@ -2,7 +2,7 @@
 
 <div class="modal-header">
     <h4 class="modal-title">
-        Ata {{ reuniao.numero|stringformat:"02d" }}/{{ reuniao.data_hora_inicio|date:"Y" }} — Atividades Pendentes
+        Ata {{ reuniao.numero|stringformat:"02d" }}/{{ reuniao.data_hora_inicio|date:"Y" }} — Associar Itens
     </h4>
     <button type="button" class="close" data-dismiss="modal" aria-hidden="true">×</button>
 </div>
@@ -10,6 +10,11 @@
 <div class="modal-body">
 
     <style>
+        .nav-tabs > li > a {
+            padding: 8px 12px;
+            font-size: 12px;
+        }
+
         table.tabela_aps_modal {
             width: 100%;
             border-collapse: collapse;
@@ -89,51 +94,147 @@
         }
     </style>
 
-    <div class="bloco-topo-aps">
-        <div class="bloco-topo-aps-esquerda">
+    <ul class="nav nav-tabs">
+        <li class="{% if aba_ativa == 'atividades' %}active{% endif %}">
+            <a href="#tab-atividades" data-toggle="tab" onclick="recarregarAba({{ reuniao.id }}, 'atividades')">Atividades Pendentes</a>
+        </li>
+        <li class="{% if aba_ativa == 'plano' %}active{% endif %}">
+            <a href="#tab-plano" data-toggle="tab" onclick="recarregarAba({{ reuniao.id }}, 'plano')">Plano Manutenção</a>
+        </li>
+    </ul>
 
-            <div class="bloco-filtro-ano">
-                <label for="filtroAnoAtividadesPendentes">Ano</label>
-                <select id="filtroAnoAtividadesPendentes"
-                        class="form-control input-sm"
-                        onchange="filtrarAtividadesPendentesAno({{ reuniao.id }})">
-                    {% for a in anos %}
-                        <option value="{{ a }}" {% if a == ano %}selected{% endif %}>
-                            {{ a }}
-                        </option>
-                    {% endfor %}
-                </select>
+    <div class="tab-content" style="padding-top: 15px;">
+        <div class="tab-pane {% if aba_ativa == 'atividades' %}active{% endif %}" id="tab-atividades">
+            <div class="bloco-topo-aps">
+                <div class="bloco-topo-aps-esquerda">
+                    <div class="bloco-filtro-ano">
+                        <label for="filtroAnoAtividadesPendentes">Ano</label>
+                        <select id="filtroAnoAtividadesPendentes"
+                                class="form-control input-sm"
+                                onchange="filtrarDados({{ reuniao.id }}, 'atividades')">
+                            {% for a in anos %}
+                                <option value="{{ a }}" {% if a == ano %}selected{% endif %}>
+                                    {{ a }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        {% if mostrar == "todas" %}
+                            <button type="button"
+                                    class="btn btn-default btn-xs"
+                                    onclick="alternarLista({{ reuniao.id }}, 'abertas', 'atividades')">
+                                Só não concluídas
+                            </button>
+                        {% else %}
+                            <button type="button"
+                                    class="btn btn-default btn-xs"
+                                    onclick="alternarLista({{ reuniao.id }}, 'todas', 'atividades')">
+                                Lista completa
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+                <div>
+                    {% if mostrar == "todas" %}
+                        <span class="label label-primary">A mostrar: todas</span>
+                    {% else %}
+                        <span class="label label-success">A mostrar: só não concluídas</span>
+                    {% endif %}
+                </div>
             </div>
-
-            <div>
-                {% if mostrar == "todas" %}
-                    <button type="button"
-                            class="btn btn-default btn-xs"
-                            onclick="alternarListaAtividadesPendentes({{ reuniao.id }}, 'abertas')">
-                        Só não concluídas
-                    </button>
-                {% else %}
-                    <button type="button"
-                            class="btn btn-default btn-xs"
-                            onclick="alternarListaAtividadesPendentes({{ reuniao.id }}, 'todas')">
-                        Lista completa
-                    </button>
-                {% endif %}
+            <div id="containerTabelaAtividadesPendentes">
+                {% include 'unidade/reuniao_comando/modals/partials/lista_atividades_pendentes.html' %}
             </div>
-
         </div>
 
-        <div>
-            {% if mostrar == "todas" %}
-                <span class="label label-primary">A mostrar: todas</span>
-            {% else %}
-                <span class="label label-success">A mostrar: só não concluídas</span>
-            {% endif %}
+        <div class="tab-pane {% if aba_ativa == 'plano' %}active{% endif %}" id="tab-plano">
+            <div class="bloco-topo-aps">
+                <div class="bloco-topo-aps-esquerda">
+                    <div class="bloco-filtro-ano">
+                        <label for="filtroAnoPlanoManutencao">Ano</label>
+                        <select id="filtroAnoPlanoManutencao"
+                                class="form-control input-sm"
+                                onchange="filtrarDados({{ reuniao.id }}, 'plano')">
+                            {% for a in anos %}
+                                <option value="{{ a }}" {% if a == ano %}selected{% endif %}>
+                                    {{ a }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        {% if mostrar_planos == "todos" %}
+                            <button type="button"
+                                    class="btn btn-default btn-xs"
+                                    onclick="alternarLista({{ reuniao.id }}, 'abertos', 'plano')">
+                                Só não executados
+                            </button>
+                        {% else %}
+                            <button type="button"
+                                    class="btn btn-default btn-xs"
+                                    onclick="alternarLista({{ reuniao.id }}, 'todos', 'plano')">
+                                Lista completa
+                            </button>
+                        {% endif %}
+                    </div>
+                </div>
+                 <div>
+                    {% if mostrar_planos == "todos" %}
+                        <span class="label label-primary">A mostrar: todos</span>
+                    {% else %}
+                        <span class="label label-success">A mostrar: só não executados</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div id="containerTabelaPlanoManutencao">
+                 {% include 'unidade/reuniao_comando/modals/partials/lista_planos_manutencao.html' %}
+            </div>
         </div>
-    </div>
-
-    <div id="containerTabelaAtividadesPendentes">
-        {% include 'unidade/reuniao_comando/modals/partials/lista_atividades_pendentes.html' %}
     </div>
 
 </div>
+
+<script>
+    function recarregarAba(reuniaoId, aba) {
+        const ano = new Date().getFullYear();
+        const url = `/unidade/reuniao_comando/atividades_pendentes/modal/${reuniaoId}/?ano=${ano}&aba=${aba}`;
+        $("#modalAtividadesPendentes").find(".modal-content").load(url);
+    }
+
+    function filtrarDados(reuniaoId, aba) {
+        let ano;
+        let containerId;
+        let mostrar = '{{ mostrar }}';
+        let mostrar_planos = '{{ mostrar_planos }}';
+
+        if (aba === 'atividades') {
+            ano = $("#filtroAnoAtividadesPendentes").val();
+            containerId = "#containerTabelaAtividadesPendentes";
+        } else {
+            ano = $("#filtroAnoPlanoManutencao").val();
+            containerId = "#containerTabelaPlanoManutencao";
+        }
+
+        const url = `/unidade/reuniao_comando/atividades_pendentes/modal/${reuniaoId}/?ano=${ano}&aba=${aba}&apenas_lista=1&mostrar=${mostrar}&mostrar_planos=${mostrar_planos}`;
+        $(containerId).load(url);
+    }
+
+    function alternarLista(reuniaoId, novo_estado, aba) {
+        let ano;
+        let mostrar;
+        let mostrar_planos;
+
+        if (aba === 'atividades') {
+            ano = $("#filtroAnoAtividadesPendentes").val();
+            mostrar = novo_estado;
+            mostrar_planos = '{{ mostrar_planos }}';
+        } else {
+            ano = $("#filtroAnoPlanoManutencao").val();
+            mostrar = '{{ mostrar }}';
+            mostrar_planos = novo_estado;
+        }
+        const url = `/unidade/reuniao_comando/atividades_pendentes/modal/${reuniaoId}/?ano=${ano}&mostrar=${mostrar}&aba=${aba}&mostrar_planos=${mostrar_planos}`;
+        $("#modalAtividadesPendentes").find(".modal-content").load(url);
+    }
+</script>
