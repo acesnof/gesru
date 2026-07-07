@@ -1,18 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
-from django.db.models import Prefetch
-from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404
-from django.shortcuts import render
+from django.db.models import Count
+from django.shortcuts import redirect
+from django.views.decorators.http import require_POST
+from datetime import datetime
 from modulos.gestao.decorators import *
-from modulos.gestao.filters import *
 from modulos.gestao.forms import *
-from modulos.pessoas.vinculadas.models import (
-    PessoaVinculada,
-    PessoaVinculadaCarreiraJDCondecoracoes,
-    PessoaVinculadaCarreiraJDLouvores,
-)
 
 
 @login_required(login_url="/login/")
@@ -21,709 +15,1639 @@ def em_secpes_pessoal_controlo(request):
     return render(request, 'gestao/em/secpes/pessoal/controlo/index.html')
 
 
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas(request):
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+SUBUNIDADES_MEDALHAS_SECPES = [
+    "CCS",
+    "CompGE",
+    "BTm/CCS",
+    "BTm/CTm",
+    "BTm/CTmAp",
+]
 
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
+
+def _base_pessoas_medalhas_queryset(scope="atual"):
+    """
+    Query única para Medalhas/Condecorações.
+
+    scope='atual':
+        Mostra só o efetivo atual da unidade.
+    scope='global':
+        Mostra todo o efetivo em BD, incluindo pessoas sem subunidade,
+        mas mantém a pesquisa paginada para não ficar lento.
+    """
+
+    queryset = PessoaVinculada.objects.select_related(
+        "user",
+        "user__pessoa_vinculada_identificacao",
+        "user__pessoa_vinculada_identificacao__situacao_atual",
+        "user__pessoa_vinculada_identificacao__situacao_geral",
+        "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+        "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        "user__pessoa_vinculada_carreira_qualificacao",
+        "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+        "user__pessoa_vinculada_colocacao",
+        "user__pessoa_vinculada_colocacao__subunidade",
+        "user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao",
+        "user__pessoa_vinculada_foto",
+    ).filter(
+        conta_administrativa=False
+    ).exclude(
+        nome__isnull=True
+    ).exclude(
+        nome=""
+    )
+
+    if scope == "global":
+        queryset = queryset.filter(
+            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=SUBUNIDADES_MEDALHAS_SECPES) |
+            Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)
+        ).order_by(
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+            "apelido_em_uso",
+            "nome",
+        )
+    else:
+        queryset = queryset.filter(
+            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
+            Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=SUBUNIDADES_MEDALHAS_SECPES) &
+            Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")
+        ).order_by(
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa"
+        )
+
+    queryset = queryset.annotate(
+        total_medalhas=Count(
+            "user__pessoa_vinculada_condecoracoes_medalhas",
+            distinct=True
+        )
+    )
+
+    return queryset
+
+
+def _aplicar_pesquisa_medalhas(queryset, request):
+    get_nim = (request.GET.get("get_nim") or "").strip()
+    get_nome = (request.GET.get("get_nome") or "").strip()
+
+    if get_nim:
+        queryset = queryset.filter(user__username__icontains=get_nim)
+
+    if get_nome:
+        queryset = queryset.filter(nome__icontains=get_nome)
+
+    return queryset, get_nim, get_nome
+
+
+def _preparar_form_medalha(form, pessoa_vinculada):
+    """
+    Esconde o campo user no modal e garante que a medalha fica sempre
+    associada ao User correto da PessoaVinculada.
+    """
+    if "user" in form.fields:
+        form.fields["user"].widget = HiddenInput()
+        form.fields["user"].initial = pessoa_vinculada.user_id
+
+    return form
+
+
+def _total_medalhas_pessoa(pessoa_vinculada):
+    return PessoaVinculadaCondecoracoesMedalhas.objects.filter(
+        user=pessoa_vinculada.user
+    ).count()
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas(request):
+    """
+    View única:
+        /medalhas/?scope=atual
+        /medalhas/?scope=global
+
+    - scope=atual  -> lista única, sem paginação
+    - scope=global -> mantém paginação
+    """
+
+    scope = request.GET.get("scope", "atual")
+
+    if scope not in ["atual", "global"]:
+        scope = "atual"
+
+    pessoas_queryset = _base_pessoas_medalhas_queryset(scope=scope)
+    pessoas_queryset, pesquisa_nim, pesquisa_nome = _aplicar_pesquisa_medalhas(
+        pessoas_queryset,
+        request
+    )
+
+    total_filtrado = pessoas_queryset.count()
+    total_com_medalhas = pessoas_queryset.filter(total_medalhas__gt=0).count()
+
+    total_medalhas = PessoaVinculadaCondecoracoesMedalhas.objects.filter(
+        user_id__in=pessoas_queryset.values_list("user_id", flat=True)
+    ).count()
+
+    if total_filtrado:
+        media_medalhas = round(total_medalhas / total_filtrado, 1)
+    else:
+        media_medalhas = 0
+
+    query_params = request.GET.copy()
+    if "page" in query_params:
+        query_params.pop("page")
+
+    usa_paginacao = scope == "global"
+
+    if usa_paginacao:
+        page = request.GET.get("page", 1)
+        por_pagina = 60
+
+        paginator = Paginator(pessoas_queryset, por_pagina)
+
+        try:
+            pessoas = paginator.page(page)
+        except PageNotAnInteger:
+            pessoas = paginator.page(1)
+        except EmptyPage:
+            pessoas = paginator.page(paginator.num_pages)
+    else:
+        # Lista normal = tudo numa lista só
+        pessoas = pessoas_queryset
 
     context = {
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
+        "pessoas": pessoas,
+        "scope": scope,
+        "med_global": 1 if scope == "global" else 0,
+        "usa_paginacao": usa_paginacao,
+        "pesquisa_nim": pesquisa_nim,
+        "pesquisa_nome": pesquisa_nome,
+        "total_filtrado": total_filtrado,
+        "total_com_medalhas": total_com_medalhas,
+        "total_sem_medalhas": total_filtrado - total_com_medalhas,
+        "total_medalhas": total_medalhas,
+        "media_medalhas": media_medalhas,
+        "querystring_sem_page": query_params.urlencode(),
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/index.html', context)
+    return render(
+        request,
+        "gestao/em/secpes/pessoal/controlo/medalhas/index.html",
+        context
+    )
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_mce(request):
-    # Filtra as pessoas vinculadas conforme os critérios estabelecidos
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_global(request):
+    """
+    Mantém compatibilidade com o URL antigo /global/.
+    Redireciona para a nova view única com scope=global.
+    """
+
+    query_params = request.GET.copy()
+    query_params["scope"] = "global"
+
+    return redirect(
+        f"{reverse('em_secpes_pessoal_controlo_medalhas')}?{query_params.urlencode()}"
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_detalhes_ajax(request, pk):
+    """
+    Carrega por AJAX as medalhas de uma pessoa.
+    pk = ID da PessoaVinculada.
+    """
+
+    pessoa_vinculada = get_object_or_404(
+        PessoaVinculada.objects.select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_carreira_qualificacao",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+        ),
+        id=pk
+    )
+
+    condecoracoes = PessoaVinculadaCondecoracoesMedalhas.objects.select_related(
+        "medalha",
+        "classe",
+    ).filter(
+        user=pessoa_vinculada.user
+    ).order_by(
+        "medalha__ordem",
+        "classe__ordem",
+        "data_imposicao",
+        "data_rececao",
+    )
+
+    html = render_to_string(
+        "gestao/em/secpes/pessoal/controlo/medalhas/partials/_detalhes_medalhas.html",
+        {
+            "pessoa_vinculada": pessoa_vinculada,
+            "condecoracoes": condecoracoes,
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "html": html,
+        "total": condecoracoes.count(),
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_form_ajax(request, pk, pkk=None):
+    """
+    Modal AJAX para adicionar/editar medalha.
+    pk = ID da PessoaVinculada.
+    pkk = ID da PessoaVinculadaCondecoracoesMedalhas, quando é edição.
+    """
+
+    pessoa_vinculada = get_object_or_404(
+        PessoaVinculada.objects.select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_carreira_qualificacao",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_foto",
+        ),
+        id=pk
+    )
+
+    if pkk:
+        medalha_instance = get_object_or_404(
+            PessoaVinculadaCondecoracoesMedalhas,
+            id=pkk,
+            user=pessoa_vinculada.user
+        )
+        titulo = "Editar Medalha / Condecoração"
+    else:
+        medalha_instance = None
+        titulo = "Adicionar Medalha / Condecoração"
+
+    form = PessoaVinculadaCondecoracoesMedalhasForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=medalha_instance,
+        initial={"user": pessoa_vinculada.user_id}
+    )
+
+    form = _preparar_form_medalha(form, pessoa_vinculada)
+
+    # Necessário porque o formulário é carregado por AJAX.
+    # A classe js-medalha-datepicker é usada pelo JavaScript do template principal.
+    for campo_data in [
+        "data_rececao",
+        "data_imposicao",
+        "data_treino",
+        "data_cerimonia",
+    ]:
+        if campo_data in form.fields:
+            css_atual = form.fields[campo_data].widget.attrs.get("class", "")
+            form.fields[campo_data].widget.attrs["class"] = f"{css_atual} js-medalha-datepicker".strip()
+            form.fields[campo_data].widget.attrs["autocomplete"] = "off"
+
+    if request.method == "POST":
+        if form.is_valid():
+            instance = form.save(commit=False)
+            instance.user = pessoa_vinculada.user
+            instance.save()
+            form.save_m2m()
+
+            total = _total_medalhas_pessoa(pessoa_vinculada)
+
+            return JsonResponse({
+                "ok": True,
+                "message": "Medalha gravada com sucesso!",
+                "pessoa_id": pessoa_vinculada.id,
+                "total": total,
+                "detalhes_url": reverse(
+                    "em_secpes_pessoal_controlo_medalhas_detalhes_ajax",
+                    kwargs={"pk": pessoa_vinculada.id}
+                ),
+            })
+
+        html = render_to_string(
+            "gestao/em/secpes/pessoal/controlo/medalhas/modals/_modal_form_medalha.html",
+            {
+                "form": form,
+                "pessoa_vinculada": pessoa_vinculada,
+                "titulo": titulo,
+                "pkk": pkk,
+            },
+            request=request
+        )
+
+        return JsonResponse({
+            "ok": False,
+            "html": html,
+        }, status=400)
+
+    html = render_to_string(
+        "gestao/em/secpes/pessoal/controlo/medalhas/modals/_modal_form_medalha.html",
+        {
+            "form": form,
+            "pessoa_vinculada": pessoa_vinculada,
+            "titulo": titulo,
+            "pkk": pkk,
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "html": html,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+@require_POST
+def em_secpes_pessoal_controlo_medalhas_apagar_ajax(request, pk, pkk):
+    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
+
+    medalha = get_object_or_404(
+        PessoaVinculadaCondecoracoesMedalhas,
+        id=pkk,
+        user=pessoa_vinculada.user
+    )
+
+    medalha.delete()
+
+    total = _total_medalhas_pessoa(pessoa_vinculada)
+
+    return JsonResponse({
+        "ok": True,
+        "message": "Medalha apagada com sucesso!",
+        "pessoa_id": pessoa_vinculada.id,
+        "total": total,
+        "detalhes_url": reverse(
+            "em_secpes_pessoal_controlo_medalhas_detalhes_ajax",
+            kwargs={"pk": pessoa_vinculada.id}
+        ),
+    })
+
+
+# MCE - MEDALHAS COMPORTAMENTO EXEMPLAR #
+
+SUBUNIDADES_MCE_SECPES = [
+    "CCS",
+    "CompGE",
+    "BTm/CCS",
+    "BTm/CTm",
+    "BTm/CTmAp",
+]
+
+
+def _base_pessoas_mce_queryset():
+    """
+    Query base para a MCE.
+
+    Só traz:
+    - militares;
+    - ativos;
+    - não administrativos;
+    - não em formação;
+    - das subunidades usadas no controlo.
+    """
+
+    return PessoaVinculada.objects.select_related(
+        "user",
+        "user__pessoa_vinculada_identificacao",
+        "user__pessoa_vinculada_identificacao__situacao_atual",
+        "user__pessoa_vinculada_identificacao__situacao_geral",
+        "user__pessoa_vinculada_identificacao__categoria_militar",
+        "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+        "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        "user__pessoa_vinculada_carreira_qualificacao",
+        "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+        "user__pessoa_vinculada_carreira_geral",
+        "user__pessoa_vinculada_colocacao",
+        "user__pessoa_vinculada_colocacao__subunidade",
+        "user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao",
+        "user__pessoa_vinculada_foto",
+    ).filter(
+        Q(conta_administrativa=False) &
         Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Oficial") |
-         Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Sargento") |
-         Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso="Praça")) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
+        Q(user__pessoa_vinculada_identificacao__categoria_militar__extenso__in=["Oficial", "Sargento", "Praça"]) &
+        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=SUBUNIDADES_MCE_SECPES) &
         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-        (Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) |
-         Q(user__pessoa_vinculada_identificacao__em_formacao=False))
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+        (
+                Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) |
+                Q(user__pessoa_vinculada_identificacao__em_formacao=False)
+        )
+    ).exclude(
+        nome__isnull=True
+    ).exclude(
+        nome=""
+    ).order_by(
+        "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa"
+    )
 
-    # Carregar condecorações e períodos de afastamento
+
+def _aplicar_pesquisa_mce(queryset, request):
+    get_nim = (request.GET.get("get_nim") or "").strip()
+    get_nome = (request.GET.get("get_nome") or "").strip()
+    get_alertas = request.GET.get("get_alertas") == "1"
+
+    if get_nim:
+        queryset = queryset.filter(user__username__icontains=get_nim)
+
+    if get_nome:
+        queryset = queryset.filter(nome__icontains=get_nome)
+
+    return queryset, get_nim, get_nome, get_alertas
+
+
+def _calcular_dias_desconto_mce(periodos):
+    """
+    Mantém a lógica que já tinhas:
+    dias = data_fim - data_inicio
+    Não acrescento +1 para não alterar o comportamento atual.
+    """
+
+    total_dias_descontar = 0
+    periodos_info = []
+
+    for periodo in periodos:
+        if periodo.data_inicio and periodo.data_fim:
+            dias_desconto = (periodo.data_fim - periodo.data_inicio).days
+            total_dias_descontar += dias_desconto
+
+            periodos_info.append({
+                "id": periodo.id,
+                "data_inicio": periodo.data_inicio,
+                "data_fim": periodo.data_fim,
+                "total_dias": dias_desconto,
+                "observacoes": periodo.observacoes,
+            })
+
+    return total_dias_descontar, periodos_info
+
+
+def _preparar_pessoa_mce(pessoa, hoje=None):
+    """
+    Prepara campos temporários usados no template:
+    - condecoracao;
+    - datas previstas;
+    - quais medalhas devem aparecer;
+    - alertas;
+    - descontos.
+
+    Regra original:
+    - Cobre: aparece para todos.
+    - Prata: só QP ou RCE.
+    - Ouro: só QP.
+    """
+
+    if hoje is None:
+        hoje = date.today()
+
+    carreira = getattr(pessoa.user, "pessoa_vinculada_carreira_geral", None)
+    data_incorporacao = getattr(carreira, "data_incorporacao", None)
+
+    identificacao = getattr(pessoa.user, "pessoa_vinculada_identificacao", None)
+    forma_prestacao = getattr(identificacao, "forma_prestacao_servico", None)
+    forma_abreviatura = getattr(forma_prestacao, "abreviatura", "")
+
+    pessoa.forma_prestacao_abreviatura_mce = forma_abreviatura
+
+    # Regra que existia no template original
+    pessoa.mostra_cobre_mce = True
+    pessoa.mostra_prata_mce = forma_abreviatura in ["QP", "RCE"]
+    pessoa.mostra_ouro_mce = forma_abreviatura == "QP"
+
+    condecoracoes = getattr(pessoa.user, "condecoracoes_mce_cache", [])
+    descontos = getattr(pessoa.user, "descontos_mce_cache", [])
+
+    pessoa.condecoracao = condecoracoes[0] if condecoracoes else None
+    pessoa.tem_condecoracao = pessoa.condecoracao is not None
+
+    total_dias_descontar, periodos_info = _calcular_dias_desconto_mce(descontos)
+    pessoa.total_dias_descontar_mce = total_dias_descontar
+    pessoa.periodos_descontar_info = periodos_info
+
+    if data_incorporacao:
+        pessoa.data_cobre = data_incorporacao + relativedelta(years=6) + timedelta(days=total_dias_descontar)
+        pessoa.data_prata = pessoa.data_cobre + relativedelta(years=9) + timedelta(days=total_dias_descontar)
+        pessoa.data_ouro = pessoa.data_prata + relativedelta(years=15) + timedelta(days=total_dias_descontar)
+
+        pessoa.cobre_vencida = pessoa.data_cobre <= hoje
+        pessoa.prata_vencida = pessoa.data_prata <= hoje if pessoa.mostra_prata_mce else False
+        pessoa.ouro_vencida = pessoa.data_ouro <= hoje if pessoa.mostra_ouro_mce else False
+
+        pessoa.cobre_registada = bool(pessoa.condecoracao and pessoa.condecoracao.cobre)
+        pessoa.prata_registada = bool(pessoa.condecoracao and pessoa.condecoracao.prata) if pessoa.mostra_prata_mce else False
+        pessoa.ouro_registada = bool(pessoa.condecoracao and pessoa.condecoracao.ouro) if pessoa.mostra_ouro_mce else False
+
+        pessoa.tem_alerta = (
+                (pessoa.cobre_vencida and not pessoa.cobre_registada) or
+                (pessoa.mostra_prata_mce and pessoa.prata_vencida and not pessoa.prata_registada) or
+                (pessoa.mostra_ouro_mce and pessoa.ouro_vencida and not pessoa.ouro_registada)
+        )
+    else:
+        pessoa.data_cobre = None
+        pessoa.data_prata = None
+        pessoa.data_ouro = None
+
+        pessoa.cobre_vencida = False
+        pessoa.prata_vencida = False
+        pessoa.ouro_vencida = False
+
+        pessoa.cobre_registada = bool(pessoa.condecoracao and pessoa.condecoracao.cobre)
+        pessoa.prata_registada = bool(pessoa.condecoracao and pessoa.condecoracao.prata) if pessoa.mostra_prata_mce else False
+        pessoa.ouro_registada = bool(pessoa.condecoracao and pessoa.condecoracao.ouro) if pessoa.mostra_ouro_mce else False
+
+        pessoa.tem_alerta = False
+
+    return pessoa
+
+
+def _get_pessoa_mce_preparada(user_id):
+    """
+    Devolve uma PessoaVinculada já com MCE e descontos em cache,
+    pronta para renderizar uma linha/partial.
+    """
+
+    pessoa = get_object_or_404(
+        PessoaVinculada.objects.select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+            "user__pessoa_vinculada_identificacao__situacao_geral",
+            "user__pessoa_vinculada_identificacao__categoria_militar",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_carreira_qualificacao",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_carreira_geral",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_foto",
+        ).prefetch_related(
+            Prefetch(
+                "user__pessoa_vinculada_condecoracoes_mce",
+                queryset=PessoaVinculadaCondecoracoesMCE.objects.all(),
+                to_attr="condecoracoes_mce_cache"
+            ),
+            Prefetch(
+                "user__pessoa_vinculada_condecoracoes_periodos_descontar_mce",
+                queryset=PessoaVinculadaCondecoracoesDescontosTempoMCE.objects.order_by("data_inicio", "data_fim"),
+                to_attr="descontos_mce_cache"
+            ),
+        ),
+        user_id=user_id
+    )
+
+    return _preparar_pessoa_mce(pessoa)
+
+
+def _preparar_form_mce(form, user_id):
+    if "user" in form.fields:
+        form.fields["user"].widget = HiddenInput()
+        form.fields["user"].initial = user_id
+
+    return form
+
+
+def _preparar_form_desconto_mce(form, user_id):
+    if "user" in form.fields:
+        form.fields["user"].widget = HiddenInput()
+        form.fields["user"].initial = user_id
+
+    return form
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_mce(request):
+    """
+    Página principal da MCE.
+    Tudo abre em modal AJAX:
+    - editar/criar MCE;
+    - gerir descontos;
+    - adicionar desconto;
+    - editar desconto;
+    - apagar desconto.
+    """
+
+    pessoas_queryset = _base_pessoas_mce_queryset()
+    pessoas_queryset, pesquisa_nim, pesquisa_nome, get_alertas = _aplicar_pesquisa_mce(
+        pessoas_queryset,
+        request
+    )
+
     condecoracoes_prefetch = Prefetch(
-        'user__pessoa_vinculada_condecoracoes_mce',
+        "user__pessoa_vinculada_condecoracoes_mce",
         queryset=PessoaVinculadaCondecoracoesMCE.objects.all(),
-        to_attr='condecoracoes'
+        to_attr="condecoracoes_mce_cache"
     )
 
-    periodos_prefetch = Prefetch(
-        'user__pessoa_vinculada_condecoracoes_periodos_descontar_mce',
-        queryset=PessoaVinculadaCondecoracoesDescontosTempoMCE.objects.all(),
-        to_attr='periodos_descontar'
+    descontos_prefetch = Prefetch(
+        "user__pessoa_vinculada_condecoracoes_periodos_descontar_mce",
+        queryset=PessoaVinculadaCondecoracoesDescontosTempoMCE.objects.order_by("data_inicio", "data_fim"),
+        to_attr="descontos_mce_cache"
     )
 
-    # Aplicar Prefetch para carregar os dados de condecorações e períodos
-    pessoas_vinculadas = pessoas_vinculadas.prefetch_related(condecoracoes_prefetch, periodos_prefetch)
+    pessoas_queryset = pessoas_queryset.prefetch_related(
+        condecoracoes_prefetch,
+        descontos_prefetch
+    )
 
     hoje = date.today()
+    pessoas_vinculadas = []
 
-    # Adiciona dinamicamente as datas ao objeto pessoa considerando os períodos de afastamento
-    for pessoa in pessoas_vinculadas:
-        carreira = getattr(pessoa.user, 'pessoa_vinculada_carreira_geral', None)
-        if carreira and carreira.data_incorporacao:
-            data_incorporacao = carreira.data_incorporacao
+    total_alertas = 0
+    total_cobre_pendente = 0
+    total_prata_pendente = 0
+    total_ouro_pendente = 0
 
-            # Lista para armazenar os períodos e dias descontados
-            pessoa.periodos_descontar_info = []
+    for pessoa in pessoas_queryset:
+        pessoa = _preparar_pessoa_mce(pessoa, hoje=hoje)
 
-            # Calcular dias a descontar
-            total_dias_descontar = 0
-            for periodo in getattr(pessoa.user, 'periodos_descontar', []):
-                if periodo.data_inicio and periodo.data_fim:
-                    dias_desconto = (periodo.data_fim - periodo.data_inicio).days
-                    total_dias_descontar += dias_desconto
-                    pessoa.periodos_descontar_info.append({
-                        "data_inicio": periodo.data_inicio,
-                        "data_fim": periodo.data_fim,
-                        "total_dias": dias_desconto
-                    })
+        if pessoa.tem_alerta:
+            total_alertas += 1
 
-            # Verificar se há condecorações registradas para esse usuário
-            pessoa.condecoracao = None
-            pessoa.tem_condecoracao = False  # Inicializa como False
-            if hasattr(pessoa.user, 'condecoracoes') and pessoa.user.condecoracoes:
-                condecoracao = pessoa.user.condecoracoes[0]  # Assume que cada user tem apenas um registro
-                pessoa.condecoracao = condecoracao
-                pessoa.tem_condecoracao = True  # Define como True se existir um registro
+        if pessoa.cobre_vencida and not pessoa.cobre_registada:
+            total_cobre_pendente += 1
 
-            # Definir datas de recebimento das medalhas considerando os períodos de afastamento
-            pessoa.data_cobre = data_incorporacao + relativedelta(years=6) + timedelta(days=total_dias_descontar)
-            pessoa.data_prata = pessoa.data_cobre + relativedelta(years=9) + timedelta(days=total_dias_descontar)
-            pessoa.data_ouro = pessoa.data_prata + relativedelta(years=15) + timedelta(days=total_dias_descontar)
+        if pessoa.mostra_prata_mce and pessoa.prata_vencida and not pessoa.prata_registada:
+            total_prata_pendente += 1
 
-            # 🚨 **Lógica de Alerta** 🚨
-            pessoa.tem_alerta = (
-                    (pessoa.data_cobre and pessoa.data_cobre <= hoje and (not pessoa.condecoracao or not pessoa.condecoracao.cobre)) or
-                    (pessoa.data_prata and pessoa.data_prata <= hoje and (not pessoa.condecoracao or not pessoa.condecoracao.prata)) or
-                    (pessoa.data_ouro and pessoa.data_ouro <= hoje and (not pessoa.condecoracao or not pessoa.condecoracao.ouro))
-            )
+        if pessoa.mostra_ouro_mce and pessoa.ouro_vencida and not pessoa.ouro_registada:
+            total_ouro_pendente += 1
 
-        else:
-            pessoa.data_cobre = None
-            pessoa.data_prata = None
-            pessoa.data_ouro = None
-            pessoa.tem_alerta = False  # Sem informação, sem alerta
-            pessoa.tem_condecoracao = False  # Sem condecoração
+        if get_alertas and not pessoa.tem_alerta:
+            continue
+
+        pessoas_vinculadas.append(pessoa)
+
+    feriados_anuais = FeriadosGlobal.objects.all()
 
     context = {
         "pessoas_vinculadas": pessoas_vinculadas,
-        "hoje": hoje,  # Para comparações no template
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/controlo_mce.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_mce_adicionar(request, pk=None):
-    adicionar = 1
-
-    feriados_anuais = FeriadosGlobal.objects.all()
-
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, user=pk)
-
-    form = PessoaVinculadaCondecoracoesMCEForm(request.POST or None, request.FILES or None, initial={'user': pk})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_medalhas_mce"))
-
-    context = {
+        "hoje": hoje,
         "feriados_anuais": feriados_anuais,
-        "adicionar": adicionar,
-        "pessoa_vinculada": pessoa_vinculada,
-        "form": form,
+
+        "pesquisa_nim": pesquisa_nim,
+        "pesquisa_nome": pesquisa_nome,
+        "get_alertas": get_alertas,
+
+        "total_pessoas": len(pessoas_vinculadas),
+        "total_alertas": total_alertas,
+        "total_cobre_pendente": total_cobre_pendente,
+        "total_prata_pendente": total_prata_pendente,
+        "total_ouro_pendente": total_ouro_pendente,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/controlo_mce.html', context)
+    return render(
+        request,
+        "gestao/em/secpes/pessoal/controlo/medalhas/controlo_mce.html",
+        context
+    )
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_mce_editar(request, pk=None, pkk=None):
-    editar = 1
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_mce_form_ajax(request, pk=None, pkk=None):
+    """
+    Modal AJAX para criar/editar MCE.
+    pk = user.id
+    pkk = id do registo PessoaVinculadaCondecoracoesMCE, quando existir.
+    """
 
-    feriados_anuais = FeriadosGlobal.objects.all()
+    pessoa_vinculada = get_object_or_404(
+        PessoaVinculada.objects.select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_carreira_qualificacao",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_foto",
+        ),
+        user_id=pk
+    )
 
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, user=pk)
+    identificacao = getattr(pessoa_vinculada.user, "pessoa_vinculada_identificacao", None)
+    forma_prestacao = getattr(identificacao, "forma_prestacao_servico", None)
+    forma_abreviatura = getattr(forma_prestacao, "abreviatura", "")
 
-    pessoa_vinculada_mce = get_object_or_404(PessoaVinculadaCondecoracoesMCE, id=pkk)
+    mostra_prata_mce = forma_abreviatura in ["QP", "RCE"]
+    mostra_ouro_mce = forma_abreviatura == "QP"
 
-    form = PessoaVinculadaCondecoracoesMCEForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_mce)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_medalhas_mce"))
-
-    context = {
-        "feriados_anuais": feriados_anuais,
-        "editar": editar,
-        "pessoa_vinculada": pessoa_vinculada,
-        "pessoa_vinculada_mce": pessoa_vinculada_mce,
-        "form": form,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/controlo_mce.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo(request, pk=None):
-    descontos_lista = 1
-
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, user=pk)
-
-    descontos_tempo = PessoaVinculadaCondecoracoesDescontosTempoMCE.objects.filter(user=pk)
-
-    context = {
-        "descontos_lista": descontos_lista,
-        "descontos_tempo": descontos_tempo,
-        "pessoa_vinculada": pessoa_vinculada,
-
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/descontos_tempo_mce.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_adicionar(request, pk=None):
-    descontos_tempo_adicionar = 1
-
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, user=pk)
-
-    descontos_tempo = PessoaVinculadaCondecoracoesDescontosTempoMCE.objects.filter(user=pk)
-
-    form = PessoaVinculadaCondecoracoesDescontosTempoMCEForm(request.POST or None, request.FILES or None, initial={'user': pk})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Tempo de desconto adicinado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo", kwargs={'pk': pk}))
-
-    context = {
-        "descontos_tempo_adicionar": descontos_tempo_adicionar,
-        "descontos_tempo": descontos_tempo,
-        "pessoa_vinculada": pessoa_vinculada,
-        "form": form,
-
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/descontos_tempo_mce.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_editar(request, pk=None, pkk=None):
-    descontos_tempo_editar = 1
-
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, user=pk)
-
-    descontos_tempo = PessoaVinculadaCondecoracoesDescontosTempoMCE.objects.filter(user=pk)
-
-    desconto = get_object_or_404(PessoaVinculadaCondecoracoesDescontosTempoMCE, id=pkk)
-
-    form = PessoaVinculadaCondecoracoesDescontosTempoMCEForm(request.POST or None, request.FILES or None, instance=desconto)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Tempo de desconto editado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo", kwargs={'pk': pk}))
-
-    context = {
-        "descontos_tempo_editar": descontos_tempo_editar,
-        "descontos_tempo": descontos_tempo,
-        "pessoa_vinculada": pessoa_vinculada,
-        "form": form,
-
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/descontos_tempo_mce.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_apagar(request, pk=None, pkk=None):
-    desconto = get_object_or_404(PessoaVinculadaCondecoracoesDescontosTempoMCE, user=pk, id=pkk).delete()
-
-    context = {
-        'desconto': desconto,
-    }
-
-    return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo", kwargs={'pk': pk}))
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_global(request):
-    med_global = 1
-
-    get_nome = request.GET.get('get_nome')
-    get_nim = request.GET.get('get_nim')
-
-    if get_nim != '' and get_nim is not None:
-        if get_nome != '' and get_nome is not None:
-
-            pesquisa_nim = get_nim
-            pesquisa_nome = get_nome
-            pessoas_vinculadas = PessoaVinculada.objects.filter(
-                Q(conta_administrativa=False) &
-                (Q(nome__isnull=False) | ~Q(nome="")) &
-                (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
-                Q(user__username__icontains=get_nim) &
-                Q(user__pessoa_vinculada__nome__icontains=get_nome)
-            ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem', 'user__pessoa_vinculada__apelido_em_uso', 'user__pessoa_vinculada__nome')
-
-            nr_pessoas_vinculadas = pessoas_vinculadas.count()
-
-            page = request.GET.get('page', 1)
-
-            paginator = Paginator(pessoas_vinculadas, 500)
-
-            try:
-                pessoas = paginator.page(page)
-            except PageNotAnInteger:
-                pessoas = paginator.page(1)
-            except EmptyPage:
-                pessoas = paginator.page(paginator.num_pages)
-        else:
-
-            pesquisa_nim = get_nim
-            pesquisa_nome = None
-            pessoas_vinculadas = PessoaVinculada.objects.filter(
-                Q(conta_administrativa=False) &
-                (Q(nome__isnull=False) | ~Q(nome="")) &
-                (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
-                Q(user__username__icontains=get_nim)
-            ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem', 'user__pessoa_vinculada__apelido_em_uso', 'user__pessoa_vinculada__nome')
-
-            nr_pessoas_vinculadas = pessoas_vinculadas.count()
-
-            page = request.GET.get('page', 1)
-
-            paginator = Paginator(pessoas_vinculadas, 500)
-
-            try:
-                pessoas = paginator.page(page)
-            except PageNotAnInteger:
-                pessoas = paginator.page(1)
-            except EmptyPage:
-                pessoas = paginator.page(paginator.num_pages)
-
+    if pkk:
+        mce_instance = get_object_or_404(
+            PessoaVinculadaCondecoracoesMCE,
+            id=pkk,
+            user_id=pk
+        )
     else:
-        if get_nome != '' and get_nome is not None:
+        mce_instance = PessoaVinculadaCondecoracoesMCE.objects.filter(
+            user_id=pk
+        ).first()
 
-            pesquisa_nim = None
-            pesquisa_nome = get_nome
-            pessoas_vinculadas = PessoaVinculada.objects.filter(
-                Q(conta_administrativa=False) &
-                (Q(nome__isnull=False) | ~Q(nome="")) &
-                (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
-                Q(user__pessoa_vinculada__nome__icontains=get_nome)
-            ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem', 'user__pessoa_vinculada__apelido_em_uso', 'user__pessoa_vinculada__nome')
+    titulo = "Editar Medalha de Comportamento Exemplar" if mce_instance else "Adicionar Medalha de Comportamento Exemplar"
 
-            nr_pessoas_vinculadas = pessoas_vinculadas.count()
+    form = PessoaVinculadaCondecoracoesMCEForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=mce_instance,
+        initial={"user": pk}
+    )
 
-            page = request.GET.get('page', 1)
+    form = _preparar_form_mce(form, pk)
 
-            paginator = Paginator(pessoas_vinculadas, 500)
+    # Acrescenta classe para o datepicker funcionar dentro do modal AJAX.
+    for campo_data in ["data_cobre", "data_prata", "data_ouro"]:
+        if campo_data in form.fields:
+            css_atual = form.fields[campo_data].widget.attrs.get("class", "")
+            form.fields[campo_data].widget.attrs["class"] = f"{css_atual} js-mce-datepicker".strip()
+            form.fields[campo_data].widget.attrs["autocomplete"] = "off"
 
-            try:
-                pessoas = paginator.page(page)
-            except PageNotAnInteger:
-                pessoas = paginator.page(1)
-            except EmptyPage:
-                pessoas = paginator.page(paginator.num_pages)
-        else:
-            pesquisa_nim = None
-            pesquisa_nome = None
-            pessoas_vinculadas = PessoaVinculada.objects.filter(
-                Q(conta_administrativa=False) &
-                (Q(nome__isnull=False) | ~Q(nome="")) &
-                (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-                 Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True))
-            ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem', 'user__pessoa_vinculada__apelido_em_uso', 'user__pessoa_vinculada__nome')
-
-            nr_pessoas_vinculadas = pessoas_vinculadas.count()
-
-            page = request.GET.get('page', 1)
-
-            paginator = Paginator(pessoas_vinculadas, 500)
-
-            try:
-                pessoas = paginator.page(page)
-            except PageNotAnInteger:
-                pessoas = paginator.page(1)
-            except EmptyPage:
-                pessoas = paginator.page(paginator.num_pages)
-
-    total_pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True))).count()
-    context = {
-        'med_global': med_global,
-        'pessoas': pessoas,
-        'nr_pessoas_vinculadas': nr_pessoas_vinculadas,
-        'total_pessoas_vinculadas': total_pessoas_vinculadas,
-        'pesquisa_nim': pesquisa_nim,
-        'pesquisa_nome': pesquisa_nome,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/index.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_adicionar(request, pk=None):
     feriados_anuais = FeriadosGlobal.objects.all()
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_medalhas_1 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[:4]
-    pessoa_vinculada_medalhas_2 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[4:8]
-    pessoa_vinculada_medalhas_3 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[8:12]
-    pessoa_vinculada_medalhas_4 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[12:16]
-    pessoa_vinculada_medalhas_5 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[16:20]
 
-    form = PessoaVinculadaCondecoracoesMedalhasForm(request.POST or None, request.FILES or None, initial={'user': pk})
+    if request.method == "POST":
+        if form.is_valid():
+            instance = form.save(commit=False)
+            instance.user_id = pk
 
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Medalha adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_medalhas"))
+            # Mantém a regra original:
+            # quem não deve ter Prata/Ouro não grava esses campos.
+            if not mostra_prata_mce:
+                instance.prata = False
+                instance.data_prata = None
+                instance.observacoes_prata = ""
 
-    context = {
-        "form": form,
-        "pessoa_vinculada": pessoa_vinculada,
-        "pessoa_vinculada_medalhas_1": pessoa_vinculada_medalhas_1,
-        "pessoa_vinculada_medalhas_2": pessoa_vinculada_medalhas_2,
-        "pessoa_vinculada_medalhas_3": pessoa_vinculada_medalhas_3,
-        "pessoa_vinculada_medalhas_4": pessoa_vinculada_medalhas_4,
-        "pessoa_vinculada_medalhas_5": pessoa_vinculada_medalhas_5,
-        "feriados_anuais": feriados_anuais,
-    }
+            if not mostra_ouro_mce:
+                instance.ouro = False
+                instance.data_ouro = None
+                instance.observacoes_ouro = ""
 
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/adicionar.html', context)
+            instance.save()
+            form.save_m2m()
+
+            pessoa_preparada = _get_pessoa_mce_preparada(pk)
+
+            row_html = render_to_string(
+                "gestao/em/secpes/pessoal/controlo/medalhas/partials/_linha_mce.html",
+                {
+                    "pessoa": pessoa_preparada,
+                    "hoje": date.today(),
+                },
+                request=request
+            )
+
+            return JsonResponse({
+                "ok": True,
+                "message": "MCE gravada com sucesso!",
+                "user_id": pk,
+                "row_html": row_html,
+            })
+
+        html = render_to_string(
+            "gestao/em/secpes/pessoal/controlo/medalhas/modals/_modal_form_mce.html",
+            {
+                "form": form,
+                "pessoa_vinculada": pessoa_vinculada,
+                "titulo": titulo,
+                "pkk": pkk,
+                "feriados_anuais": feriados_anuais,
+                "mostra_prata_mce": mostra_prata_mce,
+                "mostra_ouro_mce": mostra_ouro_mce,
+                "forma_abreviatura": forma_abreviatura,
+            },
+            request=request
+        )
+
+        return JsonResponse({
+            "ok": False,
+            "html": html,
+        }, status=400)
+
+    html = render_to_string(
+        "gestao/em/secpes/pessoal/controlo/medalhas/modals/_modal_form_mce.html",
+        {
+            "form": form,
+            "pessoa_vinculada": pessoa_vinculada,
+            "titulo": titulo,
+            "pkk": pkk,
+            "feriados_anuais": feriados_anuais,
+            "mostra_prata_mce": mostra_prata_mce,
+            "mostra_ouro_mce": mostra_ouro_mce,
+            "forma_abreviatura": forma_abreviatura,
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "html": html,
+    })
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_global_adicionar(request, pk=None):
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_mce_descontos_modal_ajax(request, pk=None):
+    """
+    Modal AJAX de gestão dos descontos de tempo.
+    pk = user.id
+    """
+
+    pessoa_vinculada = get_object_or_404(
+        PessoaVinculada.objects.select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_carreira_qualificacao",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_foto",
+        ),
+        user_id=pk
+    )
+
+    descontos_tempo = PessoaVinculadaCondecoracoesDescontosTempoMCE.objects.filter(
+        user_id=pk
+    ).order_by(
+        "data_inicio",
+        "data_fim"
+    )
+
+    total_dias_descontar, periodos_info = _calcular_dias_desconto_mce(descontos_tempo)
+
+    html = render_to_string(
+        "gestao/em/secpes/pessoal/controlo/medalhas/modals/_modal_descontos_mce.html",
+        {
+            "pessoa_vinculada": pessoa_vinculada,
+            "descontos_tempo": descontos_tempo,
+            "total_dias_descontar": total_dias_descontar,
+            "periodos_info": periodos_info,
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "html": html,
+        "user_id": pk,
+        "total_dias_descontar": total_dias_descontar,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_mce_desconto_form_ajax(request, pk=None, pkk=None):
+    """
+    Modal AJAX para adicionar/editar desconto de tempo.
+    pk = user.id
+    pkk = id do desconto, quando é edição.
+    """
+
+    pessoa_vinculada = get_object_or_404(
+        PessoaVinculada.objects.select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_carreira_qualificacao",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_foto",
+        ),
+        user_id=pk
+    )
+
+    if pkk:
+        desconto_instance = get_object_or_404(
+            PessoaVinculadaCondecoracoesDescontosTempoMCE,
+            id=pkk,
+            user_id=pk
+        )
+        titulo = "Editar Desconto de Tempo"
+    else:
+        desconto_instance = None
+        titulo = "Adicionar Desconto de Tempo"
+
+    form = PessoaVinculadaCondecoracoesDescontosTempoMCEForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=desconto_instance,
+        initial={"user": pk}
+    )
+
+    form = _preparar_form_desconto_mce(form, pk)
+
+    # Datepicker dentro do modal AJAX.
+    for campo_data in ["data_inicio", "data_fim"]:
+        if campo_data in form.fields:
+            css_atual = form.fields[campo_data].widget.attrs.get("class", "")
+            form.fields[campo_data].widget.attrs["class"] = f"{css_atual} js-mce-datepicker".strip()
+            form.fields[campo_data].widget.attrs["autocomplete"] = "off"
+
     feriados_anuais = FeriadosGlobal.objects.all()
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_medalhas_1 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[:4]
-    pessoa_vinculada_medalhas_2 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[4:8]
-    pessoa_vinculada_medalhas_3 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[8:12]
-    pessoa_vinculada_medalhas_4 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[12:16]
-    pessoa_vinculada_medalhas_5 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[16:20]
 
-    form = PessoaVinculadaCondecoracoesMedalhasForm(request.POST or None, request.FILES or None, initial={'user': pk})
+    if request.method == "POST":
+        if form.is_valid():
+            instance = form.save(commit=False)
+            instance.user_id = pk
+            instance.save()
+            form.save_m2m()
 
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Medalha adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_medalhas_global"))
+            pessoa_preparada = _get_pessoa_mce_preparada(pk)
 
-    context = {
-        "form": form,
-        "pessoa_vinculada": pessoa_vinculada,
-        "pessoa_vinculada_medalhas_1": pessoa_vinculada_medalhas_1,
-        "pessoa_vinculada_medalhas_2": pessoa_vinculada_medalhas_2,
-        "pessoa_vinculada_medalhas_3": pessoa_vinculada_medalhas_3,
-        "pessoa_vinculada_medalhas_4": pessoa_vinculada_medalhas_4,
-        "pessoa_vinculada_medalhas_5": pessoa_vinculada_medalhas_5,
-        "feriados_anuais": feriados_anuais,
-    }
+            row_html = render_to_string(
+                "gestao/em/secpes/pessoal/controlo/medalhas/partials/_linha_mce.html",
+                {
+                    "pessoa": pessoa_preparada,
+                    "hoje": date.today(),
+                },
+                request=request
+            )
 
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/adicionar.html', context)
+            return JsonResponse({
+                "ok": True,
+                "message": "Desconto de tempo gravado com sucesso!",
+                "user_id": pk,
+                "row_html": row_html,
+                "descontos_url": reverse(
+                    "em_secpes_pessoal_controlo_medalhas_mce_descontos_modal_ajax",
+                    kwargs={"pk": pk}
+                ),
+            })
 
+        html = render_to_string(
+            "gestao/em/secpes/pessoal/controlo/medalhas/modals/_modal_form_desconto_mce.html",
+            {
+                "form": form,
+                "pessoa_vinculada": pessoa_vinculada,
+                "titulo": titulo,
+                "pkk": pkk,
+                "feriados_anuais": feriados_anuais,
+            },
+            request=request
+        )
 
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_editar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_medalha = get_object_or_404(PessoaVinculadaCondecoracoesMedalhas, id=pkk)
-    pessoa_vinculada_medalhas_1 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[:4]
-    pessoa_vinculada_medalhas_2 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[4:8]
-    pessoa_vinculada_medalhas_3 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[8:12]
-    pessoa_vinculada_medalhas_4 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[12:16]
-    pessoa_vinculada_medalhas_5 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[16:20]
+        return JsonResponse({
+            "ok": False,
+            "html": html,
+        }, status=400)
 
-    form = PessoaVinculadaCondecoracoesMedalhasForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_medalha)
+    html = render_to_string(
+        "gestao/em/secpes/pessoal/controlo/medalhas/modals/_modal_form_desconto_mce.html",
+        {
+            "form": form,
+            "pessoa_vinculada": pessoa_vinculada,
+            "titulo": titulo,
+            "pkk": pkk,
+            "feriados_anuais": feriados_anuais,
+        },
+        request=request
+    )
 
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Medalha adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_medalhas"))
-
-    context = {
-        "form": form,
-        "pessoa_vinculada": pessoa_vinculada,
-        "pessoa_vinculada_medalhas_1": pessoa_vinculada_medalhas_1,
-        "pessoa_vinculada_medalhas_2": pessoa_vinculada_medalhas_2,
-        "pessoa_vinculada_medalhas_3": pessoa_vinculada_medalhas_3,
-        "pessoa_vinculada_medalhas_4": pessoa_vinculada_medalhas_4,
-        "pessoa_vinculada_medalhas_5": pessoa_vinculada_medalhas_5,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/editar.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_global_editar(request, pk=None, pkk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_medalha = get_object_or_404(PessoaVinculadaCondecoracoesMedalhas, id=pkk)
-    pessoa_vinculada_medalhas_1 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[:4]
-    pessoa_vinculada_medalhas_2 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[4:8]
-    pessoa_vinculada_medalhas_3 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[8:12]
-    pessoa_vinculada_medalhas_4 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[12:16]
-    pessoa_vinculada_medalhas_5 = PessoaVinculadaCondecoracoesMedalhas.objects.filter(Q(user=pk))[16:20]
-
-    form = PessoaVinculadaCondecoracoesMedalhasForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_medalha)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Medalha adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_medalhas_global"))
-
-    context = {
-        "form": form,
-        "pessoa_vinculada": pessoa_vinculada,
-        "pessoa_vinculada_medalhas_1": pessoa_vinculada_medalhas_1,
-        "pessoa_vinculada_medalhas_2": pessoa_vinculada_medalhas_2,
-        "pessoa_vinculada_medalhas_3": pessoa_vinculada_medalhas_3,
-        "pessoa_vinculada_medalhas_4": pessoa_vinculada_medalhas_4,
-        "pessoa_vinculada_medalhas_5": pessoa_vinculada_medalhas_5,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/editar.html', context)
+    return JsonResponse({
+        "ok": True,
+        "html": html,
+    })
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
-def em_secpes_pessoal_controlo_medalhas_apagar(request, pk=None, pkk=None):
-    pessoa_vinculada_medalha = get_object_or_404(PessoaVinculadaCondecoracoesMedalhas, user=pk, id=pkk).delete()
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+@require_POST
+def em_secpes_pessoal_controlo_medalhas_mce_desconto_apagar_ajax(request, pk=None, pkk=None):
+    """
+    Apaga desconto de tempo por AJAX.
+    pk = user.id
+    pkk = id do desconto.
+    """
 
-    context = {
-        'pessoa_vinculada_medalha': pessoa_vinculada_medalha,
-    }
+    desconto = get_object_or_404(
+        PessoaVinculadaCondecoracoesDescontosTempoMCE,
+        user_id=pk,
+        id=pkk
+    )
 
-    return HttpResponseRedirect(reverse("em_secpes_pessoal_controlo_medalhas"))
+    desconto.delete()
+
+    pessoa_preparada = _get_pessoa_mce_preparada(pk)
+
+    row_html = render_to_string(
+        "gestao/em/secpes/pessoal/controlo/medalhas/partials/_linha_mce.html",
+        {
+            "pessoa": pessoa_preparada,
+            "hoje": date.today(),
+        },
+        request=request
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "message": "Desconto de tempo apagado com sucesso!",
+        "user_id": pk,
+        "row_html": row_html,
+        "descontos_url": reverse(
+            "em_secpes_pessoal_controlo_medalhas_mce_descontos_modal_ajax",
+            kwargs={"pk": pk}
+        ),
+    })
+
+
+# Estas views antigas ficam só para compatibilidade, caso algum link antigo ainda exista.
+# Já não são usadas pelo template novo.
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_mce_adicionar(request, pk=None):
+    return redirect("em_secpes_pessoal_controlo_medalhas_mce")
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_mce_editar(request, pk=None, pkk=None):
+    return redirect("em_secpes_pessoal_controlo_medalhas_mce")
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo(request, pk=None):
+    return redirect("em_secpes_pessoal_controlo_medalhas_mce")
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_adicionar(request, pk=None):
+    return redirect("em_secpes_pessoal_controlo_medalhas_mce")
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_editar(request, pk=None, pkk=None):
+    return redirect("em_secpes_pessoal_controlo_medalhas_mce")
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
+def em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_apagar(request, pk=None, pkk=None):
+    return redirect("em_secpes_pessoal_controlo_medalhas_mce")
+
+
+def _parse_data_medalhas_pesquisa(valor):
+    """
+    Aceita datas em dd/mm/yyyy.
+    Se vier vazia ou inválida, devolve None.
+    """
+
+    if not valor:
+        return None
+
+    try:
+        return datetime.strptime(valor.strip(), "%d/%m/%Y").date()
+    except ValueError:
+        return None
+
+
+def _sim_nao_booleano(valor):
+    """
+    Converte os filtros 'todos/sim/nao' para:
+    - True
+    - False
+    - None
+    """
+
+    if valor == "sim":
+        return True
+
+    if valor == "nao":
+        return False
+
+    return None
+
+
+def _data_fmt_medalhas(data):
+    if not data:
+        return ""
+
+    return data.strftime("%d/%m/%Y")
+
+
+def _data_curta_fmt_medalhas(data):
+    if not data:
+        return ""
+
+    meses = {
+        1: "JAN",
+        2: "FEV",
+        3: "MAR",
+        4: "ABR",
+        5: "MAI",
+        6: "JUN",
+        7: "JUL",
+        8: "AGO",
+        9: "SET",
+        10: "OUT",
+        11: "NOV",
+        12: "DEZ",
+    }
+
+    return f"{data.day:02d}{meses.get(data.month, '')}{str(data.year)[-2:]}"
+
+
+def _texto_identificacao_medalhas(user):
+    pessoa = getattr(user, "pessoa_vinculada", None)
+
+    if not pessoa:
+        return user.username
+
+    try:
+        return pessoa.nim_posto_forma_arma_primeiro_e_ultimo_nome
+    except Exception:
+        return pessoa.nome or user.username
+
+
+def _texto_subunidade_medalhas(user):
+    colocacao = getattr(user, "pessoa_vinculada_colocacao", None)
+
+    if colocacao and colocacao.subunidade:
+        return colocacao.subunidade.abreviatura_interna or colocacao.subunidade.abreviatura
+
+    return ""
+
+
+def _texto_medalha_classe(condecoracao):
+    medalha = condecoracao.medalha.nome if condecoracao.medalha else ""
+
+    if condecoracao.classe and condecoracao.classe.nome:
+        return f"{medalha} / {condecoracao.classe.nome}"
+
+    return medalha
+
+
+def _despacho_medalha(condecoracao):
+    return condecoracao.despacho_nota or ""
+
+
+def _observacoes_medalha(condecoracao):
+    return condecoracao.observacoes or ""
+
+
+def _passadeira_medalha(condecoracao):
+    if condecoracao.medalha and condecoracao.medalha.passadeira:
+        return f"/mediafiles/{condecoracao.medalha.passadeira}"
+
+    return ""
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
 def em_secpes_pessoal_controlo_medalhas_pesquisa_geral(request):
+    """
+    Pesquisa/impressão de Medalhas e Condecorações.
+
+    Melhorias:
+    - Query única otimizada com select_related.
+    - Sem django-filter para esta página, para ficar mais rápido.
+    - Filtros dinâmicos.
+    - Escolha de colunas.
+    - Exportação Word/Excel no template.
+    - Visual semelhante ao geral.html.
+    """
+
     pesquisa_geral = 1
 
-    get_imposicao = request.GET.get('get_imposicao')
-    get_nimposicao = request.GET.get('get_nimposicao')
+    # ============================================================
+    # Compatibilidade com os parâmetros antigos
+    # ============================================================
 
-    get_cerimonia = request.GET.get('get_cerimonia')
-    get_ncerimonia = request.GET.get('get_ncerimonia')
-
-    get_impor_dia_unidade = request.GET.get('impor_dia_unidade')
-    get_notificacao = request.GET.get('notificacao')
-
-    if get_impor_dia_unidade != '' and get_impor_dia_unidade is not None:
-        DiaUn = 1
+    if request.GET.get("get_imposicao"):
+        estado_imposicao_default = "sim"
+    elif request.GET.get("get_nimposicao"):
+        estado_imposicao_default = "nao"
     else:
-        DiaUn = 0
+        estado_imposicao_default = "todos"
 
-    if get_notificacao != '' and get_notificacao is not None:
-        Not = 1
+    if request.GET.get("get_cerimonia"):
+        estado_cerimonia_default = "sim"
+    elif request.GET.get("get_ncerimonia"):
+        estado_cerimonia_default = "nao"
     else:
-        Not = 0
+        estado_cerimonia_default = "todos"
 
-    if get_imposicao != '' and get_imposicao is not None:
-        if get_cerimonia != '' and get_cerimonia is not None:
-            Imp = 1
-            NImp = 0
-            Cer = 1
-            NCer = 0
+    estado_imposicao = request.GET.get("estado_imposicao", estado_imposicao_default)
+    estado_cerimonia = request.GET.get("estado_cerimonia", estado_cerimonia_default)
+    estado_notificacao = request.GET.get("estado_notificacao", "todos")
+    estado_dia_unidade = request.GET.get("estado_dia_unidade", "todos")
+    estado_disponibilidade = request.GET.get("estado_disponibilidade", "todos")
 
-            pessoas_vinculadas_medalhas = PessoaVinculadaCondecoracoesMedalhas.objects.filter(
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-                Q(data_imposicao__isnull=False) &
-                Q(data_cerimonia__isnull=False)
-            )
-            pessoas_vinculadas_medalhas_filter = PessoaVinculadaCondecoracoesMedalhasFilter(request.GET, queryset=pessoas_vinculadas_medalhas)
+    get_nim = (request.GET.get("get_nim") or "").strip()
+    get_nome = (request.GET.get("get_nome") or "").strip()
+    get_despacho = (request.GET.get("get_despacho") or "").strip()
+    get_observacoes = (request.GET.get("get_observacoes") or "").strip()
 
-        elif get_ncerimonia != '' and get_ncerimonia is not None:
-            Imp = 1
-            NImp = 0
-            Cer = 0
-            NCer = 1
+    medalhas_selecionadas = request.GET.getlist("medalha")
+    classes_selecionadas = request.GET.getlist("classe")
+    subunidades_selecionadas = request.GET.getlist("subunidade")
 
-            pessoas_vinculadas_medalhas = PessoaVinculadaCondecoracoesMedalhas.objects.filter(
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-                Q(data_imposicao__isnull=False) &
-                Q(data_cerimonia__isnull=True)
-            )
-            pessoas_vinculadas_medalhas_filter = PessoaVinculadaCondecoracoesMedalhasFilter(request.GET, queryset=pessoas_vinculadas_medalhas)
+    data_rececao_inicio = _parse_data_medalhas_pesquisa(request.GET.get("data_rececao_inicio"))
+    data_rececao_fim = _parse_data_medalhas_pesquisa(request.GET.get("data_rececao_fim"))
 
+    data_imposicao_inicio = _parse_data_medalhas_pesquisa(request.GET.get("data_imposicao_inicio"))
+    data_imposicao_fim = _parse_data_medalhas_pesquisa(request.GET.get("data_imposicao_fim"))
+
+    data_cerimonia_inicio = _parse_data_medalhas_pesquisa(request.GET.get("data_cerimonia_inicio"))
+    data_cerimonia_fim = _parse_data_medalhas_pesquisa(request.GET.get("data_cerimonia_fim"))
+
+    # ============================================================
+    # Query base otimizada
+    # ============================================================
+
+    base_queryset = (
+        PessoaVinculadaCondecoracoesMedalhas.objects
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_carreira_qualificacao",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "medalha",
+            "classe",
+        )
+        .filter(
+            Q(user__pessoa_vinculada__conta_administrativa=False) &
+            Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")
+        )
+        .exclude(
+            user__pessoa_vinculada__nome__isnull=True
+        )
+        .exclude(
+            user__pessoa_vinculada__nome=""
+        )
+    )
+
+    # ============================================================
+    # Opções dos filtros antes de aplicar filtros específicos
+    # ============================================================
+
+    medalha_model = PessoaVinculadaCondecoracoesMedalhas._meta.get_field("medalha").remote_field.model
+    classe_model = PessoaVinculadaCondecoracoesMedalhas._meta.get_field("classe").remote_field.model
+
+    medalhas_ids_disponiveis = (
+        base_queryset
+        .exclude(medalha_id__isnull=True)
+        .values_list("medalha_id", flat=True)
+        .distinct()
+    )
+
+    classes_ids_disponiveis = (
+        base_queryset
+        .exclude(classe_id__isnull=True)
+        .values_list("classe_id", flat=True)
+        .distinct()
+    )
+
+    medalhas_opcoes = []
+
+    for medalha in medalha_model.objects.filter(id__in=medalhas_ids_disponiveis).order_by("ordem", "nome"):
+        medalhas_opcoes.append({
+            "id": str(medalha.id),
+            "nome": medalha.nome,
+            "selected": str(medalha.id) in medalhas_selecionadas,
+        })
+
+    classes_opcoes = []
+
+    for classe in classe_model.objects.filter(id__in=classes_ids_disponiveis).order_by("ordem", "nome"):
+        classes_opcoes.append({
+            "id": str(classe.id),
+            "nome": classe.nome,
+            "selected": str(classe.id) in classes_selecionadas,
+        })
+
+    subunidades_opcoes = []
+
+    for subunidade in SUBUNIDADES_MEDALHAS_SECPES:
+        subunidades_opcoes.append({
+            "valor": subunidade,
+            "label": subunidade.replace("BTm/", ""),
+            "selected": subunidade in subunidades_selecionadas,
+        })
+
+    # ============================================================
+    # Aplicar filtros
+    # ============================================================
+
+    queryset = base_queryset
+
+    if medalhas_selecionadas:
+        queryset = queryset.filter(medalha_id__in=medalhas_selecionadas)
+
+    if classes_selecionadas:
+        queryset = queryset.filter(classe_id__in=classes_selecionadas)
+
+    if subunidades_selecionadas:
+        queryset = queryset.filter(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_selecionadas
+        )
+
+    if get_nim:
+        queryset = queryset.filter(user__username__icontains=get_nim)
+
+    if get_nome:
+        queryset = queryset.filter(user__pessoa_vinculada__nome__icontains=get_nome)
+
+    if get_despacho:
+        queryset = queryset.filter(despacho_nota__icontains=get_despacho)
+
+    if get_observacoes:
+        queryset = queryset.filter(observacoes__icontains=get_observacoes)
+
+    if estado_imposicao == "sim":
+        queryset = queryset.filter(data_imposicao__isnull=False)
+    elif estado_imposicao == "nao":
+        queryset = queryset.filter(data_imposicao__isnull=True)
+
+    if estado_cerimonia == "sim":
+        queryset = queryset.filter(data_cerimonia__isnull=False)
+    elif estado_cerimonia == "nao":
+        queryset = queryset.filter(data_cerimonia__isnull=True)
+
+    notificacao_bool = _sim_nao_booleano(estado_notificacao)
+    if notificacao_bool is not None:
+        queryset = queryset.filter(notificacao=notificacao_bool)
+
+    dia_unidade_bool = _sim_nao_booleano(estado_dia_unidade)
+    if dia_unidade_bool is not None:
+        queryset = queryset.filter(impor_dia_unidade=dia_unidade_bool)
+
+    disponibilidade_bool = _sim_nao_booleano(estado_disponibilidade)
+    if disponibilidade_bool is not None:
+        queryset = queryset.filter(disponibilidade=disponibilidade_bool)
+
+    if data_rececao_inicio:
+        queryset = queryset.filter(data_rececao__gte=data_rececao_inicio)
+
+    if data_rececao_fim:
+        queryset = queryset.filter(data_rececao__lte=data_rececao_fim)
+
+    if data_imposicao_inicio:
+        queryset = queryset.filter(data_imposicao__gte=data_imposicao_inicio)
+
+    if data_imposicao_fim:
+        queryset = queryset.filter(data_imposicao__lte=data_imposicao_fim)
+
+    if data_cerimonia_inicio:
+        queryset = queryset.filter(data_cerimonia__gte=data_cerimonia_inicio)
+
+    if data_cerimonia_fim:
+        queryset = queryset.filter(data_cerimonia__lte=data_cerimonia_fim)
+
+    queryset = queryset.order_by(
+        "medalha__ordem",
+        "classe__ordem",
+        "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        "data_rececao",
+        "data_imposicao",
+    )
+
+    # ============================================================
+    # Colunas dinâmicas
+    # ============================================================
+
+    colunas_disponiveis = [
+        {"key": "passadeira", "param": "col_passadeira", "label": "Passadeira", "ativa_default": True},
+        {"key": "medalha", "param": "col_medalha", "label": "Medalha/Classe", "ativa_default": True},
+        {"key": "atribuida", "param": "col_atribuida", "label": "Atribuída", "ativa_default": True},
+        {"key": "subunidade", "param": "col_subunidade", "label": "Subunidade", "ativa_default": True},
+        {"key": "despacho", "param": "col_despacho", "label": "Despacho/Nota", "ativa_default": True},
+        {"key": "rececao", "param": "col_rececao", "label": "Receção", "ativa_default": True},
+        {"key": "imposicao", "param": "col_imposicao", "label": "Imposição", "ativa_default": True},
+        {"key": "notificacao", "param": "col_notificacao", "label": "Notificação", "ativa_default": True},
+        {"key": "cerimonia", "param": "col_cerimonia", "label": "Cerimónia", "ativa_default": True},
+        {"key": "dia_unidade", "param": "col_dia_unidade", "label": "Dia Unidade", "ativa_default": True},
+        {"key": "observacoes", "param": "col_observacoes", "label": "Observações", "ativa_default": True},
+    ]
+
+    tem_colunas_get = any(coluna["param"] in request.GET for coluna in colunas_disponiveis)
+
+    colunas_ativas = []
+
+    for coluna in colunas_disponiveis:
+        if tem_colunas_get:
+            coluna["ativa"] = request.GET.get(coluna["param"]) == "1"
         else:
-            Imp = 1
-            NImp = 0
-            Cer = 0
-            NCer = 0
+            coluna["ativa"] = coluna["ativa_default"]
 
-            pessoas_vinculadas_medalhas = PessoaVinculadaCondecoracoesMedalhas.objects.filter(
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-                Q(data_imposicao__isnull=False)
-            )
-            pessoas_vinculadas_medalhas_filter = PessoaVinculadaCondecoracoesMedalhasFilter(request.GET, queryset=pessoas_vinculadas_medalhas)
+        if coluna["ativa"]:
+            colunas_ativas.append(coluna)
 
-    elif get_nimposicao != '' and get_nimposicao is not None:
-        if get_cerimonia != '' and get_cerimonia is not None:
-            Imp = 0
-            NImp = 1
-            Cer = 1
-            NCer = 0
+    # Segurança: se o utilizador desmarcar tudo, mostra as essenciais.
+    if not colunas_ativas:
+        for coluna in colunas_disponiveis:
+            coluna["ativa"] = coluna["key"] in ["medalha", "atribuida", "rececao", "imposicao"]
+            if coluna["ativa"]:
+                colunas_ativas.append(coluna)
 
-            pessoas_vinculadas_medalhas = PessoaVinculadaCondecoracoesMedalhas.objects.filter(
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-                Q(data_imposicao__isnull=True) &
-                Q(data_cerimonia__isnull=False)
-            )
-            pessoas_vinculadas_medalhas_filter = PessoaVinculadaCondecoracoesMedalhasFilter(request.GET, queryset=pessoas_vinculadas_medalhas)
+    # ============================================================
+    # Construir linhas já prontas para o template
+    # ============================================================
 
-        elif get_ncerimonia != '' and get_ncerimonia is not None:
-            Imp = 0
-            NImp = 1
-            Cer = 0
-            NCer = 1
+    condecoracoes = list(queryset)
 
-            pessoas_vinculadas_medalhas = PessoaVinculadaCondecoracoesMedalhas.objects.filter(
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-                Q(data_imposicao__isnull=True) &
-                Q(data_cerimonia__isnull=True)
-            )
-            pessoas_vinculadas_medalhas_filter = PessoaVinculadaCondecoracoesMedalhasFilter(request.GET, queryset=pessoas_vinculadas_medalhas)
+    linhas = []
 
-        else:
-            Imp = 0
-            NImp = 1
-            Cer = 0
-            NCer = 0
+    for condecoracao in condecoracoes:
+        cells = []
 
-            pessoas_vinculadas_medalhas = PessoaVinculadaCondecoracoesMedalhas.objects.filter(
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-                Q(data_imposicao__isnull=True)
-            )
-            pessoas_vinculadas_medalhas_filter = PessoaVinculadaCondecoracoesMedalhasFilter(request.GET, queryset=pessoas_vinculadas_medalhas)
+        for coluna in colunas_ativas:
+            key = coluna["key"]
 
-    else:
-        if get_cerimonia != '' and get_cerimonia is not None:
-            Imp = 0
-            NImp = 0
-            Cer = 1
-            NCer = 0
+            if key == "passadeira":
+                cells.append({
+                    "tipo": "imagem",
+                    "valor": _passadeira_medalha(condecoracao),
+                })
 
-            pessoas_vinculadas_medalhas = PessoaVinculadaCondecoracoesMedalhas.objects.filter(
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-                Q(data_cerimonia__isnull=False)
-            )
-            pessoas_vinculadas_medalhas_filter = PessoaVinculadaCondecoracoesMedalhasFilter(request.GET, queryset=pessoas_vinculadas_medalhas)
+            elif key == "medalha":
+                cells.append({
+                    "tipo": "texto",
+                    "valor": _texto_medalha_classe(condecoracao),
+                })
 
-        elif get_ncerimonia != '' and get_ncerimonia is not None:
-            Imp = 0
-            NImp = 0
-            Cer = 0
-            NCer = 1
+            elif key == "atribuida":
+                cells.append({
+                    "tipo": "texto",
+                    "valor": _texto_identificacao_medalhas(condecoracao.user),
+                })
 
-            pessoas_vinculadas_medalhas = PessoaVinculadaCondecoracoesMedalhas.objects.filter(
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-                Q(data_cerimonia__isnull=True)
-            )
-            pessoas_vinculadas_medalhas_filter = PessoaVinculadaCondecoracoesMedalhasFilter(request.GET, queryset=pessoas_vinculadas_medalhas)
+            elif key == "subunidade":
+                cells.append({
+                    "tipo": "texto",
+                    "valor": _texto_subunidade_medalhas(condecoracao.user),
+                })
 
-        else:
-            Imp = 0
-            NImp = 0
-            Cer = 0
-            NCer = 0
+            elif key == "despacho":
+                cells.append({
+                    "tipo": "texto",
+                    "valor": _despacho_medalha(condecoracao),
+                })
 
-            pessoas_vinculadas_medalhas = PessoaVinculadaCondecoracoesMedalhas.objects.filter(
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")
-            )
-            pessoas_vinculadas_medalhas_filter = PessoaVinculadaCondecoracoesMedalhasFilter(request.GET, queryset=pessoas_vinculadas_medalhas)
+            elif key == "rececao":
+                cells.append({
+                    "tipo": "data",
+                    "valor": _data_curta_fmt_medalhas(condecoracao.data_rececao),
+                    "valor_longo": _data_fmt_medalhas(condecoracao.data_rececao),
+                })
+
+            elif key == "imposicao":
+                cells.append({
+                    "tipo": "data",
+                    "valor": _data_curta_fmt_medalhas(condecoracao.data_imposicao),
+                    "valor_longo": _data_fmt_medalhas(condecoracao.data_imposicao),
+                })
+
+            elif key == "notificacao":
+                cells.append({
+                    "tipo": "check",
+                    "valor": condecoracao.notificacao,
+                })
+
+            elif key == "cerimonia":
+                cells.append({
+                    "tipo": "data",
+                    "valor": _data_curta_fmt_medalhas(condecoracao.data_cerimonia),
+                    "valor_longo": _data_fmt_medalhas(condecoracao.data_cerimonia),
+                })
+
+            elif key == "dia_unidade":
+                cells.append({
+                    "tipo": "check",
+                    "valor": condecoracao.impor_dia_unidade,
+                })
+
+            elif key == "observacoes":
+                cells.append({
+                    "tipo": "texto",
+                    "valor": _observacoes_medalha(condecoracao),
+                })
+
+        linhas.append({
+            "id": condecoracao.id,
+            "cells": cells,
+        })
+
+    # ============================================================
+    # Estatísticas
+    # ============================================================
+
+    total_registos = len(condecoracoes)
+    total_pessoas = queryset.values("user_id").distinct().count()
+    total_notificadas = queryset.filter(notificacao=True).count()
+    total_dia_unidade = queryset.filter(impor_dia_unidade=True).count()
+    total_sem_imposicao = queryset.filter(data_imposicao__isnull=True).count()
+    total_sem_cerimonia = queryset.filter(data_cerimonia__isnull=True).count()
+
+    filtros_resumo = []
+
+    if medalhas_selecionadas:
+        filtros_resumo.append("Medalhas selecionadas")
+
+    if classes_selecionadas:
+        filtros_resumo.append("Classes selecionadas")
+
+    if subunidades_selecionadas:
+        filtros_resumo.append("Subunidades selecionadas")
+
+    if estado_imposicao != "todos":
+        filtros_resumo.append(f"Imposição: {'Sim' if estado_imposicao == 'sim' else 'Não'}")
+
+    if estado_cerimonia != "todos":
+        filtros_resumo.append(f"Cerimónia: {'Sim' if estado_cerimonia == 'sim' else 'Não'}")
+
+    if estado_notificacao != "todos":
+        filtros_resumo.append(f"Notificação: {'Sim' if estado_notificacao == 'sim' else 'Não'}")
+
+    if estado_dia_unidade != "todos":
+        filtros_resumo.append(f"Dia Unidade: {'Sim' if estado_dia_unidade == 'sim' else 'Não'}")
+
+    if estado_disponibilidade != "todos":
+        filtros_resumo.append(f"Disponibilidade: {'Sim' if estado_disponibilidade == 'sim' else 'Não'}")
+
+    if get_nim:
+        filtros_resumo.append(f"NIM contém: {get_nim}")
+
+    if get_nome:
+        filtros_resumo.append(f"Nome contém: {get_nome}")
+
+    if get_despacho:
+        filtros_resumo.append(f"Despacho contém: {get_despacho}")
+
+    if get_observacoes:
+        filtros_resumo.append(f"Observações contém: {get_observacoes}")
 
     context = {
         "pesquisa_geral": pesquisa_geral,
-        "Imp": Imp,
-        "NImp": NImp,
-        "Cer": Cer,
-        "NCer": NCer,
-        "DiaUn": DiaUn,
-        "Not": Not,
 
-        "pessoas_vinculadas_medalhas_filter": pessoas_vinculadas_medalhas_filter,
+        "titulo_unidade": "REGIMENTO DE TRANSMISSÕES",
+        "subtitulo": "REGISTO DE MEDALHAS E CONDECORAÇÕES",
+
+        "linhas": linhas,
+        "colunas_disponiveis": colunas_disponiveis,
+        "colunas_ativas": colunas_ativas,
+
+        "medalhas_opcoes": medalhas_opcoes,
+        "classes_opcoes": classes_opcoes,
+        "subunidades_opcoes": subunidades_opcoes,
+
+        "estado_imposicao": estado_imposicao,
+        "estado_cerimonia": estado_cerimonia,
+        "estado_notificacao": estado_notificacao,
+        "estado_dia_unidade": estado_dia_unidade,
+        "estado_disponibilidade": estado_disponibilidade,
+
+        "get_nim": get_nim,
+        "get_nome": get_nome,
+        "get_despacho": get_despacho,
+        "get_observacoes": get_observacoes,
+
+        "data_rececao_inicio_get": request.GET.get("data_rececao_inicio", ""),
+        "data_rececao_fim_get": request.GET.get("data_rececao_fim", ""),
+        "data_imposicao_inicio_get": request.GET.get("data_imposicao_inicio", ""),
+        "data_imposicao_fim_get": request.GET.get("data_imposicao_fim", ""),
+        "data_cerimonia_inicio_get": request.GET.get("data_cerimonia_inicio", ""),
+        "data_cerimonia_fim_get": request.GET.get("data_cerimonia_fim", ""),
+
+        "total_registos": total_registos,
+        "total_pessoas": total_pessoas,
+        "total_notificadas": total_notificadas,
+        "total_dia_unidade": total_dia_unidade,
+        "total_sem_imposicao": total_sem_imposicao,
+        "total_sem_cerimonia": total_sem_cerimonia,
+
+        "filtros_resumo": filtros_resumo,
     }
 
-    return render(request, 'gestao/em/secpes/pessoal/controlo/medalhas/imprimir.html', context)
+    return render(
+        request,
+        "gestao/em/secpes/pessoal/controlo/medalhas/imprimir.html",
+        context
+    )
 
 
 @login_required(login_url="/login/")

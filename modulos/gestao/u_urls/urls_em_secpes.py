@@ -995,7 +995,7 @@ urlpatterns = [
          views_em_secpes.em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias_apagar,
          name='em_secpes_situacoes_diarias_individual_gestao_licenca_para_ferias_apagar'),
 
-    # ALIMENTAÇÃO  DA SUBUNIDADE
+    # ALIMENTAÇÃO DA SUBUNIDADE
 
     # Alimentação
     path('em/secpes/pessoal/alimentacao/',
@@ -1324,21 +1324,125 @@ urlpatterns = [
 
     path('em/secpes/pessoal/controlo/medalhas/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas, name='em_secpes_pessoal_controlo_medalhas'),
 
-    path('em/secpes/pessoal/controlo/medalhas/mce/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce, name='em_secpes_pessoal_controlo_medalhas_mce'),
-    path('em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/adicionar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_adicionar, name='em_secpes_pessoal_controlo_medalhas_mce_adicionar'),
-    path('em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/<int:pkk>/editar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_editar, name='em_secpes_pessoal_controlo_medalhas_mce_editar'),
+    # Medalhas - Medalha de Comportamento Exemplar
 
-    path('em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/descontos_tempo/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo, name='em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo'),
-    path('em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/descontos_tempo/adicionar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_adicionar, name='em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_adicionar'),
-    path('em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/descontos_tempo/<int:pkk>/editar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_editar, name='em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_editar'),
-    path('em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/descontos_tempo/<int:pkk>/apagar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_apagar, name='em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_apagar'),
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce,
+        name='em_secpes_pessoal_controlo_medalhas_mce'
+    ),
 
-    path('em/secpes/pessoal/controlo/medalhas/global/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_global, name='em_secpes_pessoal_controlo_medalhas_global'),
-    path('em/secpes/pessoal/controlo/medalhas/<int:pk>/adicionar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_adicionar, name='em_secpes_pessoal_controlo_medalhas_adicionar'),
-    path('em/secpes/pessoal/controlo/medalhas/global/<int:pk>/adicionar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_global_adicionar, name='em_secpes_pessoal_controlo_medalhas_global_adicionar'),
-    path('em/secpes/pessoal/<int:pk>/controlo/medalhas/<int:pkk>/editar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_editar, name='em_secpes_pessoal_controlo_medalhas_editar'),
-    path('em/secpes/pessoal/<int:pk>/controlo/medalhas/global/<int:pkk>/editar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_global_editar, name='em_secpes_pessoal_controlo_medalhas_global_editar'),
-    path('em/secpes/pessoal/<int:pk>/controlo/medalhas/<int:pkk>/apagar/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_apagar, name='em_secpes_pessoal_controlo_medalhas_apagar'),
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/ajax/<int:pk>/form/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_form_ajax,
+        name='em_secpes_pessoal_controlo_medalhas_mce_form_ajax'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/ajax/<int:pk>/form/<int:pkk>/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_form_ajax,
+        name='em_secpes_pessoal_controlo_medalhas_mce_form_editar_ajax'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/ajax/<int:pk>/descontos/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_descontos_modal_ajax,
+        name='em_secpes_pessoal_controlo_medalhas_mce_descontos_modal_ajax'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/ajax/<int:pk>/descontos/form/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_desconto_form_ajax,
+        name='em_secpes_pessoal_controlo_medalhas_mce_desconto_form_ajax'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/ajax/<int:pk>/descontos/form/<int:pkk>/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_desconto_form_ajax,
+        name='em_secpes_pessoal_controlo_medalhas_mce_desconto_form_editar_ajax'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/ajax/<int:pk>/descontos/<int:pkk>/apagar/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_desconto_apagar_ajax,
+        name='em_secpes_pessoal_controlo_medalhas_mce_desconto_apagar_ajax'
+    ),
+
+    # Rotas antigas mantidas só para compatibilidade.
+    # O template novo já não usa estas páginas.
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/adicionar/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_adicionar,
+        name='em_secpes_pessoal_controlo_medalhas_mce_adicionar'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/<int:pkk>/editar/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_editar,
+        name='em_secpes_pessoal_controlo_medalhas_mce_editar'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/descontos_tempo/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo,
+        name='em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/descontos_tempo/adicionar/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_adicionar,
+        name='em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_adicionar'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/descontos_tempo/<int:pkk>/editar/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_editar,
+        name='em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_editar'
+    ),
+
+    path(
+        'em/secpes/pessoal/controlo/medalhas/mce/<int:pk>/descontos_tempo/<int:pkk>/apagar/',
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_apagar,
+        name='em_secpes_pessoal_controlo_medalhas_mce_descontos_tempo_apagar'
+    ),
+
+    path(
+        "em/secpes/pessoal/controlo/medalhas/",
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas,
+        name="em_secpes_pessoal_controlo_medalhas"
+    ),
+
+    path(
+        "em/secpes/pessoal/controlo/medalhas/global/",
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_global,
+        name="em_secpes_pessoal_controlo_medalhas_global"
+    ),
+
+    path(
+        "em/secpes/pessoal/controlo/medalhas/ajax/<int:pk>/detalhes/",
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_detalhes_ajax,
+        name="em_secpes_pessoal_controlo_medalhas_detalhes_ajax"
+    ),
+
+    path(
+        "em/secpes/pessoal/controlo/medalhas/ajax/<int:pk>/form/",
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_form_ajax,
+        name="em_secpes_pessoal_controlo_medalhas_form_ajax"
+    ),
+
+    path(
+        "em/secpes/pessoal/controlo/medalhas/ajax/<int:pk>/form/<int:pkk>/",
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_form_ajax,
+        name="em_secpes_pessoal_controlo_medalhas_form_editar_ajax"
+    ),
+
+    path(
+        "em/secpes/pessoal/controlo/medalhas/ajax/<int:pk>/apagar/<int:pkk>/",
+        views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_apagar_ajax,
+        name="em_secpes_pessoal_controlo_medalhas_apagar_ajax"
+    ),
+
     path('em/secpes/pessoal/controlo/medalhas/pesquisa/geral/', views_em_secpes_controlo.em_secpes_pessoal_controlo_medalhas_pesquisa_geral, name='em_secpes_pessoal_controlo_medalhas_pesquisa_geral'),
 
     path('em/secpes/pessoal/controlo/justica_disciplina/', views_em_secpes_controlo.em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores, name='em_secpes_pessoal_controlo_justica_disciplina_condecoracoes_louvores'),

@@ -1,13 +1,453 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load admin_tags %}
-{% load crispy_forms_tags %}
 
 {% block content %}
+
+    <style>
+        .medalhas-page {
+            --theme-green: #2eb395;
+            --theme-green-dark: #24977d;
+            --theme-dark: #2f4050;
+            --theme-border: #d7dde2;
+            --theme-soft: #f8fafc;
+            --theme-danger: #ed5565;
+            --theme-danger-dark: #d94452;
+            --theme-warning: #f8ac59;
+            --theme-muted: #7a8792;
+            --theme-info: #1c84c6;
+            --theme-info-dark: #176ea5;
+        }
+
+        .wrapper.wrapper-content.medalhas-page {
+            padding-top: 14px !important;
+        }
+
+        .medalhas-page .form-control,
+        .medalhas-page input,
+        .medalhas-page select,
+        .medalhas-page textarea,
+        .medalhas-page .btn,
+        .medalhas-page .label,
+        .medalhas-page .badge,
+        .medalhas-page .alert,
+        .medalhas-page .ibox,
+        .medalhas-page .ibox-title,
+        .medalhas-page .ibox-content,
+        .medalhas-page .medalhas-header,
+        .medalhas-page .medalhas-panel,
+        .medalhas-page .medalhas-panel-header,
+        .medalhas-page .medalhas-panel-body,
+        .medalhas-page .medalhas-search,
+        .medalhas-page .medalhas-table,
+        .medalhas-page .medalhas-person-photo,
+        .medalhas-page .medalhas-empty,
+        .medalhas-page .medalhas-detail-box {
+            border-radius: 0 !important;
+        }
+
+        .medalhas-header {
+            background: linear-gradient(135deg, var(--theme-dark) 0%, var(--theme-green) 100%);
+            color: #ffffff;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            border-left: 5px solid var(--theme-green);
+            box-shadow: 0 6px 18px rgba(47, 64, 80, 0.18);
+        }
+
+        .medalhas-header h2 {
+            margin: 0;
+            color: #ffffff;
+            font-weight: 900;
+            letter-spacing: .2px;
+            font-size: 22px;
+        }
+
+        .medalhas-header p {
+            margin: 4px 0 0 0;
+            color: rgba(255, 255, 255, 0.90);
+            font-size: 12px;
+        }
+
+        .medalhas-header-actions {
+            padding-top: 2px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .btn-medalhas-topo {
+            min-width: 170px;
+            height: 42px;
+            padding: 0 16px;
+            border: none !important;
+            font-weight: 900 !important;
+            font-size: 13px !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, .16);
+            transition: all .18s;
+        }
+
+        .btn-medalhas-topo i {
+            margin-right: 6px;
+            font-size: 14px;
+        }
+
+        .btn-medalhas-topo:hover,
+        .btn-medalhas-topo:focus {
+            transform: translateY(-1px);
+            color: #ffffff !important;
+        }
+
+        .btn-medalhas-global {
+            background: #ffffff !important;
+            color: var(--theme-dark) !important;
+            border: 2px solid #ffffff !important;
+        }
+
+        .btn-medalhas-global:hover,
+        .btn-medalhas-global:focus {
+            background: #f1f5f7 !important;
+            color: var(--theme-dark) !important;
+        }
+
+        .btn-medalhas-pesquisa {
+            background: var(--theme-danger) !important;
+            color: #ffffff !important;
+        }
+
+        .btn-medalhas-pesquisa:hover,
+        .btn-medalhas-pesquisa:focus {
+            background: var(--theme-danger-dark) !important;
+        }
+
+        .btn-medalhas-mce {
+            background: var(--theme-green-dark) !important;
+            color: #ffffff !important;
+        }
+
+        .btn-medalhas-mce:hover,
+        .btn-medalhas-mce:focus {
+            background: #1f866f !important;
+        }
+
+        .medalhas-panel {
+            background: #ffffff;
+            border: 1px solid var(--theme-border);
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .medalhas-panel-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--theme-border);
+            background: #fbfcfd;
+        }
+
+        .medalhas-panel-header h3 {
+            margin: 0;
+            color: var(--theme-dark);
+            font-size: 17px;
+            font-weight: 900;
+        }
+
+        .medalhas-panel-header h3 i {
+            color: var(--theme-green);
+        }
+
+        .medalhas-panel-header small {
+            color: var(--theme-muted);
+            font-size: 11px;
+        }
+
+        .medalhas-panel-body {
+            padding: 16px;
+        }
+
+        .medalhas-search {
+            background: var(--theme-soft);
+            border: 1px solid var(--theme-border);
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+
+        .medalhas-search label {
+            color: var(--theme-dark);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            font-weight: 900;
+            margin-bottom: 4px;
+        }
+
+        .medalhas-search .form-control {
+            height: 34px;
+            font-size: 12px;
+            border: 1px solid #cfd7de;
+        }
+
+        .medalhas-search .btn {
+            height: 34px;
+            font-weight: 900;
+            margin-top: 19px;
+            border: none !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .08);
+        }
+
+        .medalhas-search .btn-primary {
+            background: var(--theme-info);
+        }
+
+        .medalhas-search .btn-primary:hover {
+            background: var(--theme-info-dark);
+        }
+
+        .medalhas-search .btn-white {
+            background: #ffffff;
+            color: var(--theme-dark);
+            border: 1px solid #d7dde2 !important;
+        }
+
+        .medalhas-info-alert {
+            background: rgba(46, 179, 149, 0.08);
+            border-left: 4px solid var(--theme-green);
+            color: #1f6f60;
+            padding: 9px 11px;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 14px;
+        }
+
+        .medalhas-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 7px;
+        }
+
+        .medalhas-table thead tr {
+            background-color: var(--theme-dark);
+            color: #ffffff;
+            height: 34px;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: .35px;
+        }
+
+        .medalhas-table thead th {
+            padding: 8px 10px;
+            font-weight: 900;
+            border: none;
+        }
+
+        .medalhas-row {
+            background: #ffffff;
+            box-shadow: 0 2px 9px rgba(0, 0, 0, .045);
+            cursor: pointer;
+            transition: all .15s;
+        }
+
+        .medalhas-row:hover {
+            background: rgba(46, 179, 149, 0.045);
+            box-shadow: 0 5px 14px rgba(47, 64, 80, 0.10);
+        }
+
+        .medalhas-row.active {
+            background: rgba(46, 179, 149, 0.075);
+        }
+
+        .medalhas-row td {
+            padding: 9px 10px;
+            border-top: 1px solid var(--theme-border);
+            border-bottom: 1px solid var(--theme-border);
+            vertical-align: middle;
+        }
+
+        .medalhas-row td:first-child {
+            border-left: 4px solid transparent;
+        }
+
+        .medalhas-row.active td:first-child {
+            border-left-color: var(--theme-green);
+        }
+
+        .medalhas-person-photo {
+            width: 42px;
+            height: 42px;
+            object-fit: cover;
+            border: 1px solid var(--theme-border);
+            background: #ffffff;
+        }
+
+        .medalhas-person-main {
+            color: var(--theme-dark);
+            font-size: 13px;
+            font-weight: 900;
+            line-height: 1.2;
+        }
+
+        .medalhas-person-sub {
+            color: var(--theme-muted);
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .medalhas-badge {
+            display: inline-block;
+            min-width: 36px;
+            padding: 6px 9px;
+            background: rgba(46, 179, 149, 0.10);
+            border: 1px solid rgba(46, 179, 149, 0.25);
+            color: #1f6f60;
+            font-size: 12px;
+            font-weight: 900;
+            text-align: center;
+        }
+
+        .medalhas-badge.zero {
+            background: rgba(122, 135, 146, 0.08);
+            border-color: rgba(122, 135, 146, 0.20);
+            color: var(--theme-muted);
+        }
+
+        .medalhas-expand-icon {
+            width: 26px;
+            height: 26px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--theme-soft);
+            border: 1px solid var(--theme-border);
+            color: var(--theme-dark);
+        }
+
+        .medalhas-row.active .medalhas-expand-icon {
+            background: var(--theme-green);
+            border-color: var(--theme-green);
+            color: #ffffff;
+        }
+
+        .medalhas-actions .btn {
+            margin-left: 4px;
+            font-weight: 900;
+            border: none !important;
+            box-shadow: 0 4px 9px rgba(0, 0, 0, .08);
+        }
+
+        .medalhas-details-row td {
+            padding: 0;
+            border: none;
+            background: transparent;
+        }
+
+        .medalhas-details-wrap {
+            display: none;
+            background: #ffffff;
+            border: 1px solid var(--theme-border);
+            border-top: none;
+            margin-top: -7px;
+            margin-bottom: 7px;
+            padding: 14px;
+            box-shadow: 0 5px 14px rgba(47, 64, 80, 0.08);
+        }
+
+        .medalhas-details-wrap.open {
+            display: block;
+        }
+
+        .medalhas-loading {
+            color: var(--theme-muted);
+            font-size: 12px;
+            font-weight: 800;
+            padding: 12px;
+        }
+
+        .medalhas-empty {
+            background: var(--theme-soft);
+            border: 1px dashed var(--theme-border);
+            padding: 18px;
+            color: var(--theme-muted);
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .medalhas-pagination {
+            margin: 0;
+        }
+
+        .medalhas-pagination > li > a,
+        .medalhas-pagination > li > span {
+            border-radius: 0 !important;
+            color: var(--theme-dark);
+            font-weight: 800;
+            font-size: 11px;
+        }
+
+        .medalhas-pagination > .active > span {
+            background: var(--theme-green);
+            border-color: var(--theme-green);
+            color: #ffffff;
+        }
+
+        #modalMedalha .modal-content {
+            border-radius: 0 !important;
+            border: none;
+        }
+
+        #modalMedalha .modal-header {
+            background: linear-gradient(135deg, var(--theme-dark) 0%, var(--theme-green) 100%);
+            color: #ffffff;
+            border-bottom: none;
+        }
+
+        #modalMedalha .modal-title {
+            color: #ffffff;
+            font-weight: 900;
+        }
+
+        #modalMedalha .close {
+            color: #ffffff;
+            opacity: .95;
+        }
+
+        #modalMedalha .modal-footer {
+            background: #fbfcfd;
+            border-top: 1px solid var(--theme-border);
+        }
+
+        @media (max-width: 991px) {
+            .medalhas-header-actions {
+                justify-content: flex-start;
+                margin-top: 12px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .medalhas-table {
+                min-width: 860px;
+            }
+
+            .btn-medalhas-topo {
+                min-width: 100%;
+            }
+        }
+    </style>
+
     <div id="wrapper">
+
         {% include 'gestao/em/secpes/pessoal/controlo/medalhas/barra_lateral.html' %}
+
         <div id="page-wrapper" class="gray-bg dashbard-1">
-            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
             <div class="row wrapper border-bottom white-bg page-heading">
                 <div class="col-lg-10">
                     <h2>SECÇÃO DE PESSOAL</h2>
@@ -17,506 +457,590 @@
                         <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
                         <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
                         <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/controlo/">Controlo</a></li>
-                        <li class="breadcrumb-item active">Medalhas e Condecorações</li>
+                        <li class="breadcrumb-item active"><strong>Medalhas e Condecorações</strong></li>
                     </ol>
                 </div>
+                <div class="col-lg-2"></div>
             </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="ibox ">
-                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                                <h4>MEDALHAS E CONDECORAÇÕES
-                                    <small class="m-l-sm">Controlo de medalhas e condecorações da unidade</small>
-                                </h4>
-                            </div>
-                            <div class="ibox-content">
 
-                                {% if messages %}
-                                    <div class="alert alert-success alert-dismissable">
-                                        <button aria-hidden="true" data-dismiss="alert" class="close" type="button">×
-                                        </button>
-                                        {% for message in messages %}
-                                            <i class="fas fa-check"></i> {{ message }}
-                                        {% endfor %}
-                                    </div>
-                                {% endif %}
+            <div class="wrapper wrapper-content animated fadeInRight medalhas-page">
 
-                                <style>
-                                    input {
-                                        position: relative;
-                                    }
+                <div class="medalhas-header">
+                    <div class="row">
+                        <div class="col-md-7">
+                            <h2><i class="fa fa-medal"></i> Medalhas e Condecorações</h2>
+                            {% if scope == "global" %}
+                                <p>Consulta global da base de dados, com pesquisa e carregamento otimizado por pessoa.</p>
+                            {% else %}
+                                <p>Lista completa do efetivo atual da Unidade, numa única listagem, com carregamento otimizado por pessoa.</p>
+                            {% endif %}
+                        </div>
 
-                                    label {
-                                        position: relative;
-                                        top: 5px;
-                                    }
-
-                                    .tb_med {
-                                        width: 99.5%;
-                                    }
-
-                                    .tb_med tr:hover {
-                                        background-color: rgba(0, 0, 0, 0.1);
-                                    }
-
-                                    .tb_med .med {
-                                        font-size: 11px;
-                                        vertical-align: top;
-                                    }
-
-                                    .tb_med .med_tit {
-                                        font-size: 12px;
-                                        text-transform: uppercase;
-                                        font-weight: bold;
-                                    }
-
-                                    .tb_med .med_txt {
-                                        font-size: 11px;
-                                    }
-
-                                    .tb_med .img_med {
-                                    }
-
-                                    .tb_md {
-                                        width: 100%;
-                                    }
-
-
-                                </style>
-
-                                {% if med_global == 1 %}
-                                    <form method="get">
-                                        <div class="row">
-                                            <div class="col-sm-6">
-                                                <div class="row">
-                                                    <div class="col-sm-4">
-                                                        <h4 class="text-navy">Pesquisar:</h4>
-                                                        <input class="form-control input-xs" name="get_nim" placeholder="NIM...">
-                                                    </div>
-                                                    <div class="col-sm-4">
-                                                        <h4 class="text-navy">&nbsp;</h4>
-                                                        <input class="form-control input-xs" name="get_nome" placeholder="Nome...">
-                                                    </div>
-                                                    <div class="col-sm-4">
-                                                        <h4 class="text-navy">&nbsp;</h4>
-                                                        <table style="width: 100%;">
-                                                            <tr>
-                                                                <td style="width: 85%">
-                                                                    <button type="submit" class="btn btn-primary btn-block"><i class="fa fa-search"></i> Pesquisar</button>
-                                                                </td>
-                                                                <td style="width: 15%">
-                                                                    <a title="Limpar" class="btn btn-primary btn-outline btn-block" href="/administracao/pessoas_vinculadas/lista/global/">X</a>
-                                                                </td>
-                                                            </tr>
-                                                        </table>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </form>
-                                    <hr>
+                        <div class="col-md-5">
+                            <div class="medalhas-header-actions">
+                                {% if scope == "global" %}
+                                    <a class="btn btn-sm btn-medalhas-topo btn-medalhas-global"
+                                       href="{% url 'em_secpes_pessoal_controlo_medalhas' %}?scope=atual">
+                                        <i class="fa fa-users"></i> Efetivo Atual
+                                    </a>
                                 {% else %}
-                                    <form method="get">
-                                        <div class="row"
-                                             style="vertical-align: middle; background-color: rgba(95,184,154,0.1); border-top-left-radius: 10px; border-top-right-radius: 10px;">
-                                            <div class="col-sm-1"><h4 class="text-navy">Postos</h4></div>
-                                            <div class="col-sm-11" style="vertical-align: middle">
-                                                {% for choice in pessoas_vinculadas_filter.form.postos_categorias_civis %}
-                                                    <label valign="middle" class="form-check-inline">
-                                                        {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                                                    </label>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-
-                                        <div class="row"
-                                             style="vertical-align: top; background-color: rgba(95,184,154,0.1)">
-                                            <div class="col-sm-1"><h4 class="text-navy">Regime</h4></div>
-                                            <div class="col-sm-11">
-                                                {% for choice in pessoas_vinculadas_filter.form.forma_prestacao_servico %}
-                                                    <label class="form-check-inline">
-                                                        {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                                                    </label>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-
-                                        <div class="row"
-                                             style="vertical-align: top; background-color: rgba(95,184,154,0.1)">
-                                            <div class="col-sm-1"><h4 class="text-navy">Subunidade</h4></div>
-                                            <div class="col-sm-11">
-                                                {% for choice in pessoas_vinculadas_filter.form.subunidade_rtm_v2 %}
-                                                    <label class="form-check-inline">
-                                                        {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                                                    </label>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-
-                                        <div class="row"
-                                             style="vertical-align: top; background-color: rgba(95,184,154,0.1)">
-                                            <div class="col-sm-1"><h4 class="text-navy">Orgânico</h4></div>
-                                            <div class="col-sm-11">
-                                                {% for choice in pessoas_vinculadas_filter.form.estado_maior %}
-                                                    <label class="form-check-inline">
-                                                        {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                                                    </label>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-
-                                        <div class="row" style="vertical-align: bottom; padding-bottom: 7px; background-color: rgba(95,184,154,0.1); border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;">
-                                            <div class="col-sm-12" style="padding-top: 10px">
-                                                <button class="btn btn-primary btn-xs" type="submit"><i
-                                                        class="fa fa-search"></i> Filtrar
-                                                </button>
-                                                <button id="limpar_campos"
-                                                        class="btn btn-outline btn-primary btn-xs"
-                                                        type="button"><i
-                                                        class="fa fa-times"></i>
-                                                </button>
-
-                                            </div>
-                                        </div>
-                                    </form>
+                                    <a class="btn btn-sm btn-medalhas-topo btn-medalhas-global"
+                                       href="{% url 'em_secpes_pessoal_controlo_medalhas' %}?scope=global">
+                                        <i class="fa fa-database"></i> Lista Global
+                                    </a>
                                 {% endif %}
-                                <br>
-                                <div class="row">
-                                    <div class="col-sm-8">
-                                        {% if med_global == 1 %}
-                                            <h2 class="text-danger">REGISTO DE MEDALHAS E CONDECORAÇÕES DO EFETIVO GLOBAL EM BD</h2>
-                                        {% else %}
-                                            <h2 class="text-danger">REGISTO DE MEDALHAS E CONDECORAÇÕES DO EFETIVO ATUAL DA UNIDADE</h2>
-                                        {% endif %}
-                                    </div>
-                                    <div class="col-sm-4">
-                                        {% if med_global == 1 %}
-                                            <button class="btn btn-danger btn-outline btn-xs float-right"
-                                                    type="button"
-                                                    onclick="location.href = '/gestao/em/secpes/pessoal/controlo/medalhas/';">
-                                                <i class="fa fa-medal"></i> Medalhas
-                                            </button>
-                                        {% else %}
-                                            <button class="btn btn-danger btn-outline btn-xs float-right"
-                                                    type="button"
-                                                    onclick="location.href = '/gestao/em/secpes/pessoal/controlo/medalhas/global/';">
-                                                <i class="fa fa-medal"></i> Medalhas Global
-                                            </button>
-                                        {% endif %}
-                                        <span class="float-right">&nbsp;</span>
-                                        <button class="btn btn-danger btn-xs float-right"
-                                                type="button"
-                                                onclick="window.open('/gestao/em/secpes/pessoal/controlo/medalhas/pesquisa/geral/','_blank');">
-                                            <i class="fa fa-search"></i> Pesquisa/Impressão
-                                        </button>
-                                        <span class="float-right">&nbsp;</span>
-                                        <a href="/gestao/em/secpes/pessoal/controlo/medalhas/mce/" class="btn btn-primary btn-xs float-right" type="button">
-                                            <i class="fa fa-medal"></i> Medalhas Comportamento Exemplar
-                                        </a>
-                                    </div>
-                                </div>
-                                <hr>
-                                {% if med_global == 1 %}
-                                    {% if pessoas.has_other_pages %}
-                                        <div class="row">
-                                            <div class="col-sm-12">
-                                                <ul class="pagination">
 
-                                                    {% if pessoas.has_previous %}
-                                                        <li><a href="?page={{ pessoas.previous_page_number }}">&laquo;</a></li>
-                                                    {% else %}
-                                                        <li class="disabled"><span>&laquo;</span></li>
-                                                    {% endif %}
+                                <button class="btn btn-sm btn-medalhas-topo btn-medalhas-pesquisa"
+                                        type="button"
+                                        onclick="window.open('/gestao/em/secpes/pessoal/controlo/medalhas/pesquisa/geral/', '_blank');">
+                                    <i class="fa fa-search"></i> Pesquisa/Impressão
+                                </button>
 
-                                                    {% for i in pessoas.paginator.page_range %}
-                                                        {% if pessoas.number == i %}
-                                                            <li class="active"><span style="background-color: rgba(25, 192, 160, 1); font-weight: bold; color: white;">{{ i }} <span class="sr-only">(current)</span></span></li>
-                                                        {% else %}
-                                                            <li><a href="?page={{ i }}">{{ i }}</a></li>
-                                                        {% endif %}
-                                                    {% endfor %}
-
-                                                    {% if pessoas.has_next %}
-                                                        <li><a href="?page={{ pessoas.next_page_number }}">&raquo;</a></li>
-                                                    {% else %}
-                                                        <li class="disabled"><span>&raquo;</span></li>
-                                                    {% endif %}
-
-                                                </ul>
-                                                <hr>
-                                                {% if pesquisa_nim or pesquisa_nome %}
-                                                    <span class="">Total filtrado: <b>{{ nr_pessoas_vinculadas }}</b></span>
-                                                {% endif %}
-                                            </div>
-                                        </div>
-                                    {% endif %}
-                                {% endif %}
-                                <div class="table-responsive">
-                                    <table {% if med_global == 1 %}id="lista_pessoas_vinculadas_condecoracoes_medalhas_global"{% else %}id="lista_pessoas_vinculadas_condecoracoes_medalhas"{% endif %} class="tb_med">
-                                        <thead>
-                                        <tr style="background-color: rgba(95,184,154,1); height: 30px; text-transform: uppercase; color: white; font-weight: lighter;">
-                                            <th></th>
-                                            <th style="width: 2%; border-top-left-radius: 5px; border-bottom-left-radius: 5px;"></th>
-                                            <th style="width: 38%;">Identificação</th>
-                                            <th>Medalhas e Condecorações</th>
-                                            <th style="width: 5%; border-top-right-radius: 5px; border-bottom-right-radius: 5px;"></th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        {% if med_global == 1 %}
-                                            {% for pessoa_vinculada in pessoas %}
-                                                <tr style="border-bottom: 1px solid rgba(180, 180, 180, 1);">
-
-                                                    <td style="border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
-                                                        {% if med_global == 1 %}
-                                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.ordem }}
-                                                        {% else %}
-                                                            {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
-                                                                {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
-                                                            {% else %}
-                                                                100000
-                                                            {% endif %}
-                                                        {% endif %}
-                                                    </td>
-
-                                                    <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
-                                                        {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
-                                                            <img style="border-radius: 5px"
-                                                                 src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
-                                                                 class="" width="40px" height="40px"
-                                                                 alt="Utilizador">
-                                                        {% else %}
-                                                            <img style="border-radius: 5px"
-                                                                 src="{% static "img/fotos/user.png" %}"
-                                                                 class="" width="40px" height="40px"
-                                                                 alt="Utilizador">
-                                                        {% endif %}
-                                                    </td>
-
-                                                    <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
-                                                        <b class="text-success" style="padding-right: 5px;">{{ pessoa_vinculada.user.username }}</b>
-                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
-                                                            <b>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>
-                                                        {% endif %}
-                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
-                                                        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
-                                                        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
-                                                            {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
-                                                                {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
-                                                            {% endif %}
-                                                        {% endif %}
-                                                        {% if pessoa_vinculada.nome %}
-                                                            {{ pessoa_vinculada.nome }}
-                                                        {% endif %}
-                                                    </td>
-
-                                                    <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
-                                                        <table class="tb_md">
-                                                            {% for condecoracao in pessoa_vinculada.user.pessoa_vinculada_condecoracoes_medalhas.all %}
-                                                                <tr>
-
-                                                                    <td style="text-align: center; width: 10%;">
-                                                                        <a title="Editar" href="/gestao/em/secpes/pessoal/{{ pessoa_vinculada.user.id }}/controlo/medalhas/{% if med_global == 1 %}global/{% endif %}{{ condecoracao.id }}/editar/">
-                                                                            <i style="zoom: 150%" class="fa-solid fa-solid fa-square-pen text-navy"></i>
-                                                                        </a>
-                                                                        <a title="Apagar" href="/gestao/em/secpes/pessoal/{{ pessoa_vinculada.user.id }}/controlo/medalhas/{% if med_global == 1 %}global/{% endif %}{{ condecoracao.id }}/apagar/"
-                                                                           onclick="return confirm('Tem a certeza que deseja apagar esta medalha?');">
-                                                                            <i style="zoom: 150%" class="fa-solid fa-square-xmark text-danger"></i>
-                                                                        </a>
-                                                                    </td>
-
-                                                                    <td style="text-align: left; vertical-align: middle; width: 15%;">
-                                                                        <img class="img_med" src="/mediafiles/{{ condecoracao.medalha.passadeira }}" width="100px">
-                                                                    </td>
-
-                                                                    <td class="med">
-                                                                        <span class="med_tit text-success">{{ condecoracao.medalha.nome }} {% if condecoracao.classe.nome %}/ {{ condecoracao.classe.nome }}{% endif %}</span>
-                                                                        {% if condecoracao.despacho_nota %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Despacho/Nota:</b> {{ condecoracao.despacho_nota }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.data_rececao %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Data receção:</b> {{ condecoracao.data_rececao|date:'dMy' }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.data_imposicao %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Data imposição:</b> {{ condecoracao.data_imposicao|date:'dMy' }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.notificacao == True %}
-                                                                            <br>
-                                                                            <i class="fa fa-check-square"></i> Notificação
-                                                                        {% endif %}
-                                                                        {% if condecoracao.data_treino %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Data cerimónia:</b> {{ condecoracao.data_treino|date:'dMy' }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.data_cerimonia %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Data cerimónia:</b> {{ condecoracao.data_cerimonia|date:'dMy' }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.observacoes %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Observações:</b> {{ condecoracao.observacoes }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.disponibilidade == True %}
-                                                                            <br>
-                                                                            <i class="fa fa-check-square"></i> Disponibilidade
-                                                                        {% endif %}
-                                                                        {% if condecoracao.impor_dia_unidade == True %}
-                                                                            <br>
-                                                                            <i class="fa fa-check-square"></i> Impor no Dia da Unidade
-                                                                        {% endif %}
-                                                                    </td>
-
-                                                                </tr>
-                                                            {% endfor %}
-                                                        </table>
-                                                    </td>
-
-                                                    <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1); text-align: center;">
-                                                        <button title="Adicionar" class="btn btn-success btn-circle btn-sm" type="button"
-                                                                onclick="location.href = '/gestao/em/secpes/pessoal/controlo/medalhas/{% if med_global == 1 %}global/{% endif %}{{ pessoa_vinculada.user.id }}/adicionar/';">
-                                                            <i class="fa fa-plus"></i>
-                                                        </button>
-                                                    </td>
-
-
-                                                </tr>
-                                            {% endfor %}
-                                        {% else %}
-                                            {% for pessoa_vinculada in pessoas_vinculadas_filter.qs %}
-                                                <tr style="border-bottom: 1px solid rgba(180, 180, 180, 1);">
-
-                                                    <td style="border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
-                                                        {% if med_global == 1 %}
-                                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.ordem }}
-                                                        {% else %}
-                                                            {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa %}
-                                                                {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa }}
-                                                            {% else %}
-                                                                100000
-                                                            {% endif %}
-                                                        {% endif %}
-                                                    </td>
-
-                                                    <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
-                                                        {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
-                                                            <img style="border-radius: 5px"
-                                                                 src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
-                                                                 class="" width="40px" height="40px"
-                                                                 alt="Utilizador">
-                                                        {% else %}
-                                                            <img style="border-radius: 5px"
-                                                                 src="{% static "img/fotos/user.png" %}"
-                                                                 class="" width="40px" height="40px"
-                                                                 alt="Utilizador">
-                                                        {% endif %}
-                                                    </td>
-
-                                                    <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1)">
-                                                        <b class="text-success" style="padding-right: 5px;">{{ pessoa_vinculada.user.username }}</b>
-                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}
-                                                            <b>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>
-                                                        {% endif %}
-                                                        {% if pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV
-                                                        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC
-                                                        {% elif pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %}
-                                                            {% if pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
-                                                                {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
-                                                            {% endif %}
-                                                        {% endif %}
-                                                        {% if pessoa_vinculada.nome %}
-                                                            {{ pessoa_vinculada.nome }}
-                                                        {% endif %}
-                                                    </td>
-
-                                                    <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1); padding-top: 10px; padding-bottom: 10px;">
-                                                        <table class="tb_md">
-                                                            {% for condecoracao in pessoa_vinculada.user.pessoa_vinculada_condecoracoes_medalhas.all %}
-                                                                <tr>
-
-                                                                    <td style="text-align: center; width: 10%;">
-                                                                        <a title="Editar" href="/gestao/em/secpes/pessoal/{{ pessoa_vinculada.user.id }}/controlo/medalhas/{% if med_global == 1 %}global/{% endif %}{{ condecoracao.id }}/editar/">
-                                                                            <i style="zoom: 150%" class="fa-solid fa-solid fa-square-pen text-navy"></i>
-                                                                        </a>
-                                                                        <a title="Apagar" href="/gestao/em/secpes/pessoal/{{ pessoa_vinculada.user.id }}/controlo/medalhas/{% if med_global == 1 %}global/{% endif %}{{ condecoracao.id }}/apagar/"
-                                                                           onclick="return confirm('Tem a certeza que deseja apagar esta medalha?');">
-                                                                            <i style="zoom: 150%" class="fa-solid fa-square-xmark text-danger"></i>
-                                                                        </a>
-                                                                    </td>
-
-                                                                    <td style="text-align: left; vertical-align: middle; width: 15%;">
-                                                                        <img class="img_med" src="/mediafiles/{{ condecoracao.medalha.passadeira }}" width="100px">
-                                                                    </td>
-
-                                                                    <td class="med">
-                                                                        <span class="med_tit text-success">{{ condecoracao.medalha.nome }} {% if condecoracao.classe.nome %}/ {{ condecoracao.classe.nome }}{% endif %}</span>
-                                                                        {% if condecoracao.despacho_nota %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Despacho/Nota:</b> {{ condecoracao.despacho_nota }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.data_rececao %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Data receção:</b> {{ condecoracao.data_rececao|date:'dMy' }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.data_imposicao %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Data imposição:</b> {{ condecoracao.data_imposicao|date:'dMy' }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.notificacao == True %}
-                                                                            <br>
-                                                                            <i class="fa fa-check-square"></i> Notificação
-                                                                        {% endif %}
-                                                                        {% if condecoracao.data_treino %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Data cerimónia:</b> {{ condecoracao.data_treino|date:'dMy' }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.data_cerimonia %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Data cerimónia:</b> {{ condecoracao.data_cerimonia|date:'dMy' }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.observacoes %}
-                                                                            <br>
-                                                                            <span class="med_txt"><b>Observações:</b> {{ condecoracao.observacoes }}</span>
-                                                                        {% endif %}
-                                                                        {% if condecoracao.disponibilidade == True %}
-                                                                            <br>
-                                                                            <i class="fa fa-check-square"></i> Disponibilidade
-                                                                        {% endif %}
-                                                                        {% if condecoracao.impor_dia_unidade == True %}
-                                                                            <br>
-                                                                            <i class="fa fa-check-square"></i> Impor no Dia da Unidade
-                                                                        {% endif %}
-                                                                    </td>
-
-                                                                </tr>
-                                                            {% endfor %}
-                                                        </table>
-                                                    </td>
-
-                                                    <td style="vertical-align: middle; border-bottom: 1px solid rgba(0, 0, 0, 0.1); text-align: center; width: 5%;">
-                                                        <button title="Adicionar" class="btn btn-success btn-circle btn-sm" type="button"
-                                                                onclick="location.href = '/gestao/em/secpes/pessoal/controlo/medalhas/{% if med_global == 1 %}global/{% endif %}{{ pessoa_vinculada.user.id }}/adicionar/';">
-                                                            <i class="fa fa-plus"></i>
-                                                        </button>
-                                                    </td>
-
-
-                                                </tr>
-                                            {% endfor %}
-                                        {% endif %}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <a href="/gestao/em/secpes/pessoal/controlo/medalhas/mce/"
+                                   class="btn btn-sm btn-medalhas-topo btn-medalhas-mce">
+                                    <i class="fa fa-award"></i> MCE
+                                </a>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                <div class="medalhas-info-alert">
+                    <i class="fa fa-info-circle"></i>
+                    Clica numa linha para expandir.
+                </div>
+
+                <div class="medalhas-panel">
+                    <div class="medalhas-panel-header">
+                        <h3><i class="fa fa-list"></i> Lista de Pessoal</h3>
+                        <small>
+                            {% if scope == "global" %}
+                                {{ total_filtrado }} pessoas encontradas. Modo global com paginação.
+                            {% else %}
+                                {{ total_filtrado }} pessoas encontradas. Lista única do efetivo atual.
+                            {% endif %}
+                        </small>
+                    </div>
+
+                    <div class="medalhas-panel-body">
+
+                        <form method="get" class="medalhas-search">
+                            <input type="hidden" name="scope" value="{{ scope }}">
+
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <label>NIM</label>
+                                    <input type="text"
+                                           name="get_nim"
+                                           value="{{ pesquisa_nim }}"
+                                           class="form-control"
+                                           placeholder="Pesquisar por NIM">
+                                </div>
+
+                                <div class="col-md-5">
+                                    <label>Nome</label>
+                                    <input type="text"
+                                           name="get_nome"
+                                           value="{{ pesquisa_nome }}"
+                                           class="form-control"
+                                           placeholder="Pesquisar por nome">
+                                </div>
+
+                                <div class="col-md-4">
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        <i class="fa fa-search"></i> Pesquisar
+                                    </button>
+
+                                    <a href="{% url 'em_secpes_pessoal_controlo_medalhas' %}?scope={{ scope }}"
+                                       class="btn btn-white btn-sm">
+                                        <i class="fa fa-times"></i> Limpar
+                                    </a>
+                                </div>
+                            </div>
+                        </form>
+
+                        {% if usa_paginacao and pessoas.has_other_pages %}
+                            <div class="row m-b-sm">
+                                <div class="col-sm-8">
+                                    <ul class="pagination medalhas-pagination">
+
+                                        {% if pessoas.has_previous %}
+                                            <li>
+                                                <a href="?{% if querystring_sem_page %}{{ querystring_sem_page }}&{% endif %}page={{ pessoas.previous_page_number }}">
+                                                    &laquo;
+                                                </a>
+                                            </li>
+                                        {% else %}
+                                            <li class="disabled"><span>&laquo;</span></li>
+                                        {% endif %}
+
+                                        {% for i in pessoas.paginator.page_range %}
+                                            {% if pessoas.number == i %}
+                                                <li class="active">
+                                                    <span>{{ i }}</span>
+                                                </li>
+                                            {% elif i > pessoas.number|add:'-4' and i < pessoas.number|add:'4' %}
+                                                <li>
+                                                    <a href="?{% if querystring_sem_page %}{{ querystring_sem_page }}&{% endif %}page={{ i }}">
+                                                        {{ i }}
+                                                    </a>
+                                                </li>
+                                            {% endif %}
+                                        {% endfor %}
+
+                                        {% if pessoas.has_next %}
+                                            <li>
+                                                <a href="?{% if querystring_sem_page %}{{ querystring_sem_page }}&{% endif %}page={{ pessoas.next_page_number }}">
+                                                    &raquo;
+                                                </a>
+                                            </li>
+                                        {% else %}
+                                            <li class="disabled"><span>&raquo;</span></li>
+                                        {% endif %}
+
+                                    </ul>
+                                </div>
+
+                                <div class="col-sm-4 text-right">
+                                    <small class="text-muted">
+                                        Página {{ pessoas.number }} de {{ pessoas.paginator.num_pages }}
+                                    </small>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <div class="table-responsive">
+                            <table class="medalhas-table">
+                                <thead>
+                                <tr>
+                                    <th style="width: 42px;"></th>
+                                    <th style="width: 60px;">Foto</th>
+                                    <th>Identificação</th>
+                                    <th style="width: 150px;">Subunidade</th>
+                                    <th style="width: 115px; text-align: center;">Medalhas</th>
+                                    <th style="width: 145px; text-align: right;">Ações</th>
+                                </tr>
+                                </thead>
+
+                                <tbody>
+                                {% for pessoa in pessoas %}
+                                    <tr class="medalhas-row"
+                                        id="linha-pessoa-{{ pessoa.id }}"
+                                        data-pessoa-id="{{ pessoa.id }}"
+                                        data-url="{% url 'em_secpes_pessoal_controlo_medalhas_detalhes_ajax' pessoa.id %}">
+
+                                        <td>
+                                            <span class="medalhas-expand-icon">
+                                                <i class="fa fa-chevron-down"></i>
+                                            </span>
+                                        </td>
+
+                                        <td>
+                                            {% if pessoa.user.pessoa_vinculada_foto.foto %}
+                                                <img src="/mediafiles/{{ pessoa.user.pessoa_vinculada_foto.foto }}"
+                                                     class="medalhas-person-photo"
+                                                     alt="Utilizador">
+                                            {% else %}
+                                                <img src="{% static 'img/fotos/user.png' %}"
+                                                     class="medalhas-person-photo"
+                                                     alt="Utilizador">
+                                            {% endif %}
+                                        </td>
+
+                                        <td>
+                                            <div class="medalhas-person-main">
+                                                {{ pessoa.nim_posto_forma_arma_primeiro_e_ultimo_nome }}
+                                            </div>
+                                            <div class="medalhas-person-sub">
+                                                Nome completo: {{ pessoa.nome }}
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            <span class="text-muted">
+                                                {% if pessoa.user.pessoa_vinculada_colocacao.subunidade %}
+                                                    {{ pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura }}
+                                                {% else %}
+                                                    -
+                                                {% endif %}
+                                            </span>
+                                        </td>
+
+                                        <td class="text-center">
+                                            <span id="badge-total-{{ pessoa.id }}"
+                                                  class="medalhas-badge {% if pessoa.total_medalhas == 0 %}zero{% endif %}">
+                                                {{ pessoa.total_medalhas }}
+                                            </span>
+                                        </td>
+
+                                        <td class="text-right medalhas-actions">
+                                            <button type="button"
+                                                    class="btn btn-primary btn-xs js-medalha-form"
+                                                    data-url="{% url 'em_secpes_pessoal_controlo_medalhas_form_ajax' pessoa.id %}"
+                                                    data-pessoa-id="{{ pessoa.id }}">
+                                                <i class="fa fa-plus"></i> Adicionar
+                                            </button>
+                                        </td>
+                                    </tr>
+
+                                    <tr class="medalhas-details-row">
+                                        <td colspan="6">
+                                            <div id="detalhes-pessoa-{{ pessoa.id }}"
+                                                 class="medalhas-details-wrap"
+                                                 data-loaded="0">
+                                                <div class="medalhas-loading">
+                                                    <i class="fa fa-spinner fa-spin"></i> A carregar medalhas...
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="6">
+                                            <div class="medalhas-empty">
+                                                <i class="fa fa-info-circle"></i>
+                                                Não foram encontradas pessoas para os filtros selecionados.
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+
             </div>
+
             {% include 'footer.html' %}
+
         </div>
     </div>
+
+    <div class="modal fade" id="modalMedalha" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" id="modalMedalhaContent"></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function getCookie(name) {
+                let cookieValue = null;
+
+                if (document.cookie && document.cookie !== "") {
+                    const cookies = document.cookie.split(";");
+
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+
+                        if (cookie.substring(0, name.length + 1) === (name + "=")) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie("csrftoken");
+
+            function inicializarDatepickersMedalha() {
+                if (typeof jQuery === "undefined" || !jQuery.fn.datetimepicker) {
+                    console.warn("datetimepicker não encontrado.");
+                    return;
+                }
+
+                jQuery.datetimepicker.setLocale("pt");
+
+                const opcoesDatepicker = {
+                    onGenerate: function () {
+                        jQuery(this).find(".xdsoft_date.xdsoft_weekend")
+                            .addClass("xdsoft_highlighted_fim_de_semana");
+                    },
+                    timepicker: false,
+                    scrollMonth: false,
+                    scrollInput: false,
+                    lang: "pt",
+                    step: 30,
+                    defaultSelect: false,
+                    format: "d/m/Y",
+                    formatDate: "d/m/Y",
+                    dayOfWeekStart: 1
+                };
+
+                const seletores = [
+                    "#modalMedalhaContent #id_data_rececao",
+                    "#modalMedalhaContent #id_data_imposicao",
+                    "#modalMedalhaContent #id_data_treino",
+                    "#modalMedalhaContent #id_data_cerimonia",
+                    "#modalMedalhaContent .js-medalha-datepicker"
+                ].join(",");
+
+                jQuery(seletores).each(function () {
+                    const input = jQuery(this);
+
+                    try {
+                        input.datetimepicker("destroy");
+                    } catch (e) {
+                        // Ignora se ainda não tinha datepicker.
+                    }
+
+                    input.datetimepicker(opcoesDatepicker);
+                });
+            }
+
+            function atualizarBadgePessoa(pessoaId, total) {
+                const badge = document.getElementById("badge-total-" + pessoaId);
+
+                if (!badge) {
+                    return;
+                }
+
+                badge.innerText = total;
+
+                if (Number(total) === 0) {
+                    badge.classList.add("zero");
+                } else {
+                    badge.classList.remove("zero");
+                }
+            }
+
+            function abrirDetalhesPessoa(linha, forcarReload = false) {
+                const pessoaId = linha.getAttribute("data-pessoa-id");
+                const url = linha.getAttribute("data-url");
+                const detalhes = document.getElementById("detalhes-pessoa-" + pessoaId);
+
+                if (!detalhes) {
+                    return;
+                }
+
+                const isOpen = detalhes.classList.contains("open");
+
+                if (isOpen && !forcarReload) {
+                    detalhes.classList.remove("open");
+                    linha.classList.remove("active");
+                    return;
+                }
+
+                detalhes.classList.add("open");
+                linha.classList.add("active");
+
+                if (detalhes.getAttribute("data-loaded") === "1" && !forcarReload) {
+                    return;
+                }
+
+                detalhes.innerHTML = `
+                    <div class="medalhas-loading">
+                        <i class="fa fa-spinner fa-spin"></i> A carregar medalhas...
+                    </div>
+                `;
+
+                fetch(url, {
+                    method: "GET",
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.ok) {
+                            detalhes.innerHTML = data.html;
+                            detalhes.setAttribute("data-loaded", "1");
+                            atualizarBadgePessoa(pessoaId, data.total);
+                        } else {
+                            detalhes.innerHTML = `
+                                <div class="medalhas-empty text-danger">
+                                    Não foi possível carregar as medalhas.
+                                </div>
+                            `;
+                        }
+                    })
+                    .catch(() => {
+                        detalhes.innerHTML = `
+                            <div class="medalhas-empty text-danger">
+                                Erro ao carregar as medalhas.
+                            </div>
+                        `;
+                    });
+            }
+
+            document.querySelectorAll(".medalhas-row").forEach(function (linha) {
+                linha.addEventListener("click", function (event) {
+                    if (event.target.closest("button") || event.target.closest("a")) {
+                        return;
+                    }
+
+                    abrirDetalhesPessoa(linha);
+                });
+            });
+
+            function abrirModalForm(url) {
+                const modalContent = document.getElementById("modalMedalhaContent");
+
+                modalContent.innerHTML = `
+                    <div class="modal-body">
+                        <div class="medalhas-loading">
+                            <i class="fa fa-spinner fa-spin"></i> A carregar formulário...
+                        </div>
+                    </div>
+                `;
+
+                $("#modalMedalha").modal("show");
+
+                fetch(url, {
+                    method: "GET",
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.ok) {
+                            modalContent.innerHTML = data.html;
+                            prepararSubmitModal();
+                            inicializarDatepickersMedalha();
+                        } else {
+                            modalContent.innerHTML = `
+                                <div class="modal-body">
+                                    <div class="alert alert-danger">Não foi possível carregar o formulário.</div>
+                                </div>
+                            `;
+                        }
+                    })
+                    .catch(() => {
+                        modalContent.innerHTML = `
+                            <div class="modal-body">
+                                <div class="alert alert-danger">Erro ao carregar o formulário.</div>
+                            </div>
+                        `;
+                    });
+            }
+
+            document.addEventListener("click", function (event) {
+                const botaoForm = event.target.closest(".js-medalha-form");
+
+                if (!botaoForm) {
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopPropagation();
+
+                abrirModalForm(botaoForm.getAttribute("data-url"));
+            });
+
+            function prepararSubmitModal() {
+                const form = document.getElementById("formMedalhaAjax");
+
+                if (!form) {
+                    return;
+                }
+
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+
+                    const submitButton = form.querySelector("button[type='submit']");
+                    const originalHtml = submitButton.innerHTML;
+
+                    submitButton.disabled = true;
+                    submitButton.innerHTML = "<i class='fa fa-spinner fa-spin'></i> A gravar...";
+
+                    const formData = new FormData(form);
+
+                    fetch(form.getAttribute("action"), {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": csrftoken,
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+                        body: formData
+                    })
+                        .then(async response => {
+                            const data = await response.json();
+
+                            if (!response.ok) {
+                                return Promise.reject(data);
+                            }
+
+                            return data;
+                        })
+                        .then(data => {
+                            if (data.ok) {
+                                $("#modalMedalha").modal("hide");
+
+                                atualizarBadgePessoa(data.pessoa_id, data.total);
+
+                                const linha = document.getElementById("linha-pessoa-" + data.pessoa_id);
+
+                                if (linha) {
+                                    abrirDetalhesPessoa(linha, true);
+                                }
+                            }
+                        })
+                        .catch(data => {
+                            if (data && data.html) {
+                                document.getElementById("modalMedalhaContent").innerHTML = data.html;
+                                prepararSubmitModal();
+                                inicializarDatepickersMedalha();
+                            } else {
+                                alert("Erro ao gravar a medalha.");
+                            }
+                        })
+                        .finally(() => {
+                            const novoSubmitButton = document.querySelector("#formMedalhaAjax button[type='submit']");
+                            if (novoSubmitButton) {
+                                novoSubmitButton.disabled = false;
+                                novoSubmitButton.innerHTML = originalHtml;
+                            }
+                        });
+                });
+            }
+
+            document.addEventListener("click", function (event) {
+                const botaoApagar = event.target.closest(".js-medalha-apagar");
+
+                if (!botaoApagar) {
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopPropagation();
+
+                if (!confirm("Tem a certeza que deseja apagar esta medalha?")) {
+                    return;
+                }
+
+                fetch(botaoApagar.getAttribute("data-url"), {
+                    method: "POST",
+                    headers: {
+                        "X-CSRFToken": csrftoken,
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.ok) {
+                            atualizarBadgePessoa(data.pessoa_id, data.total);
+
+                            const linha = document.getElementById("linha-pessoa-" + data.pessoa_id);
+
+                            if (linha) {
+                                abrirDetalhesPessoa(linha, true);
+                            }
+                        } else {
+                            alert("Não foi possível apagar a medalha.");
+                        }
+                    })
+                    .catch(() => {
+                        alert("Erro ao apagar a medalha.");
+                    });
+            });
+
+        });
+    </script>
 
 {% endblock content %}

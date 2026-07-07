@@ -1,375 +1,1206 @@
 {% load static %}
-{% load admin_tags %}
-{% load crispy_forms_tags %}
 
 <!DOCTYPE html>
 <html lang="pt">
 
 <head>
-
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ subtitulo }} - {% now 'd/m/Y' %}</title>
 
-    <title>Registo de Medalhas e Condecorações - {% now 'd/m/Y' %}</title>
-
-    {% include 'css.html' %}
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/bootstrap.min.css" %}">
+    <link rel="stylesheet" href="{% static "assets/font-awesome-pro/css/all.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/animate.css" %}">
+    <link rel="stylesheet" href="{% static "templates/inspinia/css/style.css" %}">
 
     <style>
-
         @page {
             size: 29.7cm 21cm;
-            margin: 5mm 5mm 5mm 5mm;
+            margin: 8mm 8mm 8mm 10mm;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            background: #d8d8d8;
+            font-family: Arial, sans-serif;
+            color: #111;
+            min-height: 100%;
         }
 
         body {
-            background-color: rgba(0, 0, 0, 0.1);
-            color: rgba(68, 68, 68, 1);
+            padding-top: 112px;
+            padding-bottom: 30px;
         }
 
-        div.landscape {
-            -webkit-print-color-adjust: exact;
-            margin: 10px auto;
-            padding: 10mm;
-            border: solid 1px black;
-            overflow: hidden;
-            page-break-after: always;
-            background: white;
-            width: 400mm;
+        .top-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(180deg, #ffffff 0%, #f1f3f5 100%);
+            border-bottom: 1px solid #b8b8b8;
+            padding: 10px 18px;
+            z-index: 999;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .22);
         }
 
-        div.landscape_tit {
-            background-color: rgba(0, 0, 0, 0.1);
-            margin: 10px auto;
-            padding-top: 2mm;
-            padding-bottom: 2mm;
-            padding-left: 10mm;
-            padding-right: 10mm;
-            border: solid 1px black;
-            overflow: hidden;
-            page-break-after: always;
-            width: 400mm;
+        .toolbar-grid {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
         }
 
-        input[type="text"] {
+        .toolbar-title {
+            font-size: 14px;
+            font-weight: 900;
+            color: #111;
+            line-height: 1.25;
+            text-transform: uppercase;
+        }
+
+        .toolbar-subtitle {
+            font-size: 11px;
+            font-weight: 700;
+            color: #555;
+            margin-top: 2px;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .btn-premium {
+            border: none;
+            border-radius: 5px;
+            padding: 7px 11px;
+            color: #fff;
+            font-size: 12px;
+            line-height: 1;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, .18);
+            transition: .18s;
+            font-weight: 800;
+        }
+
+        .btn-blue {
+            background: #1c84c6;
+        }
+
+        .btn-blue:hover {
+            background: #17699c;
+        }
+
+        .btn-green {
+            background: #1ab394;
+        }
+
+        .btn-green:hover {
+            background: #148f76;
+        }
+
+        .btn-red {
+            background: #ed5565;
+        }
+
+        .btn-red:hover {
+            background: #c83f4e;
+        }
+
+        .btn-dark {
+            background: #2f4050;
+        }
+
+        .btn-dark:hover {
+            background: #1d2933;
+        }
+
+        .filters-row {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .toolbar-small {
+            font-size: 11px;
+            color: #666;
+            font-weight: 800;
+        }
+
+        .filter-pill {
+            background: #fff;
+            border: 1px solid #d8d8d8;
+            border-radius: 999px;
+            padding: 4px 10px;
+            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            margin: 0;
+            user-select: none;
+            font-weight: 700;
+        }
+
+        .filter-pill input {
+            margin: 0;
+        }
+
+        .filter-pill:hover {
+            border-color: #1c84c6;
+            box-shadow: 0 1px 4px rgba(28, 132, 198, .2);
+        }
+
+        .advanced-panel {
+            margin-top: 10px;
+            background: #f8fafc;
+            border: 1px solid #cfd8df;
+            border-radius: 10px;
+            padding: 10px;
+            display: none;
+            max-height: 430px;
+            overflow-y: auto;
+        }
+
+        .advanced-panel.open {
+            display: block;
+        }
+
+        .filters-layout {
+            display: grid;
+            grid-template-columns: 260px 1fr;
+            gap: 10px;
+        }
+
+        .filters-menu {
+            background: #ffffff;
+            border: 1px solid #d8e0e6;
+            border-radius: 8px;
+            padding: 8px;
+        }
+
+        .filters-menu-title {
+            font-size: 11px;
+            font-weight: 900;
+            color: #2f4050;
+            text-transform: uppercase;
+            margin-bottom: 7px;
+        }
+
+        .filter-tab-btn {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            border-radius: 6px;
+            text-align: left;
+            padding: 7px 8px;
+            font-size: 11px;
+            color: #495057;
+            font-weight: 800;
+            cursor: pointer;
+            margin-bottom: 3px;
+        }
+
+        .filter-tab-btn i {
+            width: 15px;
+            color: #1c84c6;
+        }
+
+        .filter-tab-btn.active,
+        .filter-tab-btn:hover {
+            background: #eaf4fb;
+            color: #1c4f70;
+        }
+
+        .filters-content {
+            background: #ffffff;
+            border: 1px solid #d8e0e6;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .filter-tab {
+            display: none;
+        }
+
+        .filter-tab.active {
+            display: block;
+        }
+
+        .filter-card-title {
+            font-size: 12px;
+            font-weight: 900;
+            color: #1c4f70;
+            text-transform: uppercase;
+            margin-bottom: 9px;
+            border-bottom: 1px solid #e5eaee;
+            padding-bottom: 6px;
+        }
+
+        .filter-card-subtitle {
+            font-size: 10px;
+            color: #6c757d;
+            margin-top: -4px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .filter-options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 5px;
+        }
+
+        .filter-options-grid-wide {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: 5px;
+        }
+
+        .filter-option {
+            background: #f9fafb;
+            border: 1px solid #e1e6ea;
+            border-radius: 6px;
+            padding: 5px 7px;
+            font-size: 11px;
+            line-height: 1.2;
+            margin: 0;
+            cursor: pointer;
+            min-height: 28px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 700;
+        }
+
+        .filter-option:hover {
+            border-color: #1c84c6;
+            background: #f0f8fd;
+        }
+
+        .filter-option input {
+            margin: 0;
+        }
+
+        .filter-mini-section {
+            margin-bottom: 12px;
+        }
+
+        .filter-mini-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .filter-mini-title {
+            font-size: 10px;
+            font-weight: 900;
+            color: #2f4050;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .filter-field-row {
+            display: grid;
+            grid-template-columns: 160px 1fr;
+            gap: 8px;
+            align-items: start;
+            margin-bottom: 8px;
+        }
+
+        .filter-field-label {
+            font-size: 11px;
+            font-weight: 900;
+            color: #2f4050;
+            padding-top: 5px;
+            text-transform: uppercase;
+        }
+
+        .filters-content select,
+        .filters-content input[type="text"] {
+            width: 100%;
+            max-width: 420px;
             height: 28px;
-            width: 100%;
-            border-radius: 4px;
-            box-sizing: border-box;
-            -webkit-box-sizing: border-box;
-            -moz-box-sizing: border-box;
+            border-radius: 5px;
+            border: 1px solid #cbd3da;
+            padding: 3px 7px;
+            font-size: 11px;
+            background: #fff;
         }
 
-        select {
-            width: 100%;
-            box-sizing: border-box;
-            -webkit-box-sizing: border-box;
-            -moz-box-sizing: border-box;
+        .filter-warning {
+            background: #fff8e5;
+            border: 1px solid #f3d58a;
+            color: #7a5a00;
+            border-radius: 6px;
+            padding: 7px 9px;
+            font-size: 11px;
+            margin-top: 8px;
+            font-weight: 700;
+        }
+
+        .page {
+            width: 330mm;
+            min-height: 190mm;
+            margin: 12px auto;
+            padding: 10mm;
+            background: #fff;
+            border-radius: 7px;
+            box-shadow: 0 0 18px rgba(0, 0, 0, .35);
+        }
+
+        .document-header {
             text-align: center;
-            text-align-last: center;
+            margin-bottom: 12px;
         }
 
-        .tit_h2 {
-            font-weight: 100;
-            font-size: 24px;
+        .document-header h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: .3px;
+        }
+
+        .document-header h3 {
+            margin: 4px 0 0 0;
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .document-header input {
+            margin-top: 8px;
+            border: none;
+            border-bottom: 1px solid #ccc;
+            background: transparent;
+            width: 95mm;
+            text-align: center;
+            font-size: 13px;
+            color: #333;
+            outline: none;
+            font-weight: 800;
+        }
+
+        .descricao-documento-print {
+            display: none;
+            margin-top: 8px;
+            font-size: 13px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .document-meta {
+            margin-top: 8px;
+            font-size: 10px;
+            color: #666;
+            font-weight: 700;
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin: 10px 0 12px 0;
+            flex-wrap: wrap;
+        }
+
+        .stat-card {
+            border: 1px solid #e5e5e5;
+            background: #fafafa;
+            border-radius: 8px;
+            padding: 6px 12px;
+            min-width: 90px;
+            text-align: center;
+        }
+
+        .stat-number {
+            display: block;
+            font-size: 17px;
+            font-weight: 900;
+            color: #1c84c6;
+            line-height: 1;
+        }
+
+        .stat-label {
+            display: block;
+            font-size: 9px;
+            color: #777;
+            text-transform: uppercase;
+            margin-top: 3px;
+            font-weight: 800;
+        }
+
+        .filtros-resumo {
+            text-align: center;
+            margin: 6px 0 10px 0;
+            font-size: 10px;
+            color: #555;
+            font-weight: 700;
+        }
+
+        .filtro-badge {
+            display: inline-block;
+            padding: 3px 7px;
+            background: #f3f6f8;
+            border: 1px solid #d8e0e6;
+            border-radius: 999px;
+            margin: 2px;
+        }
+
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .tb-pesquisa {
+            width: 100%;
+            border-collapse: collapse;
+            border-spacing: 0;
+            background: #fff;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .tb-pesquisa thead th {
+            background: #2f4050;
+            color: #ffffff;
+            font-size: 9px;
+            text-transform: uppercase;
+            border: 1px solid #1f2d38;
+            padding: 6px 6px;
+            vertical-align: middle;
+            white-space: nowrap;
+            font-weight: 900;
+            letter-spacing: .25px;
+        }
+
+        .tb-pesquisa tbody td {
+            font-size: 9px;
+            border: 1px solid #d0d0d0;
+            padding: 5px 6px;
+            vertical-align: middle;
+            line-height: 1.25;
+        }
+
+        .tb-pesquisa tbody tr:nth-child(even) td {
+            background: #fbfbfb;
+        }
+
+        .cell-empty {
+            color: #aaa;
+        }
+
+        .cell-center {
+            text-align: center;
+        }
+
+        .passadeira-img {
+            max-width: 70px;
+            max-height: 25px;
+            object-fit: contain;
+        }
+
+        .check-ok {
+            color: #1ab394;
+            font-size: 14px;
+        }
+
+        .check-no {
+            color: #c8c8c8;
+            font-size: 12px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 30px;
+            color: #888;
+            font-size: 13px;
+            border: 1px dashed #ccc;
+            border-radius: 8px;
+            background: #fafafa;
+            font-weight: 800;
         }
 
         @media print {
-            div.landscape {
+            html,
+            body {
+                background: #fff;
                 margin: 0;
                 padding: 0;
-                border: none;
-                background: none;
             }
 
-            div.landscape_v {
-                margin: 0;
-                padding: 0;
-                border: none;
-                background: none;
-            }
-
-            div.landscape_tit {
-                margin: 0;
-                padding: 0;
-                border: none;
-                background: none;
-            }
-
-            .pagebreak {
-                page-break-before: always;
-            }
-
+            .top-bar,
             #nao_imprimir {
-                display: none;
+                display: none !important;
+            }
+
+            .page {
+                width: auto;
+                min-height: auto;
+                margin: 0;
+                padding: 0;
+                border-radius: 0;
+                box-shadow: none;
+            }
+
+            .table-wrap {
+                overflow: visible;
+            }
+
+            .tb-pesquisa thead th {
+                background: #2f4050 !important;
+                color: #ffffff !important;
+            }
+
+            .tb-pesquisa tbody tr:nth-child(even) td {
+                background: #fbfbfb !important;
+            }
+
+            .document-header input,
+            .descricao-documento {
+                display: none !important;
+            }
+
+            .descricao-documento-print {
+                display: block;
+            }
+
+            .descricao-documento-print:empty {
+                display: none !important;
+            }
+
+            .stats-bar {
+                display: none !important;
+            }
+
+            .advanced-panel {
+                display: none !important;
             }
         }
-
     </style>
-
-    <style>
-        .tb_pesq_med {
-            width: 100%;
-        }
-
-        .tb_pesq_med td {
-            font-size: 10px;
-            padding: 1px 1px;
-            border-style: solid;
-            border-width: 1px;
-            overflow: hidden;
-            word-break: normal;
-            border-color: rgba(100, 100, 100, 1);
-        }
-
-        .titulo input {
-            border: 0;
-            background-color: rgba(0, 0, 0, 0.1);
-            width: 400px;
-            text-align: center;
-            color: rgba(0, 0, 0, 0.6);
-        }
-
-    </style>
-
-
 </head>
 
 <body>
 
-<div class="landscape_tit" id="nao_imprimir">
-    <span class="tit_h2 text-danger">Registo de Medalhas e Condecorações</span>
-    <br>
-    <br>
-    <form method="get">
-        <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06); border-top-left-radius: 10px; border-top-right-radius: 10px;">
-            <div class="col-sm-1"><h4 class="text-navy">Medalha</h4></div>
-            <div class="col-sm-11" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
-                {% for choice in pessoas_vinculadas_medalhas_filter.form.medalha %}
-                    <label valign="middle" class="form-check-inline">
-                        {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                    </label>
-                {% endfor %}
+<div class="top-bar" id="nao_imprimir">
+    <form method="get" id="formPesquisaMedalhas">
+
+        <div class="toolbar-grid">
+            <div>
+                <div class="toolbar-title">
+                    {{ titulo_unidade }} · {{ subtitulo }}
+                </div>
+                <div class="toolbar-subtitle">
+                    Pré-visualização dinâmica · Pesquisa de medalhas e condecorações
+                </div>
             </div>
-        </div>
 
-        <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06);">
-            <div class="col-sm-1"><h4 class="text-navy">Imposição</h4></div>
-            <div class="col-sm-11" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
-                {% if Imp == 1 %}
-                    <input type="checkbox" checked class="imposicao" value="1" name="get_imposicao" id="get_imposicao"><label style="vertical-align: middle;" for="get_imposicao">&nbsp;&nbsp;Sim&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                {% else %}
-                    <input type="checkbox" class="imposicao" value="1" name="get_imposicao" id="get_imposicao"><label style="vertical-align: middle;" for="get_imposicao">&nbsp;&nbsp;Sim&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                {% endif %}
-
-                {% if NImp == 1 %}
-                    <input type="checkbox" checked class="imposicao" value="1" name="get_nimposicao" id="get_nimposicao"><label style="vertical-align: middle;" for="get_nimposicao">&nbsp;&nbsp;Não&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                {% else %}
-                    <input type="checkbox" class="imposicao" value="1" name="get_nimposicao" id="get_nimposicao"><label style="vertical-align: middle;" for="get_nimposicao">&nbsp;&nbsp;Não&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06);">
-            <div class="col-sm-1"><h4 class="text-navy">Cerimónia</h4></div>
-            <div class="col-sm-11" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
-                {% if Cer == 1 %}
-                    <input type="checkbox" checked class="cerimonia" value="1" name="get_cerimonia" id="get_cerimonia"><label style="vertical-align: middle;" for="get_cerimonia">&nbsp;&nbsp;Sim&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                {% else %}
-                    <input type="checkbox" class="cerimonia" value="1" name="get_cerimonia" id="get_cerimonia"><label style="vertical-align: middle;" for="get_cerimonia">&nbsp;&nbsp;Sim&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                {% endif %}
-
-                {% if NCer == 1 %}
-                    <input type="checkbox" checked class="cerimonia" value="1" name="get_ncerimonia" id="get_ncerimonia"><label style="vertical-align: middle;" for="get_ncerimonia">&nbsp;&nbsp;Não&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                {% else %}
-                    <input type="checkbox" class="cerimonia" value="1" name="get_ncerimonia" id="get_ncerimonia"><label style="vertical-align: middle;" for="get_ncerimonia">&nbsp;&nbsp;Não&nbsp;&nbsp;&nbsp;&nbsp;</label>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06);">
-            <div class="col-sm-1"><h4 class="text-navy">Dia Unidade</h4></div>
-            <div class="col-sm-11" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
-                {% for choice in pessoas_vinculadas_medalhas_filter.form.impor_dia_unidade %}
-                    <label valign="middle" class="form-check-inline">
-                        {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                    </label>
-                {% endfor %}
-            </div>
-        </div>
-
-        <div class="row" style="vertical-align: middle; background-color: rgba(0, 0, 0, 0.06);">
-            <div class="col-sm-1"><h4 class="text-navy">Notificação</h4></div>
-            <div class="col-sm-11" style="vertical-align: middle; font-size: 11px; padding-top: 5px;">
-                {% for choice in pessoas_vinculadas_medalhas_filter.form.notificacao %}
-                    <label valign="middle" class="form-check-inline">
-                        {{ choice.tag }}&nbsp; {{ choice.choice_label }}
-                    </label>
-                {% endfor %}
-            </div>
-        </div>
-
-        <div class="row" style="vertical-align: bottom; padding-bottom: 7px; background-color: rgba(0, 0, 0, 0.06); border-bottom-left-radius: 10px; border-bottom-right-radius: 10px;">
-            <div class="col-sm-12" style="padding-top: 10px">
-                <button class="btn btn-primary btn-xs" type="submit"><i
-                        class="fa fa-search"></i> Filtrar
+            <div class="toolbar-actions">
+                <button type="submit" class="btn-premium btn-green">
+                    <i class="fa fa-search"></i> Gerar
                 </button>
-                <button id="limpar_campos"
-                        class="btn btn-outline btn-primary btn-xs"
-                        onclick="location.href = '/gestao/em/secpes/pessoal/controlo/medalhas/pesquisa/geral/';"
-                        type="button"><i
-                        class="fa fa-times"></i>
+
+                <button type="button" class="btn-premium btn-dark" onclick="toggleAdvancedFilters();">
+                    <i class="fa fa-sliders-h"></i> Filtros
                 </button>
+
+                <button type="button" class="btn-premium btn-blue" onclick="imprimirPesquisaMedalhas();">
+                    <i class="fa fa-print"></i> Imprimir/PDF
+                </button>
+
+                <button type="button" class="btn-premium btn-blue" onclick="exportToWord('documentoPesquisaMedalhas', 'Registo_Medalhas_Condecoracoes');">
+                    <i class="fa fa-file-word"></i> Word
+                </button>
+
+                <button type="button" class="btn-premium btn-green" onclick="exportTableToExcel('tabelaPesquisaMedalhas', 'Registo_Medalhas_Condecoracoes');">
+                    <i class="fa fa-file-excel"></i> Excel
+                </button>
+
+                <button type="button" class="btn-premium btn-red" onclick="limparPesquisa();">
+                    <i class="fa fa-times"></i> Limpar
+                </button>
+            </div>
+        </div>
+
+        <div class="filters-row">
+            <span class="toolbar-small">
+                <i class="fa fa-columns"></i> Colunas:
+            </span>
+
+            {% for coluna in colunas_disponiveis %}
+                <label class="filter-pill">
+                    <input type="checkbox"
+                           name="{{ coluna.param }}"
+                           value="1"
+                           {% if coluna.ativa %}checked{% endif %}>
+                    {{ coluna.label }}
+                </label>
+            {% endfor %}
+        </div>
+
+        <div class="advanced-panel" id="advancedPanel">
+            <div class="filters-layout">
+
+                <div class="filters-menu">
+                    <div class="filters-menu-title">
+                        <i class="fa fa-filter"></i> Filtros extra
+                    </div>
+
+                    <button type="button" class="filter-tab-btn active" data-tab="tab-medalhas">
+                        <i class="fa fa-medal"></i> Medalhas
+                    </button>
+
+                    <button type="button" class="filter-tab-btn" data-tab="tab-pessoa">
+                        <i class="fa fa-user"></i> Pessoa
+                    </button>
+
+                    <button type="button" class="filter-tab-btn" data-tab="tab-estados">
+                        <i class="fa fa-check-square"></i> Estados
+                    </button>
+
+                    <button type="button" class="filter-tab-btn" data-tab="tab-datas">
+                        <i class="fa fa-calendar-alt"></i> Datas
+                    </button>
+
+                    <button type="button" class="filter-tab-btn" data-tab="tab-texto">
+                        <i class="fa fa-align-left"></i> Texto
+                    </button>
+                </div>
+
+                <div class="filters-content">
+
+                    <div class="filter-tab active" id="tab-medalhas">
+                        <div class="filter-card-title">
+                            Medalhas / Classes / Subunidade
+                        </div>
+
+                        <div class="filter-card-subtitle">
+                            Seleciona uma ou mais medalhas, classes ou subunidades.
+                        </div>
+
+                        <div class="filter-mini-section">
+                            <div class="filter-mini-title">Medalhas</div>
+
+                            <div class="filter-options-grid-wide">
+                                {% for medalha in medalhas_opcoes %}
+                                    <label class="filter-option">
+                                        <input type="checkbox"
+                                               name="medalha"
+                                               value="{{ medalha.id }}"
+                                               {% if medalha.selected %}checked{% endif %}>
+                                        {{ medalha.nome }}
+                                    </label>
+                                {% empty %}
+                                    <div class="filter-warning">
+                                        Não existem medalhas registadas.
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="filter-mini-section">
+                            <div class="filter-mini-title">Classes</div>
+
+                            <div class="filter-options-grid">
+                                {% for classe in classes_opcoes %}
+                                    <label class="filter-option">
+                                        <input type="checkbox"
+                                               name="classe"
+                                               value="{{ classe.id }}"
+                                               {% if classe.selected %}checked{% endif %}>
+                                        {{ classe.nome }}
+                                    </label>
+                                {% empty %}
+                                    <div class="filter-warning">
+                                        Não existem classes registadas.
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="filter-mini-section">
+                            <div class="filter-mini-title">Subunidades</div>
+
+                            <div class="filter-options-grid">
+                                {% for subunidade in subunidades_opcoes %}
+                                    <label class="filter-option">
+                                        <input type="checkbox"
+                                               name="subunidade"
+                                               value="{{ subunidade.valor }}"
+                                               {% if subunidade.selected %}checked{% endif %}>
+                                        {{ subunidade.label }}
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="filter-tab" id="tab-pessoa">
+                        <div class="filter-card-title">
+                            Pessoa
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">NIM</div>
+                            <div>
+                                <input type="text"
+                                       name="get_nim"
+                                       value="{{ get_nim }}"
+                                       placeholder="Pesquisar por NIM">
+                            </div>
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Nome</div>
+                            <div>
+                                <input type="text"
+                                       name="get_nome"
+                                       value="{{ get_nome }}"
+                                       placeholder="Pesquisar por nome">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="filter-tab" id="tab-estados">
+                        <div class="filter-card-title">
+                            Estados
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Imposição</div>
+                            <div>
+                                <select name="estado_imposicao">
+                                    <option value="todos" {% if estado_imposicao == "todos" %}selected{% endif %}>Todos</option>
+                                    <option value="sim" {% if estado_imposicao == "sim" %}selected{% endif %}>Com imposição</option>
+                                    <option value="nao" {% if estado_imposicao == "nao" %}selected{% endif %}>Sem imposição</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Cerimónia</div>
+                            <div>
+                                <select name="estado_cerimonia">
+                                    <option value="todos" {% if estado_cerimonia == "todos" %}selected{% endif %}>Todos</option>
+                                    <option value="sim" {% if estado_cerimonia == "sim" %}selected{% endif %}>Com cerimónia</option>
+                                    <option value="nao" {% if estado_cerimonia == "nao" %}selected{% endif %}>Sem cerimónia</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Notificação</div>
+                            <div>
+                                <select name="estado_notificacao">
+                                    <option value="todos" {% if estado_notificacao == "todos" %}selected{% endif %}>Todos</option>
+                                    <option value="sim" {% if estado_notificacao == "sim" %}selected{% endif %}>Sim</option>
+                                    <option value="nao" {% if estado_notificacao == "nao" %}selected{% endif %}>Não</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Dia Unidade</div>
+                            <div>
+                                <select name="estado_dia_unidade">
+                                    <option value="todos" {% if estado_dia_unidade == "todos" %}selected{% endif %}>Todos</option>
+                                    <option value="sim" {% if estado_dia_unidade == "sim" %}selected{% endif %}>Sim</option>
+                                    <option value="nao" {% if estado_dia_unidade == "nao" %}selected{% endif %}>Não</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Disponibilidade</div>
+                            <div>
+                                <select name="estado_disponibilidade">
+                                    <option value="todos" {% if estado_disponibilidade == "todos" %}selected{% endif %}>Todos</option>
+                                    <option value="sim" {% if estado_disponibilidade == "sim" %}selected{% endif %}>Sim</option>
+                                    <option value="nao" {% if estado_disponibilidade == "nao" %}selected{% endif %}>Não</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="filter-tab" id="tab-datas">
+                        <div class="filter-card-title">
+                            Intervalos de datas
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Receção</div>
+                            <div>
+                                <input type="text"
+                                       name="data_rececao_inicio"
+                                       value="{{ data_rececao_inicio_get }}"
+                                       placeholder="Início dd/mm/aaaa">
+                                <br><br>
+                                <input type="text"
+                                       name="data_rececao_fim"
+                                       value="{{ data_rececao_fim_get }}"
+                                       placeholder="Fim dd/mm/aaaa">
+                            </div>
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Imposição</div>
+                            <div>
+                                <input type="text"
+                                       name="data_imposicao_inicio"
+                                       value="{{ data_imposicao_inicio_get }}"
+                                       placeholder="Início dd/mm/aaaa">
+                                <br><br>
+                                <input type="text"
+                                       name="data_imposicao_fim"
+                                       value="{{ data_imposicao_fim_get }}"
+                                       placeholder="Fim dd/mm/aaaa">
+                            </div>
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Cerimónia</div>
+                            <div>
+                                <input type="text"
+                                       name="data_cerimonia_inicio"
+                                       value="{{ data_cerimonia_inicio_get }}"
+                                       placeholder="Início dd/mm/aaaa">
+                                <br><br>
+                                <input type="text"
+                                       name="data_cerimonia_fim"
+                                       value="{{ data_cerimonia_fim_get }}"
+                                       placeholder="Fim dd/mm/aaaa">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="filter-tab" id="tab-texto">
+                        <div class="filter-card-title">
+                            Texto livre
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Despacho/Nota</div>
+                            <div>
+                                <input type="text"
+                                       name="get_despacho"
+                                       value="{{ get_despacho }}"
+                                       placeholder="Pesquisar no despacho/nota">
+                            </div>
+                        </div>
+
+                        <div class="filter-field-row">
+                            <div class="filter-field-label">Observações</div>
+                            <div>
+                                <input type="text"
+                                       name="get_observacoes"
+                                       value="{{ get_observacoes }}"
+                                       placeholder="Pesquisar nas observações">
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
             </div>
         </div>
 
     </form>
-    <br>
-    <button class="btn btn-danger btn-xs float-right" type="button" onclick="window.close();"><i class="fas fa-times"></i></button>
-    <span class="float-right">&nbsp;</span>
-    <button class="btn btn-success btn-xs float-right" onClick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
 </div>
 
-<div class="landscape">
-    <table style="width: 100%">
-        <tr>
-            <td style="width: 20%;">
+<div class="page" id="documentoPesquisaMedalhas">
 
-            </td>
-            <td style="width: 60%; text-align: center;">
-                <h2>REGIMENTO DE TRANSMISSÕES</h2>
-                <h3>
-                    SECÇÃO DE PESSOAL
-                </h3>
-                <h4><b class="titulo">REGISTO DE MEDALHAS E CONDECORAÇÕES</b></h4>
-                <b>
-                    {% if NCer == 1 and NImp == 1 %}
-                        Condecorações não impostas/recebidas até
-                    {% elif NCer == 1 and NImp == 0 %}
-                        Condecorações não recebidas até
-                    {% elif NCer == 0 and NImp == 1 %}
-                        Condecorações não impostas até
-                    {% elif Cer == 1 and Imp == 1 %}
-                        Condecorações impostas/recebidas -
-                    {% elif Cer == 1 and Imp == 0 %}
-                        Condecorações recebidas até
-                    {% elif Cer == 0 and Imp == 1 %}
-                        Condecorações impostas até
-                    {% endif %}
-                    {% now 'd/m/Y' %}
-                </b>
-            </td>
-            <td style="width: 20%; text-align: center;">
-                Visto<br><br>
-                ____________<br>_______
-            </td>
-        </tr>
-        <tr>
-            <td style="width: 20%;">
-            </td>
-            <td style="width: 60%; text-align: center;">
-                {% if Not == 1 %}
-                    <i class="fa fa-square-check text-navy"></i> Notificação
-                {% endif %}
-                {% if DiaUn == 1 %}
-                    <i class="fa fa-square-check text-navy"></i> Impor Dia Unidade
-                {% endif %}
+    <div class="document-header">
+        <h2>{{ titulo_unidade }}</h2>
+        <h3>SECÇÃO DE PESSOAL</h3>
+        <h3>{{ subtitulo }}</h3>
 
-            </td>
-            <td style="width: 20%; text-align: center;">
-            </td>
-        </tr>
-    </table>
+        <input type="text"
+               id="tituloDocumento"
+               class="descricao-documento"
+               placeholder="Coloque aqui uma descrição..."
+               value="">
 
-    <br>
-    <br>
-    <table class="tb_pesq_med">
-        <thead>
-        <tr>
-            <th style="background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Medalha/Classe</th>
-            <th style="background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Atribuída</th>
-            <th style="background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Despacho/Nota</th>
-            <th style="text-align: center; background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Receção</th>
-            <th style="text-align: center; background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Imposição</th>
-            <th style="text-align: center; background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Notificação</th>
-            <th style="text-align: center; background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Cerimónia</th>
-            <th style="background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px;">Observações</th>
-            <th style="background-color: rgba(80, 80, 80, 1); color: white; text-transform: uppercase; font-weight: lighter; padding: 5px; text-align: center">Dia Unidade</th>
-        </tr>
-        </thead>
-        <tbody>
-        {% for condecoracao in pessoas_vinculadas_medalhas_filter.qs %}
-            <tr>
-                <td>
-                    {{ condecoracao.medalha.nome }} {% if condecoracao.classe.nome %}/ {{ condecoracao.classe.nome }}{% endif %}
-                </td>
-                <td>
-                    {{ condecoracao.user.username }} {% if condecoracao.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}{{ condecoracao.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}{% endif %}{% if condecoracao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif condecoracao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif condecoracao.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if condecoracao.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ condecoracao.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if condecoracao.user.pessoa_vinculada.nome %}{{ condecoracao.user.pessoa_vinculada.nome }}{% endif %}
-                </td>
-                <td>
-                    {% if condecoracao.despacho_nota %}{{ condecoracao.despacho_nota }}{% endif %}
-                </td>
-                <td style="text-align: center;">
-                    {% if condecoracao.data_rececao %}{{ condecoracao.data_rececao|date:'dMy' }}{% endif %}
-                </td>
-                <td style="text-align: center;">
-                    {% if condecoracao.data_imposicao %}{{ condecoracao.data_imposicao|date:'dMy' }}{% endif %}
-                </td>
-                <td style="text-align: center;">
-                    {% if condecoracao.notificacao == True %}<i class="fa fa-check fa-2x text-navy"></i>{% endif %}
-                </td>
-                <td style="text-align: center;">
-                    {% if condecoracao.data_cerimonia %}{{ condecoracao.data_cerimonia|date:'dMy' }}{% endif %}
-                </td>
-                <td>
-                    {% if condecoracao.observacoes %}{{ condecoracao.observacoes }}{% endif %}
-                </td>
-                <td style="text-align: center;">
-                    {% if condecoracao.impor_dia_unidade == True %}<i class="fa fa-check fa-2x text-navy"></i>{% endif %}
-                </td>
-            </tr>
-        {% empty %}
-            <tr>
-                <td colspan="9" style="text-align: center;">
-                    <span class="text-danger">Sem registos para mostrar</span>
-                </td>
-            </tr>
-        {% endfor %}
-        </tbody>
+        <div id="descricaoDocumentoPrint" class="descricao-documento-print"></div>
 
-    </table>
+        <div class="document-meta">
+            Gerado em {% now "d/m/Y" %} às {% now "H:i" %}
+        </div>
+    </div>
 
+    <div class="stats-bar">
+        <div class="stat-card">
+            <span class="stat-number">{{ total_registos }}</span>
+            <span class="stat-label">Registos</span>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-number">{{ total_pessoas }}</span>
+            <span class="stat-label">Pessoas</span>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-number">{{ total_notificadas }}</span>
+            <span class="stat-label">Notificadas</span>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-number">{{ total_dia_unidade }}</span>
+            <span class="stat-label">Dia Unidade</span>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-number">{{ total_sem_imposicao }}</span>
+            <span class="stat-label">Sem imposição</span>
+        </div>
+
+        <div class="stat-card">
+            <span class="stat-number">{{ total_sem_cerimonia }}</span>
+            <span class="stat-label">Sem cerimónia</span>
+        </div>
+    </div>
+
+    {% if filtros_resumo %}
+        <div class="filtros-resumo">
+            {% for filtro in filtros_resumo %}
+                <span class="filtro-badge">{{ filtro }}</span>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    {% if linhas %}
+        <div class="table-wrap">
+            <table class="tb-pesquisa" id="tabelaPesquisaMedalhas">
+                <thead>
+                <tr>
+                    {% for coluna in colunas_ativas %}
+                        <th>{{ coluna.label }}</th>
+                    {% endfor %}
+                </tr>
+                </thead>
+
+                <tbody>
+                {% for linha in linhas %}
+                    <tr>
+                        {% for cell in linha.cells %}
+                            <td class="{% if cell.tipo == 'check' or cell.tipo == 'data' or cell.tipo == 'imagem' %}cell-center{% endif %}">
+                                {% if cell.tipo == "imagem" %}
+                                    {% if cell.valor %}
+                                        <img src="{{ cell.valor }}" class="passadeira-img" alt="Passadeira">
+                                    {% else %}
+                                        <span class="cell-empty">—</span>
+                                    {% endif %}
+
+                                {% elif cell.tipo == "check" %}
+                                    {% if cell.valor %}
+                                        <i class="fa fa-check check-ok"></i>
+                                    {% else %}
+                                        <i class="fa fa-minus check-no"></i>
+                                    {% endif %}
+
+                                {% elif cell.tipo == "data" %}
+                                    {% if cell.valor %}
+                                        <span title="{{ cell.valor_longo }}">{{ cell.valor }}</span>
+                                    {% else %}
+                                        <span class="cell-empty">—</span>
+                                    {% endif %}
+
+                                {% else %}
+                                    {% if cell.valor %}
+                                        {{ cell.valor|linebreaksbr }}
+                                    {% else %}
+                                        <span class="cell-empty">—</span>
+                                    {% endif %}
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="no-results">
+            <i class="fa fa-search"></i>
+            Não existem resultados para os filtros selecionados.
+        </div>
+    {% endif %}
 
 </div>
 
-{% include 'js.html' %}
+<script src="{% static "templates/inspinia/js/jquery-3.1.1.min.js" %}"></script>
+<script src="{% static "templates/inspinia/js/bootstrap.min.js" %}"></script>
 
 <script>
-    $(".imposicao").each(function () {
-        $(this).change(function () {
-            $(".imposicao").prop('checked', false);
-            $(this).prop('checked', true);
+    function toggleAdvancedFilters() {
+        const panel = document.getElementById('advancedPanel');
+        panel.classList.toggle('open');
+    }
+
+    function limparPesquisa() {
+        const url = window.location.href.split('?')[0];
+        window.location.href = url;
+    }
+
+    function imprimirPesquisaMedalhas() {
+        const inputDescricao = document.getElementById('tituloDocumento');
+        const descricaoPrint = document.getElementById('descricaoDocumentoPrint');
+
+        if (inputDescricao && descricaoPrint) {
+            descricaoPrint.innerText = inputDescricao.value.trim();
+        }
+
+        window.print();
+    }
+
+    function exportToWord(elementId, filename = '') {
+        const tituloInput = document.getElementById('tituloDocumento');
+        const titulo = tituloInput && tituloInput.value ? tituloInput.value : 'Registo de Medalhas e Condecorações';
+
+        const content = document.getElementById(elementId).cloneNode(true);
+
+        const inputs = content.querySelectorAll('input');
+        inputs.forEach(function (input) {
+            const span = document.createElement('h4');
+            span.style.textAlign = 'center';
+            span.innerText = input.value || titulo;
+            input.parentNode.replaceChild(span, input);
         });
-    });
-    $(".cerimonia").each(function () {
-        $(this).change(function () {
-            $(".cerimonia").prop('checked', false);
-            $(this).prop('checked', true);
+
+        const html = `
+            <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                  xmlns:w='urn:schemas-microsoft-com:office:word'
+                  xmlns='http://www.w3.org/TR/REC-html40'>
+            <head>
+                <meta charset='utf-8'>
+                <title>${titulo}</title>
+                <style>
+                    body { font-family: Arial, sans-serif; }
+                    table { border-collapse: collapse; width: 100%; }
+                    th {
+                        background: #2f4050;
+                        color: #ffffff;
+                        font-size: 9px;
+                        text-transform: uppercase;
+                    }
+                    td { font-size: 9px; }
+                    th, td {
+                        border: 1px solid #999;
+                        padding: 4px;
+                        vertical-align: middle;
+                    }
+                    h2, h3, h4 {
+                        text-align: center;
+                        margin: 3px 0;
+                    }
+                    img {
+                        max-width: 70px;
+                        max-height: 35px;
+                    }
+                </style>
+            </head>
+            <body>${content.innerHTML}</body>
+            </html>
+        `;
+
+        const blob = new Blob(['\ufeff', html], {
+            type: 'application/msword'
         });
-    });
-    $(".dia_unidade").each(function () {
-        $(this).change(function () {
-            $(".dia_unidade").prop('checked', false);
-            $(this).prop('checked', true);
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.download = `${filename || 'Registo_Medalhas_Condecoracoes'}.doc`;
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(url);
+    }
+
+    function exportTableToExcel(tableId, filename = '') {
+        const table = document.getElementById(tableId);
+
+        if (!table) {
+            alert('Não existe tabela para exportar.');
+            return;
+        }
+
+        const clone = table.cloneNode(true);
+
+        const imgs = clone.querySelectorAll('img');
+        imgs.forEach(function (img) {
+            img.parentNode.innerText = '';
         });
-    });
-    $(".notificacao").each(function () {
-        $(this).change(function () {
-            $(".notificacao").prop('checked', false);
-            $(this).prop('checked', true);
+
+        const icons = clone.querySelectorAll('i');
+        icons.forEach(function (icon) {
+            if (icon.classList.contains('fa-check')) {
+                icon.parentNode.innerText = 'Sim';
+            } else if (icon.classList.contains('fa-minus')) {
+                icon.parentNode.innerText = 'Não';
+            }
+        });
+
+        const html = `
+            <html>
+            <head>
+                <meta charset="utf-8">
+            </head>
+            <body>
+                ${clone.outerHTML}
+            </body>
+            </html>
+        `;
+
+        const blob = new Blob(['\ufeff', html], {
+            type: 'application/vnd.ms-excel'
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+
+        link.href = url;
+        link.download = `${filename || 'Registo_Medalhas_Condecoracoes'}.xls`;
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        URL.revokeObjectURL(url);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        const tabButtons = document.querySelectorAll('.filter-tab-btn');
+        const tabs = document.querySelectorAll('.filter-tab');
+
+        tabButtons.forEach(function (button) {
+            button.addEventListener('click', function () {
+                const target = button.getAttribute('data-tab');
+
+                tabButtons.forEach(function (btn) {
+                    btn.classList.remove('active');
+                });
+
+                tabs.forEach(function (tab) {
+                    tab.classList.remove('active');
+                });
+
+                button.classList.add('active');
+
+                const selectedTab = document.getElementById(target);
+
+                if (selectedTab) {
+                    selectedTab.classList.add('active');
+                }
+            });
         });
     });
 </script>
 
 </body>
 </html>
-

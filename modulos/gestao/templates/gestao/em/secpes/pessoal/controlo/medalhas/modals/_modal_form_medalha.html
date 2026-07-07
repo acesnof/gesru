@@ -1,0 +1,369 @@
+{% load crispy_forms_tags %}
+{% load static %}
+
+<style>
+    .medalha-modal-person {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: #f8fafc;
+        border: 1px solid #d7dde2;
+        padding: 10px;
+        margin-bottom: 14px;
+    }
+
+    .medalha-modal-person img {
+        width: 54px;
+        height: 58px;
+        object-fit: cover;
+        border: 1px solid #d7dde2;
+        background: #ffffff;
+    }
+
+    .medalha-modal-person-name {
+        color: #2f4050;
+        font-size: 13px;
+        font-weight: 900;
+        line-height: 1.25;
+    }
+
+    .medalha-modal-person-sub {
+        color: #7a8792;
+        font-size: 11px;
+        font-weight: 800;
+        margin-top: 3px;
+    }
+
+    .medalha-modal-section {
+        border: 1px solid #d7dde2;
+        margin-bottom: 14px;
+        background: #ffffff;
+        box-shadow: 0 4px 12px rgba(47, 64, 80, 0.06);
+        border-left: 5px solid #2eb395;
+    }
+
+    .medalha-modal-section:last-child {
+        margin-bottom: 0;
+    }
+
+    .medalha-modal-section-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 58px;
+        padding: 12px 16px;
+        background: linear-gradient(135deg, #1f3544 0%, #2f4050 45%, #2eb395 100%);
+        color: #ffffff;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.10);
+    }
+
+    .medalha-modal-section-icon {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        color: #2eb395;
+        border: 1px solid rgba(255, 255, 255, 0.75);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+        font-size: 17px;
+        font-weight: 900;
+    }
+
+    .medalha-modal-section-title {
+        font-size: 16px;
+        font-weight: 900;
+        letter-spacing: .7px;
+        text-transform: uppercase;
+        line-height: 1;
+        color: #ffffff;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .medalha-modal-section-subtitle {
+        margin-top: 5px;
+        font-size: 10px;
+        font-weight: 900;
+        opacity: .92;
+        text-transform: uppercase;
+        letter-spacing: .45px;
+        color: rgba(255, 255, 255, 0.92);
+    }
+
+    .medalha-modal-section-body {
+        padding: 14px;
+        background: #fbfcfd;
+    }
+
+    .medalha-modal-section-body label {
+        color: #2f4050;
+        font-size: 10px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: .35px;
+    }
+
+    .medalha-modal-section-body .form-control,
+    .medalha-modal-section-body input,
+    .medalha-modal-section-body textarea,
+    .medalha-modal-section-body select {
+        border-radius: 0 !important;
+        border: 1px solid #cfd7de;
+        box-shadow: none;
+    }
+
+    .medalha-modal-states {
+        border: 1px solid #d7dde2;
+        background: #ffffff;
+        padding: 10px;
+        min-height: 87px;
+    }
+
+    .medalha-modal-states-title {
+        color: #2f4050;
+        font-size: 10px;
+        font-weight: 900;
+        text-transform: uppercase;
+        letter-spacing: .35px;
+        margin-bottom: 7px;
+    }
+
+    .medalha-state-checks {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .medalha-state-check {
+        min-height: 34px;
+        display: flex;
+        align-items: center;
+        background: #f8fafc;
+        border: 1px solid #cfd7de;
+        padding: 6px 9px;
+        color: #2f4050;
+        font-size: 11px;
+        font-weight: 900;
+    }
+
+    .medalha-state-check .form-group,
+    .medalha-state-check .checkbox,
+    .medalha-state-check .checkbox label {
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: auto !important;
+    }
+
+    .medalha-state-check label {
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 11px !important;
+        font-weight: 900 !important;
+        color: #2f4050 !important;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .medalha-state-check input[type="checkbox"] {
+        position: static !important;
+        margin: 0 6px 0 0 !important;
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+        accent-color: #2eb395;
+    }
+
+    .medalha-modal-note {
+        background: rgba(46, 179, 149, 0.08);
+        border-left: 4px solid #2eb395;
+        padding: 9px 11px;
+        color: #1f6f60;
+        font-size: 12px;
+        font-weight: 900;
+        margin-bottom: 14px;
+    }
+</style>
+
+<form id="formMedalhaAjax"
+      method="post"
+      enctype="multipart/form-data"
+      action="{% if pkk %}{% url 'em_secpes_pessoal_controlo_medalhas_form_editar_ajax' pessoa_vinculada.id pkk %}{% else %}{% url 'em_secpes_pessoal_controlo_medalhas_form_ajax' pessoa_vinculada.id %}{% endif %}">
+
+    {% csrf_token %}
+
+    <div class="modal-header">
+        <button type="button" class="close" data-dismiss="modal" aria-hidden="true">
+            ×
+        </button>
+
+        <h4 class="modal-title">
+            <i class="fa fa-medal"></i> {{ titulo }}
+        </h4>
+
+        <small>
+            {{ pessoa_vinculada.nim_posto_forma_arma_primeiro_e_ultimo_nome }}
+        </small>
+    </div>
+
+    <div class="modal-body">
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="medalha-modal-person">
+            {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                <img src="/mediafiles/{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto }}"
+                     alt="Foto">
+            {% else %}
+                <img src="{% static 'img/fotos/user.png' %}"
+                     alt="Foto">
+            {% endif %}
+
+            <div>
+                <div class="medalha-modal-person-name">
+                    {{ pessoa_vinculada.nim_posto_forma_arma_primeiro_e_ultimo_nome }}
+                </div>
+
+                <div class="medalha-modal-person-sub">
+                    {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                        {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}
+                    {% else %}
+                        Sem subunidade
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="medalha-modal-note">
+            <i class="fa fa-info-circle"></i>
+            Preenche os dados da condecoração, datas e estados associados.
+        </div>
+
+        <div class="medalha-modal-section">
+            <div class="medalha-modal-section-header">
+                <div class="medalha-modal-section-icon">
+                    <i class="fa fa-award"></i>
+                </div>
+
+                <div>
+                    <div class="medalha-modal-section-title">Condecoração</div>
+                    <div class="medalha-modal-section-subtitle">Medalha, classe e despacho/nota</div>
+                </div>
+            </div>
+
+            <div class="medalha-modal-section-body">
+                <div class="row">
+                    <div class="col-md-7">
+                        {{ form.medalha|as_crispy_field }}
+                    </div>
+
+                    <div class="col-md-5">
+                        {{ form.classe|as_crispy_field }}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12">
+                        {{ form.despacho_nota|as_crispy_field }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="medalha-modal-section">
+            <div class="medalha-modal-section-header">
+                <div class="medalha-modal-section-icon">
+                    <i class="fa fa-calendar-alt"></i>
+                </div>
+
+                <div>
+                    <div class="medalha-modal-section-title">Datas e Estados</div>
+                    <div class="medalha-modal-section-subtitle">Receção, imposição, treino, cerimónia e validações</div>
+                </div>
+            </div>
+
+            <div class="medalha-modal-section-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        {{ form.data_rececao|as_crispy_field }}
+                    </div>
+
+                    <div class="col-md-3">
+                        {{ form.data_imposicao|as_crispy_field }}
+                    </div>
+
+                    <div class="col-md-3">
+                        {{ form.data_treino|as_crispy_field }}
+                    </div>
+
+                    <div class="col-md-3">
+                        {{ form.data_cerimonia|as_crispy_field }}
+                    </div>
+                </div>
+
+                <div class="medalha-modal-states">
+                    <div class="medalha-modal-states-title">
+                        Estados
+                    </div>
+
+                    <div class="medalha-state-checks">
+                        <div class="medalha-state-check">
+                            {{ form.notificacao|as_crispy_field }}
+                        </div>
+
+                        <div class="medalha-state-check">
+                            {{ form.disponibilidade|as_crispy_field }}
+                        </div>
+
+                        <div class="medalha-state-check">
+                            {{ form.impor_dia_unidade|as_crispy_field }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="medalha-modal-section">
+            <div class="medalha-modal-section-header">
+                <div class="medalha-modal-section-icon">
+                    <i class="fa fa-align-left"></i>
+                </div>
+
+                <div>
+                    <div class="medalha-modal-section-title">Observações</div>
+                    <div class="medalha-modal-section-subtitle">Informação complementar</div>
+                </div>
+            </div>
+
+            <div class="medalha-modal-section-body">
+                <div class="row">
+                    <div class="col-md-12">
+                        {{ form.observacoes|as_crispy_field }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if form.user %}
+            {{ form.user }}
+        {% endif %}
+
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-white" data-dismiss="modal">
+            <i class="fa fa-times"></i> Cancelar
+        </button>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="fa fa-save"></i> Guardar
+        </button>
+    </div>
+
+</form>
