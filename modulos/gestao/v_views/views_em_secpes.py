@@ -17,6 +17,14 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.utils import *
 from modulos.gestao.models import (PessoaVinculadaFormacaoAcademica, EstatutoTrabalhadorEstudante, EstatutoTrabalhadorEstudanteAtribuicaoDias)
 from modulos.gestao.forms import EstatutoDisciplinaForm, EstatutoDiaForm
+from django.http import JsonResponse, HttpResponseRedirect
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.db.models import Q
+from django.utils import timezone
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import user_passes_test
+from django.views.decorators.http import require_POST
 
 
 # INÍCIO
@@ -5908,178 +5916,389 @@ def em_secpes_administracao_controlo_licencas_ferias(request):
     return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/controlo_licencas.html', context)
 
 
+# CONTROLO DE LICENÇAS EM SIG #
+
+def _is_ajax_sig(request):
+    return request.headers.get("x-requested-with") == "XMLHttpRequest"
+
+
+def _get_ano_sig(request):
+    get_ano = request.GET.get("get_ano") or request.POST.get("get_ano")
+
+    if get_ano:
+        try:
+            return int(get_ano)
+        except ValueError:
+            return int(timezone.now().year)
+
+    return int(timezone.now().year)
+
+
+def _query_base_licencas_sig(ano_escolhido):
+    """
+    Query base do controlo de licenças em SIG.
+
+    Só traz licenças:
+    - não anuladas;
+    - verificadas;
+    - já gozadas;
+    - dos artigos de férias;
+    - do ano escolhido;
+    - da U/E/O Regimento de Transmissões.
+    """
+
+    return (
+        PessoaVinculadaSituacaoDiariaIndividual.objects
+        .select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_foto",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_geral",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_identificacao__situacao_atual",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao",
+            "user__pessoa_vinculada_carreira_qualificacao",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "situacao_diaria",
+            "artigo",
+        )
+        .filter(
+            Q(user__pessoa_vinculada__conta_administrativa=False) &
+            Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
+            Q(anulado=False) &
+            Q(verificacao=True) &
+            (
+                    Q(artigo__codigo_artigo="FAAM") |
+                    Q(artigo__codigo_artigo="ACTM") |
+                    Q(artigo__codigo_artigo="FACM") |
+                    Q(artigo__codigo_artigo="FTSM") |
+                    Q(artigo__codigo_artigo="FAAC") |
+                    Q(artigo__codigo_artigo="FACC") |
+                    Q(artigo__codigo_artigo="FTSC")
+            ) &
+            Q(data_hora_inicio__year=ano_escolhido) &
+            Q(data_hora_fim__year=ano_escolhido) &
+            Q(data_hora_fim__lte=timezone.now())
+        )
+    )
+
+
+def _total_dias_licenca_sig(licenca):
+    if licenca.numero_dias:
+        return licenca.numero_dias
+
+    artigo_obs = ""
+    if licenca.artigo and licenca.artigo.observacoes:
+        artigo_obs = licenca.artigo.observacoes
+
+    if artigo_obs == "Artigo referidos a toque de ordem do dia útil anterior" and not licenca.continuacao_licenca:
+        return licenca.dias_uteis_comeca_dia_anterior
+
+    if artigo_obs == "Artigo referidos a toque de ordem do dia útil anterior" and licenca.continuacao_licenca:
+        return licenca.dias_uteis_comeca_proprio_dia
+
+    if artigo_obs == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and not licenca.continuacao_licenca:
+        return licenca.dias_uteis_comeca_proprio_dia
+
+    if artigo_obs == "Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)" and not licenca.continuacao_licenca:
+        return licenca.dias_corridos_comeca_proprio_dia
+
+    return ""
+
+
+def _identificacao_licenca_sig(licenca):
+    user = licenca.user
+    pessoa = getattr(user, "pessoa_vinculada", None)
+    identificacao = getattr(user, "pessoa_vinculada_identificacao", None)
+    qualificacao = getattr(user, "pessoa_vinculada_carreira_qualificacao", None)
+
+    posto = ""
+    fps = ""
+    arma = ""
+    nome = ""
+
+    if identificacao and identificacao.posto_categoria_civil:
+        posto = identificacao.posto_categoria_civil.abreviatura or ""
+
+    if identificacao and identificacao.forma_prestacao_servico:
+        fps = identificacao.forma_prestacao_servico.abreviatura or ""
+
+    if fps == "QP":
+        if qualificacao and qualificacao.arma_servico:
+            arma = qualificacao.arma_servico.abreviatura or ""
+    elif fps in ["RC", "RV", "RCE"]:
+        arma = fps
+
+    if pessoa:
+        nome = pessoa.nome or ""
+
+    return f"{posto} {arma} {nome}".strip()
+
+
+def _subunidade_licenca_sig(licenca):
+    colocacao = getattr(licenca.user, "pessoa_vinculada_colocacao", None)
+
+    if colocacao and colocacao.subunidade:
+        return colocacao.subunidade.abreviatura_interna or colocacao.subunidade.abreviatura or ""
+
+    return ""
+
+
+def _situacao_geral_licenca_sig(licenca):
+    identificacao = getattr(licenca.user, "pessoa_vinculada_identificacao", None)
+
+    if identificacao and identificacao.situacao_geral:
+        return identificacao.situacao_geral.situacao_geral or ""
+
+    return ""
+
+
+def _inicio_sig_licenca(licenca):
+    situacao_geral = _situacao_geral_licenca_sig(licenca)
+
+    if situacao_geral == "Militar":
+        return licenca.ferias_militares_comeca_contar
+
+    return licenca.data_hora_inicio
+
+
+def _fim_sig_licenca(licenca):
+    situacao_geral = _situacao_geral_licenca_sig(licenca)
+
+    if situacao_geral == "Militar":
+        return licenca.data_hora_fim_sig
+
+    return None
+
+
+def _inicio_sig_texto_licenca(licenca):
+    data = _inicio_sig_licenca(licenca)
+
+    if data:
+        return data.strftime("%d.%m.%Y")
+
+    return ""
+
+
+def _fim_sig_texto_licenca(licenca):
+    situacao_geral = _situacao_geral_licenca_sig(licenca)
+
+    if situacao_geral == "Militar":
+        data = _fim_sig_licenca(licenca)
+        if data:
+            return data.strftime("%d.%m.%Y")
+        return ""
+
+    return "Último dia útil antes da apresentação"
+
+
+def _preparar_licenca_sig(licenca):
+    """
+    Acrescenta atributos temporários à licença para simplificar o template.
+    """
+
+    licenca.sig_total_dias = _total_dias_licenca_sig(licenca)
+    licenca.sig_identificacao = _identificacao_licenca_sig(licenca)
+    licenca.sig_subunidade = _subunidade_licenca_sig(licenca)
+    licenca.sig_situacao_geral = _situacao_geral_licenca_sig(licenca)
+    licenca.sig_inicio_texto = _inicio_sig_texto_licenca(licenca)
+    licenca.sig_fim_texto = _fim_sig_texto_licenca(licenca)
+
+    return licenca
+
+
+def _preparar_lista_licencas_sig(queryset):
+    return [
+        _preparar_licenca_sig(licenca)
+        for licenca in queryset
+    ]
+
+
+def _contexto_licencas_sig(request, apenas_por_lancar=False):
+    licenca_para_ferias = 1
+    por_lancar = 1 if apenas_por_lancar else 0
+    ano_escolhido = _get_ano_sig(request)
+
+    licencas_ferias_qs = (
+        _query_base_licencas_sig(ano_escolhido)
+        .order_by(
+            "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+            "data_hora_inicio",
+        )
+    )
+
+    licencas_ferias_por_lancar_qs = (
+        licencas_ferias_qs
+        .filter(
+            Q(lancado_sig=False) |
+            Q(lancado_sig__isnull=True)
+        )
+    )
+
+    if apenas_por_lancar:
+        licencas_sig = _preparar_lista_licencas_sig(licencas_ferias_por_lancar_qs)
+    else:
+        licencas_sig = _preparar_lista_licencas_sig(licencas_ferias_qs)
+
+    nr_licencas_ferias = licencas_ferias_qs.count()
+    nr_licencas_ferias_por_lancar = licencas_ferias_por_lancar_qs.count()
+    nr_licencas_lancadas = nr_licencas_ferias - nr_licencas_ferias_por_lancar
+
+    ano_atual = int(timezone.now().year)
+    anos = list(range(2019, ano_atual + 11))
+
+    return {
+        "licenca_para_ferias": licenca_para_ferias,
+        "por_lancar": por_lancar,
+        "licencas_sig": licencas_sig,
+        "ano_escolhido": ano_escolhido,
+        "anos": anos,
+        "nr_licencas_ferias": nr_licencas_ferias,
+        "nr_licencas_ferias_por_lancar": nr_licencas_ferias_por_lancar,
+        "nr_licencas_lancadas": nr_licencas_lancadas,
+    }
+
+
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
 def em_secpes_administracao_controlo_licencas_para_ferias_sig(request):
-    licenca_para_ferias = 1
-    get_ano = request.GET.get('get_ano')
+    context = _contexto_licencas_sig(
+        request,
+        apenas_por_lancar=False
+    )
 
-    if get_ano != '' and get_ano is not None:
-        ano_escolhido = int(get_ano)
-    else:
-        ano_escolhido = int(timezone.now().year)
-
-    licencas_ferias = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(anulado=False) &
-        Q(verificacao=True) &
-        (Q(artigo__codigo_artigo="FAAM") |
-         Q(artigo__codigo_artigo="ACTM") |
-         Q(artigo__codigo_artigo="FACM") |
-         Q(artigo__codigo_artigo="FTSM") |
-         Q(artigo__codigo_artigo="FAAC") |
-         Q(artigo__codigo_artigo="FACC") |
-         Q(artigo__codigo_artigo="FTSC")) &
-        Q(data_hora_inicio__year=ano_escolhido) & Q(data_hora_fim__year=ano_escolhido) &
-        Q(data_hora_fim__lte=timezone.now())
-
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-
-    licencas_ferias_por_lancar = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(anulado=False) &
-        Q(verificacao=True) &
-        (Q(artigo__codigo_artigo="FAAM") |
-         Q(artigo__codigo_artigo="ACTM") |
-         Q(artigo__codigo_artigo="FACM") |
-         Q(artigo__codigo_artigo="FTSM") |
-         Q(artigo__codigo_artigo="FAAC") |
-         Q(artigo__codigo_artigo="FACC") |
-         Q(artigo__codigo_artigo="FTSC")) &
-        Q(data_hora_inicio__year=ano_escolhido) & Q(data_hora_fim__year=ano_escolhido) &
-        Q(data_hora_fim__lte=timezone.now()) &
-        (Q(lancado_sig=False) | Q(lancado_sig__isnull=True))
-
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'data_hora_inicio')
-
-    nr_licencas_ferias = licencas_ferias.count()
-    nr_licencas_ferias_por_lancar = licencas_ferias_por_lancar.count()
-
-    context = {
-        'licenca_para_ferias': licenca_para_ferias,
-        'licencas_ferias': licencas_ferias,
-        'ano_escolhido': ano_escolhido,
-        'nr_licencas_ferias': nr_licencas_ferias,
-        'nr_licencas_ferias_por_lancar': nr_licencas_ferias_por_lancar,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/licencas/sig.html', context)
+    return render(
+        request,
+        "gestao/em/secpes/pessoal/controlo/licencas/sig.html",
+        context
+    )
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
 def em_secpes_administracao_controlo_licencas_para_ferias_por_lancar_sig(request):
-    licenca_para_ferias = 1
-    por_lancar = 1
-    get_ano = request.GET.get('get_ano')
+    context = _contexto_licencas_sig(
+        request,
+        apenas_por_lancar=True
+    )
 
-    if get_ano != '' and get_ano is not None:
-        ano_escolhido = int(get_ano)
-    else:
-        ano_escolhido = int(timezone.now().year)
-
-    licencas_ferias = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(anulado=False) &
-        Q(verificacao=True) &
-        (Q(artigo__codigo_artigo="FAAM") |
-         Q(artigo__codigo_artigo="ACTM") |
-         Q(artigo__codigo_artigo="FACM") |
-         Q(artigo__codigo_artigo="FTSM") |
-         Q(artigo__codigo_artigo="FAAC") |
-         Q(artigo__codigo_artigo="FACC") |
-         Q(artigo__codigo_artigo="FTSC")) &
-        Q(data_hora_inicio__year=ano_escolhido) & Q(data_hora_fim__year=ano_escolhido) &
-        Q(data_hora_fim__lte=timezone.now())
-
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-
-    licencas_ferias_por_lancar = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(anulado=False) &
-        Q(verificacao=True) &
-        (Q(artigo__codigo_artigo="FAAM") |
-         Q(artigo__codigo_artigo="ACTM") |
-         Q(artigo__codigo_artigo="FACM") |
-         Q(artigo__codigo_artigo="FTSM") |
-         Q(artigo__codigo_artigo="FAAC") |
-         Q(artigo__codigo_artigo="FACC") |
-         Q(artigo__codigo_artigo="FTSC")) &
-        Q(data_hora_inicio__year=ano_escolhido) & Q(data_hora_fim__year=ano_escolhido) &
-        Q(data_hora_fim__lte=timezone.now()) &
-        (Q(lancado_sig=False) | Q(lancado_sig__isnull=True))
-
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'data_hora_inicio')
-
-    nr_licencas_ferias = licencas_ferias.count()
-    nr_licencas_ferias_por_lancar = licencas_ferias_por_lancar.count()
-
-    context = {
-        'licencas_ferias_por_lancar': licencas_ferias_por_lancar,
-        'por_lancar': por_lancar,
-        'licencas_ferias': licencas_ferias,
-        'ano_escolhido': ano_escolhido,
-        'nr_licencas_ferias': nr_licencas_ferias,
-        'nr_licencas_ferias_por_lancar': nr_licencas_ferias_por_lancar,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/licencas/sig.html', context)
+    return render(
+        request,
+        "gestao/em/secpes/pessoal/controlo/licencas/sig.html",
+        context
+    )
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secpes_pessoal, login_url="/acesso_negado/")
 def em_secpes_administracao_controlo_licencas_para_ferias_sig_verificar(request, pk=None, pkk=None):
-    user = get_object_or_404(User, id=pk)
+    """
+    View antiga transformada em AJAX.
 
-    dias_uteis_comeca_dia_anterior = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(id=pkk)
-        &
-        Q(artigo__observacoes="Artigo referidos a toque de ordem do dia útil anterior")
+    GET AJAX:
+        devolve modal.
+
+    POST AJAX:
+        atualiza apenas o campo lancado_sig.
+
+    GET normal:
+        redireciona para a listagem, para deixar de usar sig_verificar.html.
+    """
+
+    situacao = get_object_or_404(
+        PessoaVinculadaSituacaoDiariaIndividual.objects.select_related(
+            "user",
+            "user__pessoa_vinculada",
+            "user__pessoa_vinculada_foto",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__situacao_geral",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_carreira_qualificacao",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "situacao_diaria",
+            "artigo",
+        ),
+        id=pkk,
+        user_id=pk
     )
 
-    dias_uteis_comeca_proprio_dia = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(id=pkk)
-        &
-        Q(artigo__observacoes="Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)")
+    situacao = _preparar_licenca_sig(situacao)
+
+    if request.method == "POST":
+        situacao.lancado_sig = request.POST.get("lancado_sig") == "on"
+        situacao.save(update_fields=["lancado_sig"])
+
+        situacao = get_object_or_404(
+            PessoaVinculadaSituacaoDiariaIndividual.objects.select_related(
+                "user",
+                "user__pessoa_vinculada",
+                "user__pessoa_vinculada_foto",
+                "user__pessoa_vinculada_identificacao",
+                "user__pessoa_vinculada_identificacao__situacao_geral",
+                "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+                "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+                "user__pessoa_vinculada_colocacao",
+                "user__pessoa_vinculada_colocacao__subunidade",
+                "user__pessoa_vinculada_carreira_qualificacao",
+                "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+                "situacao_diaria",
+                "artigo",
+            ),
+            id=pkk,
+            user_id=pk
+        )
+        situacao = _preparar_licenca_sig(situacao)
+
+        row_html = render_to_string(
+            "gestao/em/secpes/pessoal/controlo/licencas/partials/_linha_sig.html",
+            {
+                "licenca": situacao,
+                "por_lancar": int(request.POST.get("por_lancar", "0")),
+            },
+            request=request
+        )
+
+        remover_linha = (
+                request.POST.get("por_lancar") == "1" and
+                situacao.lancado_sig is True
+        )
+
+        return JsonResponse({
+            "ok": True,
+            "message": "Estado SIG atualizado com sucesso.",
+            "licenca_id": situacao.id,
+            "user_id": situacao.user_id,
+            "lancado_sig": situacao.lancado_sig,
+            "row_html": row_html,
+            "remover_linha": remover_linha,
+        })
+
+    if not _is_ajax_sig(request):
+        return HttpResponseRedirect(
+            reverse("em_secpes_administracao_controlo_licencas_para_ferias_sig")
+        )
+
+    html = render_to_string(
+        "gestao/em/secpes/pessoal/controlo/licencas/modals/_modal_sig_verificar.html",
+        {
+            "situacao": situacao,
+            "por_lancar": request.GET.get("por_lancar", "0"),
+            "ano_escolhido": request.GET.get("get_ano", ""),
+        },
+        request=request
     )
 
-    dias_corridos_comeca_proprio_dia = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
-        Q(id=pkk)
-        &
-        Q(artigo__observacoes="Artigos a iniciar às 08h30 com contagem seguida dos dias (fins de semana e feriados)")
-    )
-
-    situacao = get_object_or_404(PessoaVinculadaSituacaoDiariaIndividual, id=pkk)
-    form = PessoaVinculadaSituacaoDiariaIndividualForm(request.POST or None, request.FILES or None, instance=situacao)
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Situação verificada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secpes_administracao_controlo_licencas_para_ferias_sig"))
-
-    context = {
-        "user": user,
-        "form": form,
-        "situacao": situacao,
-
-        'dias_uteis_comeca_dia_anterior': dias_uteis_comeca_dia_anterior,
-        'dias_uteis_comeca_proprio_dia': dias_uteis_comeca_proprio_dia,
-        'dias_corridos_comeca_proprio_dia': dias_corridos_comeca_proprio_dia,
-    }
-
-    return render(request, 'gestao/em/secpes/pessoal/controlo/licencas/sig_verificar.html', context)
-
-
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.decorators import user_passes_test
-from django.http import JsonResponse, HttpResponseBadRequest
-from django.shortcuts import get_object_or_404, render
-from django.template.loader import render_to_string
-from django.views.decorators.http import require_POST
+    return JsonResponse({
+        "ok": True,
+        "html": html,
+    })
 
 
 # -------------------------------

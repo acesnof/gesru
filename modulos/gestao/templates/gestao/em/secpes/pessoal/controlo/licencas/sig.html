@@ -1,33 +1,882 @@
 {% extends 'base.html' %}
 {% load static %}
 {% load admin_tags %}
-{% load crispy_forms_tags %}
-
 
 {% block content %}
+
     <style>
-        .input-xs {
-            height: 25px !important;
-            width: 155px;
-            line-height: 1.5;
-            border-radius: 3px;
-            font-size: 0.7rem;
-            padding: 0.2rem 0.4rem;
+        .sig-page {
+            --theme-green: #2eb395;
+            --theme-green-dark: #24977d;
+            --theme-dark: #2f4050;
+            --theme-border: #d7dde2;
+            --theme-soft: #f8fafc;
+            --theme-danger: #ed5565;
+            --theme-danger-dark: #d94452;
+            --theme-warning: #f8ac59;
+            --theme-muted: #7a8792;
+            --theme-info: #1c84c6;
+            --theme-info-dark: #176ea5;
         }
 
-        .input-group-xs > .input-group-btn > .btn {
-            height: 24px;
-            padding: 1px 5px;
+        .wrapper.wrapper-content.sig-page {
+            padding-top: 14px !important;
+        }
+
+        .sig-page .form-control,
+        .sig-page input,
+        .sig-page select,
+        .sig-page textarea,
+        .sig-page .btn,
+        .sig-page .label,
+        .sig-page .badge,
+        .sig-page .alert,
+        .sig-page .ibox,
+        .sig-page .ibox-title,
+        .sig-page .ibox-content,
+        .sig-header,
+        .sig-panel,
+        .sig-panel-header,
+        .sig-panel-body,
+        .sig-search,
+        .sig-table,
+        .sig-card,
+        .sig-copy-value,
+        #modalSig .modal-content {
+            border-radius: 0 !important;
+        }
+
+        .sig-header {
+            background: linear-gradient(135deg, var(--theme-dark) 0%, var(--theme-green) 100%);
+            color: #ffffff;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            border-left: 5px solid var(--theme-green);
+            box-shadow: 0 6px 18px rgba(47, 64, 80, 0.18);
+        }
+
+        .sig-header h2 {
+            margin: 0;
+            color: #ffffff;
+            font-weight: 900;
+            letter-spacing: .2px;
+            font-size: 22px;
+        }
+
+        .sig-header p {
+            margin: 4px 0 0 0;
+            color: rgba(255, 255, 255, 0.90);
             font-size: 12px;
-            line-height: 1.5;
+        }
+
+        .sig-header-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 2px;
+        }
+
+        .btn-sig-topo {
+            min-width: 175px;
+            height: 42px;
+            padding: 0 16px;
+            border: none !important;
+            font-weight: 900 !important;
+            font-size: 13px !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, .16);
+            transition: all .18s;
+        }
+
+        .btn-sig-topo i {
+            margin-right: 6px;
+        }
+
+        .btn-sig-topo:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-sig-white {
+            background: #ffffff !important;
+            color: var(--theme-dark) !important;
+            border: 2px solid #ffffff !important;
+        }
+
+        .btn-sig-danger {
+            background: var(--theme-danger) !important;
+            color: #ffffff !important;
+        }
+
+        .btn-sig-green {
+            background: var(--theme-green-dark) !important;
+            color: #ffffff !important;
+        }
+
+        .sig-card {
+            background: #ffffff;
+            border: 1px solid var(--theme-border);
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+            border-left: 4px solid var(--theme-green);
+            min-height: 94px;
+        }
+
+        .sig-card.danger {
+            border-left-color: var(--theme-danger);
+        }
+
+        .sig-card.info {
+            border-left-color: var(--theme-info);
+        }
+
+        .sig-card-label {
+            color: var(--theme-muted);
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            margin-bottom: 6px;
+        }
+
+        .sig-card-title {
+            color: var(--theme-dark);
+            font-size: 15px;
+            font-weight: 900;
+            margin-bottom: 5px;
+        }
+
+        .sig-card-value {
+            color: var(--theme-dark);
+            font-size: 25px;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .sig-panel {
+            background: #ffffff;
+            border: 1px solid var(--theme-border);
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .sig-panel-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--theme-border);
+            background: #fbfcfd;
+        }
+
+        .sig-panel-header h3 {
+            margin: 0;
+            color: var(--theme-dark);
+            font-size: 17px;
+            font-weight: 900;
+        }
+
+        .sig-panel-header h3 i {
+            color: var(--theme-green);
+        }
+
+        .sig-panel-header small {
+            color: var(--theme-muted);
+            font-size: 11px;
+        }
+
+        .sig-panel-body {
+            padding: 16px;
+        }
+
+        .sig-search {
+            background: var(--theme-soft);
+            border: 1px solid var(--theme-border);
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+
+        .sig-search label {
+            color: var(--theme-dark);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            font-weight: 900;
+            margin-bottom: 4px;
+        }
+
+        .sig-search .form-control {
+            height: 34px;
+            font-size: 12px;
+            border: 1px solid #cfd7de;
+        }
+
+        .sig-search .btn {
+            height: 34px;
+            font-weight: 900;
+            margin-top: 19px;
+            border: none !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .08);
+        }
+
+        .sig-info-alert {
+            background: rgba(46, 179, 149, 0.08);
+            border-left: 4px solid var(--theme-green);
+            color: #1f6f60;
+            padding: 9px 11px;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 14px;
+        }
+
+        .sig-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 7px;
+        }
+
+        .sig-table thead tr {
+            background-color: var(--theme-dark);
+            color: #ffffff;
+            height: 34px;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: .35px;
+        }
+
+        .sig-table thead th {
+            padding: 8px 10px;
+            font-weight: 900;
+            border: none;
+            white-space: nowrap;
+        }
+
+        .sig-row {
+            background: #ffffff;
+            box-shadow: 0 2px 9px rgba(0, 0, 0, .045);
+            transition: all .15s;
+        }
+
+        .sig-row:hover {
+            background: rgba(46, 179, 149, 0.045);
+            box-shadow: 0 5px 14px rgba(47, 64, 80, 0.10);
+        }
+
+        .sig-row.is-lancado:hover td {
+            background: rgba(190, 190, 190, 0.65) !important;
+        }
+
+        .sig-row td {
+            padding: 9px 10px;
+            border-top: 1px solid var(--theme-border);
+            border-bottom: 1px solid var(--theme-border);
+            vertical-align: middle;
+            font-size: 12px;
+        }
+
+        .sig-row td:first-child {
+            border-left: 4px solid transparent;
+        }
+
+        .sig-row.is-lancado td {
+            background: rgba(190, 190, 190, 0.4) !important;
+        }
+
+        .sig-row.is-lancado td:first-child {
+            border-left-color: var(--theme-green);
+        }
+
+        .sig-row.is-pendente td:first-child {
+            border-left-color: var(--theme-danger);
+        }
+
+        .sig-status {
+            display: inline-block;
+            min-width: 92px;
+            padding: 6px 9px;
+            font-size: 11px;
+            font-weight: 900;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .sig-status.ok {
+            background: rgba(46, 179, 149, 0.12);
+            border: 1px solid rgba(46, 179, 149, 0.30);
+            color: #1f6f60;
+        }
+
+        .sig-status.no {
+            background: rgba(237, 85, 101, 0.12);
+            border: 1px solid rgba(237, 85, 101, 0.30);
+            color: #b73342;
+        }
+
+        .sig-person-main {
+            color: var(--theme-dark);
+            font-size: 12px;
+            font-weight: 900;
+            line-height: 1.2;
+        }
+
+        .sig-person-sub {
+            color: var(--theme-muted);
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .sig-badge {
+            display: inline-block;
+            padding: 5px 8px;
+            font-size: 11px;
+            font-weight: 900;
+            background: rgba(28, 132, 198, 0.10);
+            border: 1px solid rgba(28, 132, 198, 0.25);
+            color: #176ea5;
+        }
+
+        .sig-badge-danger {
+            background: rgba(237, 85, 101, 0.10);
+            border-color: rgba(237, 85, 101, 0.25);
+            color: #b73342;
+        }
+
+        .sig-copy-value {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 8px;
+            background: #ffffff;
+            border: 1px solid var(--theme-border);
+            color: var(--theme-dark);
+            font-weight: 900;
+            cursor: pointer;
+            min-width: 92px;
+            justify-content: center;
+            transition: all .15s;
+        }
+
+        .sig-copy-value:hover {
+            background: rgba(46, 179, 149, 0.10);
+            border-color: rgba(46, 179, 149, 0.35);
+            color: #1f6f60;
+        }
+
+        .sig-actions .btn {
+            font-weight: 900;
+            border: none !important;
+            box-shadow: 0 4px 9px rgba(0, 0, 0, .08);
+        }
+
+        .sig-empty {
+            background: var(--theme-soft);
+            border: 1px dashed var(--theme-border);
+            padding: 18px;
+            color: var(--theme-muted);
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .sig-toast {
+            position: fixed;
+            right: 22px;
+            bottom: 22px;
+            background: var(--theme-dark);
+            color: #ffffff;
+            padding: 12px 16px;
+            font-size: 12px;
+            font-weight: 900;
+            z-index: 99999;
+            display: none;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, .25);
+        }
+
+        #modalSig .modal-content {
+            border: none;
+        }
+
+        #modalSig .modal-header {
+            background: linear-gradient(135deg, var(--theme-dark) 0%, var(--theme-green) 100%);
+            color: #ffffff;
+            border-bottom: none;
+        }
+
+        #modalSig .modal-title {
+            color: #ffffff;
+            font-weight: 900;
+        }
+
+        #modalSig .close {
+            color: #ffffff;
+            opacity: .95;
+            text-shadow: none;
+        }
+
+        #modalSig .modal-footer {
+            background: #fbfcfd;
+            border-top: 1px solid var(--theme-border);
+        }
+
+        @media (max-width: 768px) {
+            .sig-table {
+                min-width: 1180px;
+            }
+
+            .btn-sig-topo {
+                min-width: 100%;
+            }
+        }
+
+        .sig-print-header {
+            display: none;
+        }
+
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 5mm 4mm 5mm 4mm;
+            }
+
+            html,
+            body {
+                background: #ffffff !important;
+                color: #000000 !important;
+                font-family: Arial, sans-serif !important;
+                font-size: 7px !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+            }
+
+            #wrapper,
+            #page-wrapper,
+            .gray-bg,
+            .wrapper,
+            .wrapper-content,
+            .animated,
+            .fadeInRight,
+            .sig-page {
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #ffffff !important;
+                box-shadow: none !important;
+                width: 100% !important;
+            }
+
+            .border-bottom,
+            .page-heading,
+            .sig-header,
+            .sig-card,
+            .sig-info-alert,
+            .sig-search,
+            .sig-panel-header,
+            .footer,
+            #footer,
+            .navbar,
+            .navbar-static-side,
+            .navbar-default,
+            .sidebar-collapse,
+            #side-menu,
+            .sig-header-actions,
+            .sig-actions,
+            .sig-toast,
+            #modalSig,
+            #sigAjaxMessage,
+            .btn,
+            button,
+            .sig-panel-header small,
+            .row.border-bottom,
+            .row.wrapper.border-bottom.white-bg.page-heading {
+                display: none !important;
+            }
+
+            .sig-print-header {
+                display: block !important;
+                text-align: center !important;
+                margin: 0 0 5px 0 !important;
+                padding: 0 0 4px 0 !important;
+                border-bottom: 1px solid #000000 !important;
+            }
+
+            .sig-print-header h2 {
+                margin: 0 !important;
+                padding: 0 !important;
+                font-size: 12px !important;
+                font-weight: 900 !important;
+                text-transform: uppercase !important;
+                line-height: 1.1 !important;
+            }
+
+            .sig-print-header h3 {
+                margin: 2px 0 0 0 !important;
+                padding: 0 !important;
+                font-size: 10px !important;
+                font-weight: 900 !important;
+                text-transform: uppercase !important;
+                line-height: 1.1 !important;
+            }
+
+            .sig-print-header h4 {
+                margin: 2px 0 0 0 !important;
+                padding: 0 !important;
+                font-size: 9px !important;
+                font-weight: 900 !important;
+                text-transform: uppercase !important;
+                line-height: 1.1 !important;
+            }
+
+            .sig-print-header p {
+                margin: 2px 0 0 0 !important;
+                padding: 0 !important;
+                font-size: 7px !important;
+                font-weight: 700 !important;
+                color: #000000 !important;
+            }
+
+            .sig-panel,
+            .sig-panel-body,
+            .table-responsive {
+                border: none !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+                width: 100% !important;
+            }
+
+            .sig-table {
+                width: 98.8% !important;
+                max-width: 98.8% !important;
+                margin-left: 0 !important;
+                margin-right: auto !important;
+                border-collapse: collapse !important;
+                border-spacing: 0 !important;
+                font-size: 6.2px !important;
+                background: #ffffff !important;
+                table-layout: fixed !important;
+                box-sizing: border-box !important;
+
+                /* Borda exterior real da tabela */
+                border: 1px solid #111111 !important;
+                outline: 1px solid #111111 !important;
+                outline-offset: -1px !important;
+
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .sig-table thead {
+                display: table-header-group !important;
+            }
+
+            .sig-table thead tr {
+                background: #2f4050 !important;
+                color: #ffffff !important;
+                height: auto !important;
+            }
+
+            .sig-table thead th {
+                background: #2f4050 !important;
+                color: #ffffff !important;
+                border: 1px solid #111111 !important;
+                padding: 2px 2px !important;
+                font-size: 6px !important;
+                font-weight: 900 !important;
+                line-height: 1.05 !important;
+                text-transform: uppercase !important;
+                vertical-align: middle !important;
+                white-space: normal !important;
+                word-break: normal !important;
+            }
+
+            .sig-table tbody td {
+                border: 1px solid #999999 !important;
+                padding: 2px 2px !important;
+                font-size: 6px !important;
+                line-height: 1.05 !important;
+                vertical-align: middle !important;
+                color: #000000 !important;
+                background: #ffffff !important;
+                box-shadow: none !important;
+                white-space: normal !important;
+                word-break: normal !important;
+                overflow-wrap: anywhere !important;
+            }
+
+            .sig-row {
+                box-shadow: none !important;
+                background: #ffffff !important;
+                page-break-inside: avoid !important;
+            }
+
+            .sig-row.is-lancado td {
+                background: rgba(190, 190, 190, 0.5) !important;
+            }
+
+            .sig-row td:first-child {
+                border-left: 1px solid #999999 !important;
+            }
+
+            .sig-status,
+            .sig-badge,
+            .sig-badge-danger,
+            .sig-copy-value {
+                background: transparent !important;
+                border: none !important;
+                color: #000000 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                min-width: auto !important;
+                font-size: 6px !important;
+                font-weight: 900 !important;
+                display: inline !important;
+                box-shadow: none !important;
+            }
+
+            .sig-person-main {
+                font-size: 6px !important;
+                font-weight: 900 !important;
+                color: #000000 !important;
+                line-height: 1.05 !important;
+            }
+
+            .sig-person-sub {
+                font-size: 5.5px !important;
+                color: #000000 !important;
+                line-height: 1.05 !important;
+                margin-top: 1px !important;
+            }
+
+            .sig-copy-value i,
+            .sig-status i,
+            .sig-badge i {
+                display: none !important;
+            }
+
+            /*
+                LARGURAS COMPACTAS PARA CABER EM A4 HORIZONTAL.
+                A coluna 12, Ações, fica escondida.
+            */
+            .sig-table th:nth-child(1),
+            .sig-table td:nth-child(1) {
+                width: 7% !important;
+            }
+
+            .sig-table th:nth-child(2),
+            .sig-table td:nth-child(2) {
+                width: 5% !important;
+            }
+
+            .sig-table th:nth-child(3),
+            .sig-table td:nth-child(3) {
+                width: 23% !important;
+            }
+
+            .sig-table th:nth-child(4),
+            .sig-table td:nth-child(4) {
+                width: 6% !important;
+                text-align: center !important;
+            }
+
+            .sig-table th:nth-child(5),
+            .sig-table td:nth-child(5) {
+                width: 5% !important;
+                text-align: center !important;
+            }
+
+            .sig-table th:nth-child(6),
+            .sig-table td:nth-child(6) {
+                width: 5% !important;
+                text-align: center !important;
+            }
+
+            .sig-table th:nth-child(7),
+            .sig-table td:nth-child(7) {
+                width: 10% !important;
+            }
+
+            .sig-table th:nth-child(8),
+            .sig-table td:nth-child(8) {
+                width: 10% !important;
+            }
+
+            .sig-table th:nth-child(9),
+            .sig-table td:nth-child(9) {
+                width: 5% !important;
+                text-align: center !important;
+            }
+
+            .sig-table th:nth-child(10),
+            .sig-table td:nth-child(10) {
+                width: 8% !important;
+                text-align: center !important;
+            }
+
+            .sig-table th:nth-child(11),
+            .sig-table td:nth-child(11) {
+                width: 16% !important;
+                text-align: center !important;
+            }
+
+            .sig-table th:nth-child(12),
+            .sig-table td:nth-child(12) {
+                display: none !important;
+                width: 0 !important;
+            }
+
+            /*
+    Correção da borda direita na impressão.
+    A coluna 12 fica escondida, por isso a última coluna visível é a 11.
+*/
+            .sig-table th:nth-child(11),
+            .sig-table td:nth-child(11) {
+                border-right: 1px solid #111111 !important;
+                box-shadow: inset -1px 0 0 #111111 !important;
+            }
+
+            /* Garante que a coluna Ações desaparece completamente na impressão */
+            .sig-table th:nth-child(12),
+            .sig-table td:nth-child(12) {
+                display: none !important;
+                width: 0 !important;
+                max-width: 0 !important;
+                min-width: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+            }
+
+            /* Pequena folga para o browser não cortar o limite direito */
+            .table-responsive {
+                padding-right: 2mm !important;
+            }
+        }
+
+        .sig-print-table-wrapper {
+            display: none;
+        }
+
+        @media print {
+            @page {
+                size: A4 landscape;
+                margin: 5mm 5mm 5mm 5mm;
+            }
+
+            .sig-table-screen-wrapper {
+                display: none !important;
+            }
+
+            .sig-print-table-wrapper {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+                background: #ffffff !important;
+            }
+
+            .sig-print-table {
+                width: 96% !important;
+                max-width: 96% !important;
+                margin: 0 auto !important;
+                border-collapse: collapse !important;
+                table-layout: fixed !important;
+                border: 1px solid #000000 !important;
+                outline: 1px solid #000000 !important;
+                outline-offset: -1px !important;
+                background: #ffffff !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .sig-print-table thead {
+                display: table-header-group !important;
+            }
+
+            .sig-print-table thead tr {
+                background: #2f4050 !important;
+            }
+
+            .sig-print-table th {
+                background: #2f4050 !important;
+                color: #ffffff !important;
+                border: 1px solid #000000 !important;
+                padding: 2px 2px !important;
+                font-size: 6.2px !important;
+                font-weight: 900 !important;
+                line-height: 1.05 !important;
+                text-transform: uppercase !important;
+                text-align: center !important;
+                vertical-align: middle !important;
+                white-space: normal !important;
+            }
+
+            .sig-print-table td {
+                border: 1px solid #888888 !important;
+                padding: 2px 2px !important;
+                font-size: 6.2px !important;
+                font-weight: 700 !important;
+                line-height: 1.08 !important;
+                color: #000000 !important;
+                background: #ffffff !important;
+                vertical-align: middle !important;
+                white-space: normal !important;
+                word-break: normal !important;
+                overflow-wrap: anywhere !important;
+            }
+
+            .sig-print-table th:last-child,
+            .sig-print-table td:last-child {
+                border-right: 1px solid #000000 !important;
+                box-shadow: inset -1px 0 0 #000000 !important;
+            }
+
+            .sig-print-table tr.print-lancado td {
+                background: rgba(190, 190, 190, 0.5) !important;
+            }
+
+            .sig-print-table .text-center-print {
+                text-align: center !important;
+            }
+
+            .sig-print-table .print-subtext {
+                font-size: 5.6px !important;
+                font-weight: 700 !important;
+                color: #000000 !important;
+            }
+
+            .sig-print-table .sig-print-sig-date {
+                text-align: center !important;
+                font-weight: 900 !important;
+                white-space: normal !important;
+            }
+
+            .sig-print-header {
+                display: block !important;
+                width: 96% !important;
+                max-width: 96% !important;
+                margin: 0 auto 5px auto !important;
+                padding: 0 0 4px 0 !important;
+                text-align: center !important;
+                border-bottom: 1px solid #000000 !important;
+            }
         }
     </style>
+
     <div id="wrapper">
+
         {% include 'gestao/em/secpes/pessoal/controlo/licencas/barra_lateral.html' %}
+
         <div id="page-wrapper" class="gray-bg dashbard-1">
+
             <div class="row border-bottom">
                 {% include 'cabecalho_principal.html' %}
             </div>
+
             <div class="row wrapper border-bottom white-bg page-heading">
                 <div class="col-lg-10">
                     <h2>SECÇÃO DE PESSOAL</h2>
@@ -35,286 +884,631 @@
                         <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
                         <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
                         <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
-                        <li class="breadcrumb-item "><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
-                        <li class="breadcrumb-item "><a href="#">Controlo</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
+                        <li class="breadcrumb-item"><a href="#">Controlo</a></li>
                         <li class="breadcrumb-item active"><strong>Licenças SIG</strong></li>
                         {% if licenca_para_ferias == 1 %}
                             <li class="breadcrumb-item active"><strong>Para Férias</strong></li>
                         {% endif %}
-
                     </ol>
                 </div>
-                <div class="col-lg-2">
-                </div>
+                <div class="col-lg-2"></div>
             </div>
-            <div class="wrapper wrapper-content animated fadeInRight">
-                <div class="row">
-                    <div class="col-lg-12">
-                        <div class="ibox ">
-                            <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
-                                <h4>CONTROLO DE LICENÇAS EM SIG
-                                    <small class="m-l-sm">Controlo das licenças da unidade para inserir em SIG</small>
-                                    <div class="messages float-right text-navy">{% if messages %}{% for message in messages %}{{ message }}{% endfor %}{% endif %}</div>
-                                </h4>
-                            </div>
-                            <div class="ibox-content">
 
-                                <div class="row">
-                                    <div class="col-sm-6">
-                                        <table>
-                                            <tr>
-                                                <td>
-                                                    <form method="get">
-                                                        <select class="form-control input-xs" name='get_ano'
-                                                                onchange='this.form.submit()'>
-                                                            <option>Filtrar por ano...</option>
-                                                            <option>2021</option>
-                                                            <option>2022</option>
-                                                            <option>2023</option>
-                                                            <option>2024</option>
-                                                            <option>2025</option>
-                                                            <option>2026</option>
-                                                            <option>2027</option>
-                                                            <option>2028</option>
-                                                            <option>2029</option>
-                                                            <option>2030</option>
-                                                            <option>2031</option>
-                                                            <option>2032</option>
-                                                            <option>2033</option>
-                                                            <option>2034</option>
-                                                            <option>2035</option>
-                                                            <option>2036</option>
-                                                            <option>2037</option>
-                                                            <option>2038</option>
-                                                            <option>2039</option>
-                                                            <option>2040</option>
-                                                            <option>2041</option>
-                                                            <option>2042</option>
-                                                            <option>2043</option>
-                                                            <option>2044</option>
-                                                            <option>2045</option>
-                                                            <option>2046</option>
-                                                            <option>2047</option>
-                                                            <option>2048</option>
-                                                            <option>2049</option>
-                                                            <option>2050</option>
-                                                            <option>2051</option>
-                                                            <option>2052</option>
-                                                            <option>2053</option>
-                                                            <option>2054</option>
-                                                            <option>2055</option>
-                                                            <option>2056</option>
-                                                            <option>2057</option>
-                                                            <option>2058</option>
-                                                            <option>2059</option>
-                                                            <option>2060</option>
-                                                        </select>
-                                                        <noscript><input type="submit" value="Submit"></noscript>
-                                                    </form>
-                                                </td>
-                                                {% if licenca_para_ferias == 1 %}
-                                                <td><a href="/gestao/em/secpes/pessoal/administracao/utilizadores/controlo_licencas/para_ferias/sig/" class="btn btn-primary btn-xs">Já Gozadas - Global</a></td>
-                                                <td><a href="/gestao/em/secpes/pessoal/administracao/utilizadores/controlo_licencas/para_ferias/por_lancar/sig/" class="btn btn-primary btn-outline btn-xs">Já Gozadas - Não Lançadas</a></td>
-                                                {% elif por_lancar == 1 %}
-                                                <td><a href="/gestao/em/secpes/pessoal/administracao/utilizadores/controlo_licencas/para_ferias/sig/" class="btn btn-primary btn-outline btn-xs">Já Gozadas - Global</a></td>
-                                                <td><a href="/gestao/em/secpes/pessoal/administracao/utilizadores/controlo_licencas/para_ferias/por_lancar/sig/" class="btn btn-primary btn-xs">Já Gozadas - Não Lançadas</a></td>
-                                                {% endif %}
-                                            </tr>
-                                        </table>
-                                        <h2 class="text-danger">{{ ano_escolhido }}</h2>
-                                        <span class="label label-success">{{ nr_licencas_ferias }}</span> Total Licenças
-                                        <br>
-                                        <span class="label label-danger">{{ nr_licencas_ferias_por_lancar }}</span> Por lançar em SIG
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <span class="float-right">
-                                            {% if licenca_para_ferias == 1 %}
-                                                <h2 class="text-danger">
-                                                    Licença Para Férias
-                                                </h2>
-                                                <h4>Código em SIG</h4>
-                                                <span class="label label-success">1001</span> Civis<br>
-                                                <span class="label label-primary">1002</span> Militares
-                                            {% endif %}
-                                        </span>
-                                    </div>
-                                </div>
-                                <hr>
-                                <div class="table-responsive">
-                                    <table id="tablela_licencas_sig" style="width: 100%; font-size: 12px;" class="table table-hover">
-                                        <thead style="background-color: rgba(25, 192, 160, 1); color: white; text-transform: uppercase; font-weight: lighter;">
-                                        <tr>
-                                            <th></th>
-                                            <th>Estado</th>
-                                            <th>NIM</th>
-                                            <th>Identificação</th>
-                                            <th>Tipo Licença</th>
-                                            <th>Licença N.º</th>
-                                            <th>Total Dias</th>
-                                            <th>Início</th>
-                                            <th>Fim</th>
-                                            <th>OS</th>
-                                            <th>Início/SIG</th>
-                                            <th>Fim/SIG</th>
-                                            <th></th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
+            <div class="wrapper wrapper-content animated fadeInRight sig-page">
 
-                                        {% if por_lancar == 1 %}
+                <div class="sig-header">
+                    <div class="row">
+                        <div class="col-md-7">
+                            <h2><i class="fa fa-calendar-check"></i> Controlo de Licenças em SIG</h2>
+                            {% if por_lancar == 1 %}
+                                <p>Licenças já gozadas e ainda não lançadas em SIG. Clica em Início/SIG ou Fim/SIG para copiar.</p>
+                            {% else %}
+                                <p>Consulta global das licenças já gozadas para controlo de lançamento em SIG. Clica nos valores SIG para copiar.</p>
+                            {% endif %}
+                        </div>
 
-                                        {% for licenca in licencas_ferias_por_lancar %}
-                                            {% if licenca.lancado_sig == True %}
-                                                <tr style="background-color: rgba(0, 0, 0, 0.1)">
-                                                    {% else %}
-                                                <tr>
-                                            {% endif %}
-                                        <td></td>
-                                        <td style="vertical-align: middle;">
-                                            {% if licenca.lancado_sig == True %}
-                                                <b class="text-navy">Lançado</b>
-                                            {% else %}
-                                                <b class="text-danger">Não Lançado</b>
-                                            {% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle;">{{ licenca.user.username }}</td>
-                                        <td style="vertical-align: middle;">{% if licenca.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ licenca.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}{% if licenca.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif licenca.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif licenca.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if licenca.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ licenca.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if licenca.user.pessoa_vinculada.nome %}{{ licenca.user.pessoa_vinculada.nome }}{% endif %}</td>
-                                        <td style="vertical-align: middle;">{{ licenca.artigo.codigo_artigo }}</td>
-                                        <td style="vertical-align: middle;"><b>{{ licenca.id }}</b></td>
-                                        <td style="vertical-align: middle;">
-                                            {% if licenca.numero_dias %}
-                                                {{ licenca.numero_dias }}
-                                            {% else %}
-                                                {% if licenca.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and licenca.continuacao_licenca == False %}
-                                                    {{ licenca.dias_uteis_comeca_dia_anterior }}
-                                                {% elif licenca.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and licenca.continuacao_licenca == True %}
-                                                    {{ licenca.dias_uteis_comeca_proprio_dia }}
-                                                {% elif licenca.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and licenca.continuacao_licenca == False %}
-                                                    {{ licenca.dias_uteis_comeca_proprio_dia }}
-                                                {% endif %}
-                                            {% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {{ licenca.data_hora_inicio|date:'d/m/Y H:i' }}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {{ licenca.data_hora_fim|date:'d/m/Y H:i' }}
-                                        </td>
+                        <div class="col-md-5">
+                            <div class="sig-header-actions">
+                                {% if por_lancar == 1 %}
+                                    <a href="{% url 'em_secpes_administracao_controlo_licencas_para_ferias_sig' %}?get_ano={{ ano_escolhido }}"
+                                       class="btn btn-sm btn-sig-topo btn-sig-white">
+                                        <i class="fa fa-list"></i> Já Gozadas - Global
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'em_secpes_administracao_controlo_licencas_para_ferias_por_lancar_sig' %}?get_ano={{ ano_escolhido }}"
+                                       class="btn btn-sm btn-sig-topo btn-sig-danger">
+                                        <i class="fa fa-exclamation-circle"></i> Não Lançadas
+                                    </a>
+                                {% endif %}
 
-                                        <td style="vertical-align: middle;">
-                                        {% if licenca.lancamento_os_apresentacao_nr_os %}
-                                        <span class="label label-primary">{{ licenca.lancamento_os_apresentacao_nr_os }}</span>
-                                        {% else %}
-                                            <span class="label label-danger">S/N</span>
-                                        {% endif %}
-                                        </td>
-
-                                        <td style="vertical-align: middle;">
-                                            {% if licenca.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Militar" %}
-                                                 <b class="text-navy">{{ licenca.ferias_militares_comeca_contar|date:'d.m.Y' }}</b>
-                                            {% else %}
-                                                 <b class="text-navy">{{ licenca.data_hora_inicio|date:'d.m.Y' }}</b>
-                                            {% endif %}
-                                        </td>
-
-                                        <td style="vertical-align: middle;">
-                                            {% if licenca.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Militar" %}
-                                                <b class="text-danger">{{ licenca.data_hora_fim_sig|date:'d.m.Y' }}</b>
-                                            {% else %}
-                                                <b class="text-danger">Último dia útil antes da apresentação</b>
-                                            {% endif %}
-                                        </td>
-
-                                        <td style="vertical-align: middle; text-align: right;">
-                                            <a title="Editar" class="btn btn-success btn-circle btn-outline" href="/gestao/em/secpes/pessoal/administracao/utilizadores/{{ licenca.user_id }}/controlo_licencas/para_ferias/{{ licenca.id }}/sig_verificar/">
-                                                <span class="fa fa-edit"></span>
-                                            </a>
-                                        </td>
-
-                                        </tr>
-                                        {% endfor %}
-
-                                        {% else %}
-
-                                        {% for licenca in licencas_ferias %}
-                                            {% if licenca.lancado_sig == True %}
-                                                <tr style="background-color: rgba(0, 0, 0, 0.1)">
-                                                    {% else %}
-                                                <tr>
-                                            {% endif %}
-                                        <td></td>
-                                        <td style="vertical-align: middle;">
-                                            {% if licenca.lancado_sig == True %}
-                                                <b class="text-navy">Lançado</b>
-                                            {% else %}
-                                                <b class="text-danger">Não Lançado</b>
-                                            {% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle;">{{ licenca.user.username }}</td>
-                                        <td style="vertical-align: middle;">{% if licenca.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<b>{{ licenca.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>{% endif %}{% if licenca.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" %} RV {% elif licenca.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %} RC {% elif licenca.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "QP" %} {% if licenca.user.pessoa_vinculada_carreira_qualificacao.arma_servico %} {{ licenca.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}{% endif %}{% endif %} {% if licenca.user.pessoa_vinculada.nome %}{{ licenca.user.pessoa_vinculada.nome }}{% endif %}</td>
-                                        <td style="vertical-align: middle;">{{ licenca.artigo.codigo_artigo }}</td>
-                                        <td style="vertical-align: middle;"><b>{{ licenca.id }}</b></td>
-                                        <td style="vertical-align: middle;">
-                                            {% if licenca.numero_dias %}
-                                                {{ licenca.numero_dias }}
-                                            {% else %}
-                                                {% if licenca.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and licenca.continuacao_licenca == False %}
-                                                    {{ licenca.dias_uteis_comeca_dia_anterior }}
-                                                {% elif licenca.artigo.observacoes == "Artigo referidos a toque de ordem do dia útil anterior" and licenca.continuacao_licenca == True %}
-                                                    {{ licenca.dias_uteis_comeca_proprio_dia }}
-                                                {% elif licenca.artigo.observacoes == "Artigos a iniciar as 08h30 do 1º dia da licença (não contam os fins de semana e feriados)" and licenca.continuacao_licenca == False %}
-                                                    {{ licenca.dias_uteis_comeca_proprio_dia }}
-                                                {% endif %}
-                                            {% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {{ licenca.data_hora_inicio|date:'d/m/Y H:i' }}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {{ licenca.data_hora_fim|date:'d/m/Y H:i' }}
-                                        </td>
-                                            
-                                        <td style="vertical-align: middle;">
-                                        {% if licenca.lancamento_os_apresentacao_nr_os %}
-                                        <span class="label label-primary">{{ licenca.lancamento_os_apresentacao_nr_os }}</span>
-                                        {% else %}
-                                            <span class="label label-danger">S/N</span>
-                                        {% endif %}
-                                        </td>
-
-                                        <td style="vertical-align: middle;">
-                                            {% if licenca.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Militar" %}
-                                                 <b class="text-navy">{{ licenca.ferias_militares_comeca_contar|date:'d.m.Y' }}</b>
-                                            {% else %}
-                                                 <b class="text-navy">{{ licenca.data_hora_inicio|date:'d.m.Y' }}</b>
-                                            {% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle;">
-                                            {% if licenca.user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral == "Militar" %}
-                                                <b class="text-danger">{{ licenca.data_hora_fim_sig|date:'d.m.Y' }}</b>
-                                            {% else %}
-                                                <b class="text-danger">Último dia útil antes da apresentação</b>
-                                            {% endif %}
-                                        </td>
-                                        <td style="vertical-align: middle; text-align: right;">
-                                            <a title="Editar" class="btn btn-success btn-circle btn-outline" href="/gestao/em/secpes/pessoal/administracao/utilizadores/{{ licenca.user_id }}/controlo_licencas/para_ferias/{{ licenca.id }}/sig_verificar/">
-                                                <span class="fa fa-edit"></span>
-                                            </a>
-                                        </td>
-                                        </tr>
-                                        {% endfor %}
-
-                                        {% endif %}
-
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <button type="button"
+                                        class="btn btn-sm btn-sig-topo btn-sig-green"
+                                        onclick="window.print();">
+                                    <i class="fa fa-print"></i> Imprimir
+                                </button>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                <div id="sigAjaxMessage" class="alert" style="display: none;"></div>
+
+                <div class="row">
+
+                    <div class="col-lg-3 col-md-6">
+                        <div class="sig-card info">
+                            <div class="sig-card-label">Ano</div>
+                            <div class="sig-card-title"><i class="fa fa-calendar"></i> Ano filtrado</div>
+                            <div class="sig-card-value">{{ ano_escolhido }}</div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <div class="sig-card">
+                            <div class="sig-card-label">Total</div>
+                            <div class="sig-card-title"><i class="fa fa-list"></i> Licenças</div>
+                            <div class="sig-card-value" id="sigTotalLicencas">{{ nr_licencas_ferias }}</div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <div class="sig-card danger">
+                            <div class="sig-card-label">Pendentes</div>
+                            <div class="sig-card-title"><i class="fa fa-exclamation-triangle"></i> Por lançar</div>
+                            <div class="sig-card-value" id="sigTotalPorLancar">{{ nr_licencas_ferias_por_lancar }}</div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <div class="sig-card">
+                            <div class="sig-card-label">Lançadas</div>
+                            <div class="sig-card-title"><i class="fa fa-check"></i> Em SIG</div>
+                            <div class="sig-card-value" id="sigTotalLancadas">{{ nr_licencas_lancadas }}</div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="sig-info-alert">
+                    <i class="fa fa-info-circle"></i>
+                    Clica em <b>Início/SIG</b> ou <b>Fim/SIG</b> para copiar automaticamente o valor para o clipboard.
+                </div>
+
+                <div class="sig-panel">
+                    <div class="sig-panel-header">
+                        <h3><i class="fa fa-list"></i> Licenças Para Férias</h3>
+                        <small>
+                            Código SIG:
+                            <span class="sig-badge">1001 Civis</span>
+                            <span class="sig-badge">1002 Militares</span>
+                        </small>
+                    </div>
+
+                    <div class="sig-panel-body">
+
+                        <div class="sig-search">
+                            <div class="row">
+                                <div class="col-md-1">
+                                    <form method="get" id="formAnoSig">
+                                        <label>Ano</label>
+                                        <select class="form-control"
+                                                name="get_ano"
+                                                onchange="this.form.submit()">
+                                            {% for ano in anos %}
+                                                <option value="{{ ano }}" {% if ano == ano_escolhido %}selected{% endif %}>
+                                                    {{ ano }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </form>
+                                </div>
+
+                                <div class="col-md-4">
+                                    <label>Pesquisa rápida</label>
+                                    <input type="text"
+                                           id="sigPesquisaRapida"
+                                           class="form-control"
+                                           placeholder="Pesquisar por NIM, nome, artigo, OS...">
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div class="sig-print-header">
+                            <h2>REGIMENTO DE TRANSMISSÕES</h2>
+                            <h3>CONTROLO DE LICENÇAS EM SIG</h3>
+
+                            {% if por_lancar == 1 %}
+                                <h4>Licenças Para Férias — Já Gozadas / Não Lançadas</h4>
+                            {% else %}
+                                <h4>Licenças Para Férias — Já Gozadas / Global</h4>
+                            {% endif %}
+
+                            <p>
+                                Ano: <b>{{ ano_escolhido }}</b>
+                                ·
+                                Impresso em: <b>{% now "d/m/Y H:i" %}</b>
+                            </p>
+                        </div>
+
+                        <div class="table-responsive sig-table-screen-wrapper">
+                            <table id="tabelaLicencasSig" class="sig-table">
+                                <thead>
+                                <tr>
+                                    <th>Estado</th>
+                                    <th>NIM</th>
+                                    <th>Identificação</th>
+                                    <th>Tipo Licença</th>
+                                    <th>Licença N.º</th>
+                                    <th>Total Dias</th>
+                                    <th>Início</th>
+                                    <th>Fim</th>
+                                    <th>OS</th>
+                                    <th>Início/SIG</th>
+                                    <th>Fim/SIG</th>
+                                    <th style="text-align: right;">Ações</th>
+                                </tr>
+                                </thead>
+
+                                <tbody id="sigTableBody">
+                                {% for licenca in licencas_sig %}
+                                    {% include 'gestao/em/secpes/pessoal/controlo/licencas/partials/_linha_sig.html' %}
+                                    {% empty %}
+                                    <tr id="sigEmptyRow">
+                                        <td colspan="12">
+                                            <div class="sig-empty">
+                                                <i class="fa fa-info-circle"></i>
+                                                Não existem licenças para os filtros selecionados.
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="sig-print-table-wrapper">
+                            <table class="sig-print-table">
+                                <colgroup>
+                                    <col style="width: 7%;">
+                                    <col style="width: 6%;">
+                                    <col style="width: 22%;">
+                                    <col style="width: 7%;">
+                                    <col style="width: 6%;">
+                                    <col style="width: 6%;">
+                                    <col style="width: 10%;">
+                                    <col style="width: 10%;">
+                                    <col style="width: 6%;">
+                                    <col style="width: 10%;">
+                                    <col style="width: 10%;">
+                                </colgroup>
+
+                                <thead>
+                                <tr>
+                                    <th>Estado</th>
+                                    <th>NIM</th>
+                                    <th>Identificação</th>
+                                    <th>Tipo</th>
+                                    <th>Lic. N.º</th>
+                                    <th>Dias</th>
+                                    <th>Início</th>
+                                    <th>Fim</th>
+                                    <th>OS</th>
+                                    <th>Início/SIG</th>
+                                    <th>Fim/SIG</th>
+                                </tr>
+                                </thead>
+
+                                <tbody>
+                                {% for licenca in licencas_sig %}
+                                    <tr class="{% if licenca.lancado_sig %}print-lancado{% endif %}">
+                                        <td>
+                                            {% if licenca.lancado_sig %}
+                                                Lançado
+                                            {% else %}
+                                                Não Lançado
+                                            {% endif %}
+                                        </td>
+
+                                        <td class="text-center-print">
+                                            {{ licenca.user.username }}
+                                        </td>
+
+                                        <td>
+                                            <b>{{ licenca.sig_identificacao }}</b>
+                                            {% if licenca.sig_subunidade or licenca.sig_situacao_geral %}
+                                                <br>
+                                                <span class="print-subtext">
+                            {{ licenca.sig_subunidade }}
+                                                    {% if licenca.sig_situacao_geral %}
+                                                        · {{ licenca.sig_situacao_geral }}
+                                                    {% endif %}
+                        </span>
+                                            {% endif %}
+                                        </td>
+
+                                        <td class="text-center-print">
+                                            {% if licenca.artigo %}
+                                                {{ licenca.artigo.codigo_artigo }}
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+
+                                        <td class="text-center-print">
+                                            {{ licenca.id }}
+                                        </td>
+
+                                        <td class="text-center-print">
+                                            {{ licenca.sig_total_dias }}
+                                        </td>
+
+                                        <td class="text-center-print">
+                                            {{ licenca.data_hora_inicio|date:'d/m/Y H:i' }}
+                                        </td>
+
+                                        <td class="text-center-print">
+                                            {{ licenca.data_hora_fim|date:'d/m/Y H:i' }}
+                                        </td>
+
+                                        <td class="text-center-print">
+                                            {% if licenca.lancamento_os_apresentacao_nr_os %}
+                                                {{ licenca.lancamento_os_apresentacao_nr_os }}
+                                            {% else %}
+                                                S/N
+                                            {% endif %}
+                                        </td>
+
+                                        <td class="text-center-print sig-print-sig-date">
+                                            {{ licenca.sig_inicio_texto }}
+                                        </td>
+
+                                        <td class="text-center-print sig-print-sig-date">
+                                            {{ licenca.sig_fim_texto }}
+                                        </td>
+                                    </tr>
+                                    {% empty %}
+                                    <tr>
+                                        <td colspan="11" class="text-center-print">
+                                            Não existem licenças para os filtros selecionados.
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                    </div>
+                </div>
+
             </div>
+
             {% include 'footer.html' %}
+
         </div>
     </div>
+
+    <div class="modal fade" id="modalSig" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" id="modalSigContent"></div>
+        </div>
+    </div>
+
+    <div class="sig-toast" id="sigToast"></div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const porLancarAtual = "{{ por_lancar|default:0 }}";
+            const anoAtual = "{{ ano_escolhido }}";
+
+            function getCookie(name) {
+                let cookieValue = null;
+
+                if (document.cookie && document.cookie !== "") {
+                    const cookies = document.cookie.split(";");
+
+                    for (let i = 0; i < cookies.length; i++) {
+                        const cookie = cookies[i].trim();
+
+                        if (cookie.substring(0, name.length + 1) === (name + "=")) {
+                            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                            break;
+                        }
+                    }
+                }
+
+                return cookieValue;
+            }
+
+            const csrftoken = getCookie("csrftoken");
+
+            function mostrarSigToast(texto) {
+                const toast = document.getElementById("sigToast");
+
+                toast.innerHTML = texto;
+                toast.style.display = "block";
+
+                setTimeout(function () {
+                    toast.style.display = "none";
+                }, 1800);
+            }
+
+            function mostrarSigMensagem(tipo, texto) {
+                const caixa = $("#sigAjaxMessage");
+
+                caixa
+                    .removeClass("alert-success alert-danger alert-warning alert-info")
+                    .addClass(tipo)
+                    .html(texto)
+                    .fadeIn(120);
+
+                setTimeout(function () {
+                    caixa.fadeOut(220);
+                }, 2600);
+            }
+
+            function copiarTextoSig(texto) {
+                if (!texto) {
+                    return;
+                }
+
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(texto).then(function () {
+                        mostrarSigToast("<i class='fa fa-copy'></i> Copiado: <b>" + texto + "</b>");
+                    });
+                    return;
+                }
+
+                const temp = document.createElement("textarea");
+                temp.value = texto;
+                temp.style.position = "fixed";
+                temp.style.left = "-9999px";
+
+                document.body.appendChild(temp);
+                temp.focus();
+                temp.select();
+
+                try {
+                    document.execCommand("copy");
+                    mostrarSigToast("<i class='fa fa-copy'></i> Copiado: <b>" + texto + "</b>");
+                } catch (e) {
+                    alert("Não foi possível copiar.");
+                }
+
+                document.body.removeChild(temp);
+            }
+
+            document.addEventListener("click", function (event) {
+                const elementoCopy = event.target.closest(".js-copy-sig");
+
+                if (!elementoCopy) {
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopPropagation();
+
+                copiarTextoSig(elementoCopy.getAttribute("data-copy"));
+            });
+
+            function abrirModalSig(url) {
+                const modalContent = document.getElementById("modalSigContent");
+
+                modalContent.innerHTML = `
+                    <div class="modal-body" style="padding: 22px; color: #7a8792; font-size: 12px; font-weight: 900;">
+                        <i class="fa fa-spinner fa-spin"></i> A carregar...
+                    </div>
+                `;
+
+                $("#modalSig").modal("show");
+
+                fetch(url + "?por_lancar=" + porLancarAtual + "&get_ano=" + anoAtual, {
+                    method: "GET",
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.ok) {
+                            modalContent.innerHTML = data.html;
+                            prepararSubmitSig();
+                        } else {
+                            modalContent.innerHTML = `
+                                <div class="modal-body">
+                                    <div class="alert alert-danger">Não foi possível carregar o formulário.</div>
+                                </div>
+                            `;
+                        }
+                    })
+                    .catch(() => {
+                        modalContent.innerHTML = `
+                            <div class="modal-body">
+                                <div class="alert alert-danger">Erro ao carregar o formulário.</div>
+                            </div>
+                        `;
+                    });
+            }
+
+            document.addEventListener("click", function (event) {
+                const botao = event.target.closest(".js-sig-modal");
+
+                if (!botao) {
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopPropagation();
+
+                abrirModalSig(botao.getAttribute("data-url"));
+            });
+
+            function substituirLinhaSig(licencaId, rowHtml, removerLinha) {
+                const linhaAtual = document.getElementById("sig-row-" + licencaId);
+
+                if (!linhaAtual) {
+                    return;
+                }
+
+                if (removerLinha) {
+                    linhaAtual.remove();
+
+                    const tbody = document.getElementById("sigTableBody");
+                    const linhasRestantes = tbody.querySelectorAll(".sig-row");
+
+                    if (linhasRestantes.length === 0) {
+                        tbody.innerHTML = `
+                            <tr id="sigEmptyRow">
+                                <td colspan="12">
+                                    <div class="sig-empty">
+                                        <i class="fa fa-info-circle"></i>
+                                        Não existem licenças para os filtros selecionados.
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    }
+
+                    return;
+                }
+
+                const temp = document.createElement("tbody");
+                temp.innerHTML = rowHtml.trim();
+
+                const novaLinha = temp.querySelector("tr");
+
+                if (novaLinha) {
+                    linhaAtual.replaceWith(novaLinha);
+                }
+            }
+
+            function atualizarCardsDepoisSubmit(lancado, removerLinha) {
+                const totalPorLancar = document.getElementById("sigTotalPorLancar");
+                const totalLancadas = document.getElementById("sigTotalLancadas");
+
+                if (!totalPorLancar || !totalLancadas) {
+                    return;
+                }
+
+                let porLancar = parseInt(totalPorLancar.innerText || "0", 10);
+                let lancadas = parseInt(totalLancadas.innerText || "0", 10);
+
+                if (lancado) {
+                    porLancar = Math.max(0, porLancar - 1);
+                    lancadas = lancadas + 1;
+                } else {
+                    porLancar = porLancar + 1;
+                    lancadas = Math.max(0, lancadas - 1);
+                }
+
+                totalPorLancar.innerText = porLancar;
+                totalLancadas.innerText = lancadas;
+            }
+
+            function prepararSubmitSig() {
+                const form = document.getElementById("formSigAjax");
+
+                if (!form || form.dataset.bound === "1") {
+                    return;
+                }
+
+                form.dataset.bound = "1";
+
+                form.addEventListener("submit", function (event) {
+                    event.preventDefault();
+
+                    const submitButton = form.querySelector("button[type='submit']");
+                    const originalHtml = submitButton.innerHTML;
+
+                    submitButton.disabled = true;
+                    submitButton.innerHTML = "<i class='fa fa-spinner fa-spin'></i> A gravar...";
+
+                    const formData = new FormData(form);
+                    formData.append("por_lancar", porLancarAtual);
+                    formData.append("get_ano", anoAtual);
+
+                    fetch(form.getAttribute("action"), {
+                        method: "POST",
+                        headers: {
+                            "X-CSRFToken": csrftoken,
+                            "X-Requested-With": "XMLHttpRequest"
+                        },
+                        body: formData
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.ok) {
+                                $("#modalSig").modal("hide");
+
+                                substituirLinhaSig(
+                                    data.licenca_id,
+                                    data.row_html,
+                                    data.remover_linha
+                                );
+
+                                atualizarCardsDepoisSubmit(
+                                    data.lancado_sig,
+                                    data.remover_linha
+                                );
+
+                                mostrarSigMensagem(
+                                    "alert-success",
+                                    "<i class='fa fa-check'></i> " + data.message
+                                );
+                            } else {
+                                mostrarSigMensagem(
+                                    "alert-danger",
+                                    "<i class='fa fa-times'></i> Não foi possível gravar."
+                                );
+                            }
+                        })
+                        .catch(() => {
+                            mostrarSigMensagem(
+                                "alert-danger",
+                                "<i class='fa fa-times'></i> Erro ao gravar."
+                            );
+                        })
+                        .finally(() => {
+                            submitButton.disabled = false;
+                            submitButton.innerHTML = originalHtml;
+                        });
+                });
+            }
+
+            window.filtrarTabelaSig = function () {
+                const termo = document.getElementById("sigPesquisaRapida").value.toLowerCase().trim();
+                const linhas = document.querySelectorAll("#sigTableBody .sig-row");
+
+                linhas.forEach(function (linha) {
+                    const texto = linha.innerText.toLowerCase();
+
+                    if (!termo || texto.indexOf(termo) !== -1) {
+                        linha.style.display = "";
+                    } else {
+                        linha.style.display = "none";
+                    }
+                });
+            };
+
+            window.limparFiltroSig = function () {
+                document.getElementById("sigPesquisaRapida").value = "";
+
+                document.querySelectorAll("#sigTableBody .sig-row").forEach(function (linha) {
+                    linha.style.display = "";
+                });
+            };
+
+            const pesquisa = document.getElementById("sigPesquisaRapida");
+
+            if (pesquisa) {
+                pesquisa.addEventListener("keyup", function () {
+                    filtrarTabelaSig();
+                });
+            }
+
+        });
+    </script>
+
 {% endblock content %}

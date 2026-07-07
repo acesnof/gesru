@@ -1463,7 +1463,6 @@ urlpatterns = [
 
     path('em/secpes/pessoal/administracao/utilizadores/controlo_licencas/para_ferias/sig/', views_em_secpes.em_secpes_administracao_controlo_licencas_para_ferias_sig, name='em_secpes_administracao_controlo_licencas_para_ferias_sig'),
     path('em/secpes/pessoal/administracao/utilizadores/controlo_licencas/para_ferias/por_lancar/sig/', views_em_secpes.em_secpes_administracao_controlo_licencas_para_ferias_por_lancar_sig, name='em_secpes_administracao_controlo_licencas_para_ferias_por_lancar_sig'),
-
     path('em/secpes/pessoal/administracao/utilizadores/<int:pk>/controlo_licencas/para_ferias/<int:pkk>/sig_verificar/', views_em_secpes.em_secpes_administracao_controlo_licencas_para_ferias_sig_verificar, name='em_secpes_administracao_controlo_licencas_para_ferias_sig_verificar'),
 
     # Matricula

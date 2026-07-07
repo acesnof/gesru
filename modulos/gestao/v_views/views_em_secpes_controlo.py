@@ -1342,10 +1342,18 @@ def em_secpes_pessoal_controlo_medalhas_pesquisa_geral(request):
 
     subunidades_opcoes = []
 
+    labels_subunidades_medalhas = {
+        "CCS": "CCS",
+        "CompGE": "CompGE",
+        "BTm/CCS": "CCS/BTm",
+        "BTm/CTm": "CTm",
+        "BTm/CTmAp": "CTmAp",
+    }
+
     for subunidade in SUBUNIDADES_MEDALHAS_SECPES:
         subunidades_opcoes.append({
             "valor": subunidade,
-            "label": subunidade.replace("BTm/", ""),
+            "label": labels_subunidades_medalhas.get(subunidade, subunidade),
             "selected": subunidade in subunidades_selecionadas,
         })
 
