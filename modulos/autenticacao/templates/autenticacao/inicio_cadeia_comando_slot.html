@@ -1,0 +1,44 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<div class="inicio-command-function">
+    <span>{{ entidade.abreviatura }}</span>
+
+    {% if request.user|has_group:'ADMIN Administradores' or request.user|has_group:'EM SecPes Pessoal Sargento de Pessoal' %}
+        <button type="button"
+                class="inicio-action-btn inicio-action-edit inicio-action-command"
+                title="Editar"
+                onclick="abrirInicioModal('{% url 'autenticacao_inicio_cadeia_comando_modal' entidade.id %}')">
+            <i class="fa fa-pen"></i>
+        </button>
+    {% endif %}
+</div>
+
+<div class="inicio-command-person">
+    {% if entidade.militar %}
+        <b>{{ entidade.militar.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}</b>
+
+        {% if entidade.militar.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RV" or entidade.militar.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == "RC" %}
+            {{ entidade.militar.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura }}
+        {% else %}
+            {% if entidade.militar.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                {{ entidade.militar.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
+            {% endif %}
+            {% if entidade.militar.user.pessoa_vinculada_identificacao.extensao_posto %}
+                {{ entidade.militar.user.pessoa_vinculada_identificacao.extensao_posto }}
+            {% endif %}
+        {% endif %}
+
+        {{ entidade.militar.user.pessoa_vinculada.nome_apelido_em_uso }}
+    {% else %}
+        <span class="inicio-muted">Sem militar</span>
+    {% endif %}
+</div>
+
+{% if entidade.interino == True or entidade.tipo_substituicao %}
+    <div class="inicio-command-sub">
+        {% if entidade.interino == True %}Interino{% endif %}
+        {% if entidade.tipo_substituicao %} {{ entidade.tipo_substituicao|default:"" }}{% endif %}
+    </div>
+{% endif %}

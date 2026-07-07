@@ -11,6 +11,9 @@ from django.shortcuts import get_object_or_404, render
 from modulos.gestao.forms import SOISEstadoPameexForm, SOISEstadoAlertaForm, CadeiaComandoForm, CadeiaComandoGestaoAusenciasForm
 from django.contrib import messages
 from modulos.gestao.decorators import *
+from django.shortcuts import get_object_or_404, render
+from django.http import JsonResponse
+from django.utils.html import escape
 
 
 # Início
@@ -620,7 +623,631 @@ from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
 
+
 @require_POST
 def autenticacao_logout(request):
     logout(request)
     return redirect('autenticacao_index')
+
+
+# =========================================================
+# INÍCIO - AJAX / MODAIS
+# =========================================================
+
+def _inicio_form_bootstrap(form):
+    """
+    Aplica classes premium aos campos dos formulários usados nos modais AJAX.
+    Também identifica campos de data/hora para serem reinicializados
+    pelo JavaScript depois do modal ser carregado via AJAX.
+    """
+    campos_data_hora = [
+        "data_hora_inicio",
+        "data_hora_fim",
+        "data_inicio",
+        "data_fim",
+    ]
+
+    for field_name, field in form.fields.items():
+        widget = field.widget
+        widget_name = widget.__class__.__name__
+        current_class = widget.attrs.get("class", "")
+
+        if widget_name == "CheckboxInput":
+            widget.attrs["class"] = f"{current_class} inicio-check-input".strip()
+
+        elif widget_name in ["ClearableFileInput", "FileInput"]:
+            widget.attrs["class"] = f"{current_class} inicio-file-input".strip()
+
+        else:
+            widget.attrs["class"] = f"{current_class} form-control input-sm inicio-form-control".strip()
+
+        if field_name in campos_data_hora:
+            widget.attrs["class"] = (
+                f"{widget.attrs.get('class', '')} "
+                f"inicio-date-control js-inicio-datetimepicker"
+            ).strip()
+
+            widget.attrs["autocomplete"] = "off"
+            widget.attrs["placeholder"] = "dd/mm/aaaa hh:mm"
+            widget.attrs["data-date-format"] = "d/m/Y H:i"
+
+            # Evita conflitos com input type datetime-local quando o plugin usado é jQuery/Bootstrap.
+            widget.input_type = "text"
+
+    return form
+
+
+def _inicio_get_field(form, field_name):
+    """
+    Devolve o BoundField se existir no form.
+    """
+    if field_name in form.fields:
+        return form[field_name]
+    return None
+
+
+def _inicio_render_field(field, span_class="inicio-modal-field-span-6"):
+    """
+    Renderiza um campo individual em HTML premium.
+    """
+    if not field:
+        return ""
+
+    required_html = ""
+    if field.field.required:
+        required_html = '<span class="inicio-required">*</span>'
+
+    errors_html = ""
+    if field.errors:
+        errors_html = '<div class="inicio-modal-field-errors">'
+        for error in field.errors:
+            errors_html += f'<div><i class="fa fa-warning"></i> {escape(error)}</div>'
+        errors_html += '</div>'
+
+    help_text_html = ""
+    if field.help_text:
+        help_text_html = f'<div class="inicio-modal-help">{escape(field.help_text)}</div>'
+
+    widget_name = field.field.widget.__class__.__name__
+    checkbox_class = ""
+
+    if widget_name == "CheckboxInput":
+        checkbox_class = "inicio-modal-checkbox-field"
+
+    return f"""
+        <div class="inicio-modal-field {span_class} {checkbox_class}">
+            <label class="inicio-modal-label" for="{escape(field.id_for_label)}">
+                {escape(field.label)} {required_html}
+            </label>
+
+            <div class="inicio-modal-input">
+                {field}
+            </div>
+
+            {help_text_html}
+            {errors_html}
+        </div>
+    """
+
+
+def _inicio_render_hidden_fields(form):
+    html = ""
+
+    for hidden in form.hidden_fields():
+        html += str(hidden)
+
+    return html
+
+
+def _inicio_render_non_field_errors(form):
+    if not form.non_field_errors():
+        return ""
+
+    html = '<div class="inicio-modal-non-field-errors">'
+
+    for error in form.non_field_errors():
+        html += f'<div><i class="fa fa-warning"></i> {escape(error)}</div>'
+
+    html += '</div>'
+
+    return html
+
+
+def _inicio_render_form_default(form):
+    """
+    Renderização genérica quando não há layout específico.
+    """
+    html = _inicio_render_hidden_fields(form)
+    html += _inicio_render_non_field_errors(form)
+    html += '<div class="inicio-modal-grid">'
+
+    for field in form.visible_fields():
+        html += _inicio_render_field(field, "inicio-modal-field-span-6")
+
+    html += '</div>'
+
+    return html
+
+
+def _inicio_render_form_cadeia_comando(form):
+    """
+    Layout premium da Cadeia de Comando.
+    Mantém a disposição lógica que o utilizador tinha:
+    Ordem/Função, Abreviatura/Militar, Ativo/Interino.
+    """
+    html = _inicio_render_hidden_fields(form)
+    html += _inicio_render_non_field_errors(form)
+    html += '<div class="inicio-modal-grid">'
+
+    html += _inicio_render_field(_inicio_get_field(form, "ordem"), "inicio-modal-field-span-3")
+    html += _inicio_render_field(_inicio_get_field(form, "entidade"), "inicio-modal-field-span-9")
+
+    html += _inicio_render_field(_inicio_get_field(form, "abreviatura"), "inicio-modal-field-span-3")
+    html += _inicio_render_field(_inicio_get_field(form, "militar"), "inicio-modal-field-span-9")
+
+    html += _inicio_render_field(_inicio_get_field(form, "ativo"), "inicio-modal-field-span-3")
+    html += _inicio_render_field(_inicio_get_field(form, "interino"), "inicio-modal-field-span-3")
+
+    html += '</div>'
+
+    return html
+
+
+def _inicio_render_form_ausencia(form):
+    """
+    Layout premium para adicionar/editar ausências.
+    """
+    html = _inicio_render_hidden_fields(form)
+    html += _inicio_render_non_field_errors(form)
+    html += '<div class="inicio-modal-grid">'
+
+    html += _inicio_render_field(_inicio_get_field(form, "entidade"), "inicio-modal-field-span-12")
+
+    html += _inicio_render_field(_inicio_get_field(form, "data_hora_inicio"), "inicio-modal-field-span-3")
+    html += _inicio_render_field(_inicio_get_field(form, "data_hora_fim"), "inicio-modal-field-span-3")
+    html += _inicio_render_field(_inicio_get_field(form, "motivo"), "inicio-modal-field-span-6")
+
+    html += _inicio_render_field(_inicio_get_field(form, "substituto"), "inicio-modal-field-span-8")
+    html += _inicio_render_field(_inicio_get_field(form, "tipo_substituicao"), "inicio-modal-field-span-4")
+
+    html += '</div>'
+
+    return html
+
+
+def _inicio_render_form_estado_alerta(form):
+    """
+    Layout premium para Estado de Alerta.
+    """
+    html = _inicio_render_hidden_fields(form)
+    html += _inicio_render_non_field_errors(form)
+    html += '<div class="inicio-modal-grid">'
+
+    html += _inicio_render_field(_inicio_get_field(form, "estado_alerta"), "inicio-modal-field-span-3")
+    html += _inicio_render_field(_inicio_get_field(form, "data_hora_inicio"), "inicio-modal-field-span-3")
+    html += _inicio_render_field(_inicio_get_field(form, "medidas"), "inicio-modal-field-span-6")
+
+    html += _inicio_render_field(_inicio_get_field(form, "observacoes"), "inicio-modal-field-span-12")
+
+    html += '</div>'
+
+    return html
+
+
+def _inicio_render_form_pameex(form):
+    """
+    Layout premium para PAMEEX.
+    """
+    html = _inicio_render_hidden_fields(form)
+    html += _inicio_render_non_field_errors(form)
+    html += '<div class="inicio-modal-grid">'
+
+    html += _inicio_render_field(_inicio_get_field(form, "grau_prontidao"), "inicio-modal-field-span-3")
+    html += _inicio_render_field(_inicio_get_field(form, "data_hora_inicio"), "inicio-modal-field-span-3")
+    html += _inicio_render_field(_inicio_get_field(form, "observacoes"), "inicio-modal-field-span-12")
+
+    html += '</div>'
+
+    return html
+
+
+def _inicio_render_form_by_type(form, form_type):
+    """
+    Escolhe o layout certo para cada modal.
+    """
+    if form_type == "cadeia_comando":
+        return _inicio_render_form_cadeia_comando(form)
+
+    if form_type == "ausencia":
+        return _inicio_render_form_ausencia(form)
+
+    if form_type == "estado_alerta":
+        return _inicio_render_form_estado_alerta(form)
+
+    if form_type == "pameex":
+        return _inicio_render_form_pameex(form)
+
+    return _inicio_render_form_default(form)
+
+
+def _inicio_modal_form_html(
+        *,
+        titulo,
+        subtitulo,
+        icon,
+        form,
+        action_url,
+        form_type="default",
+        submit_text="Gravar",
+        submit_class="inicio-btn inicio-btn-green",
+        accent_class="inicio-modal-accent-green"
+):
+    """
+    Gera o HTML premium compacto do modal AJAX.
+    O cabeçalho fica sempre com ícone, título e subtítulo.
+    """
+    form = _inicio_form_bootstrap(form)
+    form_html = _inicio_render_form_by_type(form, form_type)
+
+    html = f"""
+        <form method="post"
+              action="{escape(action_url)}"
+              class="js-inicio-ajax-form">
+
+            <div class="modal-header inicio-modal-header {escape(accent_class)}">
+                <button type="button"
+                        class="close inicio-modal-close"
+                        data-dismiss="modal">
+                    <span aria-hidden="true">×</span>
+                    <span class="sr-only">Fechar</span>
+                </button>
+
+                <div class="inicio-modal-title-wrap">
+                    <div class="inicio-modal-title-icon">
+                        <i class="{escape(icon)}"></i>
+                    </div>
+
+                    <div>
+                        <h4 class="modal-title">
+                            {escape(titulo)}
+                        </h4>
+
+                        <small class="font-bold">
+                            {escape(subtitulo)}
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-body inicio-modal-body">
+                {form_html}
+            </div>
+
+            <div class="modal-footer inicio-modal-footer">
+                <button type="button"
+                        class="inicio-btn inicio-btn-light"
+                        data-dismiss="modal">
+                    <i class="fa fa-times"></i> Fechar
+                </button>
+
+                <button type="submit"
+                        class="{escape(submit_class)}">
+                    <i class="fa fa-save"></i> {escape(submit_text)}
+                </button>
+            </div>
+        </form>
+    """
+
+    return html
+
+
+# =========================================================
+# ESTADO DE ALERTA - MODAL / GUARDAR
+# =========================================================
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
+def autenticacao_inicio_estado_alerta_modal(request, pk):
+    estado_alerta = get_object_or_404(SOISEstadoAlerta, pk=pk)
+
+    form = SOISEstadoAlertaForm(instance=estado_alerta)
+
+    html_form = _inicio_modal_form_html(
+        titulo="Editar Estado de Alerta",
+        subtitulo="Atualização do estado de alerta da Unidade.",
+        icon="fa fa-shield",
+        form=form,
+        form_type="estado_alerta",
+        action_url=reverse("autenticacao_inicio_estado_alerta_guardar", args=[estado_alerta.pk]),
+        submit_text="Gravar Estado",
+        submit_class="inicio-btn inicio-btn-green",
+        accent_class="inicio-modal-accent-green"
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "html_form": html_form,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
+def autenticacao_inicio_estado_alerta_guardar(request, pk):
+    estado_alerta = get_object_or_404(SOISEstadoAlerta, pk=pk)
+
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "erro": "Pedido inválido."})
+
+    form = SOISEstadoAlertaForm(
+        request.POST,
+        request.FILES,
+        instance=estado_alerta
+    )
+
+    if form.is_valid():
+        form.save()
+        return JsonResponse({
+            "ok": True,
+            "mensagem": "Estado de Alerta alterado com sucesso.",
+        })
+
+    html_form = _inicio_modal_form_html(
+        titulo="Editar Estado de Alerta",
+        subtitulo="Corrija os campos assinalados e volte a gravar.",
+        icon="fa fa-shield",
+        form=form,
+        form_type="estado_alerta",
+        action_url=reverse("autenticacao_inicio_estado_alerta_guardar", args=[estado_alerta.pk]),
+        submit_text="Gravar Estado",
+        submit_class="inicio-btn inicio-btn-green",
+        accent_class="inicio-modal-accent-green"
+    )
+
+    return JsonResponse({
+        "ok": False,
+        "html_form": html_form,
+    })
+
+
+# =========================================================
+# PAMEEX - MODAL / GUARDAR
+# =========================================================
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
+def autenticacao_inicio_pameex_modal(request, pk):
+    pameex = get_object_or_404(SOISEstadoPameex, pk=pk)
+
+    form = SOISEstadoPameexForm(instance=pameex)
+
+    html_form = _inicio_modal_form_html(
+        titulo="Editar Grau de Prontidão",
+        subtitulo="Atualização do grau de prontidão PAMEEX.",
+        icon="fa fa-signal",
+        form=form,
+        form_type="pameex",
+        action_url=reverse("autenticacao_inicio_pameex_guardar", args=[pameex.pk]),
+        submit_text="Gravar PAMEEX",
+        submit_class="inicio-btn inicio-btn-warning",
+        accent_class="inicio-modal-accent-warning"
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "html_form": html_form,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
+def autenticacao_inicio_pameex_guardar(request, pk):
+    pameex = get_object_or_404(SOISEstadoPameex, pk=pk)
+
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "erro": "Pedido inválido."})
+
+    form = SOISEstadoPameexForm(
+        request.POST,
+        request.FILES,
+        instance=pameex
+    )
+
+    if form.is_valid():
+        form.save()
+        return JsonResponse({
+            "ok": True,
+            "mensagem": "Grau de Prontidão PAMEEX alterado com sucesso.",
+        })
+
+    html_form = _inicio_modal_form_html(
+        titulo="Editar Grau de Prontidão",
+        subtitulo="Corrija os campos assinalados e volte a gravar.",
+        icon="fa fa-signal",
+        form=form,
+        form_type="pameex",
+        action_url=reverse("autenticacao_inicio_pameex_guardar", args=[pameex.pk]),
+        submit_text="Gravar PAMEEX",
+        submit_class="inicio-btn inicio-btn-warning",
+        accent_class="inicio-modal-accent-warning"
+    )
+
+    return JsonResponse({
+        "ok": False,
+        "html_form": html_form,
+    })
+
+
+# =========================================================
+# CADEIA DE COMANDO - MODAL / GUARDAR
+# =========================================================
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_secr_comando_sarg_pessoal, login_url='/acesso_negado/')
+def autenticacao_inicio_cadeia_comando_modal(request, pk):
+    cadeia_comando = get_object_or_404(CadeiaComando, pk=pk)
+
+    form = CadeiaComandoForm(instance=cadeia_comando)
+
+    titulo = f"Editar {cadeia_comando.abreviatura}"
+    subtitulo = "Atualização da função e militar associado na Cadeia de Comando."
+
+    html_form = _inicio_modal_form_html(
+        titulo=titulo,
+        subtitulo=subtitulo,
+        icon="fa fa-sitemap",
+        form=form,
+        form_type="cadeia_comando",
+        action_url=reverse("autenticacao_inicio_cadeia_comando_guardar", args=[cadeia_comando.pk]),
+        submit_text="Gravar Alteração",
+        submit_class="inicio-btn inicio-btn-blue",
+        accent_class="inicio-modal-accent-blue"
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "html_form": html_form,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_secr_comando_sarg_pessoal, login_url='/acesso_negado/')
+def autenticacao_inicio_cadeia_comando_guardar(request, pk):
+    cadeia_comando = get_object_or_404(CadeiaComando, pk=pk)
+
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "erro": "Pedido inválido."})
+
+    form = CadeiaComandoForm(
+        request.POST,
+        request.FILES,
+        instance=cadeia_comando
+    )
+
+    if form.is_valid():
+        form.save()
+        return JsonResponse({
+            "ok": True,
+            "mensagem": "Cadeia de Comando alterada com sucesso.",
+        })
+
+    html_form = _inicio_modal_form_html(
+        titulo=f"Editar {cadeia_comando.abreviatura}",
+        subtitulo="Corrija os campos assinalados e volte a gravar.",
+        icon="fa fa-sitemap",
+        form=form,
+        form_type="cadeia_comando",
+        action_url=reverse("autenticacao_inicio_cadeia_comando_guardar", args=[cadeia_comando.pk]),
+        submit_text="Gravar Alteração",
+        submit_class="inicio-btn inicio-btn-blue",
+        accent_class="inicio-modal-accent-blue"
+    )
+
+    return JsonResponse({
+        "ok": False,
+        "html_form": html_form,
+    })
+
+
+# =========================================================
+# GESTÃO DE AUSÊNCIAS - MODAL / GUARDAR / APAGAR
+# =========================================================
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_secr_comando_sarg_pessoal_gestao_ausencias, login_url='/acesso_negado/')
+def autenticacao_inicio_ausencia_modal(request, pk=None):
+    if pk:
+        ausencia = get_object_or_404(CadeiaComandoGestaoAusencias, pk=pk)
+        titulo = "Editar Ausência"
+        subtitulo = "Alteração de uma ausência registada na Cadeia de Comando."
+        action_url = reverse("autenticacao_inicio_ausencia_editar_guardar", args=[ausencia.pk])
+    else:
+        ausencia = None
+        titulo = "Adicionar Ausência"
+        subtitulo = "Registo de uma nova ausência na Cadeia de Comando."
+        action_url = reverse("autenticacao_inicio_ausencia_guardar")
+
+    form = CadeiaComandoGestaoAusenciasForm(instance=ausencia)
+
+    html_form = _inicio_modal_form_html(
+        titulo=titulo,
+        subtitulo=subtitulo,
+        icon="fa fa-calendar-days",
+        form=form,
+        form_type="ausencia",
+        action_url=action_url,
+        submit_text="Gravar Ausência",
+        submit_class="inicio-btn inicio-btn-green",
+        accent_class="inicio-modal-accent-green"
+    )
+
+    return JsonResponse({
+        "ok": True,
+        "html_form": html_form,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_secr_comando_sarg_pessoal_gestao_ausencias, login_url='/acesso_negado/')
+def autenticacao_inicio_ausencia_guardar(request, pk=None):
+    if pk:
+        ausencia = get_object_or_404(CadeiaComandoGestaoAusencias, pk=pk)
+        action_url = reverse("autenticacao_inicio_ausencia_editar_guardar", args=[ausencia.pk])
+        titulo = "Editar Ausência"
+        mensagem = "Ausência editada com sucesso."
+    else:
+        ausencia = None
+        action_url = reverse("autenticacao_inicio_ausencia_guardar")
+        titulo = "Adicionar Ausência"
+        mensagem = "Ausência adicionada com sucesso."
+
+    if request.method != "POST":
+        return JsonResponse({"ok": False, "erro": "Pedido inválido."})
+
+    form = CadeiaComandoGestaoAusenciasForm(
+        request.POST,
+        request.FILES,
+        instance=ausencia
+    )
+
+    if form.is_valid():
+        form.save()
+        return JsonResponse({
+            "ok": True,
+            "mensagem": mensagem,
+        })
+
+    html_form = _inicio_modal_form_html(
+        titulo=titulo,
+        subtitulo="Corrija os campos assinalados e volte a gravar.",
+        icon="fa fa-calendar-days",
+        form=form,
+        form_type="ausencia",
+        action_url=action_url,
+        submit_text="Gravar Ausência",
+        submit_class="inicio-btn inicio-btn-green",
+        accent_class="inicio-modal-accent-green"
+    )
+
+    return JsonResponse({
+        "ok": False,
+        "html_form": html_form,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_secr_comando_sarg_pessoal_gestao_ausencias, login_url='/acesso_negado/')
+def autenticacao_inicio_ausencia_apagar_ajax(request, pk):
+    ausencia = get_object_or_404(CadeiaComandoGestaoAusencias, pk=pk)
+
+    if request.method != "POST":
+        return JsonResponse({
+            "ok": False,
+            "erro": "Pedido inválido.",
+        })
+
+    ausencia.delete()
+
+    return JsonResponse({
+        "ok": True,
+        "mensagem": "Ausência apagada com sucesso.",
+    })
