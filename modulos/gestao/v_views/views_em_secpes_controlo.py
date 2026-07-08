@@ -4,7 +4,8 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.db.models import Count
 from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
-from datetime import datetime
+from datetime import date, datetime, timedelta
+from dateutil.relativedelta import relativedelta
 from modulos.gestao.decorators import *
 from modulos.gestao.forms import *
 
@@ -467,45 +468,205 @@ def _aplicar_pesquisa_mce(queryset, request):
     return queryset, get_nim, get_nome, get_alertas
 
 
+def _dias_desconto_intervalo_mce(data_inicio, data_fim):
+    """
+    Calcula os dias de um desconto de tempo.
+
+    Regra:
+    - a data_inicio do desconto conta;
+    - a data_fim do desconto conta.
+
+    Exemplo:
+    01/01/2026 a 01/01/2026 = 1 dia.
+    01/01/2026 a 02/01/2026 = 2 dias.
+    """
+
+    if not data_inicio or not data_fim:
+        return 0
+
+    if data_fim < data_inicio:
+        return 0
+
+    return (data_fim - data_inicio).days + 1
+
+
 def _calcular_dias_desconto_mce(periodos):
     """
-    Mantém a lógica que já tinhas:
-    dias = data_fim - data_inicio
-    Não acrescento +1 para não alterar o comportamento atual.
+    Calcula o total global dos descontos de tempo.
+
+    Este total serve apenas para mostrar no ecrã/modal.
+    O cálculo das datas das medalhas é feito por períodos próprios:
+    - Incorporação -> Cobre;
+    - Cobre -> Prata;
+    - Prata -> Ouro.
     """
 
     total_dias_descontar = 0
     periodos_info = []
 
     for periodo in periodos:
-        if periodo.data_inicio and periodo.data_fim:
-            dias_desconto = (periodo.data_fim - periodo.data_inicio).days
-            total_dias_descontar += dias_desconto
+        if not periodo.data_inicio or not periodo.data_fim:
+            continue
 
-            periodos_info.append({
-                "id": periodo.id,
-                "data_inicio": periodo.data_inicio,
-                "data_fim": periodo.data_fim,
-                "total_dias": dias_desconto,
-                "observacoes": periodo.observacoes,
-            })
+        dias_desconto = _dias_desconto_intervalo_mce(
+            periodo.data_inicio,
+            periodo.data_fim
+        )
+
+        total_dias_descontar += dias_desconto
+
+        periodos_info.append({
+            "id": periodo.id,
+            "data_inicio": periodo.data_inicio,
+            "data_fim": periodo.data_fim,
+            "total_dias": dias_desconto,
+            "observacoes": periodo.observacoes,
+        })
 
     return total_dias_descontar, periodos_info
 
 
+def _calcular_dias_desconto_periodo_mce(periodos, data_inicio_periodo, data_fim_periodo):
+    """
+    Calcula os descontos que afetam uma medalha dentro de um período.
+
+    Muito importante:
+    O período é tratado como intervalo semiaberto:
+
+        [data_inicio_periodo, data_fim_periodo)
+
+    Isto quer dizer:
+    - a data inicial do período conta;
+    - a data final do período NÃO conta.
+
+    Exemplo sem descontos:
+    Incorporação em 20/09/1999.
+    Cobre = 20/09/1999 + 6 anos = 20/09/2005.
+
+    Para a Cobre, o período analisado é:
+    20/09/1999 até antes de 20/09/2005.
+
+    Assim a pessoa recebe a Cobre exatamente em 20/09/2005,
+    e essa data não é descontada indevidamente no próprio cálculo da Cobre.
+    """
+
+    total_dias = 0
+    periodos_aplicados = []
+
+    if not data_inicio_periodo or not data_fim_periodo:
+        return total_dias, periodos_aplicados
+
+    if data_fim_periodo <= data_inicio_periodo:
+        return total_dias, periodos_aplicados
+
+    ultimo_dia_periodo = data_fim_periodo - timedelta(days=1)
+
+    for periodo in periodos:
+        if not periodo.data_inicio or not periodo.data_fim:
+            continue
+
+        inicio_desconto = periodo.data_inicio
+        fim_desconto = periodo.data_fim
+
+        if fim_desconto < inicio_desconto:
+            continue
+
+        # Sem sobreposição com o período da medalha.
+        if fim_desconto < data_inicio_periodo or inicio_desconto > ultimo_dia_periodo:
+            continue
+
+        inicio_sobreposicao = max(inicio_desconto, data_inicio_periodo)
+        fim_sobreposicao = min(fim_desconto, ultimo_dia_periodo)
+
+        dias = _dias_desconto_intervalo_mce(
+            inicio_sobreposicao,
+            fim_sobreposicao
+        )
+
+        if dias <= 0:
+            continue
+
+        total_dias += dias
+
+        periodos_aplicados.append({
+            "id": periodo.id,
+            "data_inicio": periodo.data_inicio,
+            "data_fim": periodo.data_fim,
+            "inicio_contabilizado": inicio_sobreposicao,
+            "fim_contabilizado": fim_sobreposicao,
+            "total_dias": dias,
+            "observacoes": periodo.observacoes,
+        })
+
+    return total_dias, periodos_aplicados
+
+
+def _calcular_data_atribuicao_mce(data_inicio_periodo, anos_para_atribuicao, periodos_desconto):
+    """
+    Calcula a data prevista de atribuição de uma medalha MCE.
+
+    Regra simples:
+    1. Soma os anos exigidos à data inicial do período.
+    2. Verifica se existem descontos antes dessa data.
+    3. Empurra a data para a frente pelos dias descontados.
+    4. Repete, porque ao empurrar a data pode passar a abranger mais algum
+       desconto que antes ficava fora.
+
+    Sem descontos:
+    - 20/09/1999 + 6 anos = 20/09/2005;
+    - 20/09/2005 + 9 anos = 20/09/2014;
+    - 20/09/2014 + 15 anos = 20/09/2029.
+    """
+
+    if not data_inicio_periodo:
+        return None, 0, []
+
+    data_base = data_inicio_periodo + relativedelta(years=anos_para_atribuicao)
+    data_calculada = data_base
+
+    total_dias_desconto = 0
+    periodos_aplicados = []
+
+    # Limite de segurança para evitar loop infinito em dados anómalos.
+    for _ in range(100):
+        total_dias_desconto, periodos_aplicados = _calcular_dias_desconto_periodo_mce(
+            periodos=periodos_desconto,
+            data_inicio_periodo=data_inicio_periodo,
+            data_fim_periodo=data_calculada
+        )
+
+        nova_data = data_base + timedelta(days=total_dias_desconto)
+
+        if nova_data == data_calculada:
+            break
+
+        data_calculada = nova_data
+
+    return data_calculada, total_dias_desconto, periodos_aplicados
+
+
 def _preparar_pessoa_mce(pessoa, hoje=None):
     """
-    Prepara campos temporários usados no template:
-    - condecoracao;
-    - datas previstas;
-    - quais medalhas devem aparecer;
-    - alertas;
-    - descontos.
+    Prepara campos temporários usados no template para a MCE.
 
-    Regra original:
-    - Cobre: aparece para todos.
-    - Prata: só QP ou RCE.
-    - Ouro: só QP.
+    Cálculo correto:
+
+    - Cobre:
+      data_incorporação + 6 anos + descontos existentes antes da Cobre.
+
+    - Prata:
+      data_cobre_calculada + 9 anos + descontos existentes entre a Cobre
+      calculada e a Prata.
+
+    - Ouro:
+      data_prata_calculada + 15 anos + descontos existentes entre a Prata
+      calculada e o Ouro.
+
+    Nota importante:
+    As datas registadas no formulário MCE servem para saber se a medalha já
+    está registada e para guardar o histórico. Não são usadas como base para
+    recalcular a próxima medalha, porque a previsão deve seguir a regra objetiva
+    da data de incorporação e dos descontos de tempo.
     """
 
     if hoje is None:
@@ -520,7 +681,10 @@ def _preparar_pessoa_mce(pessoa, hoje=None):
 
     pessoa.forma_prestacao_abreviatura_mce = forma_abreviatura
 
-    # Regra que existia no template original
+    # Regra que já existia:
+    # - Cobre aparece para todos;
+    # - Prata só QP ou RCE;
+    # - Ouro só QP.
     pessoa.mostra_cobre_mce = True
     pessoa.mostra_prata_mce = forma_abreviatura in ["QP", "RCE"]
     pessoa.mostra_ouro_mce = forma_abreviatura == "QP"
@@ -535,38 +699,113 @@ def _preparar_pessoa_mce(pessoa, hoje=None):
     pessoa.total_dias_descontar_mce = total_dias_descontar
     pessoa.periodos_descontar_info = periodos_info
 
-    if data_incorporacao:
-        pessoa.data_cobre = data_incorporacao + relativedelta(years=6) + timedelta(days=total_dias_descontar)
-        pessoa.data_prata = pessoa.data_cobre + relativedelta(years=9) + timedelta(days=total_dias_descontar)
-        pessoa.data_ouro = pessoa.data_prata + relativedelta(years=15) + timedelta(days=total_dias_descontar)
+    pessoa.cobre_registada = bool(pessoa.condecoracao and pessoa.condecoracao.cobre)
+    pessoa.prata_registada = bool(
+        pessoa.condecoracao and pessoa.condecoracao.prata
+    ) if pessoa.mostra_prata_mce else False
+    pessoa.ouro_registada = bool(
+        pessoa.condecoracao and pessoa.condecoracao.ouro
+    ) if pessoa.mostra_ouro_mce else False
 
-        pessoa.cobre_vencida = pessoa.data_cobre <= hoje
-        pessoa.prata_vencida = pessoa.data_prata <= hoje if pessoa.mostra_prata_mce else False
-        pessoa.ouro_vencida = pessoa.data_ouro <= hoje if pessoa.mostra_ouro_mce else False
-
-        pessoa.cobre_registada = bool(pessoa.condecoracao and pessoa.condecoracao.cobre)
-        pessoa.prata_registada = bool(pessoa.condecoracao and pessoa.condecoracao.prata) if pessoa.mostra_prata_mce else False
-        pessoa.ouro_registada = bool(pessoa.condecoracao and pessoa.condecoracao.ouro) if pessoa.mostra_ouro_mce else False
-
-        pessoa.tem_alerta = (
-                (pessoa.cobre_vencida and not pessoa.cobre_registada) or
-                (pessoa.mostra_prata_mce and pessoa.prata_vencida and not pessoa.prata_registada) or
-                (pessoa.mostra_ouro_mce and pessoa.ouro_vencida and not pessoa.ouro_registada)
-        )
-    else:
+    if not data_incorporacao:
         pessoa.data_cobre = None
         pessoa.data_prata = None
         pessoa.data_ouro = None
+
+        pessoa.dias_desconto_cobre_mce = 0
+        pessoa.dias_desconto_prata_mce = 0
+        pessoa.dias_desconto_ouro_mce = 0
+
+        pessoa.periodos_desconto_cobre_mce = []
+        pessoa.periodos_desconto_prata_mce = []
+        pessoa.periodos_desconto_ouro_mce = []
 
         pessoa.cobre_vencida = False
         pessoa.prata_vencida = False
         pessoa.ouro_vencida = False
 
-        pessoa.cobre_registada = bool(pessoa.condecoracao and pessoa.condecoracao.cobre)
-        pessoa.prata_registada = bool(pessoa.condecoracao and pessoa.condecoracao.prata) if pessoa.mostra_prata_mce else False
-        pessoa.ouro_registada = bool(pessoa.condecoracao and pessoa.condecoracao.ouro) if pessoa.mostra_ouro_mce else False
-
         pessoa.tem_alerta = False
+
+        return pessoa
+
+    # ============================================================
+    # COBRE
+    # Base: data de incorporação + 6 anos.
+    # Exemplo sem descontos:
+    # 20/09/1999 -> 20/09/2005.
+    # ============================================================
+
+    data_cobre_calculada, dias_cobre, periodos_cobre = _calcular_data_atribuicao_mce(
+        data_inicio_periodo=data_incorporacao,
+        anos_para_atribuicao=6,
+        periodos_desconto=descontos
+    )
+
+    pessoa.data_cobre = data_cobre_calculada
+    pessoa.dias_desconto_cobre_mce = dias_cobre
+    pessoa.periodos_desconto_cobre_mce = periodos_cobre
+
+    # ============================================================
+    # PRATA
+    # Base: data calculada da Cobre + 9 anos.
+    # Exemplo sem descontos:
+    # 20/09/2005 -> 20/09/2014.
+    # ============================================================
+
+    if pessoa.mostra_prata_mce and pessoa.data_cobre:
+        data_prata_calculada, dias_prata, periodos_prata = _calcular_data_atribuicao_mce(
+            data_inicio_periodo=pessoa.data_cobre,
+            anos_para_atribuicao=9,
+            periodos_desconto=descontos
+        )
+
+        pessoa.data_prata = data_prata_calculada
+        pessoa.dias_desconto_prata_mce = dias_prata
+        pessoa.periodos_desconto_prata_mce = periodos_prata
+    else:
+        pessoa.data_prata = None
+        pessoa.dias_desconto_prata_mce = 0
+        pessoa.periodos_desconto_prata_mce = []
+
+    # ============================================================
+    # OURO
+    # Base: data calculada da Prata + 15 anos.
+    # Exemplo sem descontos:
+    # 20/09/2014 -> 20/09/2029.
+    # ============================================================
+
+    if pessoa.mostra_ouro_mce and pessoa.data_prata:
+        data_ouro_calculada, dias_ouro, periodos_ouro = _calcular_data_atribuicao_mce(
+            data_inicio_periodo=pessoa.data_prata,
+            anos_para_atribuicao=15,
+            periodos_desconto=descontos
+        )
+
+        pessoa.data_ouro = data_ouro_calculada
+        pessoa.dias_desconto_ouro_mce = dias_ouro
+        pessoa.periodos_desconto_ouro_mce = periodos_ouro
+    else:
+        pessoa.data_ouro = None
+        pessoa.dias_desconto_ouro_mce = 0
+        pessoa.periodos_desconto_ouro_mce = []
+
+    # ============================================================
+    # ESTADOS / ALERTAS
+    # ============================================================
+
+    pessoa.cobre_vencida = pessoa.data_cobre <= hoje if pessoa.data_cobre else False
+    pessoa.prata_vencida = (
+        pessoa.data_prata <= hoje
+    ) if pessoa.mostra_prata_mce and pessoa.data_prata else False
+    pessoa.ouro_vencida = (
+        pessoa.data_ouro <= hoje
+    ) if pessoa.mostra_ouro_mce and pessoa.data_ouro else False
+
+    pessoa.tem_alerta = (
+        (pessoa.cobre_vencida and not pessoa.cobre_registada) or
+        (pessoa.mostra_prata_mce and pessoa.prata_vencida and not pessoa.prata_registada) or
+        (pessoa.mostra_ouro_mce and pessoa.ouro_vencida and not pessoa.ouro_registada)
+    )
 
     return pessoa
 

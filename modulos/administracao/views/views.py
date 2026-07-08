@@ -9,7 +9,7 @@ from auditlog.models import *
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from modulos.gestao.forms import *
 from datetime import timedelta
-from django.db.models import Q
+from django.db.models import Q, F, Case, When, Value, IntegerField
 from django.utils import timezone
 
 
@@ -17,6 +17,32 @@ from django.utils import timezone
 @user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
 def administracao(request):
     return render(request, 'administracao/index.html')
+
+
+def _ordenar_pessoas_vinculadas_por_antiguidade(queryset):
+    """
+    Ordena por código de antiguidade relativa e envia para o fim
+    quem não tem código.
+
+    O campo codigo_antiguidade_relativa é decimal, por isso NÃO pode
+    ser comparado com string vazia (""). A falta de código é tratada
+    apenas com isnull=True.
+    """
+    return queryset.annotate(
+        codigo_antiguidade_em_falta=Case(
+            When(
+                user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa__isnull=True,
+                then=Value(1),
+            ),
+            default=Value(0),
+            output_field=IntegerField(),
+        )
+    ).order_by(
+        "codigo_antiguidade_em_falta",
+        "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        "apelido_em_uso",
+        "nome",
+    )
 
 
 # Administração - Pessoas - Lista
@@ -53,18 +79,18 @@ def admin_pessoas_vinculadas_lista(request):
         "user__pessoa_vinculada_colocacao__subunidade",
         "user__pessoa_vinculada_carreira_qualificacao",
         "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
-    ).order_by(
-        "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
-        "apelido_em_uso",
-        "nome",
     )
+
+    pessoas_vinculadas_base = _ordenar_pessoas_vinculadas_por_antiguidade(pessoas_vinculadas_base)
 
     pessoas_vinculadas_filter = PessoasVinculadasFilter(
         request.GET,
         queryset=pessoas_vinculadas_base
     )
 
-    pessoas_vinculadas = pessoas_vinculadas_filter.qs
+    pessoas_vinculadas = _ordenar_pessoas_vinculadas_por_antiguidade(
+        pessoas_vinculadas_filter.qs
+    )
 
     context = {
         "pessoas_vinculadas": pessoas_vinculadas,
@@ -122,10 +148,7 @@ def admin_pessoas_vinculadas_lista_global(request):
             nome__icontains=pesquisa_nome
         )
 
-    pessoas_vinculadas = pessoas_vinculadas.order_by(
-        "apelido_em_uso",
-        "nome",
-    )
+    pessoas_vinculadas = _ordenar_pessoas_vinculadas_por_antiguidade(pessoas_vinculadas)
 
     total_pessoas_vinculadas = pessoas_vinculadas_base.count()
     nr_pessoas_vinculadas = pessoas_vinculadas.count()
@@ -165,7 +188,10 @@ def admin_pessoas_vinculadas_lista_be(request):
     be = 1
     pessoas_vinculadas = PessoaVinculada.objects.filter(
         Q(conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BE"))
+        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BE")
+    )
+
+    pessoas_vinculadas_base = _ordenar_pessoas_vinculadas_por_antiguidade(pessoas_vinculadas_base)
 
     pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
 
@@ -182,7 +208,11 @@ def admin_pessoas_vinculadas_lista_be(request):
 @user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
 def admin_pessoas_vinculadas_lista_ca(request):
     ca = 1
-    pessoas_vinculadas = PessoaVinculada.objects.filter(Q(conta_administrativa=True))
+    pessoas_vinculadas = PessoaVinculada.objects.filter(
+        Q(conta_administrativa=True)
+    )
+
+    pessoas_vinculadas_base = _ordenar_pessoas_vinculadas_por_antiguidade(pessoas_vinculadas_base)
 
     pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
 
@@ -828,7 +858,41 @@ def base_dados_integridade(request):
 @login_required(login_url="/login/")
 @user_passes_test(admin_adicionar_pessoas_nao_vinculadas, login_url='/acesso_negado/')
 def pessoas_nao_vinculadas_lista(request):
-    lista = PessoaNaoVinculada.objects.all()
+    """
+    Ordenação da lista de Pessoas Não Vinculadas:
+
+    1. Primeiro pela situação geral temporária:
+       - Militar
+       - Civil
+       - Sem situação geral no fim
+
+    2. Depois pela ordem do posto/categoria civil:
+       - PessoaNaoVinculada.posto_categoria_civil.ordem
+       - Quem não tem posto/categoria civil vai para o fim dentro da sua situação geral
+
+    3. Depois por ordem alfabética do nome.
+    """
+    lista = PessoaNaoVinculada.objects.all().select_related(
+        "posto_categoria_civil",
+        "pronome_tratamento",
+    ).annotate(
+        situacao_geral_ordem=Case(
+            When(situacao_geral_temp="Militar", then=Value(0)),
+            When(situacao_geral_temp="Civil", then=Value(1)),
+            default=Value(2),
+            output_field=IntegerField(),
+        ),
+        posto_categoria_civil_em_falta=Case(
+            When(posto_categoria_civil__ordem__isnull=True, then=Value(1)),
+            default=Value(0),
+            output_field=IntegerField(),
+        ),
+    ).order_by(
+        "situacao_geral_ordem",
+        "posto_categoria_civil_em_falta",
+        "posto_categoria_civil__ordem",
+        "nome",
+    )
 
     context = {
         "lista": lista,
