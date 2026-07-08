@@ -1369,3 +1369,92 @@ class PlanoGeralManutencaoUnidadeExecucaoRelatorioForm(forms.ModelForm):
             execucao.save()
 
         return execucao
+
+
+from django import forms
+from django.core.exceptions import ValidationError
+
+from modulos.unidade.models import ServicoDiarioPUC
+from modulos.administracao.models import EscalasServico, SeccaoGrupo
+
+
+class ServicoDiarioPUCForm(forms.ModelForm):
+    acoes = forms.ModelMultipleChoiceField(
+        queryset=EscalasServico.objects.none(),
+        required=True,
+        widget=forms.CheckboxSelectMultiple,
+        label='Ação / Escala de Serviço'
+    )
+
+    class Meta:
+        model = ServicoDiarioPUC
+        fields = [
+            'seccao_grupo',
+            'assunto',
+            'acoes',
+            'descricao',
+            'data_hora_inicio',
+            'data_hora_fim',
+        ]
+
+        widgets = {
+            'seccao_grupo': forms.Select(attrs={
+                'class': 'form-control puc-input'
+            }),
+            'assunto': forms.TextInput(attrs={
+                'class': 'form-control puc-input',
+                'placeholder': 'Assunto da PUC'
+            }),
+            'descricao': forms.Textarea(attrs={
+                'class': 'form-control puc-input',
+                'rows': 4,
+                'placeholder': 'Descrição / informação complementar'
+            }),
+            'data_hora_inicio': forms.TextInput(attrs={
+                'class': 'form-control puc-input js-puc-datetime',
+                'placeholder': 'dd/mm/aaaa hh:mm',
+                'autocomplete': 'off'
+            }),
+            'data_hora_fim': forms.TextInput(attrs={
+                'class': 'form-control puc-input js-puc-datetime',
+                'placeholder': 'dd/mm/aaaa hh:mm',
+                'autocomplete': 'off'
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        self.fields['seccao_grupo'].queryset = SeccaoGrupo.objects.all().order_by('ordem', 'nome')
+
+        self.fields['acoes'].queryset = (
+            EscalasServico.objects
+            .filter(
+                ativa=True,
+                espelho_os=True,
+                tipo_servico__nome='Serviço Interno'
+            )
+            .order_by('ordem', 'nome')
+        )
+
+        self.fields['data_hora_inicio'].input_formats = [
+            '%d/%m/%Y %H:%M',
+            '%Y-%m-%dT%H:%M',
+            '%Y-%m-%d %H:%M',
+        ]
+
+        self.fields['data_hora_fim'].input_formats = [
+            '%d/%m/%Y %H:%M',
+            '%Y-%m-%dT%H:%M',
+            '%Y-%m-%d %H:%M',
+        ]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        data_hora_inicio = cleaned_data.get('data_hora_inicio')
+        data_hora_fim = cleaned_data.get('data_hora_fim')
+
+        if data_hora_inicio and data_hora_fim and data_hora_fim < data_hora_inicio:
+            raise ValidationError('A data/hora de fim não pode ser anterior à data/hora de início.')
+
+        return cleaned_data

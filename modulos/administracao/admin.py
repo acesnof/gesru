@@ -20,6 +20,8 @@ admin.site.register(ArtigosPassaportes)
 admin.site.register(ArtigosFaltasCivis)
 admin.site.register(SituacoesDiarias)
 
+admin.site.register(SeccaoGrupo)
+
 admin.site.register(IndicacoesParaMarcarFerias)
 
 admin.site.register(IntrevaloParaMarcarFerias)

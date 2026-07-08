@@ -2,7 +2,7 @@ from django.urls import path
 
 from modulos.unidade.v_views import views_unidade, views_unidade_gestao_alojamentos, views_unidade_gestao_alojamentos_messe_sargentos, \
     views_unidade_gestao_alojamentos_messe_oficiais, views_unidade_gestao_alojamentos_caserna_ctm, views_unidade_gestao_alojamentos_caserna_n8, \
-    views_unidade_gestao_alojamentos_caserna_ccs, views_unidade_gestao_alojamentos_caserna_ctmap, views_unidade_reuniao_comando, views_unidade_cadeia_comando, views_unidade_requisicoes, views_unidade_atividades_pendentes, views_unidade_pgmun, views_unidade_registo_analise
+    views_unidade_gestao_alojamentos_caserna_ccs, views_unidade_gestao_alojamentos_caserna_ctmap, views_unidade_reuniao_comando, views_unidade_cadeia_comando, views_unidade_requisicoes, views_unidade_atividades_pendentes, views_unidade_pgmun, views_unidade_registo_analise, views_unidade_servico_diario
 from modulos.unidade.v_views import views_unidade_gestao_parque_informatico as v
 from modulos.unidade.v_views import views_unidade_gestao_eventos_tarefas
 
@@ -1169,4 +1169,65 @@ urlpatterns = [
     path("registo_analise/limpezas/api/compartimentos/", views_unidade_registo_analise.api_compartimentos_dados, name="api_compartimentos_dados"),
     path("registo_analise/limpezas/api/funcionarios/", views_unidade_registo_analise.api_funcionarios_dados, name="api_funcionarios_dados"),
     path("registo_analise/limpezas/exportar/", views_unidade_registo_analise.exportar_limpezas_excel, name="exportar_limpezas_excel"),
+
+    # SERVIÇO DIÁRIO
+    path(
+        "servico_diario/",
+        views_unidade_servico_diario.unidade_servico_diario_dashboard,
+        name="unidade_servico_diario_dashboard"
+    ),
+
+    path(
+        "servico_diario/puc/",
+        views_unidade_servico_diario.unidade_servico_diario_puc,
+        name="unidade_servico_diario_puc"
+    ),
+
+    path(
+        "servico_diario/puc/tabela/",
+        views_unidade_servico_diario.unidade_servico_diario_puc_tabela,
+        name="unidade_servico_diario_puc_tabela"
+    ),
+
+    path(
+        "servico_diario/puc/modal/",
+        views_unidade_servico_diario.unidade_servico_diario_puc_modal,
+        name="unidade_servico_diario_puc_modal"
+    ),
+
+    path(
+        "servico_diario/puc/<int:puc_id>/modal/",
+        views_unidade_servico_diario.unidade_servico_diario_puc_modal,
+        name="unidade_servico_diario_puc_editar_modal"
+    ),
+
+    path(
+        "servico_diario/puc/guardar/",
+        views_unidade_servico_diario.unidade_servico_diario_puc_guardar,
+        name="unidade_servico_diario_puc_guardar"
+    ),
+
+    path(
+        "servico_diario/puc/<int:puc_id>/guardar/",
+        views_unidade_servico_diario.unidade_servico_diario_puc_guardar,
+        name="unidade_servico_diario_puc_editar_guardar"
+    ),
+
+    path(
+        "servico_diario/puc/<int:puc_id>/apagar/modal/",
+        views_unidade_servico_diario.unidade_servico_diario_puc_apagar_modal,
+        name="unidade_servico_diario_puc_apagar_modal"
+    ),
+
+    path(
+        "servico_diario/puc/<int:puc_id>/apagar/",
+        views_unidade_servico_diario.unidade_servico_diario_puc_apagar,
+        name="unidade_servico_diario_puc_apagar"
+    ),
+
+    path(
+        "servico_diario/puc/anexo/<int:anexo_id>/apagar/",
+        views_unidade_servico_diario.unidade_servico_diario_puc_anexo_apagar,
+        name="unidade_servico_diario_puc_anexo_apagar"
+    ),
 ]

@@ -2564,3 +2564,135 @@ class ListaTelefonica(models.Model):
 
 
 auditlog.register(ListaTelefonica)
+
+
+# =========================================================
+# Serviço Diário - Ponto Único de Contacto
+# =========================================================
+
+class ServicoDiarioPUC(models.Model):
+    class Meta:
+        ordering = ['-data_hora_inicio', '-id']
+        verbose_name = 'Serviço Diário - Ponto Único de Contacto'
+        verbose_name_plural = 'Serviço Diário - Pontos Únicos de Contacto'
+
+    entidade = models.ForeignKey(
+        PessoaVinculada,
+        null=True,
+        blank=True,
+        related_name='servico_diario_pucs_registados',
+        verbose_name='Entidade',
+        on_delete=models.SET_NULL
+    )
+
+    seccao_grupo = models.ForeignKey(
+        SeccaoGrupo,
+        null=True,
+        blank=False,
+        related_name='servico_diario_pucs',
+        verbose_name='Secção/Grupo',
+        on_delete=models.SET_NULL
+    )
+
+    assunto = models.CharField(
+        max_length=255,
+        null=True,
+        blank=False,
+        verbose_name='Assunto'
+    )
+
+    acoes = models.ManyToManyField(
+        EscalasServico,
+        blank=False,
+        related_name='servico_diario_pucs',
+        verbose_name='Ação/Escala de Serviço'
+    )
+
+    descricao = models.TextField(
+        null=True,
+        blank=True,
+        verbose_name='Descrição'
+    )
+
+    data_hora_inicio = models.DateTimeField(
+        null=True,
+        blank=False,
+        verbose_name='Início'
+    )
+
+    data_hora_fim = models.DateTimeField(
+        null=True,
+        blank=False,
+        verbose_name='Fim'
+    )
+
+    criado_em = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Criado em'
+    )
+
+    atualizado_em = models.DateTimeField(
+        auto_now=True,
+        verbose_name='Atualizado em'
+    )
+
+    def __str__(self):
+        return '{} - {}'.format(self.assunto, self.data_hora_inicio)
+
+    @property
+    def em_vigor(self):
+        if not self.data_hora_fim:
+            return False
+        return timezone.now() <= self.data_hora_fim
+
+    @property
+    def entidade_identificacao(self):
+        if self.entidade:
+            return self.entidade.nim_posto_forma_arma_primeiro_e_ultimo_nome
+        return '—'
+
+    @property
+    def acoes_texto(self):
+        return '; '.join([acao.nome for acao in self.acoes.all()])
+
+
+auditlog.register(ServicoDiarioPUC)
+
+
+class ServicoDiarioPUCAnexo(models.Model):
+    class Meta:
+        ordering = ['id']
+        verbose_name = 'Serviço Diário - PUC - Anexo'
+        verbose_name_plural = 'Serviço Diário - PUC - Anexos'
+
+    puc = models.ForeignKey(
+        ServicoDiarioPUC,
+        related_name='anexos',
+        verbose_name='PUC',
+        on_delete=models.CASCADE
+    )
+
+    ficheiro = models.FileField(
+        upload_to='files_unidade_servico_diario_puc/',
+        null=True,
+        blank=False,
+        verbose_name='Anexo'
+    )
+
+    nome_original = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name='Nome original'
+    )
+
+    criado_em = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Criado em'
+    )
+
+    def __str__(self):
+        return self.nome_original or str(self.ficheiro)
+
+
+auditlog.register(ServicoDiarioPUCAnexo)

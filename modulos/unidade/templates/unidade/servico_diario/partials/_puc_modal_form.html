@@ -1,0 +1,178 @@
+<form method="post"
+      enctype="multipart/form-data"
+      id="formPUC"
+      action="{% if puc %}{% url 'unidade_servico_diario_puc_editar_guardar' puc.id %}{% else %}{% url 'unidade_servico_diario_puc_guardar' %}{% endif %}">
+
+    {% csrf_token %}
+
+    <div class="puc-modal-header">
+        <div class="puc-modal-header-icon">
+            {% if puc %}
+                <i class="fa-solid fa-pen-to-square"></i>
+            {% else %}
+                <i class="fa-solid fa-plus"></i>
+            {% endif %}
+        </div>
+
+        <div class="puc-modal-header-title">
+            <h4>
+                {% if puc %}
+                    EDITAR PUC
+                {% else %}
+                    ADICIONAR PUC
+                {% endif %}
+            </h4>
+            <small>
+                {% if puc %}
+                    Atualização da informação do Ponto Único de Contacto.
+                {% else %}
+                    Registo de nova informação para condução do serviço diário.
+                {% endif %}
+            </small>
+        </div>
+
+        <button type="button" class="puc-modal-close" data-dismiss="modal" title="Fechar">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <div class="modal-body puc-modal-body">
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="form-group">
+                    <label>Secção/Grupo <span class="text-danger">*</span></label>
+                    {{ form.seccao_grupo }}
+                    {% if form.seccao_grupo.errors %}
+                        <small class="text-danger">{{ form.seccao_grupo.errors }}</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="form-group">
+                    <label>Assunto <span class="text-danger">*</span></label>
+                    {{ form.assunto }}
+                    {% if form.assunto.errors %}
+                        <small class="text-danger">{{ form.assunto.errors }}</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Ação / Escala de Serviço <span class="text-danger">*</span></label>
+
+            <div class="puc-checkbox-panel">
+                <div class="row">
+                    {% for checkbox in form.acoes %}
+                        <div class="col-lg-4 col-md-6" style="margin-bottom: 7px;">
+                            <label class="puc-checkbox-label">
+                                {{ checkbox.tag }}
+                                {{ checkbox.choice_label }}
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% if form.acoes.errors %}
+                <small class="text-danger">{{ form.acoes.errors }}</small>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label>Descrição</label>
+            {{ form.descricao }}
+            {% if form.descricao.errors %}
+                <small class="text-danger">{{ form.descricao.errors }}</small>
+            {% endif %}
+        </div>
+
+        <div class="row">
+            <div class="col-lg-6">
+                <div class="form-group">
+                    <label>Data/Hora Início <span class="text-danger">*</span></label>
+                    {{ form.data_hora_inicio }}
+                    {% if form.data_hora_inicio.errors %}
+                        <small class="text-danger">{{ form.data_hora_inicio.errors }}</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="form-group">
+                    <label>Data/Hora Fim <span class="text-danger">*</span></label>
+                    {{ form.data_hora_fim }}
+                    {% if form.data_hora_fim.errors %}
+                        <small class="text-danger">{{ form.data_hora_fim.errors }}</small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Anexos</label>
+
+            <input type="file"
+                   name="anexos"
+                   id="id_anexos"
+                   class="form-control"
+                   multiple>
+
+            <small class="text-muted">
+                Podes selecionar vários ficheiros ao mesmo tempo. Aceita imagens, PDF, Word, Excel, PowerPoint e outros documentos.
+            </small>
+        </div>
+
+        {% if puc and puc.anexos.all %}
+            <div class="form-group">
+                <label>Anexos atuais</label>
+
+                <div class="puc-current-files">
+                    {% for anexo in puc.anexos.all %}
+                        <div class="puc-current-file-line">
+                            <a href="{{ anexo.ficheiro.url }}"
+                               target="_blank"
+                               class="text-navy"
+                               title="{{ anexo.nome_original|default:'Anexo' }}">
+                                <i class="fa-solid fa-paperclip"></i>
+                                Anexo {{ forloop.counter|stringformat:"02d" }}
+                            </a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+
+        {% if puc %}
+            <div class="alert alert-info puc-modal-timestamp">
+                <i class="fa-solid fa-clock"></i>
+                Criado em {{ puc.criado_em|date:"d/m/Y H:i" }} |
+                Última atualização em {{ puc.atualizado_em|date:"d/m/Y H:i" }}
+            </div>
+        {% endif %}
+
+    </div>
+
+    <div class="modal-footer puc-modal-footer">
+        <button type="button" class="btn btn-white" data-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i> Fechar
+        </button>
+
+        <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-floppy-disk"></i>
+            {% if puc %}
+                Gravar Alteração
+            {% else %}
+                Gravar PUC
+            {% endif %}
+        </button>
+    </div>
+</form>

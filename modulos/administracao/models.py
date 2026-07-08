@@ -1693,3 +1693,20 @@ class TiposAlteracaoIndividual(models.Model):
 
     def __str__(self):
         return '{}'.format(self.nome)
+
+
+class SeccaoGrupo(models.Model):
+    class Meta:
+        ordering = ['ordem']
+        verbose_name = 'Militar - Secção/Grupo da Unidade'
+        verbose_name_plural = 'Militar - Secções/Grupos da Unidade'
+
+    nome = models.CharField(max_length=255, null=True, blank=True, verbose_name='Nome')
+    abreviatura = models.CharField(max_length=255, null=True, blank=False, verbose_name='Abreviatura')
+    ordem = models.PositiveIntegerField(null=True, blank=False, verbose_name="Ordem")
+
+    def __str__(self):
+        return '{}'.format(self.nome)
+
+
+auditlog.register(SeccaoGrupo)
