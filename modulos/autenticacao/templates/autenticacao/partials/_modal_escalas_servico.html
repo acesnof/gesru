@@ -1,0 +1,123 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<div class="modal-body inicio-modal-body inicio-escalas-body">
+
+    {% if infoboard_escalas_manutencao %}
+        <div class="inicio-escalas-alerta">
+            <div class="inicio-escalas-alerta-icon">
+                <i class="fa fa-exclamation-triangle"></i>
+            </div>
+            <div>
+                <div class="inicio-escalas-alerta-title">Escalas em manutenção</div>
+                <div class="inicio-escalas-alerta-text">
+                    Não foi possível carregar corretamente o ficheiro das escalas de serviço.
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if infoboard_escalas_servico %}
+        <div class="inicio-escalas-tabs-wrap">
+            <div class="inicio-escalas-tabs">
+                {% for escala in infoboard_escalas_servico %}
+                    <button type="button"
+                            class="inicio-escala-tab inicio-escala-tab-{{ escala.tipo }} {% if forloop.first %}active{% endif %}"
+                            data-escala-target="inicio-escala-painel-{{ escala.id }}">
+                        <span class="inicio-escala-tab-name">{{ escala.nome }}</span>
+                        <span class="inicio-escala-tab-pos">Pos. {{ escala.posicao }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="inicio-escalas-content">
+            {% for escala in infoboard_escalas_servico %}
+                <div id="inicio-escala-painel-{{ escala.id }}"
+                     class="inicio-escala-painel {% if forloop.first %}active{% endif %}">
+
+                    <div class="inicio-escala-card">
+                        <div class="inicio-escala-card-header inicio-escala-{{ escala.tipo }}">
+                            <div>
+                                <h3>{{ escala.nome|upper }}</h3>
+                                <span>{{ escala.abreviatura }}</span>
+                            </div>
+
+                            <div class="inicio-escala-badge">
+                                {% if escala.tipo == "oficiais" %}
+                                    Oficiais
+                                {% elif escala.tipo == "sargentos" %}
+                                    Sargentos
+                                {% elif escala.tipo == "pracas" %}
+                                    Praças
+                                {% else %}
+                                    Serviço
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="table-responsive inicio-escala-table-wrap">
+                            <table class="table table-bordered inicio-escala-table">
+                                <thead>
+                                    <tr>
+                                        <th class="inicio-escala-data">Data</th>
+                                        <th>Efetivo</th>
+                                        <th>Reserva</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for linha in escala.linhas %}
+                                        <tr class="{% if linha.ar %}inicio-escala-ar{% else %}inicio-escala-an{% endif %}">
+                                            <td class="inicio-escala-data">
+                                                {{ linha.data|date:"dMy"|default_if_none:"" }}
+                                            </td>
+                                            <td>
+                                                {{ linha.efetivo|default_if_none:"" }}
+                                            </td>
+                                            <td>
+                                                {{ linha.reserva|default_if_none:"" }}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="inicio-escala-legenda">
+                            <span>
+                                <i class="inicio-legenda-box inicio-legenda-an"></i>
+                                Dia normal
+                            </span>
+                            <span>
+                                <i class="inicio-legenda-box inicio-legenda-ar"></i>
+                                Fim de semana / feriado
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="inicio-escalas-empty">
+            <i class="fa fa-clipboard-list"></i>
+            <h4>Sem escalas disponíveis</h4>
+            <p>Não existem escalas ativas configuradas para aparecer no Infoboard.</p>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    $(document).ready(function () {
+        $(document).off('click', '#escalas_servico .inicio-escala-tab').on('click', '#escalas_servico .inicio-escala-tab', function () {
+            var modal = $('#escalas_servico');
+            var target = $(this).data('escala-target');
+
+            modal.find('.inicio-escala-tab').removeClass('active');
+            $(this).addClass('active');
+
+            modal.find('.inicio-escala-painel').removeClass('active');
+            modal.find('#' + target).addClass('active');
+        });
+    });
+</script>

@@ -91,4 +91,16 @@ urlpatterns = [
 
     path('lista_telefonica/', views.lista_telefonica, name='lista_telefonica'),
     path('logout/', views.autenticacao_logout, name='autenticacao_logout'),
+
+
+    path(
+        "lista_telefonica/pdf/",
+        views.autenticacao_lista_telefonica_pdf,
+        name="autenticacao_lista_telefonica_pdf"
+    ),
+    path(
+        "lista_telefonica/atualizar/",
+        views.autenticacao_lista_telefonica_atualizar,
+        name="autenticacao_lista_telefonica_atualizar"
+    ),
 ]

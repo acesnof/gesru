@@ -1,3 +1,5 @@
+import os
+from datetime import datetime
 from django.urls import reverse
 from django.http import HttpResponseRedirect
 from django.contrib.auth import authenticate, login, logout
@@ -12,9 +14,23 @@ from modulos.gestao.forms import SOISEstadoPameexForm, SOISEstadoAlertaForm, Cad
 from django.contrib import messages
 from modulos.gestao.decorators import *
 from django.shortcuts import get_object_or_404, render
-from django.http import JsonResponse
+from django.http import JsonResponse, FileResponse, Http404
 from django.utils.html import escape
+from django.views.decorators.clickjacking import xframe_options_sameorigin
+from modulos.infoboard.v_views.visualizacao_views import get_infoboard_escalas_servico_context
+from modulos.unidade.models import ListaTelefonica
 
+
+
+def _inicio_lista_telefonica_context():
+    """
+    Devolve a última lista telefónica carregada.
+    É usada em todas as vistas que renderizam o template inicio.html,
+    para o modal estar sempre disponível.
+    """
+    return {
+        "lista_telefonica": ListaTelefonica.objects.order_by("-data", "-id").first()
+    }
 
 # Início
 
@@ -26,6 +42,37 @@ def autenticacao_index(request):
 
 def autenticacao_acesso_negado(request):
     return render(request, "autenticacao/acesso_negado.html")
+
+
+
+def _inicio_adicionar_contexto_escalas(context):
+    """
+    Adiciona ao contexto da página inicial as escalas que estão a ser
+    usadas no Infoboard.
+
+    A página inicial é renderizada por várias views. Como o modal das
+    escalas existe sempre no template inicio.html, esta função garante
+    que o modal fica preenchido em todas elas.
+    """
+    escalas_context = get_infoboard_escalas_servico_context()
+    context.update(escalas_context)
+    return context
+
+
+def _inicio_adicionar_contexto_base(context):
+    """
+    Contexto comum necessário para o template inicio.html.
+    Inclui escalas do Infoboard e a última lista telefónica.
+    """
+    context = _inicio_adicionar_contexto_escalas(context)
+    context.update(_inicio_lista_telefonica_context())
+    return context
+
+
+
+
+def _inicio_user_admin_administradores(user):
+    return user.groups.filter(name="ADMIN Administradores").exists()
 
 
 def autenticacao_login(request):
@@ -104,6 +151,12 @@ def autenticacao_inicio(request):
         "entidade_cmdt": entidade_cmdt,
     }
 
+    context = _inicio_adicionar_contexto_escalas(context)
+
+    context.update(_inicio_lista_telefonica_context())
+
+    context = _inicio_adicionar_contexto_base(context)
+
     return render(request, "autenticacao/inicio.html", context)
 
 
@@ -169,6 +222,12 @@ def autenticacao_inicio_gestao_ausencias_lista(request):
         "aniversarios": aniversarios,
     }
 
+    context = _inicio_adicionar_contexto_escalas(context)
+
+    context.update(_inicio_lista_telefonica_context())
+
+    context = _inicio_adicionar_contexto_base(context)
+
     return render(request, "autenticacao/inicio.html", context)
 
 
@@ -233,6 +292,12 @@ def autenticacao_inicio_gestao_ausencias_lista_global(request):
         "aniversarios": aniversarios,
         "ausencias_lista_global": ausencias_lista_global,
     }
+
+    context = _inicio_adicionar_contexto_escalas(context)
+
+    context.update(_inicio_lista_telefonica_context())
+
+    context = _inicio_adicionar_contexto_base(context)
 
     return render(request, "autenticacao/inicio.html", context)
 
@@ -306,6 +371,12 @@ def autenticacao_inicio_gestao_ausencias_adicionar(request):
         "aniversarios": aniversarios,
     }
 
+    context = _inicio_adicionar_contexto_escalas(context)
+
+    context.update(_inicio_lista_telefonica_context())
+
+    context = _inicio_adicionar_contexto_base(context)
+
     return render(request, "autenticacao/inicio.html", context)
 
 
@@ -377,6 +448,12 @@ def autenticacao_inicio_gestao_ausencias_editar(request, pk=None):
         "entidade_cmdt": entidade_cmdt,
         "aniversarios": aniversarios,
     }
+
+    context = _inicio_adicionar_contexto_escalas(context)
+
+    context.update(_inicio_lista_telefonica_context())
+
+    context = _inicio_adicionar_contexto_base(context)
 
     return render(request, "autenticacao/inicio.html", context)
 
@@ -472,6 +549,12 @@ def autenticacao_inicio_cadeia_comando_editar(request, pk=None):
         "aniversarios": aniversarios,
     }
 
+    context = _inicio_adicionar_contexto_escalas(context)
+
+    context.update(_inicio_lista_telefonica_context())
+
+    context = _inicio_adicionar_contexto_base(context)
+
     return render(request, "autenticacao/inicio.html", context)
 
 
@@ -540,6 +623,12 @@ def autenticacao_inicio_estado_alerta_editar(request, pk=None):
         "entidade_cmdt": entidade_cmdt,
         "aniversarios": aniversarios,
     }
+
+    context = _inicio_adicionar_contexto_escalas(context)
+
+    context.update(_inicio_lista_telefonica_context())
+
+    context = _inicio_adicionar_contexto_base(context)
 
     return render(request, "autenticacao/inicio.html", context)
 
@@ -610,13 +699,51 @@ def autenticacao_inicio_pameex_editar(request, pk=None):
         "aniversarios": aniversarios,
     }
 
+    context = _inicio_adicionar_contexto_escalas(context)
+
+    context.update(_inicio_lista_telefonica_context())
+
+    context = _inicio_adicionar_contexto_base(context)
+
     return render(request, "autenticacao/inicio.html", context)
 
 
 @login_required(login_url="/login/")
 def lista_telefonica(request):
-    context = {}
-    return render(request, "autenticacao/lista_telefonica.html", context)
+    """
+    Rota antiga mantida por compatibilidade.
+    A lista telefónica passou a abrir em modal na página inicial.
+    """
+    return HttpResponseRedirect(reverse("autenticacao_inicio"))
+
+
+@login_required(login_url="/login/")
+@xframe_options_sameorigin
+def autenticacao_lista_telefonica_pdf(request):
+    """
+    Devolve o PDF da lista telefónica para ser apresentado dentro do modal.
+    A resposta permite visualização em iframe na própria aplicação.
+    """
+    lista = ListaTelefonica.objects.order_by("-data", "-id").first()
+
+    if not lista or not lista.lista:
+        raise Http404("Lista telefónica não encontrada.")
+
+    try:
+        file_handle = lista.lista.open("rb")
+    except Exception:
+        raise Http404("Ficheiro da lista telefónica não encontrado.")
+
+    filename = os.path.basename(lista.lista.name) or "lista_telefonica.pdf"
+
+    response = FileResponse(
+        file_handle,
+        content_type="application/pdf",
+        filename=filename,
+        as_attachment=False,
+    )
+    response["X-Frame-Options"] = "SAMEORIGIN"
+    return response
 
 
 from django.contrib.auth import logout
@@ -628,6 +755,67 @@ from django.views.decorators.http import require_POST
 def autenticacao_logout(request):
     logout(request)
     return redirect('autenticacao_index')
+
+
+
+@login_required(login_url="/login/")
+@user_passes_test(_inicio_user_admin_administradores, login_url='/acesso_negado/')
+def autenticacao_lista_telefonica_atualizar(request):
+    """
+    Substitui a lista telefónica da Unidade.
+    Só permite upload de ficheiros PDF.
+    Atualiza a data indicada no formulário.
+    """
+    if request.method != "POST":
+        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+
+    ficheiro = request.FILES.get("lista_telefonica")
+    data_lista_str = (request.POST.get("data") or "").strip()
+
+    if not ficheiro:
+        messages.error(request, "Tem de selecionar um ficheiro PDF.")
+        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+
+    if not ficheiro.name.lower().endswith(".pdf"):
+        messages.error(request, "A lista telefónica tem de ser um ficheiro PDF.")
+        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+
+    content_type = getattr(ficheiro, "content_type", "")
+    content_types_pdf_aceites = ["", "application/pdf", "application/octet-stream", "binary/octet-stream"]
+    if content_type not in content_types_pdf_aceites:
+        messages.error(request, "O ficheiro selecionado não parece ser um PDF válido.")
+        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+
+    if not data_lista_str:
+        messages.error(request, "Tem de indicar a data da lista telefónica.")
+        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+
+    data_lista = None
+    for formato in ("%d/%m/%Y", "%Y-%m-%d"):
+        try:
+            data_lista = datetime.strptime(data_lista_str, formato).date()
+            break
+        except ValueError:
+            pass
+
+    if data_lista is None:
+        messages.error(request, "A data indicada não é válida. Use o formato dd/mm/aaaa.")
+        return HttpResponseRedirect(reverse("autenticacao_inicio"))
+
+    lista_telefonica = ListaTelefonica.objects.order_by("-data", "-id").first()
+
+    if lista_telefonica:
+        if lista_telefonica.lista:
+            lista_telefonica.lista.delete(save=False)
+    else:
+        lista_telefonica = ListaTelefonica()
+
+    lista_telefonica.lista = ficheiro
+    lista_telefonica.data = data_lista
+    lista_telefonica.save()
+
+    messages.success(request, "Lista telefónica atualizada com sucesso.")
+    return HttpResponseRedirect(reverse("autenticacao_inicio"))
 
 
 # =========================================================

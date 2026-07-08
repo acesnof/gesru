@@ -2457,8 +2457,8 @@ class PlanoGeralManutencaoUnidadeExecucaoAtualizacao(models.Model):
 
 auditlog.register(PlanoGeralManutencaoUnidadeExecucaoAtualizacao)
 
-
 from django.db import models
+
 
 class ImportLog(models.Model):
     export_date = models.DateTimeField()
@@ -2466,6 +2466,7 @@ class ImportLog(models.Model):
 
     class Meta:
         get_latest_by = 'imported_at'
+
 
 class AppUser(models.Model):
     id = models.UUIDField(primary_key=True)
@@ -2480,6 +2481,7 @@ class AppUser(models.Model):
     def __str__(self):
         return self.full_name or self.username
 
+
 class AppGroup(models.Model):
     id = models.UUIDField(primary_key=True)
     name = models.CharField(max_length=255)
@@ -2487,6 +2489,7 @@ class AppGroup(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class AppCompartment(models.Model):
     id = models.UUIDField(primary_key=True)
@@ -2500,6 +2503,7 @@ class AppCompartment(models.Model):
     def __str__(self):
         return self.name
 
+
 class AppTask(models.Model):
     id = models.UUIDField(primary_key=True)
     name = models.CharField(max_length=255)
@@ -2508,6 +2512,7 @@ class AppTask(models.Model):
 
     def __str__(self):
         return self.name
+
 
 class AppIndication(models.Model):
     id = models.UUIDField(primary_key=True)
@@ -2519,6 +2524,7 @@ class AppIndication(models.Model):
     created_at = models.DateTimeField()
     users = models.ManyToManyField(AppUser, related_name='indications')
     tasks = models.ManyToManyField(AppTask, related_name='indications')
+
 
 class AppCleaning(models.Model):
     id = models.UUIDField(primary_key=True)
@@ -2537,3 +2543,24 @@ class AppCleaning(models.Model):
         total_seconds = (self.end_time - self.start_time).total_seconds()
         effective_seconds = max(0, total_seconds - self.pause_duration_seconds)
         return round(effective_seconds / 60, 1)
+
+
+class ListaTelefonica(models.Model):
+    class Meta:
+        ordering = ['-data']
+        verbose_name = 'Ata da reunião do Comando'
+        verbose_name_plural = 'Atas das reuniões do Comando'
+
+    lista = models.FileField(upload_to='files_unidade_lista_telefonica/', null=True, blank=False, verbose_name='Lista Telefónica')
+
+    data = models.DateField(
+        null=True,
+        blank=False,
+        verbose_name='Data'
+    )
+
+    def __str__(self):
+        return 'Lista Telefónica da Unidade em {}'.format(self.data)
+
+
+auditlog.register(ListaTelefonica)
