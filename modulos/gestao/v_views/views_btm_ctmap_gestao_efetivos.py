@@ -158,7 +158,7 @@ GESTAO_EFETIVOS_CONFIG = {
         "cartoes": {
             "titulo_topo": "CCS/BTm",
             "subunidade_extenso": "Companhia de Comando e Serviços do Batalhão de Transmissões",
-            "logo": "img/logos/btm_logo.png",
+            "logo": "img/logos/ccs_btm_logo.png",
         },
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
@@ -189,7 +189,7 @@ GESTAO_EFETIVOS_CONFIG = {
         "cartoes": {
             "titulo_topo": "CTm",
             "subunidade_extenso": "Companhia de Transmissões",
-            "logo": "img/logos/btm_logo.png",
+            "logo": "img/logos/ctm_logo.png",
         },
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
@@ -220,7 +220,7 @@ GESTAO_EFETIVOS_CONFIG = {
         "cartoes": {
             "titulo_topo": "CTmAp",
             "subunidade_extenso": "Companhia de Transmissões de Apoio",
-            "logo": "img/logos/btm_logo.png",
+            "logo": "img/logos/ctmap_logo.png",
         },
         "breadcrumbs": [
             {"label": "Início", "url": "/inicio/"},
