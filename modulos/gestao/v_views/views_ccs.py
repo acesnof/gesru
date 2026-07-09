@@ -12,6 +12,12 @@ from django.utils.html import strip_tags
 from datetime import time
 from django.db.models import Prefetch
 from modulos.gestao.utils import *
+from datetime import datetime, timedelta
+from django.shortcuts import render
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.utils import timezone
+from django.db.models import Q
+from django.utils.html import format_html
 
 
 # INÍCIO
@@ -1322,22 +1328,7 @@ def ccs_carreira_jd_condecoracoes_apagar(request, pk=None, pkk=None):
     return HttpResponseRedirect(reverse("ccs_carreira_justica_disciplina", kwargs={'pk': pk}))
 
 
-# GESTÃO DE EFETIVOS
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
-def ccs_secretaria_gestao_efetivos(request):
-    return render(request, 'gestao/ccs/secretaria/gestao_efetivos/index.html')
-
-
 # SITUAÇÕES DIÁRIAS
-
-from datetime import datetime, timedelta
-from django.shortcuts import render
-from django.contrib.auth.decorators import login_required, user_passes_test
-from django.utils import timezone
-from django.db.models import Q
-from django.utils.html import format_html
 
 
 @login_required(login_url="/login/")

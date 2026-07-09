@@ -35,7 +35,6 @@ urlpatterns = [
     path('gestao/', include('modulos.gestao.u_urls.urls_em_sois')),
     path('gestao/', include('modulos.gestao.u_urls.urls_em_seclog')),
     path('gestao/', include('modulos.gestao.u_urls.urls_em_secform')),
-    path('gestao/', include('modulos.gestao.u_urls.urls_be')),
     path('gestao/', include('modulos.gestao.u_urls.urls_ccs')),
     path('gestao/', include('modulos.gestao.u_urls.urls_compge')),
     path('gestao/', include('modulos.gestao.u_urls.urls_btm')),

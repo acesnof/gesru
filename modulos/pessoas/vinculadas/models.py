@@ -13240,17 +13240,6 @@ class Reserva10(models.Model):
     def __str__(self):
         return '{}'.format(self.user)
 
-    def save(self, *args, **kwargs):
-        EAN = barcode.get_barcode_class('code128')
-        ean = EAN(f'{self.user.username}', writer=ImageWriter())
-        buffer = BytesIO()
-        ean.write(buffer)
-        self.barcode.save(f'{self.user.username}.png', File(buffer), save=False)
-        return super().save(*args, **kwargs)
-
-    def __str__(self):
-        return '{}'.format(self.user)
-
     @receiver(post_save, sender=User)
     def user_is_created(sender, instance, created, **kwargs):
         if created:

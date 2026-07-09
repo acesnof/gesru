@@ -1,0 +1,568 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Cartões de Arma - {{ titulo_topo }}</title>
+
+    {% include 'css.html' %}
+
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 8mm 8mm 8mm 8mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background-color: rgba(0, 0, 0, 0.10);
+            color: #111827;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11px;
+            padding-top: 58px;
+        }
+
+        .landscape_tit {
+            width: 100%;
+            margin: 0;
+            padding: 7px 18px 8px 18px;
+            border: none;
+            border-top: 3px solid #1ab394;
+            background: #f8f8f8;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+            overflow: visible;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 9999;
+        }
+
+        .barra-topo {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            gap: 12px;
+            align-items: center;
+            width: 100%;
+        }
+
+        .barra-titulo-principal {
+            display: block;
+            font-size: 13px;
+            font-weight: 900;
+            color: #111827;
+            line-height: 1.15;
+            text-transform: uppercase;
+        }
+
+        .barra-titulo-secundario {
+            display: block;
+            margin-top: 2px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #4b5563;
+            line-height: 1.15;
+        }
+
+        .barra-pesquisa {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-width: 0;
+        }
+
+        .label-filtro-cartoes {
+            margin: 0;
+            font-size: 10px;
+            font-weight: 900;
+            color: #111827;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .select-cartoes {
+            width: 420px;
+            max-width: 100%;
+        }
+
+        .barra-acoes {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+        }
+
+        .info-total {
+            font-size: 11px;
+            color: #4b5563;
+            white-space: nowrap;
+            margin-right: 6px;
+            font-weight: 700;
+        }
+
+        .btn-cartoes-barra {
+            height: 28px !important;
+            min-height: 28px !important;
+            font-size: 11px !important;
+            font-weight: 900 !important;
+            padding: 4px 9px !important;
+            border-radius: 3px !important;
+        }
+
+        .select2-container--default .select2-selection--single {
+            height: 28px !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 4px !important;
+            background: #ffffff !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 27px !important;
+            font-size: 12px !important;
+            font-weight: 700 !important;
+            color: #111827 !important;
+            padding-left: 9px !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 27px !important;
+        }
+
+        .landscape {
+            width: 210mm;
+            min-height: 297mm;
+            max-width: calc(100% - 30px);
+            margin: 28px auto;
+            padding: 8mm;
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+            background: #ffffff;
+            overflow: hidden;
+        }
+
+        .folha-cabecalho {
+            width: 100%;
+            margin-bottom: 5mm;
+            color: #111827;
+            text-align: center;
+        }
+
+        .folha-cabecalho h2,
+        .folha-cabecalho h3,
+        .folha-cabecalho h4 {
+            margin: 0;
+            padding: 1px 0;
+        }
+
+        .folha-cabecalho h2 {
+            font-size: 17px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .folha-cabecalho h3 {
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+        }
+
+        .folha-cabecalho h4 {
+            margin-top: 2px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #4b5563;
+        }
+
+        .cartoes-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            column-gap: 4mm;
+            row-gap: 4mm;
+            width: 100%;
+        }
+
+        .cartao-item {
+            width: 100%;
+            height: 48mm;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .cartao-item:nth-child(10n) {
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .cartao-arma {
+            width: 100%;
+            height: 100%;
+            border: 2px solid #000000;
+            background: #ffffff;
+            color: #000000;
+            display: grid;
+            grid-template-rows: 17mm 1fr;
+            overflow: hidden;
+        }
+
+        .cartao-topo {
+            display: grid;
+            grid-template-columns: 22mm 1fr;
+            border-bottom: 1px solid #000000;
+            min-height: 0;
+        }
+
+        .cartao-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2mm;
+            border-right: 1px solid #000000;
+        }
+
+        .cartao-logo img {
+            max-width: 17mm;
+            max-height: 14mm;
+            object-fit: contain;
+        }
+
+        .cartao-identidade {
+            display: grid;
+            grid-template-rows: auto auto 1fr;
+            align-items: center;
+            text-align: center;
+            padding: 1.5mm 2mm 1mm 2mm;
+            min-width: 0;
+        }
+
+        .cartao-unidade {
+            font-size: 9px;
+            line-height: 1.1;
+            font-weight: 900;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .cartao-subunidade {
+            font-size: 8px;
+            line-height: 1.1;
+            font-weight: 800;
+            margin-top: 0.5mm;
+            white-space: nowrap;
+        }
+
+        .barcode-box {
+            height: 7mm;
+            margin-top: 0.5mm;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .barcode-box img {
+            width: 52mm;
+            max-width: 100%;
+            height: 7mm;
+            object-fit: fill;
+            display: block;
+        }
+
+        .cartao-dados {
+            padding: 2mm;
+            display: grid;
+            grid-template-rows: repeat(4, 1fr);
+            gap: 1mm;
+            min-height: 0;
+        }
+
+        .linha-dado {
+            display: grid;
+            grid-template-columns: 20mm 1fr;
+            border: 1px solid #000000;
+            min-height: 0;
+        }
+
+        .linha-dado-label {
+            display: flex;
+            align-items: center;
+            padding: 0 1.5mm;
+            border-right: 1px solid #000000;
+            font-size: 9px;
+            font-weight: 900;
+            background: #f1f1f1;
+            text-transform: uppercase;
+        }
+
+        .linha-dado-valor {
+            display: flex;
+            align-items: center;
+            padding: 0 1.5mm;
+            font-size: 10px;
+            font-weight: 800;
+            line-height: 1.05;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .linha-dado-valor.nome {
+            font-size: 9px;
+        }
+
+        .linha-dado-valor.arma {
+            font-size: 9px;
+        }
+
+        .sem-dados {
+            text-align: center;
+            padding: 30px;
+            color: #6b7280;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+                margin: 0;
+                padding-top: 0;
+            }
+
+            #nao_imprimir {
+                display: none !important;
+            }
+
+            .landscape {
+                width: auto;
+                min-height: auto;
+                max-width: none;
+                margin: 0;
+                padding: 0;
+                border: none;
+                border-radius: 0;
+                box-shadow: none;
+                background: #ffffff;
+                overflow: visible;
+            }
+
+            .folha-cabecalho {
+                display: none;
+            }
+
+            .cartoes-grid {
+                column-gap: 4mm;
+                row-gap: 4mm;
+            }
+
+            .cartao-item {
+                height: 53mm;
+            }
+
+            .cartao-arma,
+            .linha-dado,
+            .linha-dado-label {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="landscape_tit" id="nao_imprimir">
+    <form method="GET" id="form-filtro-cartao">
+        <div class="barra-topo">
+
+            <div>
+                <span class="barra-titulo-principal">
+                    <i class="fa-solid fa-id-card"></i> Cartões de Arma
+                </span>
+                <span class="barra-titulo-secundario">
+                    {{ titulo_topo }} · Material atribuído
+                </span>
+            </div>
+
+            <div class="barra-pesquisa">
+                <label for="id_pessoa_id" class="label-filtro-cartoes">Militar:</label>
+
+                <select name="pessoa_id"
+                        id="id_pessoa_id"
+                        class="form-control input-sm select-cartoes">
+                    <option value="">Todos os militares da {{ titulo_topo }}</option>
+
+                    {% for pessoa in pessoas_dropdown %}
+                        <option value="{{ pessoa.user.id }}"
+                                {% if pessoa_selecionada_id == pessoa.user.id|stringformat:"s" %}selected{% endif %}>
+                            {{ pessoa.nim_posto_forma_arma_primeiro_e_ultimo_nome }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit" class="btn btn-primary btn-xs btn-cartoes-barra">
+                    <i class="fas fa-search"></i> Filtrar
+                </button>
+
+                <a title="Limpar"
+                   href="{{ url_limpar }}"
+                   class="btn btn-primary btn-outline btn-xs btn-cartoes-barra">
+                    <i class="fas fa-times"></i>
+                </a>
+            </div>
+
+            <div class="barra-acoes">
+                <span class="info-total">
+                    {{ total_cartoes }} cartão{% if total_cartoes != 1 %}ões{% endif %}
+                </span>
+
+                <button class="btn btn-success btn-xs btn-cartoes-barra"
+                        type="button"
+                        onclick="window.print();">
+                    <i class="fa fa-print"></i> Imprimir
+                </button>
+
+                <button class="btn btn-danger btn-xs btn-cartoes-barra"
+                        type="button"
+                        onclick="window.close();">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<div class="landscape">
+
+    <div class="folha-cabecalho">
+        <h2>Cartões de Arma</h2>
+        <h3>Regimento de Transmissões · {{ subunidade_extenso }}</h3>
+        <h4>Pré-visualização de impressão · 10 cartões por página</h4>
+    </div>
+
+    {% if pessoas_para_imprimir %}
+        <div class="cartoes-grid">
+            {% for pessoa_vinculada in pessoas_para_imprimir %}
+                <div class="cartao-item">
+                    <div class="cartao-arma">
+
+                        <div class="cartao-topo">
+                            <div class="cartao-logo">
+                                <img src="{% static logo_subunidade %}" alt="{{ titulo_topo }}">
+                            </div>
+
+                            <div class="cartao-identidade">
+                                <div class="cartao-unidade">
+                                    Regimento de Transmissões
+                                </div>
+
+                                <div class="cartao-subunidade">
+                                    {{ subunidade_extenso }}
+                                </div>
+
+                                <div class="barcode-box">
+                                    {% if pessoa_vinculada.codigo_barras_nim %}
+                                        <img src="{{ pessoa_vinculada.codigo_barras_nim }}"
+                                             alt="Código de barras {{ pessoa_vinculada.user.username }}">
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="cartao-dados">
+
+                            <div class="linha-dado">
+                                <div class="linha-dado-label">Posto</div>
+                                <div class="linha-dado-valor">
+                                    {% if pessoa_vinculada.posto_cartao_arma %}
+                                        {{ pessoa_vinculada.posto_cartao_arma }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="linha-dado">
+                                <div class="linha-dado-label">Nome</div>
+                                <div class="linha-dado-valor nome">
+                                    {% if pessoa_vinculada.nome_apelido_em_uso %}
+                                        {{ pessoa_vinculada.nome_apelido_em_uso }}
+                                    {% elif pessoa_vinculada.nome %}
+                                        {{ pessoa_vinculada.nome }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="linha-dado">
+                                <div class="linha-dado-label">NIM</div>
+                                <div class="linha-dado-valor">
+                                    {{ pessoa_vinculada.user.username }}
+                                </div>
+                            </div>
+
+                            <div class="linha-dado">
+                                <div class="linha-dado-label">Arma</div>
+                                <div class="linha-dado-valor arma">
+                                    {% if pessoa_vinculada.armas_cartao_texto %}
+                                        {{ pessoa_vinculada.armas_cartao_texto }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="sem-dados">
+            Sem cartões para mostrar.
+        </div>
+    {% endif %}
+
+</div>
+
+{% include 'js.html' %}
+
+<script>
+    $(document).ready(function () {
+        $("#id_pessoa_id").select2({
+            width: "resolve",
+            allowClear: false,
+            placeholder: "Pesquisar militar pelo NIM, posto ou nome",
+            language: {
+                noResults: function () {
+                    return "Sem resultados";
+                },
+                searching: function () {
+                    return "A pesquisar...";
+                }
+            }
+        });
+
+        $("#id_pessoa_id").on("change", function () {
+            $("#form-filtro-cartao").submit();
+        });
+    });
+</script>
+
+</body>
+</html>

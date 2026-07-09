@@ -150,22 +150,31 @@
     </style>
 
     <div id="wrapper">
-        {% include 'gestao/em/secpes/pessoal/gestao_efetivos/barra_lateral.html' %}
+
+        {% include barra_lateral_template %}
+
         <div id="page-wrapper" class="gray-bg dashbard-1">
+
             <div class="row border-bottom">
                 {% include 'cabecalho_principal.html' %}
             </div>
 
             <div class="row wrapper border-bottom white-bg page-heading">
                 <div class="col-lg-10">
-                    <h2>SECÇÃO DE PESSOAL</h2>
+                    <h2>{{ titulo_topo }}</h2>
+
                     <ol class="breadcrumb">
-                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/">Secção de Pessoal</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/">Pessoal</a></li>
-                        <li class="breadcrumb-item"><a href="/gestao/em/secpes/pessoal/gestao_efetivos/">Gestão de Efetivos</a></li>
-                        <li class="breadcrumb-item"><a href="#">Previsão do Efetivo</a></li>
+                        {% for item in breadcrumbs %}
+                            {% if item.url %}
+                                <li class="breadcrumb-item">
+                                    <a href="{{ item.url }}">{{ item.label }}</a>
+                                </li>
+                            {% else %}
+                                <li class="breadcrumb-item active">
+                                    <strong>Previsão do Efetivo</strong>
+                                </li>
+                            {% endif %}
+                        {% endfor %}
                     </ol>
                 </div>
                 <div class="col-lg-2"></div>
@@ -175,6 +184,7 @@
                 <div class="row">
                     <div class="col-lg-12">
                         <div class="ibox">
+
                             <div class="ibox-title" style="border-bottom: 1px solid rgba(0, 0, 0, 0.2)">
                                 <h4>
                                     PREVISÃO EFETIVO
@@ -197,6 +207,7 @@
 
                                     <div id="collapseFiltrosExtra" class="collapse" style="margin-top: 12px;">
                                         <div class="row">
+
                                             <div class="col-sm-2">
                                                 <div class="filtro-extra-genero">
                                                     <label>Género:</label>
@@ -221,11 +232,13 @@
                                                     {% endfor %}
                                                 </select>
                                             </div>
+
                                         </div>
                                     </div>
                                 </div>
 
                                 <div class="previsao-topo-filtro">
+
                                     <div class="previsao-topo-filtro-campo">
                                         <label for="id_data_hora">Data / Hora</label>
                                         <input
@@ -253,6 +266,7 @@
                                             {% endif %}
                                         </button>
                                     </div>
+
                                 </div>
 
                                 <div id="previsao-efetivo-lista">
@@ -268,6 +282,7 @@
             </div>
 
             {% include 'footer.html' %}
+
         </div>
     </div>
 
@@ -276,6 +291,10 @@
 
         function atualizarTextoBotaoModo() {
             const btn = $('#btn-toggle-modo');
+
+            if (!btn.length) {
+                return;
+            }
 
             if (modoPrevisao === 'nao_presentes') {
                 btn.html('<i class="fa fa-exchange"></i>&nbsp;Não Presentes');
@@ -291,24 +310,29 @@
         }
 
         function getCursosSelecionados() {
-            return $('#id_cursos').val() || [];
+            const campo = $('#id_cursos');
+            return campo.length ? (campo.val() || []) : [];
         }
 
         function getGeneroSelecionado() {
-            return $('#id_genero').val() || '';
+            const campo = $('#id_genero');
+            return campo.length ? (campo.val() || '') : '';
         }
 
         function carregarPrevisaoEfetivo() {
-            const dataHora = $('#id_data_hora').val();
+            const dataHora = $('#id_data_hora').val() || '';
             const cursosSelecionados = getCursosSelecionados();
             const generoSelecionado = getGeneroSelecionado();
+            const container = $('#previsao-efetivo-lista');
 
-            $('#previsao-efetivo-lista').html(
-                '<div class="text-center" style="padding: 30px 0;"><i class="fa fa-spinner fa-spin"></i> A carregar...</div>'
+            container.html(
+                '<div class="text-center" style="padding: 30px 0;">' +
+                '<i class="fa fa-spinner fa-spin"></i> A carregar...' +
+                '</div>'
             );
 
             $.ajax({
-                url: "{% url 'em_secpes_pessoal_gestao_efetivos_previsao_efetivo_lista' %}",
+                url: "{% url url_lista_name %}",
                 type: "GET",
                 traditional: true,
                 data: {
@@ -318,45 +342,78 @@
                     genero: generoSelecionado
                 },
                 success: function (response) {
-                    $('#previsao-efetivo-lista').html(response);
+                    container.html(response);
+
+                    if (typeof window.inicializarPrevisaoEfetivoLista === 'function') {
+                        window.inicializarPrevisaoEfetivoLista();
+                    }
                 },
-                error: function () {
-                    $('#previsao-efetivo-lista').html(
-                        '<div class="alert alert-danger">Ocorreu um erro ao carregar a previsão do efetivo.</div>'
+                error: function (xhr) {
+                    let detalhe = '';
+
+                    if (xhr && xhr.responseText) {
+                        detalhe = '<pre style="white-space: pre-wrap; max-height: 220px; overflow: auto; font-size: 11px; margin-top: 10px;">' +
+                            $('<div>').text(xhr.responseText.substring(0, 2500)).html() +
+                            '</pre>';
+                    }
+
+                    container.html(
+                        '<div class="alert alert-danger">' +
+                        '<strong>Ocorreu um erro ao carregar a previsão do efetivo.</strong>' +
+                        detalhe +
+                        '</div>'
                     );
                 }
             });
         }
 
+        function inicializarDatepickerPrevisao() {
+            const campo = $('#id_data_hora');
+
+            if (!campo.length) {
+                return;
+            }
+
+            if (typeof jQuery.datetimepicker !== 'undefined' && typeof campo.datetimepicker === 'function') {
+                jQuery.datetimepicker.setLocale('pt');
+
+                campo.datetimepicker({
+                    onGenerate: function () {
+                        jQuery(this).find('.xdsoft_date.xdsoft_weekend')
+                            .addClass('xdsoft_highlighted_fim_de_semana');
+                    },
+                    timepicker: true,
+                    lang: 'pt',
+                    step: 30,
+                    defaultSelect: false,
+                    format: "d/m/Y H:i",
+                    formatTime: "H:i",
+                    formatDate: "d/m/Y",
+                    dayOfWeekStart: 1,
+                    highlightedDates: [
+                        {% for feriado in feriados_anuais %}
+                            "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
+                        {% endfor %}
+                    ]
+                });
+            }
+        }
+
+        function inicializarSelect2Previsao() {
+            if (typeof $.fn.select2 === 'function') {
+                $('.filtro-cursos').select2({
+                    width: '100%',
+                    placeholder: "Selecionar cursos..."
+                });
+            }
+        }
+
         $(document).ready(function () {
-            jQuery.datetimepicker.setLocale('pt');
-            jQuery('#id_data_hora').datetimepicker({
-                onGenerate: function (ct) {
-                    jQuery(this).find('.xdsoft_date.xdsoft_weekend')
-                        .addClass('xdsoft_highlighted_fim_de_semana');
-                },
-                timepicker: true,
-                lang: 'pt',
-                step: 30,
-                defaultSelect: false,
-                format: "d/m/Y H:i",
-                formatTime: "H:i",
-                formatDate: "d/m/Y",
-                dayOfWeekStart: 1,
-                highlightedDates: [
-                    {% for feriado in feriados_anuais %}
-                        "{{ feriado.data|date:'d/m/Y' }},{{ feriado.descricao }},xdsoft_highlighted_feriado",
-                    {% endfor %}
-                ]
-            });
-
-            $('.filtro-cursos').select2({
-                width: '100%',
-                placeholder: "Selecionar cursos..."
-            });
-
+            inicializarDatepickerPrevisao();
+            inicializarSelect2Previsao();
             atualizarTextoBotaoModo();
             carregarPrevisaoEfetivo();
         });
     </script>
+
 {% endblock content %}
