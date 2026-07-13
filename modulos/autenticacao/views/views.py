@@ -524,6 +524,7 @@ def autenticacao_inicio_cadeia_comando_editar(request, pk=None):
     pameex = get_object_or_404(SOISEstadoPameex, id=1)
     cadeia_comando = get_object_or_404(CadeiaComando, id=pk)
     form = CadeiaComandoForm(request.POST or None, request.FILES or None, instance=cadeia_comando)
+    form = _inicio_configurar_form_cadeia_comando(form, request.user)
 
     if form.is_valid():
         instance = form.save(commit=False)
@@ -872,6 +873,18 @@ def _inicio_get_field(form, field_name):
     if field_name in form.fields:
         return form[field_name]
     return None
+
+
+def _inicio_configurar_form_cadeia_comando(form, user):
+    """
+    O campo ``ativo`` só pode ser visto e alterado por utilizadores do grupo
+    ADMIN Administradores. Para os restantes utilizadores, o campo é removido
+    do formulário antes da validação, impedindo também alterações forjadas no POST.
+    """
+    if not _inicio_user_admin_administradores(user):
+        form.fields.pop("ativo", None)
+
+    return form
 
 
 def _inicio_render_field(field, span_class="inicio-modal-field-span-6"):
@@ -1275,6 +1288,7 @@ def autenticacao_inicio_cadeia_comando_modal(request, pk):
     cadeia_comando = get_object_or_404(CadeiaComando, pk=pk)
 
     form = CadeiaComandoForm(instance=cadeia_comando)
+    form = _inicio_configurar_form_cadeia_comando(form, request.user)
 
     titulo = f"Editar {cadeia_comando.abreviatura}"
     subtitulo = "Atualização da função e militar associado na Cadeia de Comando."
@@ -1310,6 +1324,7 @@ def autenticacao_inicio_cadeia_comando_guardar(request, pk):
         request.FILES,
         instance=cadeia_comando
     )
+    form = _inicio_configurar_form_cadeia_comando(form, request.user)
 
     if form.is_valid():
         form.save()
