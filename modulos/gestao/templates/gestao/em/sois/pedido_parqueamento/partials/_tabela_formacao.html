@@ -1,0 +1,83 @@
+{% load static %}
+
+{% if registos %}
+
+<div class="parqueamento-table-wrap">
+
+    <table class="parqueamento-table" style="min-width:900px;">
+
+        <thead>
+            <tr>
+                <th>N.º</th>
+                <th>Foto</th>
+                <th>NIM</th>
+                <th>Identificação</th>
+                <th>Motivo</th>
+                <th>Veículo autorizado</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for formando in registos %}
+
+                <tr>
+
+                    <td>
+                        <strong>
+                            {% if formando.numero_cartao != None %}
+                                F{{ formando.numero_cartao|stringformat:"02d" }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </strong>
+                    </td>
+
+                    <td>
+                        {% if formando.user and formando.user.pessoa_vinculada_foto.foto %}
+                            <img src="{{ formando.user.pessoa_vinculada_foto.foto.url }}" class="parqueamento-foto" alt="Foto">
+                        {% else %}
+                            <img src="{% static 'img/fotos/user.png' %}" class="parqueamento-foto" alt="Foto">
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if formando.user %}
+                            <strong>{{ formando.user.username }}</strong>
+                        {% elif formando.user_nao_vinculado %}
+                            <strong>{{ formando.user_nao_vinculado.nim|default:"—" }}</strong>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if formando.user %}
+                            {{ formando.user.pessoa_vinculada.nim_posto_forma_arma_nome_completo }}
+                        {% elif formando.user_nao_vinculado %}
+                            {{ formando.user_nao_vinculado.nome|default:"" }}
+                        {% endif %}
+                    </td>
+
+                    <td><strong>Frequência de Curso</strong></td>
+
+                    <td>
+                        <strong>{{ formando.marca|default:"" }}</strong>
+                        {{ formando.matricula|default:"" }}
+                    </td>
+
+                </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% else %}
+
+<div class="parqueamento-empty">
+    Não existem formandos com parqueamento ativo.
+</div>
+
+{% endif %}

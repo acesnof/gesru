@@ -1,0 +1,814 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Pedido de Cartão de Acesso Magnético</title>
+
+    {% include 'css.html' %}
+
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 15mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+        }
+
+        body {
+            margin: 0;
+            padding: 74px 0 32px;
+            color: rgba(68, 68, 68, 1);
+            background: #e7eaec;
+        }
+
+        .print-toolbar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: 0;
+            z-index: 1050;
+            min-height: 58px;
+            padding: 10px 18px;
+            color: #ffffff;
+            background: linear-gradient(135deg, #2f4050 0%, #1c84c6 100%);
+            border-bottom: 4px solid #1c84c6;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+        }
+
+        .print-toolbar-inner {
+            width: 100%;
+            min-height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .print-toolbar-title {
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .print-toolbar-icon {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            color: #ffffff;
+            background: rgba(255, 255, 255, .15);
+            border: 1px solid rgba(255, 255, 255, .38);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .print-toolbar-text {
+            min-width: 0;
+        }
+
+        .print-toolbar-text h2 {
+            margin: 0;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 900;
+            line-height: 1.1;
+            text-transform: uppercase;
+        }
+
+        .print-toolbar-text small {
+            display: block;
+            margin-top: 3px;
+            overflow: hidden;
+            color: rgba(255, 255, 255, .90);
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.1;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .print-toolbar-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+
+        .print-btn {
+            min-height: 32px;
+            padding: 0 12px;
+            border: 1px solid transparent;
+            border-radius: 0 !important;
+            font-size: 11px;
+            font-weight: 900;
+            line-height: 1;
+            text-decoration: none !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .print-btn-print {
+            color: #ffffff !important;
+            background: #2eb395 !important;
+            border-color: #24977d !important;
+        }
+
+        .print-btn-print:hover,
+        .print-btn-print:focus {
+            color: #ffffff !important;
+            background: #24977d !important;
+            border-color: #1f806a !important;
+        }
+
+        .print-btn-close {
+            width: 34px;
+            min-width: 34px;
+            padding: 0;
+            color: #ffffff !important;
+            background: #ed5565 !important;
+            border-color: #d94452 !important;
+        }
+
+        .print-btn-close:hover,
+        .print-btn-close:focus {
+            color: #ffffff !important;
+            background: #d94452 !important;
+            border-color: #c73d4a !important;
+        }
+
+        div.landscape {
+            width: 270mm;
+            min-height: 320mm;
+            height: auto;
+            margin: 0 auto;
+            padding: 10mm;
+            overflow: hidden;
+            color: #000000;
+            background: #ffffff;
+            border: 1px solid #b8bec5;
+            box-shadow: 0 8px 28px rgba(47, 64, 80, .18);
+            page-break-after: always;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            height: 28px;
+            border-radius: 0;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+        }
+
+        select {
+            width: 100%;
+            box-sizing: border-box;
+            -webkit-box-sizing: border-box;
+            -moz-box-sizing: border-box;
+            text-align: center;
+            text-align-last: center;
+        }
+
+        @media (max-width: 900px) {
+            body {
+                padding-top: 106px;
+            }
+
+            .print-toolbar-inner {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .print-toolbar-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+
+            div.landscape {
+                width: calc(100% - 20px);
+                padding: 7mm;
+            }
+        }
+
+        @media print {
+            html,
+            body {
+                width: 210mm;
+                min-height: 297mm;
+                margin: 0;
+                padding: 0;
+                background: #ffffff;
+            }
+
+            .print-toolbar,
+            #nao_imprimir {
+                display: none !important;
+            }
+
+            div.landscape {
+                width: auto;
+                min-height: 0;
+                height: auto;
+                margin: 0;
+                padding: 0;
+                overflow: visible;
+                background: #ffffff;
+                border: 0;
+                box-shadow: none;
+                page-break-after: auto;
+            }
+
+            .pagebreak {
+                page-break-before: always;
+            }
+        }
+    </style>
+
+    <style>
+        .cert_cabecalho_sr {
+            color: rgba(255, 0, 0, 1);
+            color: black;
+            font-size: 16px;
+            text-align: center;
+            text-justify: inter-word;
+            padding-top: 30px;
+        }
+
+        .cert_cabecalho {
+            color: rgba(255, 0, 0, 1);
+            color: black;
+            text-align: center;
+            text-justify: inter-word;
+            line-height: 1.5;
+        }
+
+        .cert_titulo {
+            color: rgba(255, 0, 0, 1);
+            color: black;
+            font-size: 22px;
+            text-align: center;
+            font-weight: bolder;
+        }
+
+        .cert_texto {
+            color: black;
+            font-size: 20px;
+            text-align: center;
+            text-justify: inter-word;
+            line-height: 1.6;
+            margin: auto;
+            padding-top: 20px;
+        }
+
+    </style>
+
+    <style type="text/css">
+        .tb {
+            -webkit-print-color-adjust: exact;
+            border-collapse: collapse;
+            border-spacing: 0;
+            background-color: rgba(255, 255, 255, 1);
+        }
+
+        .tb td {
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            padding: 0px 0px;
+            border-style: solid;
+            border-width: 0px;
+            overflow: hidden;
+            word-break: normal;
+            border-color: red;
+            width: 35px;
+            height: 35px;
+        }
+
+        .tb .hei2 {
+            height: 5px;
+        }
+
+        .tb .hei4 {
+            height: 10px;
+        }
+
+        .tb .hei6 {
+            height: 30px;
+        }
+
+        .tb .hei8 {
+            height: 35px;
+        }
+
+        .tb .hei10 {
+            height: 50px;
+        }
+
+        .tb .heilin {
+            height: 35px;
+        }
+
+        .tb .fakebor {
+            width: 20mm;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+
+        .tb .verticali {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            white-space: nowrap;
+        }
+
+        .tb .verticali2 {
+            -ms-writing-mode: tb-rl;
+            -webkit-writing-mode: vertical-rl;
+            writing-mode: vertical-rl;
+            transform: rotate(0deg);
+            white-space: nowrap;
+        }
+
+        .tb .bortop {
+            height: 25px;
+        }
+
+        .tb .borrig {
+            width: 25px;
+        }
+
+        .tb .fon24 {
+            font-size: 24px;
+        }
+
+        .tb .fon22 {
+            font-size: 22px;
+        }
+
+        .tb .fon20 {
+            font-size: 20px;
+        }
+
+        .tb .fon18 {
+            font-size: 18px;
+        }
+
+        .tb .fon16 {
+            font-size: 16px;
+        }
+
+        .tb .fon14 {
+            font-size: 14px;
+        }
+
+        .tb .fon12 {
+            font-size: 12px;
+        }
+
+        .tb .fon11 {
+            font-size: 11px;
+        }
+
+        .tb .fon10 {
+            font-size: 10px;
+        }
+
+        .tb .fon9 {
+            font-size: 9px;
+        }
+
+        .tb .fon8 {
+            font-size: 8px;
+        }
+
+        .tb .fon9 {
+            font-size: 7px;
+        }
+
+        .tb .bld {
+            font-weight: bold;
+        }
+
+        .tb .ver_bot {
+            vertical-align: bottom;
+        }
+
+        .tb .ver_top {
+            vertical-align: top;
+        }
+
+        .tb .ver_mid {
+            vertical-align: middle;
+        }
+
+        .tb .ali_rig {
+            text-align: right;
+        }
+
+        .tb .ali_left {
+            text-align: left;
+        }
+
+        .tb .ali_cen {
+            text-align: center;
+        }
+
+        .tb .ali_just {
+            text-align: justify;
+            text-justify: inter-word;
+        }
+
+        .tb .nrs {
+            font-size: 7px;
+            vertical-align: top;
+            text-align: left;
+            padding-left: 2px;
+        }
+
+        .tb .xxx {
+            font-size: 12px;
+            vertical-align: middle;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .tb .bt1 {
+            border-top: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .b1 {
+            border: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .br1 {
+            border-right: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bb1 {
+            border-bottom: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bb1line {
+            border-bottom: 1px solid rgba(68, 68, 68, 1);
+        }
+
+        .tb .bl1 {
+            border-left: 1px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .b2 {
+            border: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bt2 {
+            border-top: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .br2 {
+            border-right: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bb2 {
+            border-bottom: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bl2 {
+            border-left: 2px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bt3 {
+            border-top: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .br3 {
+            border-right: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bb3 {
+            border-bottom: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .bl3 {
+            border-left: 3px solid rgba(0, 0, 0, 1);
+        }
+
+        .tb .pdt2 {
+            padding-top: 2px;
+        }
+
+        .tb .pdt10 {
+            padding-top: 10px;
+        }
+
+        .tb .pdt30 {
+            padding-top: 30px;
+        }
+
+        .tb .pdb10 {
+            padding-bottom: 10px;
+        }
+
+        .tb .pdr2 {
+            padding-right: 2px;
+        }
+
+        .tb .pdb2 {
+            padding-bottom: 2px;
+        }
+
+        .tb .pdb10 {
+            padding-bottom: 10px;
+        }
+
+        .tb .pdb3 {
+            padding-bottom: 3px;
+        }
+
+        .tb .pdb4 {
+            padding-bottom: 4px;
+        }
+
+        .tb .pdb5 {
+            padding-bottom: 5px;
+        }
+
+        .tb .pdb6 {
+            padding-bottom: 6px;
+        }
+
+        .tb .pdl2 {
+            padding-left: 2px;
+        }
+
+        .tb .bg01 {
+            background-color: rgba(240, 240, 240, 1);
+        }
+
+
+    </style>
+
+
+</head>
+
+<body>
+
+<div class="print-toolbar" id="nao_imprimir">
+    <div class="print-toolbar-inner">
+
+        <div class="print-toolbar-title">
+
+            <div class="print-toolbar-icon">
+                <i class="fa-solid fa-id-card"></i>
+            </div>
+
+            <div class="print-toolbar-text">
+                <h2>Pedido de Cartão de Acesso Magnético</h2>
+                <small>Pré-visualização do documento para impressão.</small>
+            </div>
+
+        </div>
+
+        <div class="print-toolbar-actions">
+
+            <button
+                    type="button"
+                    class="print-btn print-btn-print"
+                    onclick="window.print();"
+            >
+                <i class="fa fa-print"></i>
+                Imprimir
+            </button>
+
+            <button
+                    type="button"
+                    class="print-btn print-btn-close"
+                    onclick="window.close();"
+                    title="Fechar"
+                    aria-label="Fechar"
+            >
+                <i class="fas fa-times"></i>
+            </button>
+
+        </div>
+
+    </div>
+</div>
+
+<div class="landscape" style="text-align: center;">
+
+    <table style="width: 100%">
+        <tr>
+            <td style="width: 20%; text-align: center; vertical-align: top; padding-top: 30px;">
+                <img src="{% static "img/logos/brasao_rtm_sd.png" %}" width="70%">
+            </td>
+            <td style="width: 60%">
+                <div class="cert_cabecalho_sr" style="text-align: center; font-size: 18px; font-weight: bold">
+                    S. <img src="{% static "img/icones/sr_cores.png" %}" width="10%"> R.
+                </div>
+
+                <div class="cert_cabecalho" style="text-align: center">
+                    <span style="font-size: 20px;">MINISTÉRIO DA DEFESA NACIONAL</span>
+                    <br>
+                    <span style="font-size: 20px;">EXÉRCITO PORTUGUÊS</span>
+                    <br>
+                    <span style="font-size: 20px;">COMANDO DAS FORÇAS TERRESTRES</span>
+                    <br>
+                    <span style="font-size: 20px;">REGIMENTO DE TRANSMISSÕES</span>
+                    <br>
+                    <br>
+                    <b style="font-size: 20px;">SECÇÃO DE OPERAÇÕES INFORMAÇÕES E SEGURANÇA</b>
+                </div>
+            </td>
+            <td style="width: 20%">
+
+            </td>
+        </tr>
+    </table>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <table style="width: 100%">
+
+        <tr>
+            <td style="width: 5%"></td>
+            <td style="width: 90%; text-align: center">
+                <span class="cert_titulo">REQUISIÇÃO DE CARTÃO DE ACESSO MAGNÉTICO SICAVE</span>
+                <br>
+                <br>
+            </td>
+            <td style="width: 5%"></td>
+        </tr>
+
+        <tr>
+            <td style="width: 5%"></td>
+            <td style="width: 90%; text-align: center; border-bottom: 2px solid rgba(0, 0, 0, 1);">
+
+                <table style="width: 100%;">
+                    <tr>
+                        <td style="width: 30%;">
+                        </td>
+                        <td style="width: 40%; border: 2px solid red; padding: 5px; font-size: 16px; font-weight: bold; color: red;">
+                            SICAVE ID: {{ pedido.sicave_iden }}
+                        </td>
+                        <td style="width: 30%;">
+
+                        </td>
+                    </tr>
+                </table>
+
+                <br>
+                <span class="cert_texto">
+                    {{ pedido.user_externo.nim }}
+
+                    {% if pedido.user_externo.posto_categoria_civil %}
+                        {{ pedido.user_externo.posto_categoria_civil|upper }}
+                    {% elif pedido.user_externo.pronome_tratamento %}
+                        {{ pedido.user_externo.pronome_tratamento.extenso }}
+                    {% endif %}
+
+                    {{ pedido.user_externo.nome|upper }}
+
+                </span>
+            </td>
+            <td style="width: 5%"></td>
+        </tr>
+
+        <tr>
+            <td style="width: 5%"></td>
+            <td style="width: 90%; text-align: center;">
+                <span class="cert_texto">
+                    <b>Requisita-se à SOIS/RTm o Cartão de Acesso Magnético acima referido, pelo motivo de
+                        {% if pedido.frequencia_curso %}
+                            <b>Frequência de Curso</b>{% if pedido.frequencia_curso_data_inicio %} de {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}{% endif %} {% if pedido.frequencia_curso_data_fim %} a {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}{% endif %}
+                        {% elif pedido.colocacao_unidade %}
+                            <b>Colocação na Unidade</b>
+                        {% elif pedido.diligencia %}
+                            <b>Diligência</b>{% if pedido.diligencia_data_inicio %} de {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}{% endif %}{% if pedido.diligencia_data_fim %} a {{ pedido.diligencia_data_fim|date:'d/m/Y' }}{% endif %}.
+                        {% elif pedido.outra_situacao %}
+                            <b>Outra situação</b>{% if pedido.outra_situacao_descricao %} de {{ pedido.outra_situacao_descricao }}{% endif %}
+                        {% endif %}</b>
+                </span>
+                <br>
+                <br>
+                <br>
+            </td>
+            <td style="width: 5%"></td>
+        </tr>
+
+        <tr>
+            <td style="width: 5%"></td>
+            <td style="width: 90%; text-align: center;">
+                <span class="cert_texto">
+                    <b style="color: rgba(255, 0, 0, 1);"><< << Este Cartão de Segurança é propriedade do RTm e tem de ser devolvido à SOIS quando deixar de permanecer neste Regimento de Transmissões ou quando mudar de funções. >> >></b>
+                </span>
+                <br>
+                <br>
+                <br>
+            </td>
+            <td style="width: 5%"></td>
+        </tr>
+
+        <tr>
+            <td style="width: 5%"></td>
+            <td style="width: 90%; text-align: center;">
+                <span class="cert_texto">
+                    NOTA: <b>Na sua perda, extravio ou danificação, deve-se proceder de acordo com a<br>NEPs 20.03 e 20.60.</b>
+                </span>
+                <br>
+                <br>
+                <br>
+                <br>
+            </td>
+            <td style="width: 5%"></td>
+        </tr>
+
+        <tr>
+            <td style="width: 5%"></td>
+            <td style="width: 90%; text-align: center;"></td>
+            <td style="width: 5%"></td>
+        </tr>
+    </table>
+
+    <table style="width: 100%;">
+        <tr>
+            <td style="width: 47%;">
+                <span class="cert_texto">
+                 Recebi o cartão em <br>GDH: __________________________
+                    <br>
+                    <br>
+                    <br>
+                    __________________________
+                    <br>
+                    _____________
+                    <br>
+                </span>
+                <span style="font-size: 12px;">
+                        {{ pedido.user_externo.nome|upper }}
+                        <br>
+                    {% if pedido.user_externo.posto_categoria_civil %}
+                        {{ pedido.user_externo.posto_categoria_civil|upper }}
+                    {% elif pedido.user_externo.pronome_tratamento %}
+                        {{ pedido.user_externo.pronome_tratamento.extenso }}
+                    {% endif %}
+                    </span>
+            </td>
+            <td style="width: 6%;">
+            </td>
+            <td style="width: 47%;">
+                <span class="cert_texto">
+                 O cartão foi devolvido à SOIS em <br>GDH: __________________________
+                    <br>
+                    <br>
+                    <br>
+                    __________________________
+                    <br>
+                    _____________
+                    <br>
+                </span>
+                <span style="font-size: 10px;">
+                    (assinado pela SOIS no momento da devolução do cartão)
+                </span>
+            </td>
+        </tr>
+    </table>
+
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <br>
+    <div style="text-align: left; padding-left: 50px;"><b>Obs.:</b> Grupo Data Hora e Identificação deve ser legível.</div>
+
+
+</div>
+
+
+{% include 'js.html' %}
+{% include 'js_datetimepickers.html' %}
+
+
+</body>
+</html>

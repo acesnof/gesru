@@ -1,0 +1,1177 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+
+    <style>
+        .parqueamento-page {
+            --dark: #2f4050;
+            --green: #2eb395;
+            --blue: #1c84c6;
+            --red: #ed5565;
+            --border: #d7dde2;
+            --soft: #f7f9fb;
+            --muted: #75818d;
+            --text: #263746;
+        }
+
+        .parqueamento-page *,
+        #modalParqueamento *,
+        #modalParqueamentoSecundario * {
+            border-radius: 0 !important;
+        }
+
+        .wrapper.wrapper-content.parqueamento-page {
+            padding-top: 14px !important;
+        }
+
+        .parqueamento-header {
+            margin-bottom: 16px;
+            padding: 18px 22px;
+            color: #ffffff;
+            background: linear-gradient(
+                135deg,
+                var(--dark) 0%,
+                var(--green) 100%
+            );
+            border-left: 5px solid var(--green);
+            box-shadow: 0 6px 18px rgba(47, 64, 80, .18);
+        }
+
+        .parqueamento-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .parqueamento-header h2 {
+            margin: 0;
+            color: #ffffff;
+            font-size: 22px;
+            font-weight: 900;
+        }
+
+        .parqueamento-header p {
+            margin: 5px 0 0;
+            color: rgba(255, 255, 255, .9);
+            font-size: 12px;
+        }
+
+        .parqueamento-header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .btn-parqueamento-top {
+            min-width: 185px;
+            height: 42px;
+            padding: 0 15px;
+            color: #ffffff !important;
+            border: 0 !important;
+            font-size: 12px;
+            font-weight: 900;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, .15);
+        }
+
+        .btn-parqueamento-vinculado {
+            background: var(--blue) !important;
+        }
+
+        .btn-parqueamento-nao-vinculado {
+            background: var(--red) !important;
+        }
+
+        .parqueamento-panel {
+            overflow: hidden;
+            margin-bottom: 20px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+        }
+
+        .parqueamento-panel-header {
+            padding: 14px 16px;
+            background: #fbfcfd;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .parqueamento-panel-header h3 {
+            margin: 0;
+            color: var(--dark);
+            font-size: 17px;
+            font-weight: 900;
+        }
+
+        .parqueamento-panel-header h3 i {
+            color: var(--green);
+        }
+
+        .parqueamento-panel-header small {
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .parqueamento-panel-body {
+            padding: 16px;
+        }
+
+        .parqueamento-tabs {
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .parqueamento-tabs .nav-link {
+            min-width: 150px;
+            padding: 11px 15px;
+            color: var(--muted);
+            background: transparent !important;
+            border: 0 !important;
+            border-bottom: 3px solid transparent !important;
+            font-size: 12px;
+            font-weight: 900;
+            text-align: center;
+        }
+
+        .parqueamento-tabs .nav-link.active {
+            color: var(--dark) !important;
+            border-bottom-color: var(--green) !important;
+        }
+
+        .parqueamento-count {
+            display: inline-block;
+            min-width: 24px;
+            margin-left: 5px;
+            padding: 2px 6px;
+            color: #ffffff;
+            background: var(--dark);
+            font-size: 9px;
+            text-align: center;
+        }
+
+        .parqueamento-toolbar {
+            margin-bottom: 14px;
+            padding: 12px;
+            background: var(--soft);
+            border: 1px solid var(--border);
+        }
+
+        .parqueamento-toolbar label {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--dark);
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .parqueamento-toolbar .form-control {
+            height: 34px;
+            color: var(--text) !important;
+            background: #ffffff !important;
+            border: 1px solid #cfd6dc;
+            font-size: 12px;
+        }
+
+        .parqueamento-toolbar .btn {
+            height: 34px;
+            margin-top: 19px;
+            border: 0 !important;
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        .parqueamento-table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border);
+        }
+
+        .parqueamento-table {
+            width: 100%;
+            min-width: 1350px;
+            margin: 0;
+            border-collapse: collapse;
+        }
+
+        .parqueamento-table thead th {
+            padding: 10px 7px;
+            color: #ffffff !important;
+            background: var(--dark) !important;
+            border: 0;
+            font-size: 9px;
+            font-weight: 900;
+            text-align: center;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .parqueamento-table tbody td {
+            padding: 8px 7px;
+            color: var(--text) !important;
+            background: #ffffff;
+            border-top: 1px solid #e6eaee;
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        .parqueamento-table tbody tr:nth-child(even) td {
+            background: #fafbfd;
+        }
+
+        .parqueamento-table tbody tr:hover td {
+            background: rgba(46, 179, 149, .07) !important;
+        }
+
+        .parqueamento-table tbody td:first-child {
+            border-left: 4px solid var(--green);
+        }
+
+        .parqueamento-row-expirado td {
+            background: rgba(237, 85, 101, .10) !important;
+        }
+
+        .parqueamento-row-expirado td:first-child {
+            border-left-color: var(--red) !important;
+        }
+
+        .parqueamento-foto {
+            width: 38px;
+            height: 44px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+        }
+
+        .parqueamento-numero {
+            color: var(--dark);
+            font-size: 12px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .parqueamento-actions {
+            min-width: 108px;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .parqueamento-actions .btn {
+            width: 28px;
+            height: 28px;
+            min-width: 28px;
+            min-height: 28px;
+            margin: 0 1px;
+            padding: 0 !important;
+            color: #ffffff !important;
+            border: 0 !important;
+            line-height: 1 !important;
+            text-align: center;
+            text-decoration: none !important;
+            vertical-align: middle;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .parqueamento-actions .btn i {
+            width: auto;
+            height: auto;
+            margin: 0 !important;
+            padding: 0 !important;
+            color: #ffffff !important;
+            font-size: 12px;
+            line-height: 1 !important;
+            display: block;
+        }
+
+        .parqueamento-actions .btn:hover,
+        .parqueamento-actions .btn:focus {
+            color: #ffffff !important;
+            text-decoration: none !important;
+            outline: none !important;
+        }
+
+        .parqueamento-empty {
+            padding: 30px 15px;
+            color: var(--muted);
+            background: var(--soft);
+            text-align: center;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .parqueamento-loading {
+            opacity: .45;
+            pointer-events: none;
+        }
+
+        #modalParqueamento,
+        #modalParqueamentoSecundario {
+            color: var(--text) !important;
+        }
+
+        #modalParqueamento .modal-content,
+        #modalParqueamentoSecundario .modal-content {
+            overflow: hidden;
+            color: var(--text);
+            background: #ffffff;
+            border: 0;
+            box-shadow: 0 18px 55px rgba(30, 45, 60, .35);
+        }
+
+        .parqueamento-modal-header {
+            min-height: 68px;
+            padding: 10px 16px;
+            color: #ffffff;
+            background: linear-gradient(
+                135deg,
+                var(--dark) 0%,
+                var(--blue) 100%
+            );
+            display: grid;
+            grid-template-columns: 220px minmax(0, 1fr) 220px;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .parqueamento-modal-success {
+            background: linear-gradient(
+                135deg,
+                var(--dark) 0%,
+                var(--green) 100%
+            );
+        }
+
+        .parqueamento-modal-danger {
+            background: linear-gradient(
+                135deg,
+                var(--dark) 0%,
+                var(--red) 100%
+            );
+        }
+
+        .parqueamento-modal-icon {
+            grid-column: 1;
+            justify-self: start;
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            color: #ffffff;
+            background: rgba(255, 255, 255, .14);
+            border: 1px solid rgba(255, 255, 255, .45);
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .parqueamento-modal-title {
+            grid-column: 2;
+            min-width: 0;
+            color: #ffffff;
+            text-align: center;
+        }
+
+        .parqueamento-modal-title h4 {
+            margin: 0 0 3px;
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 900;
+        }
+
+        .parqueamento-modal-title small {
+            display: block;
+            overflow: hidden;
+            color: rgba(255, 255, 255, .92);
+            font-size: 10px;
+            font-weight: 700;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .parqueamento-modal-header-actions {
+            grid-column: 3;
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .parqueamento-modal-close,
+        .parqueamento-modal-add {
+            height: 34px;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, .35) !important;
+        }
+
+        .parqueamento-modal-close {
+            width: 34px;
+            min-width: 34px;
+            margin: 0;
+            padding: 0 !important;
+            background: rgba(255, 255, 255, .12) !important;
+            font-size: 17px;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .parqueamento-modal-close:hover,
+        .parqueamento-modal-close:focus {
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, .24) !important;
+            outline: none !important;
+        }
+
+        .parqueamento-modal-add {
+            padding: 0 12px;
+            background: var(--red) !important;
+            font-size: 10px;
+            font-weight: 900;
+            text-decoration: none !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .parqueamento-modal-add:hover,
+        .parqueamento-modal-add:focus {
+            color: #ffffff !important;
+            background: #d94452 !important;
+            text-decoration: none !important;
+        }
+
+        .parqueamento-modal-body,
+        #modalParqueamento .modal-body,
+        #modalParqueamentoSecundario .modal-body {
+            padding: 20px !important;
+            color: var(--text);
+            background: #ffffff;
+        }
+
+        .parqueamento-modal-body label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--dark);
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .parqueamento-modal-body .form-control {
+            height: 36px;
+            color: var(--text);
+            background: #ffffff;
+            border: 1px solid #cfd6dc;
+            font-size: 12px;
+        }
+
+        .parqueamento-modal-body textarea.form-control {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .parqueamento-checkbox {
+            width: 18px !important;
+            height: 18px !important;
+            min-width: 18px;
+            margin: 0 8px 0 0 !important;
+            padding: 0 !important;
+            background: #d7dde2;
+            border: 1px solid #c4cbd2;
+            box-shadow: none !important;
+            outline: none !important;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            cursor: pointer;
+            vertical-align: middle;
+        }
+
+        .parqueamento-checkbox:checked {
+            background: var(--green) !important;
+            border-color: var(--green) !important;
+        }
+
+        .parqueamento-checkbox:focus {
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
+        .parqueamento-checkbox::before,
+        .parqueamento-checkbox::after {
+            display: none !important;
+            content: none !important;
+        }
+
+        .parqueamento-check-label {
+            min-height: 38px;
+            padding: 9px 11px;
+            color: var(--text);
+            background: var(--soft);
+            border: 1px solid var(--border);
+            display: flex !important;
+            align-items: center;
+            text-transform: none !important;
+        }
+
+        .parqueamento-modal-footer {
+            padding: 13px 18px !important;
+            background: var(--soft);
+            border-top: 1px solid var(--border);
+        }
+
+        .parqueamento-modal-footer .btn {
+            min-width: 110px;
+            height: 34px;
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        .parqueamento-pessoas-pesquisa {
+            margin-bottom: 14px;
+            padding: 12px;
+            background: var(--soft);
+            border: 1px solid var(--border);
+        }
+
+        .parqueamento-pesquisa-grupo {
+            width: 100%;
+            height: 38px;
+            display: flex;
+            align-items: stretch;
+        }
+
+        .parqueamento-pesquisa-icone,
+        .parqueamento-pesquisa-limpar {
+            width: 42px;
+            min-width: 42px;
+            height: 38px;
+            border: 1px solid #cfd6dc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .parqueamento-pesquisa-icone {
+            color: var(--dark);
+            background: #eef1f4;
+            border-right: 0;
+        }
+
+        .parqueamento-pesquisa-input {
+            flex: 1 1 auto;
+            width: 1%;
+            min-width: 0;
+            height: 38px;
+            margin: 0;
+            padding: 7px 11px;
+            color: var(--text);
+            background: #ffffff;
+            border: 1px solid #cfd6dc;
+            outline: none;
+            box-shadow: none;
+            font-size: 12px;
+        }
+
+        .parqueamento-pesquisa-input:focus {
+            border-color: var(--blue);
+            box-shadow: inset 0 0 0 1px var(--blue);
+        }
+
+        .parqueamento-pesquisa-limpar {
+            padding: 0;
+            color: var(--muted);
+            background: #ffffff;
+            border-left: 0;
+            cursor: pointer;
+        }
+
+        .parqueamento-pesquisa-limpar:hover,
+        .parqueamento-pesquisa-limpar:focus {
+            color: #ffffff;
+            background: var(--red);
+            border-color: var(--red);
+            outline: none;
+        }
+
+        .parqueamento-pessoas-lista {
+            max-height: 610px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .parqueamento-pessoa-opcao {
+            width: 100%;
+            min-height: 48px;
+            margin-bottom: 7px;
+            padding: 10px 13px;
+            color: var(--text);
+            background: #ffffff;
+            border: 1px solid var(--border);
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .parqueamento-pessoa-opcao:hover {
+            color: var(--text);
+            background: rgba(46, 179, 149, .08);
+            border-color: var(--green);
+        }
+
+        .parqueamento-pessoa-oculta {
+            display: none !important;
+        }
+
+        .parqueamento-numeros-grid {
+            max-height: 620px;
+            padding: 3px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(
+                auto-fill,
+                minmax(68px, 1fr)
+            );
+            gap: 7px;
+        }
+
+        .parqueamento-numero-grid {
+            min-height: 38px;
+            padding: 8px 4px;
+            color: var(--text);
+            background: #ffffff;
+            border: 1px solid #cfd6dc;
+            font-size: 10px;
+            font-weight: 900;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .parqueamento-numero-grid.usado {
+            color: #ffffff;
+            background: var(--red);
+            border-color: #d94452;
+        }
+
+        @media (max-width: 991px) {
+            .parqueamento-header-row {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .parqueamento-header-actions {
+                width: 100%;
+            }
+
+            .btn-parqueamento-top {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 767px) {
+            .parqueamento-modal-header {
+                grid-template-columns: 42px minmax(0, 1fr) auto;
+                padding: 10px 12px;
+                gap: 8px;
+            }
+
+            .parqueamento-modal-title h4 {
+                font-size: 13px;
+            }
+
+            .parqueamento-modal-title small {
+                display: none;
+            }
+
+            .parqueamento-modal-add {
+                width: 34px;
+                min-width: 34px;
+                padding: 0;
+            }
+
+            .parqueamento-modal-add span {
+                display: none;
+            }
+        }
+    </style>
+
+    <div id="wrapper">
+
+        {% include 'gestao/em/sois/pedido_parqueamento/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA</h2>
+
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/">SOIS</a></li>
+                        <li class="breadcrumb-item active"><strong>Pedido de Parqueamento</strong></li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight parqueamento-page">
+
+                {% csrf_token %}
+
+                <div class="parqueamento-header">
+
+                    <div class="parqueamento-header-row">
+
+                        <div>
+                            <h2>
+                                <i class="fa-solid fa-square-parking"></i>
+                                Pedidos de Parqueamento
+                            </h2>
+
+                            <p>
+                                Gestão dos pedidos de parqueamento de vinculados,
+                                não vinculados e formandos.
+                            </p>
+                        </div>
+
+                        <div class="parqueamento-header-actions">
+
+                            <button
+                                    type="button"
+                                    class="btn btn-parqueamento-top btn-parqueamento-vinculado"
+                                    data-escolher-tipo="vinculado"
+                            >
+                                <i class="fa-solid fa-user-plus"></i>
+                                Adicionar Vinculado
+                            </button>
+
+                            <button
+                                    type="button"
+                                    class="btn btn-parqueamento-top btn-parqueamento-nao-vinculado"
+                                    data-escolher-tipo="nao_vinculado"
+                            >
+                                <i class="fa-solid fa-user-slash"></i>
+                                Adicionar Não Vinculado
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="parqueamento-panel">
+
+                    <div class="parqueamento-panel-header">
+                        <h3>
+                            <i class="fa-solid fa-table-list"></i>
+                            Pedidos e parqueamentos atribuídos
+                        </h3>
+
+                        <small>
+                            Pesquisa, edição, impressão e exportação Excel.
+                        </small>
+                    </div>
+
+                    <div class="parqueamento-panel-body">
+
+                        <ul class="nav nav-tabs parqueamento-tabs">
+                            <li class="nav-item">
+                                <a href="#" class="nav-link js-parqueamento-tab {% if separador == 'global' %}active{% endif %}" data-separador="global">
+                                    Global <span class="parqueamento-count">{{ total_global }}</span>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="#" class="nav-link js-parqueamento-tab {% if separador == 'vinculados' %}active{% endif %}" data-separador="vinculados">
+                                    Vinculados <span class="parqueamento-count">{{ total_vinculados }}</span>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="#" class="nav-link js-parqueamento-tab {% if separador == 'nao_vinculados' %}active{% endif %}" data-separador="nao_vinculados">
+                                    Não Vinculados <span class="parqueamento-count">{{ total_nao_vinculados }}</span>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a href="#" class="nav-link js-parqueamento-tab {% if separador == 'formacao' %}active{% endif %}" data-separador="formacao">
+                                    Secção Formação <span class="parqueamento-count">{{ total_formacao }}</span>
+                                </a>
+                            </li>
+                        </ul>
+
+                        <div class="parqueamento-toolbar">
+                            <div class="row">
+
+                                <div class="col-lg-6">
+                                    <label>Pesquisa rápida</label>
+
+                                    <input
+                                            type="text"
+                                            id="parqueamentoPesquisa"
+                                            class="form-control"
+                                            autocomplete="off"
+                                            placeholder="Pesquisar por número, NIM, nome, viatura, matrícula, motivo..."
+                                    >
+                                </div>
+
+                                <div class="col-lg-2">
+                                    <button type="button" class="btn btn-default btn-block" id="btnLimparParqueamento">
+                                        <i class="fa-solid fa-eraser"></i>
+                                        Limpar
+                                    </button>
+                                </div>
+
+                                <div class="col-lg-2">
+                                    <button type="button" class="btn btn-info btn-block" id="btnNumerosParqueamento">
+                                        <i class="fa-solid fa-list-ol"></i>
+                                        Números atribuídos
+                                    </button>
+                                </div>
+
+                                <div class="col-lg-2">
+                                    <button type="button" class="btn btn-success btn-block" id="btnExportarParqueamento">
+                                        <i class="fa-solid fa-file-excel"></i>
+                                        Exportar Excel
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <div id="parqueamentoTabelaContainer">
+                            {% if modo_formacao %}
+                                {% include 'gestao/em/sois/pedido_parqueamento/partials/_tabela_formacao.html' %}
+                            {% else %}
+                                {% include 'gestao/em/sois/pedido_parqueamento/partials/_tabela_pedidos.html' %}
+                            {% endif %}
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="modal inmodal fade" id="modalParqueamento" tabindex="-1" role="dialog">
+                <div class="modal-dialog modal-xl">
+                    <div class="modal-content" id="modalParqueamentoContent"></div>
+                </div>
+            </div>
+
+            <div class="modal inmodal fade" id="modalParqueamentoSecundario" tabindex="-1" role="dialog">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content" id="modalParqueamentoSecundarioContent"></div>
+                </div>
+            </div>
+
+            {% include "footer.html" %}
+
+        </div>
+
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            let separador = "{{ separador|default:'global' }}";
+            let timer = null;
+            let pedidoAjax = null;
+
+            function erro(mensagem) {
+                if (typeof toastr !== "undefined") {
+                    toastr.error(mensagem);
+                } else {
+                    alert(mensagem);
+                }
+            }
+
+            function sucesso(mensagem) {
+                if (typeof toastr !== "undefined") {
+                    toastr.success(mensagem);
+                }
+            }
+
+            function normalizar(texto) {
+                let valor = String(texto || "");
+
+                if (typeof valor.normalize === "function") {
+                    valor = valor
+                        .normalize("NFD")
+                        .replace(/[\u0300-\u036f]/g, "");
+                }
+
+                return valor.toLowerCase().replace(/\s+/g, " ").trim();
+            }
+
+            function filtrarPessoas() {
+                const pesquisa = normalizar($("#pesquisaPessoaParqueamento").val());
+                let total = 0;
+
+                $("#listaPessoasParqueamento .parqueamento-pessoa-opcao").each(function () {
+                    const $pessoa = $(this);
+                    const conteudo = normalizar(
+                        $pessoa.attr("data-pesquisa") || $pessoa.text()
+                    );
+                    const mostrar = pesquisa === "" || conteudo.indexOf(pesquisa) !== -1;
+
+                    $pessoa.toggleClass("parqueamento-pessoa-oculta", !mostrar);
+
+                    if (mostrar) {
+                        total += 1;
+                    }
+                });
+
+                $("#totalPessoasParqueamentoVisiveis").text(total);
+                $("#semResultadosPessoasParqueamento").toggle(total === 0);
+                $("#listaPessoasParqueamento").toggle(total > 0);
+            }
+
+            function inicializarDatepickers() {
+                if (!$.fn.datetimepicker) {
+                    return;
+                }
+
+                $(".js-parqueamento-datepicker").each(function () {
+                    try {
+                        $(this).datetimepicker("destroy");
+                    } catch (e) {
+                    }
+
+                    $(this).datetimepicker({
+                        format: "d/m/Y",
+                        timepicker: false,
+                        datepicker: true,
+                        lang: "pt",
+                        scrollInput: false
+                    });
+                });
+            }
+
+            function carregarTabela() {
+                const $container = $("#parqueamentoTabelaContainer");
+
+                $container.addClass("parqueamento-loading");
+
+                if (pedidoAjax && pedidoAjax.readyState !== 4) {
+                    pedidoAjax.abort();
+                }
+
+                pedidoAjax = $.ajax({
+                    url: "{% url 'em_sois_parqueamento_tabela' %}",
+                    method: "GET",
+                    data: {
+                        separador: separador,
+                        q: ($("#parqueamentoPesquisa").val() || "").trim()
+                    },
+                    dataType: "json"
+                })
+                    .done(function (data) {
+                        $container.html(data.html);
+                    })
+                    .fail(function (xhr, estado) {
+                        if (estado !== "abort") {
+                            erro("Não foi possível atualizar a tabela.");
+                        }
+                    })
+                    .always(function () {
+                        $container.removeClass("parqueamento-loading");
+                    });
+            }
+
+            function abrirModal(url, secundario) {
+                const $modal = secundario
+                    ? $("#modalParqueamentoSecundario")
+                    : $("#modalParqueamento");
+
+                const $conteudo = secundario
+                    ? $("#modalParqueamentoSecundarioContent")
+                    : $("#modalParqueamentoContent");
+
+                $conteudo.html(
+                    '<div class="modal-body" style="padding:45px;text-align:center;background:#fff;color:#2f4050;">' +
+                    '<i class="fa-solid fa-spinner fa-spin fa-2x"></i>' +
+                    '</div>'
+                );
+
+                if (!$modal.hasClass("in") && !$modal.hasClass("show")) {
+                    $modal.modal({
+                        backdrop: "static",
+                        keyboard: true,
+                        show: true
+                    });
+                }
+
+                $.ajax({
+                    url: url,
+                    method: "GET",
+                    dataType: "json"
+                })
+                    .done(function (data) {
+                        $conteudo.html(data.html);
+                        inicializarDatepickers();
+
+                        setTimeout(function () {
+                            $("#pesquisaPessoaParqueamento").focus();
+                        }, 150);
+                    })
+                    .fail(function (xhr) {
+                        erro("Não foi possível abrir o conteúdo.");
+                        console.error(xhr.responseText);
+                    });
+            }
+
+            $(document).on("click", ".js-parqueamento-tab", function (evento) {
+                evento.preventDefault();
+
+                $(".js-parqueamento-tab").removeClass("active");
+                $(this).addClass("active");
+
+                separador = $(this).data("separador");
+                $("#parqueamentoPesquisa").val("");
+
+                carregarTabela();
+            });
+
+            $(document).on("click", "[data-escolher-tipo]", function (evento) {
+                evento.preventDefault();
+
+                const tipo = $(this).attr("data-escolher-tipo");
+                const url =
+                    "{% url 'em_sois_parqueamento_modal_escolher_pessoa' %}" +
+                    "?tipo=" + encodeURIComponent(tipo);
+
+                abrirModal(url, false);
+            });
+
+            $(document).on("click", ".js-escolher-pessoa-parqueamento", function (evento) {
+                evento.preventDefault();
+
+                abrirModal($(this).attr("data-url"), false);
+            });
+
+            $(document).on("input", "#pesquisaPessoaParqueamento", filtrarPessoas);
+
+            $(document).on("click", "#limparPesquisaPessoaParqueamento", function () {
+                $("#pesquisaPessoaParqueamento").val("").focus();
+                filtrarPessoas();
+            });
+
+            $(document).on("click", ".js-parqueamento-editar", function () {
+                abrirModal($(this).attr("data-url"), false);
+            });
+
+            $(document).on("click", ".js-parqueamento-apagar", function () {
+                abrirModal($(this).attr("data-url"), true);
+            });
+
+            $(document).on("submit", "#formParqueamento", function (evento) {
+                evento.preventDefault();
+
+                const $form = $(this);
+                const formData = new FormData(this);
+
+                $.ajax({
+                    url: $form.attr("action"),
+                    method: "POST",
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    dataType: "json"
+                })
+                    .done(function (data) {
+                        if (data.success) {
+                            $("#modalParqueamento").modal("hide");
+                            sucesso(data.message);
+                            carregarTabela();
+                        } else {
+                            $("#modalParqueamentoContent").html(data.html);
+                            inicializarDatepickers();
+                        }
+                    })
+                    .fail(function (xhr) {
+                        erro("Não foi possível guardar o pedido.");
+                        console.error(xhr.responseText);
+                    });
+            });
+
+            $(document).on("submit", "#formApagarParqueamento", function (evento) {
+                evento.preventDefault();
+
+                const $form = $(this);
+
+                $.ajax({
+                    url: $form.attr("action"),
+                    method: "POST",
+                    data: $form.serialize(),
+                    dataType: "json"
+                })
+                    .done(function (data) {
+                        if (data.success) {
+                            $("#modalParqueamentoSecundario").modal("hide");
+                            sucesso(data.message);
+                            carregarTabela();
+                        }
+                    })
+                    .fail(function () {
+                        erro("Não foi possível apagar o pedido.");
+                    });
+            });
+
+            $("#parqueamentoPesquisa").on("input", function () {
+                clearTimeout(timer);
+                timer = setTimeout(carregarTabela, 350);
+            });
+
+            $("#btnLimparParqueamento").on("click", function () {
+                $("#parqueamentoPesquisa").val("");
+                carregarTabela();
+            });
+
+            $("#btnNumerosParqueamento").on("click", function () {
+                abrirModal(
+                    "{% url 'em_sois_parqueamento_numeros_modal' %}",
+                    true
+                );
+            });
+
+            $("#btnExportarParqueamento").on("click", function () {
+                const url = new URL(
+                    "{% url 'em_sois_parqueamento_exportar_excel' %}",
+                    window.location.origin
+                );
+
+                url.searchParams.set("separador", separador);
+                url.searchParams.set(
+                    "q",
+                    ($("#parqueamentoPesquisa").val() || "").trim()
+                );
+
+                window.location.href = url.toString();
+            });
+
+        })();
+    </script>
+
+{% endblock content %}

@@ -1,0 +1,1126 @@
+{% load static %}
+{% load admin_tags %}
+{% load crispy_forms_tags %}
+
+<!DOCTYPE html>
+<html lang="pt">
+
+<head>
+
+    <meta charset="utf-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Pedido de Parqueamento de Viatura Auto-Própria
+    </title>
+
+    {% include 'css.html' %}
+
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 10mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+        }
+
+        body {
+            margin: 0;
+            padding: 74px 0 32px;
+            color: rgba(68, 68, 68, 1);
+            background: #e7eaec;
+        }
+
+        .print-toolbar {
+            position: fixed;
+            top: 0;
+            right: 0;
+            left: 0;
+            z-index: 1050;
+            min-height: 58px;
+            padding: 10px 18px;
+            color: #ffffff;
+            background: linear-gradient(
+                135deg,
+                #2f4050 0%,
+                #1c84c6 100%
+            );
+            border-bottom: 4px solid #1c84c6;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+        }
+
+        .print-toolbar-inner {
+            width: 100%;
+            min-height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 18px;
+        }
+
+        .print-toolbar-title {
+            min-width: 260px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .print-toolbar-icon {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            color: #ffffff;
+            background: rgba(255, 255, 255, .15);
+            border: 1px solid rgba(255, 255, 255, .38);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .print-toolbar-text {
+            min-width: 0;
+        }
+
+        .print-toolbar-text h2 {
+            margin: 0;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 900;
+            line-height: 1.1;
+            text-transform: uppercase;
+        }
+
+        .print-toolbar-text small {
+            display: block;
+            margin-top: 3px;
+            overflow: hidden;
+            color: rgba(255, 255, 255, .90);
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.1;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .print-toolbar-options {
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .print-toolbar-form {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .print-toolbar-label {
+            margin: 0 4px 0 0;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .print-toolbar-checks {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+
+        .print-check {
+            min-height: 30px;
+            margin: 0;
+            padding: 0 9px;
+            color: #ffffff;
+            background: rgba(255, 255, 255, .10);
+            border: 1px solid rgba(255, 255, 255, .34);
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .print-check input {
+            width: 15px;
+            height: 15px;
+            margin: 0;
+        }
+
+        .print-toolbar-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+
+        .print-btn {
+            min-height: 32px;
+            padding: 0 12px;
+            border: 1px solid transparent;
+            border-radius: 0 !important;
+            font-size: 11px;
+            font-weight: 900;
+            line-height: 1;
+            text-decoration: none !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .print-btn-update {
+            color: #ffffff !important;
+            background: #1c84c6 !important;
+            border-color: #176fa7 !important;
+        }
+
+        .print-btn-print {
+            color: #ffffff !important;
+            background: #2eb395 !important;
+            border-color: #24977d !important;
+        }
+
+        .print-btn-close {
+            width: 34px;
+            min-width: 34px;
+            padding: 0;
+            color: #ffffff !important;
+            background: #ed5565 !important;
+            border-color: #d94452 !important;
+        }
+
+        .print-btn i {
+            color: #ffffff !important;
+            font-size: 12px;
+        }
+
+        div.landscape {
+            width: 270mm;
+            min-height: 190mm;
+            margin: 0 auto;
+            padding: 10mm;
+            overflow: hidden;
+            color: #000000;
+            background: #ffffff;
+            border: 1px solid #b8bec5;
+            box-shadow: 0 8px 28px rgba(47, 64, 80, .18);
+            page-break-after: always;
+        }
+
+        .tb {
+            width: 100%;
+            border-collapse: collapse;
+            border-spacing: 0;
+            background: #ffffff;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .tb td {
+            height: 35px;
+            padding: 0;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            word-break: normal;
+        }
+
+        .ver_mid {
+            vertical-align: middle;
+        }
+
+        .ali_cen {
+            text-align: center;
+        }
+
+        .ali_left {
+            text-align: left;
+        }
+
+        .ali_just {
+            text-align: justify;
+            text-justify: inter-word;
+        }
+
+        .fon16 {
+            font-size: 16px;
+        }
+
+        .numero-cartao {
+            font-size: 30px;
+            font-weight: bold;
+            text-align: center;
+            vertical-align: middle;
+            padding-right: 50px;
+            padding-left: 50px;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .cartao-parqueamento {
+            width: 100%;
+            color: #000000;
+            vertical-align: top;
+        }
+
+        .cartao-face,
+        .cartao-verso {
+            width: 43%;
+            border: 2px solid #000000;
+            vertical-align: top;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .cartao-face {
+            padding: 0;
+        }
+
+        .cartao-verso {
+            padding: 5px;
+            text-align: justify;
+        }
+
+        .cartao-titulo {
+            display: block;
+            padding-top: 20px;
+            padding-bottom: 20px;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .cartao-identificacao {
+            padding-top: 20px;
+            font-size: 30px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .cartao-matriculas {
+            width: 100%;
+            height: 250px;
+            vertical-align: middle;
+        }
+
+        .cartao-matriculas table {
+            width: 100%;
+            font-size: 70px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .cartao-matriculas tr {
+            line-height: 1;
+        }
+
+        @media (max-width: 1200px) {
+            body {
+                padding-top: 118px;
+            }
+
+            .print-toolbar-inner {
+                align-items: flex-start;
+                flex-wrap: wrap;
+            }
+
+            .print-toolbar-options {
+                order: 3;
+                width: 100%;
+                flex-basis: 100%;
+            }
+
+            .print-toolbar-form {
+                justify-content: flex-start;
+            }
+
+            div.landscape {
+                width: calc(100% - 20px);
+                padding: 7mm;
+            }
+        }
+
+        @media print {
+            html,
+            body {
+                width: 297mm;
+                min-height: 210mm;
+                margin: 0;
+                padding: 0;
+                background: #ffffff;
+            }
+
+            .print-toolbar,
+            #nao_imprimir {
+                display: none !important;
+            }
+
+            div.landscape {
+                width: auto;
+                min-height: 0;
+                height: auto;
+                margin: 0;
+                padding: 0;
+                overflow: visible;
+                background: #ffffff;
+                border: 0;
+                box-shadow: none;
+                page-break-after: auto;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+<div class="print-toolbar" id="nao_imprimir">
+
+    <div class="print-toolbar-inner">
+
+        <div class="print-toolbar-title">
+
+            <div class="print-toolbar-icon">
+                <i class="fa fa-car"></i>
+            </div>
+
+            <div class="print-toolbar-text">
+                <h2>
+                    Pedido de Parqueamento de Viatura Auto-Própria
+                </h2>
+
+                <small>
+                    Pré-visualização do documento para impressão.
+                </small>
+            </div>
+
+        </div>
+
+        <div class="print-toolbar-options">
+
+            <form
+                method="post"
+                action=""
+                enctype="multipart/form-data"
+                class="print-toolbar-form"
+            >
+                {% csrf_token %}
+
+                <div class="d-none">
+                    {{ form.user_interno }}
+                    {{ form.user_externo }}
+                    {{ form.data }}
+                    {{ form.numero }}
+                    {{ form.frequencia_curso }}
+                    {{ form.frequencia_curso_data_inicio }}
+                    {{ form.frequencia_curso_data_fim }}
+                    {{ form.colocacao_unidade }}
+                    {{ form.diligencia }}
+                    {{ form.diligencia_data_inicio }}
+                    {{ form.diligencia_data_fim }}
+                    {{ form.outra_situacao }}
+                    {{ form.outra_situacao_descricao }}
+                    {{ form.viatura_1_marca }}
+                    {{ form.viatura_1_matricula }}
+                    {{ form.viatura_2_marca }}
+                    {{ form.viatura_2_matricula }}
+                    {{ form.viatura_3_marca }}
+                    {{ form.viatura_3_matricula }}
+                    {{ form.viatura_4_marca }}
+                    {{ form.viatura_4_matricula }}
+                    {{ form.viatura_5_marca }}
+                    {{ form.viatura_5_matricula }}
+                    {{ form.dua_livrete }}
+                    {{ form.infracao_1_data }}
+                    {{ form.infracao_1_observacoes }}
+                    {{ form.infracao_2_data }}
+                    {{ form.infracao_2_observacoes }}
+                    {{ form.infracao_3_data }}
+                    {{ form.infracao_3_observacoes }}
+                    {{ form.infracao_4_data }}
+                    {{ form.infracao_4_observacoes }}
+                    {{ form.infracao_5_data }}
+                    {{ form.infracao_5_observacoes }}
+                    {{ form.bloqueado }}
+                    {{ form.bloqueado_data_inicio }}
+                    {{ form.bloqueado_data_fim }}
+                    {{ form.bloqueado_observacoes }}
+                </div>
+
+                <span class="print-toolbar-label">
+                    Matrículas:
+                </span>
+
+                <div class="print-toolbar-checks">
+
+                    {% if pedido.viatura_1_matricula %}
+                        <label class="print-check">
+                            {{ form.imp_viatura_1_matricula }}
+                            {{ pedido.viatura_1_matricula }}
+                        </label>
+                    {% endif %}
+
+                    {% if pedido.viatura_2_matricula %}
+                        <label class="print-check">
+                            {{ form.imp_viatura_2_matricula }}
+                            {{ pedido.viatura_2_matricula }}
+                        </label>
+                    {% endif %}
+
+                    {% if pedido.viatura_3_matricula %}
+                        <label class="print-check">
+                            {{ form.imp_viatura_3_matricula }}
+                            {{ pedido.viatura_3_matricula }}
+                        </label>
+                    {% endif %}
+
+                    {% if pedido.viatura_4_matricula %}
+                        <label class="print-check">
+                            {{ form.imp_viatura_4_matricula }}
+                            {{ pedido.viatura_4_matricula }}
+                        </label>
+                    {% endif %}
+
+                    {% if pedido.viatura_5_matricula %}
+                        <label class="print-check">
+                            {{ form.imp_viatura_5_matricula }}
+                            {{ pedido.viatura_5_matricula }}
+                        </label>
+                    {% endif %}
+
+                </div>
+
+                <button
+                    type="submit"
+                    class="print-btn print-btn-update"
+                >
+                    <i class="fa fa-refresh"></i>
+                    Atualizar
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="print-toolbar-actions">
+
+            <button
+                type="button"
+                class="print-btn print-btn-print"
+                onclick="window.print();"
+            >
+                <i class="fa fa-print"></i>
+                Imprimir
+            </button>
+
+            <button
+                type="button"
+                class="print-btn print-btn-close"
+                onclick="window.close();"
+                title="Fechar"
+                aria-label="Fechar"
+            >
+                <i class="fa fa-times"></i>
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="landscape" style="text-align: center;">
+
+    <br>
+
+    <table
+        class="tb"
+        style="border: 2px solid #000000;"
+    >
+        <tbody>
+
+        <tr>
+
+            <td style="width: 5%;"></td>
+
+            <td style="width: 15%;">
+
+                <table>
+                    <tr>
+                        <td
+                            class="numero-cartao"
+                            style="
+                                border: 5px solid
+                                {% if pedido.outra_situacao_descricao and "INEM" in pedido.outra_situacao_descricao|upper %}
+                                    #bd9bff
+                                {% elif pedido.user_externo.categoria_militar.extenso == "Oficial" %}
+                                    rgba(237, 28, 36, 1)
+                                {% elif pedido.user_externo.categoria_militar.extenso == "Sargento" %}
+                                    rgba(35, 177, 77, 1)
+                                {% elif pedido.user_externo.categoria_militar.extenso == "Praça" %}
+                                    rgba(254, 241, 0, 1)
+                                {% else %}
+                                    rgba(0, 0, 0, 1)
+                                {% endif %};
+                            "
+                        >
+                            {% if pedido.numero %}
+
+                                {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                    <b>00{{ pedido.numero }}</b>
+
+                                {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                    <b>0{{ pedido.numero }}</b>
+
+                                {% else %}
+                                    <b>{{ pedido.numero }}</b>
+                                {% endif %}
+
+                            {% endif %}
+                        </td>
+                    </tr>
+                </table>
+
+            </td>
+
+            <td class="ver_mid ali_cen">
+
+                <h2>REGIMENTO DE TRANSMISSÕES</h2>
+
+                <br>
+                <br>
+                <br>
+
+            </td>
+
+            <td
+                style="width: 15%;"
+                class="ver_mid ali_cen"
+            >
+                <b>Autorizado</b>
+
+                <br>
+
+                O Comandante
+
+                <br>
+
+                _____________
+
+                <br>
+
+                _______
+            </td>
+
+            <td style="width: 5%;"></td>
+
+        </tr>
+
+        <tr>
+            <td
+                colspan="5"
+                class="ver_mid ali_cen"
+            >
+                <h3>
+                    PEDIDO DE PARQUEAMENTO DE VIATURA AUTO-PRÓPRIA
+                </h3>
+
+                <br>
+                <br>
+            </td>
+        </tr>
+
+        <tr>
+
+            <td style="width: 5%;"></td>
+
+            <td
+                colspan="3"
+                class="ver_mid ali_just fon16"
+                style="line-height: 2;"
+            >
+                {% if pedido.user_externo.nome %}
+                    (Nome)
+                    <b>{{ pedido.user_externo.nome }}</b>,
+                {% endif %}
+
+                {% if pedido.user_externo.posto_categoria_civil %}
+                    (Posto)
+                    <b>
+                        {{ pedido.user_externo.posto_categoria_civil.extenso }}
+                    </b>,
+                {% elif pedido.user_externo.pronome_tratamento %}
+                    (Pronome Tratamento)
+                    <b>
+                        {{ pedido.user_externo.pronome_tratamento.extenso }}
+                    </b>,
+                {% endif %}
+
+                {% if pedido.user_externo.nim %}
+                    (NIM)
+                    <b>{{ pedido.user_externo.nim }}</b>,
+                {% endif %}
+
+                solicita a V. Exa autorização para parqueamento na
+                Unidade da viatura auto-própria
+
+                {% if pedido.viatura_1_marca %}
+                    Marca:
+                    <b>{{ pedido.viatura_1_marca|upper }}</b>
+                    Matrícula:
+                    <b>
+                        {{ pedido.viatura_1_matricula|default:"------"|upper }}
+                    </b>
+                {% endif %}
+
+                {% if pedido.viatura_2_marca %}
+                    ; Marca:
+                    <b>{{ pedido.viatura_2_marca|upper }}</b>
+                    Matrícula:
+                    <b>
+                        {{ pedido.viatura_2_matricula|default:"------"|upper }}
+                    </b>
+                {% endif %}
+
+                {% if pedido.viatura_3_marca %}
+                    ; Marca:
+                    <b>{{ pedido.viatura_3_marca|upper }}</b>
+                    Matrícula:
+                    <b>
+                        {{ pedido.viatura_3_matricula|default:"------"|upper }}
+                    </b>
+                {% endif %}
+
+                {% if pedido.viatura_4_marca %}
+                    ; Marca:
+                    <b>{{ pedido.viatura_4_marca|upper }}</b>
+                    Matrícula:
+                    <b>
+                        {{ pedido.viatura_4_matricula|default:"------"|upper }}
+                    </b>
+                {% endif %}
+
+                {% if pedido.viatura_5_marca %}
+                    ; Marca:
+                    <b>{{ pedido.viatura_5_marca|upper }}</b>
+                    Matrícula:
+                    <b>
+                        {{ pedido.viatura_5_matricula|default:"------"|upper }}
+                    </b>
+                {% endif %}
+
+                por:
+
+                <br>
+                <br>
+            </td>
+
+            <td style="width: 5%;"></td>
+
+        </tr>
+
+        <tr>
+
+            <td style="width: 5%;"></td>
+
+            <td
+                colspan="3"
+                class="ali_left fon16"
+            >
+                {% if pedido.frequencia_curso %}
+
+                    <i class="far fa-check-square fa-2x"></i>
+                    <b>Frequência de Curso</b>
+
+                    {% if pedido.frequencia_curso_data_inicio %}
+                        (
+                        De
+                        {{ pedido.frequencia_curso_data_inicio|date:'d/m/Y' }}
+                        a
+                        {{ pedido.frequencia_curso_data_fim|date:'d/m/Y' }}
+                        )
+                    {% endif %}
+
+                {% elif pedido.colocacao_unidade %}
+
+                    <i class="far fa-check-square fa-2x"></i>
+                    <b>Colocação na Unidade</b>
+
+                {% elif pedido.diligencia %}
+
+                    <i class="far fa-check-square fa-2x"></i>
+                    <b>Diligência</b>
+
+                    {% if pedido.diligencia_data_inicio %}
+                        (
+                        De
+                        {{ pedido.diligencia_data_inicio|date:'d/m/Y' }}
+                        a
+                        {{ pedido.diligencia_data_fim|date:'d/m/Y' }}
+                        )
+                    {% endif %}
+
+                {% elif pedido.outra_situacao %}
+
+                    <i class="far fa-check-square fa-2x"></i>
+                    <b>Outra situação</b>
+
+                    {% if pedido.outra_situacao_descricao %}
+                        ({{ pedido.outra_situacao_descricao }})
+                    {% endif %}
+
+                {% endif %}
+
+                <br>
+                <br>
+            </td>
+
+            <td style="width: 5%;"></td>
+
+        </tr>
+
+        <tr>
+
+            <td style="width: 5%;"></td>
+
+            <td
+                colspan="3"
+                class="ali_left fon16"
+            >
+                <h3>RECOMENDAÇÃO:</h3>
+
+                <span class="fon16 ali_left">
+                    “O Utente deve cumprir o estipulado na
+                    NEP 01/DIV/RT. O não cumprimento do estipulado
+                    nesta NEP implica a retirada temporária ou
+                    definitiva desta autorização.”
+                </span>
+
+                <br>
+                <br>
+                <br>
+            </td>
+
+            <td style="width: 5%;"></td>
+
+        </tr>
+
+        <tr>
+
+            <td style="width: 5%;"></td>
+
+            <td
+                colspan="3"
+                class="ali_cen fon16"
+            >
+                QUARTEL NO PORTO,
+                {{ hoje|date:'d' }}
+                de
+                {{ hoje|date:'F' }}
+                de
+                {{ hoje|date:'Y' }}
+
+                <br>
+                <br>
+
+                O REQUERENTE
+
+                <br>
+                <br>
+
+                ________________________
+
+                <br>
+                <br>
+
+                ______________
+
+                <br>
+                <br>
+                <br>
+            </td>
+
+            <td style="width: 5%;"></td>
+
+        </tr>
+
+        </tbody>
+    </table>
+
+    <br>
+    <br>
+    <br>
+
+    {% if pedido.user_externo %}
+
+        <table class="cartao-parqueamento">
+
+            <tr>
+
+                <td style="width: 7%;"></td>
+
+                <td
+                    class="cartao-face"
+                    style="
+                        background-color:
+                        {% if pedido.outra_situacao_descricao and "INEM" in pedido.outra_situacao_descricao|upper %}
+                            #bd9bff
+                        {% elif pedido.user_externo.categoria_militar.extenso == "Oficial" %}
+                            rgba(237, 28, 36, 1)
+                        {% elif pedido.user_externo.categoria_militar.extenso == "Sargento" %}
+                            rgba(35, 177, 77, 1)
+                        {% elif pedido.user_externo.categoria_militar.extenso == "Praça" %}
+                            rgba(254, 241, 0, 1)
+                        {% else %}
+                            rgba(255, 255, 255, 1)
+                        {% endif %};
+                    "
+                >
+
+                    <span class="cartao-titulo">
+                        <br>
+                        REGIMENTO DE TRANSMISSÕES
+                        <br>
+                    </span>
+
+                    <table
+                        style="
+                            width: 100%;
+                            vertical-align: text-top;
+                        "
+                    >
+                        <tr>
+
+                            <td
+                                style="
+                                    width: 30%;
+                                    padding-left: 20px;
+                                    font-size: 50px;
+                                    font-weight: bold;
+                                    text-align: left;
+                                "
+                            >
+                                {% if pedido.numero %}
+
+                                    {% if pedido.numero > 0 and pedido.numero < 10 %}
+                                        <b>00{{ pedido.numero }}</b>
+
+                                    {% elif pedido.numero > 9 and pedido.numero < 100 %}
+                                        <b>0{{ pedido.numero }}</b>
+
+                                    {% else %}
+                                        <b>{{ pedido.numero }}</b>
+                                    {% endif %}
+
+                                {% endif %}
+                            </td>
+
+                            <td></td>
+
+                            <td
+                                rowspan="2"
+                                style="
+                                    width: 30%;
+                                    padding-top: 10px;
+                                    padding-right: 20px;
+                                    font-size: 16px;
+                                    font-weight: bold;
+                                    text-align: center;
+                                "
+                            >
+                                O CMDT
+
+                                <br>
+
+                                ________
+
+                                <br>
+
+                                ____
+                            </td>
+
+                        </tr>
+                    </table>
+
+                    <p class="cartao-identificacao">
+
+                        {% if pedido.user_externo.posto_categoria_civil.abreviatura %}
+                            {{ pedido.user_externo.posto_categoria_civil.abreviatura }}
+                        {% elif pedido.user_externo.pronome_tratamento %}
+                            {{ pedido.user_externo.pronome_tratamento.extenso }}
+                        {% endif %}
+
+                        {% if pedido.user_externo.nome %}
+                            {{ pedido.user_externo.nome_apelido_em_uso }}
+                        {% endif %}
+
+                    </p>
+
+                    <table class="cartao-matriculas">
+
+                        <tr>
+                            <td>
+
+                                <table>
+
+                                    <tr>
+                                        <td>
+                                            {% if pedido.imp_viatura_1_matricula %}
+                                                {{ pedido.viatura_1_matricula }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            {% if pedido.imp_viatura_2_matricula %}
+                                                {{ pedido.viatura_2_matricula }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            {% if pedido.imp_viatura_3_matricula %}
+                                                {{ pedido.viatura_3_matricula }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            {% if pedido.imp_viatura_4_matricula %}
+                                                {{ pedido.viatura_4_matricula }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td>
+                                            {% if pedido.imp_viatura_5_matricula %}
+                                                {{ pedido.viatura_5_matricula }}
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+
+                                </table>
+
+                            </td>
+                        </tr>
+
+                    </table>
+
+                </td>
+
+                <td
+                    class="cartao-verso"
+                    style="
+                        background-color:
+                        {% if pedido.outra_situacao_descricao and "INEM" in pedido.outra_situacao_descricao|upper %}
+                            #bd9bff
+                        {% elif pedido.user_externo.categoria_militar.extenso == "Oficial" %}
+                            rgba(237, 28, 36, 1)
+                        {% elif pedido.user_externo.categoria_militar.extenso == "Sargento" %}
+                            rgba(35, 177, 77, 1)
+                        {% elif pedido.user_externo.categoria_militar.extenso == "Praça" %}
+                            rgba(254, 241, 0, 1)
+                        {% else %}
+                            rgba(255, 255, 255, 1)
+                        {% endif %};
+                    "
+                >
+
+                    <span>
+
+                        <br>
+                        <br>
+                        <br>
+
+                        <b>1.</b>
+                        Este cartão identifica a viatura enquanto
+                        permanecer no interior do aquartelamento,
+                        devendo ser colocado no suporte do espelho
+                        retrovisor da viatura à entrada do quartel
+                        e retirado após a saída à Porta de Armas.
+
+                        <br>
+
+                        <b>2.</b>
+                        O seu extravio, alteração da situação do
+                        seu titular ou da sua viatura deve ser
+                        prontamente comunicada à SOIS.
+
+                        <br>
+
+                        <b>3.</b>
+                        A circulação e estacionamento de viaturas
+                        particulares no RTm estão regularizadas na
+                        NEP 01/DIV.
+
+                        <br>
+
+                        <b>4.</b>
+                        O não cumprimento das regras enunciadas
+                        implica o cancelamento da autorização de
+                        parqueamento na Unidade.
+
+                        <br>
+
+                        <p>
+                            <b>
+                                O Exército não assume qualquer
+                                responsabilidade civil por danos
+                                causados a viaturas particulares
+                                estacionadas dentro de instalações
+                                militares, ainda que em local
+                                estabelecido para esse efeito,
+                                designadamente por furto, derrocadas
+                                ou queda de árvores, antenas ou muros,
+                                bem como em consequência de incêndios,
+                                temporais, catástrofes naturais, etc.
+                                (Despacho de 30Out01 do GEN CEME)
+                            </b>
+                        </p>
+
+                        <br>
+                        <br>
+                        <br>
+
+                    </span>
+
+                </td>
+
+                <td style="width: 7%;"></td>
+
+            </tr>
+
+        </table>
+
+    {% endif %}
+
+</div>
+
+{% include 'js.html' %}
+{% include 'js_datetimepickers.html' %}
+
+</body>
+</html>

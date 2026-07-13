@@ -1,0 +1,142 @@
+<div class="parqueamento-modal-header">
+
+    <div class="parqueamento-modal-icon">
+        {% if tipo == "vinculado" %}
+            <i class="fa-solid fa-user"></i>
+        {% else %}
+            <i class="fa-solid fa-user-slash"></i>
+        {% endif %}
+    </div>
+
+    <div class="parqueamento-modal-title">
+        <h4>
+            {% if tipo == "vinculado" %}
+                ESCOLHER PESSOA VINCULADA
+            {% else %}
+                ESCOLHER PESSOA NÃO VINCULADA
+            {% endif %}
+        </h4>
+
+        <small>Pessoas sem pedido de parqueamento atribuído.</small>
+    </div>
+
+    <div class="parqueamento-modal-header-actions">
+
+        {% if tipo == "nao_vinculado" %}
+            <a
+                href="/administracao/pessoas_nao_vinculadas/adicionar/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="parqueamento-modal-add"
+            >
+                <i class="fa-solid fa-plus"></i>
+                Adicionar Não Vinculado
+            </a>
+        {% endif %}
+
+        <button type="button" class="parqueamento-modal-close" data-dismiss="modal">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+
+    </div>
+
+</div>
+
+<div class="modal-body parqueamento-modal-body">
+
+    {% if pessoas %}
+
+        <div class="parqueamento-pessoas-pesquisa">
+
+            <label for="pesquisaPessoaParqueamento">Pesquisa rápida</label>
+
+            <div class="parqueamento-pesquisa-grupo">
+
+                <span class="parqueamento-pesquisa-icone">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+
+                <input
+                    type="text"
+                    id="pesquisaPessoaParqueamento"
+                    class="parqueamento-pesquisa-input"
+                    autocomplete="off"
+                    placeholder="Pesquisar por NIM, posto ou nome..."
+                >
+
+                <button
+                    type="button"
+                    id="limparPesquisaPessoaParqueamento"
+                    class="parqueamento-pesquisa-limpar"
+                >
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+
+            </div>
+
+            <div style="margin-top:7px;text-align:right;font-size:10px;">
+                <span id="totalPessoasParqueamentoVisiveis">{{ pessoas|length }}</span>
+                de {{ pessoas|length }} pessoas visíveis
+            </div>
+
+        </div>
+
+        <div class="parqueamento-pessoas-lista" id="listaPessoasParqueamento">
+
+            {% for pessoa in pessoas %}
+
+                {% if tipo == "vinculado" %}
+
+                    <button
+                        type="button"
+                        class="parqueamento-pessoa-opcao js-escolher-pessoa-parqueamento"
+                        data-url="{% url 'em_sois_parqueamento_modal_adicionar' 'vinculado' pessoa.pk %}"
+                        data-pesquisa="{{ pessoa.user.username|default:'' }} {{ pessoa.nim_posto_forma_arma_nome_completo|default:'' }}"
+                    >
+                        <strong>{{ pessoa.nim_posto_forma_arma_nome_completo }}</strong>
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+
+                {% else %}
+
+                    <button
+                        type="button"
+                        class="parqueamento-pessoa-opcao js-escolher-pessoa-parqueamento"
+                        data-url="{% url 'em_sois_parqueamento_modal_adicionar' 'nao_vinculado' pessoa.pk %}"
+                        data-pesquisa="{{ pessoa.nim|default:'' }} {{ pessoa.posto_categoria_civil|default:'' }} {{ pessoa.nome|default:'' }}"
+                    >
+                        <span>
+                            <strong>{{ pessoa.nim|default:"—" }}</strong>
+                            {{ pessoa.posto_categoria_civil|default:"" }}
+                            {{ pessoa.nome|default:"" }}
+                        </span>
+
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+
+                {% endif %}
+
+            {% endfor %}
+
+        </div>
+
+        <div id="semResultadosPessoasParqueamento" class="parqueamento-empty" style="display:none;">
+            Não foram encontradas pessoas.
+        </div>
+
+    {% else %}
+
+        <div class="parqueamento-empty">
+            Não existem pessoas disponíveis.
+        </div>
+
+    {% endif %}
+
+</div>
+
+<div class="modal-footer parqueamento-modal-footer">
+    <button type="button" class="btn btn-white" data-dismiss="modal">
+        <i class="fa-solid fa-xmark"></i>
+        Fechar
+    </button>
+</div>

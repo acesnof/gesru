@@ -1,0 +1,1890 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+
+    <style>
+        .cartoes-page {
+            --cartoes-dark: #2f4050;
+            --cartoes-green: #2eb395;
+            --cartoes-green-dark: #24977d;
+            --cartoes-blue: #1c84c6;
+            --cartoes-red: #ed5565;
+            --cartoes-red-dark: #d94452;
+            --cartoes-orange: #f8ac59;
+            --cartoes-border: #d7dde2;
+            --cartoes-soft: #f7f9fb;
+            --cartoes-muted: #75818d;
+            --cartoes-text: #263746;
+        }
+
+        .wrapper.wrapper-content.cartoes-page {
+            padding-top: 14px !important;
+        }
+
+        .cartoes-page .form-control,
+        .cartoes-page input,
+        .cartoes-page select,
+        .cartoes-page textarea,
+        .cartoes-page button,
+        .cartoes-page .btn,
+        .cartoes-page .label,
+        .cartoes-page .badge,
+        .cartoes-page .alert,
+        .cartoes-header,
+        .cartoes-panel,
+        .cartoes-panel-header,
+        .cartoes-panel-body,
+        .cartoes-toolbar,
+        .cartoes-table-wrap,
+        .cartoes-foto,
+        .cartoes-count,
+        #modalCartoes .modal-content,
+        #modalCartoesSecundario .modal-content,
+        .cartoes-modal-icon,
+        .cartoes-modal-close,
+        .cartoes-modal-add-nao-vinculado,
+        .cartoes-check-label,
+        .cartoes-pessoas-pesquisa,
+        .cartoes-pesquisa-icone,
+        .cartoes-pesquisa-input,
+        .cartoes-pesquisa-limpar,
+        .cartoes-pessoa-opcao,
+        .cartoes-pessoas-sem-resultados,
+        .cartoes-numeros-legenda,
+        .cartoes-legenda-box,
+        .cartoes-numero-grid {
+            border-radius: 0 !important;
+        }
+
+        .cartoes-header {
+            margin-bottom: 16px;
+            padding: 18px 22px;
+            color: #ffffff;
+            background: linear-gradient(
+                    135deg,
+                    #2f4050 0%,
+                    #2eb395 100%
+            );
+            border-left: 5px solid #2eb395;
+            box-shadow: 0 6px 18px rgba(47, 64, 80, .18);
+        }
+
+        .cartoes-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .cartoes-header h2 {
+            margin: 0;
+            color: #ffffff;
+            font-size: 22px;
+            font-weight: 900;
+        }
+
+        .cartoes-header p {
+            margin: 5px 0 0;
+            color: rgba(255, 255, 255, .9);
+            font-size: 12px;
+        }
+
+        .cartoes-header-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .btn-cartoes-top {
+            min-width: 185px;
+            height: 42px;
+            padding: 0 15px;
+            color: #ffffff !important;
+            border: 0 !important;
+            font-size: 12px !important;
+            font-weight: 900 !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, .15);
+        }
+
+        .btn-cartoes-vinculado {
+            background: #1c84c6 !important;
+        }
+
+        .btn-cartoes-nao-vinculado {
+            background: #ed5565 !important;
+        }
+
+        .cartoes-panel {
+            overflow: hidden;
+            margin-bottom: 20px;
+            background: #ffffff;
+            border: 1px solid #d7dde2;
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+        }
+
+        .cartoes-panel-header {
+            padding: 14px 16px;
+            background: #fbfcfd;
+            border-bottom: 1px solid #d7dde2;
+        }
+
+        .cartoes-panel-header h3 {
+            margin: 0;
+            color: #2f4050;
+            font-size: 17px;
+            font-weight: 900;
+        }
+
+        .cartoes-panel-header h3 i {
+            color: #2eb395;
+        }
+
+        .cartoes-panel-header small {
+            color: #75818d;
+            font-size: 11px;
+        }
+
+        .cartoes-panel-body {
+            padding: 16px;
+        }
+
+        .cartoes-tabs {
+            margin-bottom: 14px;
+            border-bottom: 1px solid #d7dde2;
+        }
+
+        .cartoes-tabs .nav-link {
+            min-width: 150px;
+            padding: 11px 15px;
+            color: #75818d;
+            background: transparent !important;
+            border: 0 !important;
+            border-bottom: 3px solid transparent !important;
+            font-size: 12px;
+            font-weight: 900;
+            text-align: center;
+        }
+
+        .cartoes-tabs .nav-link.active {
+            color: #2f4050 !important;
+            border-bottom-color: #2eb395 !important;
+        }
+
+        .cartoes-count {
+            display: inline-block;
+            min-width: 24px;
+            margin-left: 5px;
+            padding: 2px 6px;
+            color: #ffffff;
+            background: #2f4050;
+            font-size: 9px;
+            text-align: center;
+        }
+
+        .cartoes-toolbar {
+            margin-bottom: 14px;
+            padding: 12px;
+            background: #f7f9fb;
+            border: 1px solid #d7dde2;
+        }
+
+        .cartoes-toolbar label {
+            display: block;
+            margin-bottom: 4px;
+            color: #2f4050;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .cartoes-toolbar .form-control {
+            height: 34px;
+            color: #263746 !important;
+            background: #ffffff !important;
+            border: 1px solid #cfd6dc;
+            font-size: 12px;
+        }
+
+        .cartoes-toolbar .btn {
+            height: 34px;
+            margin-top: 19px;
+            border: 0 !important;
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        .cartoes-table-wrap {
+            overflow-x: auto;
+            border: 1px solid #d7dde2;
+        }
+
+        .cartoes-table {
+            width: 100%;
+            min-width: 1320px;
+            margin: 0;
+            border-collapse: collapse;
+        }
+
+        .cartoes-table thead th {
+            padding: 10px 7px;
+            color: #ffffff !important;
+            background: #2f4050 !important;
+            border: 0;
+            font-size: 9px;
+            font-weight: 900;
+            text-align: center;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .cartoes-table tbody td {
+            padding: 8px 7px;
+            color: #263746 !important;
+            background: #ffffff;
+            border-top: 1px solid #e6eaee;
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        .cartoes-table tbody tr:nth-child(even) td {
+            background: #fafbfd;
+        }
+
+        .cartoes-table tbody tr:hover td {
+            background: rgba(46, 179, 149, .07) !important;
+        }
+
+        .cartoes-table tbody td:first-child {
+            border-left: 4px solid #2eb395;
+        }
+
+        .cartoes-row-expirado td {
+            background: rgba(237, 85, 101, .10) !important;
+        }
+
+        .cartoes-row-expirado td:first-child {
+            border-left-color: #ed5565 !important;
+        }
+
+        .cartoes-foto {
+            width: 38px;
+            height: 44px;
+            object-fit: cover;
+            border: 1px solid #d7dde2;
+        }
+
+        .cartoes-numero {
+            color: #2f4050 !important;
+            font-size: 12px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .cartoes-identificacao {
+            min-width: 260px;
+            font-weight: 800;
+        }
+
+        .cartoes-subtexto {
+            margin-top: 3px;
+            color: #75818d !important;
+            font-size: 9px;
+        }
+
+        .cartoes-motivo {
+            min-width: 230px;
+        }
+
+        .cartoes-actions {
+            min-width: 108px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .cartoes-actions .btn {
+            width: 28px;
+            height: 28px;
+            padding: 0 !important;
+            color: #ffffff !important;
+            border: 0 !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cartoes-empty {
+            padding: 30px 15px;
+            color: #75818d !important;
+            background: #f7f9fb;
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .cartoes-loading {
+            opacity: .45;
+            pointer-events: none;
+        }
+
+        /* ========================================================
+           MODAIS
+           ======================================================== */
+
+        #modalCartoes,
+        #modalCartoesSecundario {
+            color: #263746 !important;
+        }
+
+        #modalCartoes .modal-content,
+        #modalCartoesSecundario .modal-content {
+            overflow: hidden;
+            color: #263746 !important;
+            background: #ffffff !important;
+            border: 0 !important;
+            box-shadow: 0 18px 55px rgba(30, 45, 60, .35) !important;
+        }
+
+        .cartoes-modal-header {
+            min-height: 68px;
+            padding: 10px 16px;
+            color: #ffffff !important;
+            background: linear-gradient(
+                    135deg,
+                    #2f4050 0%,
+                    #1c84c6 100%
+            ) !important;
+            display: grid;
+            grid-template-columns: 220px minmax(0, 1fr) 220px;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .cartoes-modal-danger {
+            background: linear-gradient(
+                    135deg,
+                    #2f4050 0%,
+                    #ed5565 100%
+            ) !important;
+        }
+
+        .cartoes-modal-success {
+            background: linear-gradient(
+                    135deg,
+                    #2f4050 0%,
+                    #2eb395 100%
+            ) !important;
+        }
+
+        .cartoes-modal-icon {
+            grid-column: 1;
+            justify-self: start;
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, .14);
+            border: 1px solid rgba(255, 255, 255, .45);
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cartoes-modal-title {
+            grid-column: 2;
+            min-width: 0;
+            color: #ffffff !important;
+            text-align: center;
+        }
+
+        .cartoes-modal-title h4 {
+            margin: 0 0 3px !important;
+            color: #ffffff !important;
+            font-size: 16px !important;
+            font-weight: 900 !important;
+        }
+
+        .cartoes-modal-title small {
+            display: block;
+            overflow: hidden;
+            color: rgba(255, 255, 255, .92) !important;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .cartoes-modal-header-actions {
+            grid-column: 3;
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .cartoes-modal-close {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            margin: 0;
+            padding: 0 !important;
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, .12) !important;
+            border: 1px solid rgba(255, 255, 255, .35) !important;
+            font-size: 17px;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cartoes-modal-close:hover,
+        .cartoes-modal-close:focus {
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, .24) !important;
+            outline: none !important;
+        }
+
+        .cartoes-modal-add-nao-vinculado {
+            min-height: 34px;
+            padding: 0 12px;
+            color: #ffffff !important;
+            background: #ed5565 !important;
+            border: 1px solid rgba(255, 255, 255, .38) !important;
+            box-shadow: 0 4px 10px rgba(237, 85, 101, .28);
+            font-size: 10px;
+            font-weight: 900;
+            text-decoration: none !important;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: background .15s ease, transform .15s ease;
+        }
+
+        .cartoes-modal-add-nao-vinculado,
+        .cartoes-modal-add-nao-vinculado span,
+        .cartoes-modal-add-nao-vinculado i {
+            color: #ffffff !important;
+        }
+
+        .cartoes-modal-add-nao-vinculado:hover,
+        .cartoes-modal-add-nao-vinculado:focus {
+            color: #ffffff !important;
+            background: #d94452 !important;
+            border-color: rgba(255, 255, 255, .62) !important;
+            text-decoration: none !important;
+            transform: translateY(-1px);
+        }
+
+        @media (max-width: 767px) {
+            .cartoes-modal-header {
+                grid-template-columns: 42px minmax(0, 1fr) auto;
+                padding: 10px 12px;
+                gap: 8px;
+            }
+
+            .cartoes-modal-title h4 {
+                font-size: 13px !important;
+            }
+
+            .cartoes-modal-title small {
+                display: none;
+            }
+
+            .cartoes-modal-add-nao-vinculado {
+                width: 34px;
+                min-width: 34px;
+                padding: 0;
+            }
+
+            .cartoes-modal-add-nao-vinculado span {
+                display: none;
+            }
+        }
+
+        .cartoes-modal-body,
+        #modalCartoes .modal-body,
+        #modalCartoesSecundario .modal-body {
+            padding: 20px !important;
+            color: #263746 !important;
+            background: #ffffff !important;
+        }
+
+        .cartoes-modal-body p,
+        .cartoes-modal-body span,
+        .cartoes-modal-body div,
+        .cartoes-modal-body strong,
+        .cartoes-modal-body td {
+            color: #263746;
+        }
+
+        .cartoes-modal-body label {
+            display: block;
+            margin-bottom: 5px;
+            color: #2f4050 !important;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .cartoes-modal-body .form-control {
+            height: 36px;
+            color: #263746 !important;
+            background: #ffffff !important;
+            border: 1px solid #cfd6dc !important;
+            font-size: 12px;
+        }
+
+        .cartoes-modal-body textarea.form-control {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .cartoes-modal-body .form-control:focus {
+            border-color: #1c84c6 !important;
+            box-shadow: 0 0 0 2px rgba(28, 132, 198, .12) !important;
+        }
+
+        .cartoes-checkbox {
+            width: 18px !important;
+            height: 18px !important;
+            margin-right: 7px !important;
+            vertical-align: middle;
+        }
+
+        .cartoes-check-label {
+            min-height: 38px;
+            padding: 9px 11px;
+            color: #263746 !important;
+            background: #f7f9fb;
+            border: 1px solid #d7dde2;
+            display: flex !important;
+            align-items: center;
+            text-transform: none !important;
+        }
+
+        .cartoes-modal-footer {
+            padding: 13px 18px !important;
+            background: #f7f9fb !important;
+            border-top: 1px solid #d7dde2 !important;
+        }
+
+        .cartoes-modal-footer .btn {
+            min-width: 110px;
+            height: 34px;
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        .cartoes-modal-footer .btn-white,
+        .cartoes-modal-footer .btn-default {
+            color: #2f4050 !important;
+            background: #ffffff !important;
+            border: 1px solid #cfd6dc !important;
+        }
+
+        .cartoes-modal-footer .btn-primary {
+            color: #ffffff !important;
+            background: #1c84c6 !important;
+            border: 0 !important;
+        }
+
+        .cartoes-modal-footer .btn-danger {
+            color: #ffffff !important;
+            background: #ed5565 !important;
+            border: 0 !important;
+        }
+
+        .cartoes-modal-footer .btn-success {
+            color: #ffffff !important;
+            background: #2eb395 !important;
+            border: 0 !important;
+        }
+
+        .cartoes-modal-body .alert {
+            color: #263746 !important;
+        }
+
+        .cartoes-modal-body .alert-info,
+        .cartoes-modal-body .alert-info * {
+            color: #174b66 !important;
+            background: #eaf6fc !important;
+        }
+
+        .cartoes-modal-body .alert-warning,
+        .cartoes-modal-body .alert-warning * {
+            color: #7c5418 !important;
+            background: #fff7e6 !important;
+        }
+
+        .cartoes-modal-body .alert-danger,
+        .cartoes-modal-body .alert-danger * {
+            color: #8b2630 !important;
+            background: #fdecf0 !important;
+        }
+
+        .cartoes-errors,
+        .cartoes-errors *,
+        .errorlist,
+        .errorlist li {
+            color: #ed5565 !important;
+            font-size: 10px !important;
+            font-weight: 800 !important;
+        }
+
+        /* Escolha de pessoa */
+
+        .cartoes-pessoas-lista {
+            max-height: 610px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .cartoes-pessoa-opcao {
+            width: 100%;
+            min-height: 48px;
+            margin-bottom: 7px;
+            padding: 10px 13px;
+            color: #263746 !important;
+            background: #ffffff !important;
+            border: 1px solid #d7dde2 !important;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .cartoes-pessoa-opcao span,
+        .cartoes-pessoa-opcao strong,
+        .cartoes-pessoa-opcao i {
+            color: #263746 !important;
+        }
+
+        .cartoes-pessoa-opcao:hover {
+            color: #263746 !important;
+            background: rgba(46, 179, 149, .08) !important;
+            border-color: #2eb395 !important;
+        }
+
+        .cartoes-pessoa-opcao:hover i {
+            color: #2eb395 !important;
+        }
+
+        /* Cartões atribuídos */
+
+        .cartoes-numeros-legenda {
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            color: #263746 !important;
+            background: #f7f9fb;
+            border: 1px solid #d7dde2;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .cartoes-legenda-box {
+            width: 18px;
+            height: 18px;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 5px;
+        }
+
+        .cartoes-legenda-livre {
+            background: #ffffff;
+            border: 1px solid #cfd6dc;
+        }
+
+        .cartoes-legenda-usado {
+            background: #ed5565;
+            border: 1px solid #d94452;
+        }
+
+        .cartoes-numeros-grid {
+            display: grid;
+            grid-template-columns: repeat(
+            auto-fill,
+            minmax(68px, 1fr)
+        );
+            gap: 7px;
+            max-height: 620px;
+            padding: 3px;
+            overflow-y: auto;
+            color: #263746 !important;
+            background: #ffffff !important;
+        }
+
+        .cartoes-numero-grid {
+            min-height: 38px;
+            padding: 8px 4px;
+            color: #263746 !important;
+            background: #ffffff !important;
+            border: 1px solid #cfd6dc !important;
+            font-size: 10px;
+            font-weight: 900;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cartoes-numero-grid.usado {
+            color: #ffffff !important;
+            background: #ed5565 !important;
+            border-color: #d94452 !important;
+        }
+
+        .cartoes-numero-grid:not(.usado):hover {
+            color: #263746 !important;
+            background: #eefaf7 !important;
+            border-color: #2eb395 !important;
+        }
+
+        .cartoes-apagar-tabela {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .cartoes-apagar-tabela th {
+            width: 25%;
+            padding: 10px;
+            color: #ffffff !important;
+            background: #2f4050 !important;
+            border: 1px solid #405262;
+            font-size: 10px;
+            text-transform: uppercase;
+        }
+
+        .cartoes-apagar-tabela td {
+            padding: 10px;
+            color: #263746 !important;
+            background: #ffffff !important;
+            border: 1px solid #d7dde2;
+            font-size: 11px;
+        }
+
+        @media (max-width: 991px) {
+            .cartoes-header-row {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .cartoes-header-actions {
+                width: 100%;
+            }
+
+            .btn-cartoes-top {
+                width: 100%;
+            }
+        }
+
+        /* ============================================================
+   PESQUISA RÁPIDA NO MODAL DE PESSOAS
+   ============================================================ */
+
+        .cartoes-pessoas-pesquisa {
+            margin-bottom: 14px;
+            padding: 12px;
+            background: #f7f9fb;
+            border: 1px solid #d7dde2;
+        }
+
+        .cartoes-pessoas-pesquisa > label {
+            display: block;
+            margin: 0 0 6px 0;
+            color: #2f4050 !important;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .cartoes-pesquisa-grupo {
+            display: flex;
+            width: 100%;
+            height: 38px;
+            align-items: stretch;
+        }
+
+        .cartoes-pesquisa-icone {
+            width: 42px;
+            min-width: 42px;
+            height: 38px;
+            padding: 0;
+            color: #2f4050 !important;
+            background: #eef1f4;
+            border: 1px solid #cfd6dc;
+            border-right: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+        }
+
+        .cartoes-pesquisa-icone i {
+            color: #2f4050 !important;
+        }
+
+        .cartoes-pesquisa-input {
+            flex: 1 1 auto;
+            width: 1%;
+            min-width: 0;
+            height: 38px;
+            margin: 0;
+            padding: 7px 11px;
+            color: #263746 !important;
+            background: #ffffff !important;
+            border: 1px solid #cfd6dc !important;
+            outline: none !important;
+            box-shadow: none !important;
+            font-size: 12px;
+            line-height: 22px;
+        }
+
+        .cartoes-pesquisa-input::placeholder {
+            color: #9aa5af;
+            opacity: 1;
+        }
+
+        .cartoes-pesquisa-input:focus {
+            color: #263746 !important;
+            background: #ffffff !important;
+            border-color: #1c84c6 !important;
+            outline: none !important;
+            box-shadow: inset 0 0 0 1px #1c84c6 !important;
+        }
+
+        .cartoes-pesquisa-grupo:focus-within .cartoes-pesquisa-icone {
+            border-color: #1c84c6;
+        }
+
+        .cartoes-pesquisa-limpar {
+            width: 42px;
+            min-width: 42px;
+            height: 38px;
+            margin: 0;
+            padding: 0;
+            color: #75818d !important;
+            background: #ffffff !important;
+            border: 1px solid #cfd6dc !important;
+            border-left: 0 !important;
+            outline: none !important;
+            box-shadow: none !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .cartoes-pesquisa-limpar i {
+            color: #75818d !important;
+        }
+
+        .cartoes-pesquisa-limpar:hover,
+        .cartoes-pesquisa-limpar:focus {
+            color: #ffffff !important;
+            background: #ed5565 !important;
+            border-color: #ed5565 !important;
+            outline: none !important;
+        }
+
+        .cartoes-pesquisa-limpar:hover i,
+        .cartoes-pesquisa-limpar:focus i {
+            color: #ffffff !important;
+        }
+
+        .cartoes-pessoas-pesquisa-info {
+            margin-top: 7px;
+            color: #75818d !important;
+            font-size: 10px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .cartoes-pessoas-pesquisa-info span {
+            color: #2f4050 !important;
+            font-weight: 900;
+        }
+
+        .cartoes-pessoa-conteudo {
+            color: #263746 !important;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .cartoes-pessoa-opcao.cartoes-pessoa-oculta {
+            display: none !important;
+        }
+
+        .cartoes-pessoas-sem-resultados {
+            padding: 34px 15px;
+            color: #75818d !important;
+            background: #f7f9fb;
+            border: 1px dashed #cfd6dc;
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .cartoes-pessoas-sem-resultados i {
+            margin-bottom: 8px;
+            color: #a6b0b9 !important;
+            font-size: 24px;
+        }
+
+        .cartoes-pessoas-sem-resultados div {
+            color: #75818d !important;
+        }
+    </style>
+
+    <div id="wrapper">
+
+        {% include 'gestao/em/sois/pedido_cartoes_acesso_magnetico/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+
+                    <h2>
+                        SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA
+                    </h2>
+
+                    <ol class="breadcrumb">
+
+                        <li class="breadcrumb-item">
+                            <a href="/inicio/">Início</a>
+                        </li>
+
+                        <li class="breadcrumb-item">
+                            <a href="/gestao/em/">Estado Maior</a>
+                        </li>
+
+                        <li class="breadcrumb-item">
+                            <a href="/gestao/em/sois/">SOIS</a>
+                        </li>
+
+                        <li class="breadcrumb-item active">
+                            <strong>
+                                Cartões de Acesso Magnético
+                            </strong>
+                        </li>
+
+                    </ol>
+
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight cartoes-page">
+
+                {% csrf_token %}
+
+                <div class="cartoes-header">
+
+                    <div class="cartoes-header-row">
+
+                        <div>
+
+                            <h2>
+                                <i class="fa-solid fa-id-card"></i>
+                                Cartões de Acesso Magnético
+                            </h2>
+
+                            <p>
+                                Gestão centralizada dos cartões atribuídos
+                                a vinculados, não vinculados e formandos.
+                            </p>
+
+                        </div>
+
+                        <div class="cartoes-header-actions">
+
+                            <button
+                                    type="button"
+                                    class="btn btn-cartoes-top btn-cartoes-vinculado"
+                                    data-escolher-tipo="vinculado"
+                            >
+                                <i class="fa-solid fa-user-plus"></i>
+                                Adicionar Vinculado
+                            </button>
+
+                            <button
+                                    type="button"
+                                    class="btn btn-cartoes-top btn-cartoes-nao-vinculado"
+                                    data-escolher-tipo="nao_vinculado"
+                            >
+                                <i class="fa-solid fa-user-slash"></i>
+                                Adicionar Não Vinculado
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="cartoes-panel">
+
+                    <div class="cartoes-panel-header">
+
+                        <h3>
+                            <i class="fa-solid fa-table-list"></i>
+                            Pedidos e cartões atribuídos
+                        </h3>
+
+                        <small>
+                            Distribuição de cartões na unidade.
+                        </small>
+
+                    </div>
+
+                    <div class="cartoes-panel-body">
+
+                        <ul class="nav nav-tabs cartoes-tabs">
+
+                            <li class="nav-item">
+
+                                <a
+                                        href="#"
+                                        class="nav-link js-cartoes-tab {% if separador == 'global' %}active{% endif %}"
+                                        data-separador="global"
+                                >
+                                    Global
+
+                                    <span
+                                            class="cartoes-count"
+                                            id="totalTabGlobal"
+                                    >
+                                    {{ total_global }}
+                                </span>
+                                </a>
+
+                            </li>
+
+                            <li class="nav-item">
+
+                                <a
+                                        href="#"
+                                        class="nav-link js-cartoes-tab {% if separador == 'vinculados' %}active{% endif %}"
+                                        data-separador="vinculados"
+                                >
+                                    Vinculados
+
+                                    <span
+                                            class="cartoes-count"
+                                            id="totalTabVinculados"
+                                    >
+                                    {{ total_vinculados }}
+                                </span>
+                                </a>
+
+                            </li>
+
+                            <li class="nav-item">
+
+                                <a
+                                        href="#"
+                                        class="nav-link js-cartoes-tab {% if separador == 'nao_vinculados' %}active{% endif %}"
+                                        data-separador="nao_vinculados"
+                                >
+                                    Não Vinculados
+
+                                    <span
+                                            class="cartoes-count"
+                                            id="totalTabNaoVinculados"
+                                    >
+                                    {{ total_nao_vinculados }}
+                                </span>
+                                </a>
+
+                            </li>
+
+                            <li class="nav-item">
+
+                                <a
+                                        href="#"
+                                        class="nav-link js-cartoes-tab {% if separador == 'formacao' %}active{% endif %}"
+                                        data-separador="formacao"
+                                >
+                                    Secção Formação
+
+                                    <span
+                                            class="cartoes-count"
+                                            id="totalTabFormacao"
+                                    >
+                                    {{ total_formacao }}
+                                </span>
+                                </a>
+
+                            </li>
+
+                        </ul>
+
+                        <div class="cartoes-toolbar">
+
+                            <div class="row">
+
+                                <div class="col-lg-6">
+
+                                    <label>
+                                        Pesquisa rápida
+                                    </label>
+
+                                    <input
+                                            type="text"
+                                            id="cartoesPesquisa"
+                                            class="form-control"
+                                            autocomplete="off"
+                                            placeholder="Pesquisar por cartão, NIM, nome, Cartão ID, SICAVE ID, motivo ou observações..."
+                                    >
+
+                                </div>
+
+                                <div class="col-lg-2">
+
+                                    <button
+                                            type="button"
+                                            class="btn btn-default btn-block"
+                                            id="btnLimparCartoes"
+                                    >
+                                        <i class="fa-solid fa-eraser"></i>
+                                        Limpar
+                                    </button>
+
+                                </div>
+
+                                <div class="col-lg-2">
+
+                                    <button
+                                            type="button"
+                                            class="btn btn-info btn-block"
+                                            id="btnNumerosAtribuidos"
+                                    >
+                                        <i class="fa-solid fa-list-ol"></i>
+                                        Cartões atribuídos
+                                    </button>
+
+                                </div>
+
+                                <div class="col-lg-2">
+
+                                    <button
+                                            type="button"
+                                            class="btn btn-success btn-block"
+                                            id="btnExportarCartoes"
+                                    >
+                                        <i class="fa-solid fa-file-excel"></i>
+                                        Exportar Excel
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div id="cartoesTabelaContainer">
+
+                            {% if modo_formacao %}
+
+                                {% include 'gestao/em/sois/pedido_cartoes_acesso_magnetico/partials/_tabela_formacao.html' %}
+
+                            {% else %}
+
+                                {% include 'gestao/em/sois/pedido_cartoes_acesso_magnetico/partials/_tabela_pedidos.html' %}
+
+                            {% endif %}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div
+                    class="modal inmodal fade"
+                    id="modalCartoes"
+                    tabindex="-1"
+                    role="dialog"
+            >
+                <div class="modal-dialog modal-xl">
+
+                    <div
+                            class="modal-content"
+                            id="modalCartoesContent"
+                    ></div>
+
+                </div>
+            </div>
+
+            <div
+                    class="modal inmodal fade"
+                    id="modalCartoesSecundario"
+                    tabindex="-1"
+                    role="dialog"
+            >
+                <div class="modal-dialog modal-lg">
+
+                    <div
+                            class="modal-content"
+                            id="modalCartoesSecundarioContent"
+                    ></div>
+
+                </div>
+            </div>
+
+            {% include "footer.html" %}
+
+        </div>
+
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            let cartoesSeparador = "{{ separador|default:'global' }}";
+            let cartoesTimer = null;
+            let cartoesPedido = null;
+
+            function mostrarErro(mensagem) {
+                if (typeof toastr !== "undefined") {
+                    toastr.error(mensagem);
+                } else {
+                    alert(mensagem);
+                }
+            }
+
+            function mostrarSucesso(mensagem) {
+                if (typeof toastr !== "undefined") {
+                    toastr.success(mensagem);
+                }
+            }
+
+            function parametrosTabela() {
+                return {
+                    separador: cartoesSeparador,
+                    q: ($("#cartoesPesquisa").val() || "").trim()
+                };
+            }
+
+            function obterCsrfToken() {
+                return $(
+                    'input[name="csrfmiddlewaretoken"]'
+                ).first().val();
+            }
+
+            function normalizarTextoCartoes(texto) {
+                let valor = String(texto || "");
+
+                if (typeof valor.normalize === "function") {
+                    valor = valor
+                        .normalize("NFD")
+                        .replace(/[\u0300-\u036f]/g, "");
+                }
+
+                return valor
+                    .toLowerCase()
+                    .replace(/\s+/g, " ")
+                    .trim();
+            }
+
+            function filtrarPessoasCartao() {
+                const $campoPesquisa = $("#pesquisaPessoaCartao");
+                const $lista = $("#listaPessoasCartao");
+                const $pessoas = $lista.find(
+                    ".cartoes-pessoa-opcao"
+                );
+
+                if (!$campoPesquisa.length || !$lista.length) {
+                    return;
+                }
+
+                const pesquisa = normalizarTextoCartoes(
+                    $campoPesquisa.val()
+                );
+
+                let totalVisiveis = 0;
+
+                $pessoas.each(function () {
+                    const $pessoa = $(this);
+
+                    const textoPesquisa = normalizarTextoCartoes(
+                        $pessoa.attr("data-pesquisa") ||
+                        $pessoa.text()
+                    );
+
+                    const mostrar = (
+                        pesquisa === "" ||
+                        textoPesquisa.indexOf(pesquisa) !== -1
+                    );
+
+                    if (mostrar) {
+                        $pessoa.removeClass(
+                            "cartoes-pessoa-oculta"
+                        );
+
+                        totalVisiveis += 1;
+                    } else {
+                        $pessoa.addClass(
+                            "cartoes-pessoa-oculta"
+                        );
+                    }
+                });
+
+                $("#totalPessoasCartaoVisiveis").text(
+                    totalVisiveis
+                );
+
+                if (totalVisiveis === 0) {
+                    $lista.hide();
+                    $("#semResultadosPessoasCartao").show();
+                } else {
+                    $lista.show();
+                    $("#semResultadosPessoasCartao").hide();
+                }
+            }
+
+            function inicializarPesquisaPessoas() {
+                const $campo = $("#pesquisaPessoaCartao");
+
+                if (!$campo.length) {
+                    return;
+                }
+
+                $campo.val("");
+
+                filtrarPessoasCartao();
+
+                setTimeout(function () {
+                    $campo.trigger("focus");
+                }, 200);
+            }
+
+            function inicializarDatepickers() {
+                const selector = ".js-cartao-datepicker";
+
+                if ($.fn.datetimepicker) {
+                    $(selector).each(function () {
+                        try {
+                            $(this).datetimepicker("destroy");
+                        } catch (erro) {
+                        }
+
+                        $(this).datetimepicker({
+                            format: "d/m/Y",
+                            timepicker: false,
+                            datepicker: true,
+                            lang: "pt",
+                            scrollInput: false
+                        });
+                    });
+
+                    return;
+                }
+
+                if (typeof flatpickr !== "undefined") {
+                    document
+                        .querySelectorAll(selector)
+                        .forEach(function (campo) {
+                            if (campo._flatpickr) {
+                                campo._flatpickr.destroy();
+                            }
+
+                            flatpickr(campo, {
+                                dateFormat: "d/m/Y",
+                                allowInput: true,
+                                locale: (
+                                    flatpickr.l10ns &&
+                                    flatpickr.l10ns.pt
+                                ) ? "pt" : "default"
+                            });
+                        });
+                }
+            }
+
+            function carregarTabela() {
+                const $container = $("#cartoesTabelaContainer");
+
+                $container.addClass("cartoes-loading");
+
+                if (
+                    cartoesPedido &&
+                    cartoesPedido.readyState !== 4
+                ) {
+                    cartoesPedido.abort();
+                }
+
+                cartoesPedido = $.ajax({
+                    url: "{% url 'em_sois_cartoes_tabela' %}",
+                    method: "GET",
+                    data: parametrosTabela(),
+                    dataType: "json"
+                })
+                    .done(function (data) {
+                        $container.html(data.html);
+                    })
+                    .fail(function (xhr, estado) {
+                        if (estado !== "abort") {
+                            mostrarErro(
+                                "Não foi possível atualizar a tabela."
+                            );
+                        }
+                    })
+                    .always(function () {
+                        $container.removeClass(
+                            "cartoes-loading"
+                        );
+                    });
+            }
+
+            function abrirModal(url, secundario) {
+                const $modal = secundario
+                    ? $("#modalCartoesSecundario")
+                    : $("#modalCartoes");
+
+                const $conteudo = secundario
+                    ? $("#modalCartoesSecundarioContent")
+                    : $("#modalCartoesContent");
+
+                $conteudo.html(
+                    '<div class="modal-body" ' +
+                    'style="' +
+                    'padding:45px;' +
+                    'text-align:center;' +
+                    'color:#2f4050;' +
+                    'background:#ffffff;' +
+                    '"' +
+                    '>' +
+                    '<i class="fa-solid fa-spinner fa-spin fa-2x"></i>' +
+                    '<div style="margin-top:12px;font-size:12px;font-weight:800;">' +
+                    'A carregar...' +
+                    '</div>' +
+                    '</div>'
+                );
+
+                /*
+                 * Só manda abrir o modal quando ele ainda não está aberto.
+                 * Se já estiver aberto, apenas substituímos o seu conteúdo.
+                 */
+                if (!$modal.hasClass("in") && !$modal.hasClass("show")) {
+                    $modal.modal({
+                        backdrop: "static",
+                        keyboard: true,
+                        show: true
+                    });
+                }
+
+                $.ajax({
+                    url: url,
+                    method: "GET",
+                    dataType: "json",
+                    headers: {
+                        "X-Requested-With": "XMLHttpRequest"
+                    }
+                })
+                    .done(function (data) {
+                        if (!data || typeof data.html === "undefined") {
+                            mostrarErro(
+                                "O servidor não devolveu o conteúdo do modal."
+                            );
+
+                            return;
+                        }
+
+                        $conteudo.html(data.html);
+
+                        inicializarDatepickers();
+                        inicializarPesquisaPessoas();
+                    })
+                    .fail(function (xhr) {
+                        let mensagem = (
+                            "Não foi possível abrir o formulário."
+                        );
+
+                        if (
+                            xhr.responseJSON &&
+                            xhr.responseJSON.message
+                        ) {
+                            mensagem = xhr.responseJSON.message;
+                        }
+
+                        $conteudo.html(
+                            '<div class="modal-body">' +
+                            '<div class="alert alert-danger" ' +
+                            'style="margin:0;">' +
+                            '<i class="fa-solid fa-triangle-exclamation"></i> ' +
+                            mensagem +
+                            '</div>' +
+                            '</div>' +
+                            '<div class="modal-footer cartoes-modal-footer">' +
+                            '<button ' +
+                            'type="button" ' +
+                            'class="btn btn-white" ' +
+                            'data-dismiss="modal"' +
+                            '>' +
+                            '<i class="fa-solid fa-xmark"></i> ' +
+                            'Fechar' +
+                            '</button>' +
+                            '</div>'
+                        );
+
+                        mostrarErro(mensagem);
+
+                        console.error(
+                            "Erro ao carregar modal:",
+                            xhr.status,
+                            xhr.responseText
+                        );
+                    });
+            }
+
+            $(document).on(
+                "click",
+                ".js-cartoes-tab",
+                function (evento) {
+                    evento.preventDefault();
+
+                    $(".js-cartoes-tab")
+                        .removeClass("active");
+
+                    $(this).addClass("active");
+
+                    cartoesSeparador = (
+                        $(this).data("separador")
+                    );
+
+                    $("#cartoesPesquisa").val("");
+
+                    carregarTabela();
+                }
+            );
+
+
+            $(document).on(
+                "input keyup search",
+                "#pesquisaPessoaCartao",
+                function () {
+                    filtrarPessoasCartao();
+                }
+            );
+
+            $(document).on(
+                "click",
+                "#limparPesquisaPessoaCartao",
+                function () {
+                    const $campo = $("#pesquisaPessoaCartao");
+
+                    $campo.val("");
+
+                    filtrarPessoasCartao();
+
+                    $campo.trigger("focus");
+                }
+            );
+
+            $(document).on(
+                "keydown",
+                "#pesquisaPessoaCartao",
+                function (evento) {
+                    if (evento.key === "Escape") {
+                        evento.preventDefault();
+
+                        $(this).val("");
+
+                        filtrarPessoasCartao();
+                    }
+                }
+            );
+
+            /*
+             * Abre o modal inicial com a lista de pessoas.
+             */
+            $(document).on(
+                "click",
+                "[data-escolher-tipo]",
+                function (evento) {
+                    evento.preventDefault();
+                    evento.stopPropagation();
+
+                    const tipo = $(this).attr(
+                        "data-escolher-tipo"
+                    );
+
+                    if (!tipo) {
+                        mostrarErro(
+                            "Não foi possível determinar o tipo de pessoa."
+                        );
+
+                        return;
+                    }
+
+                    const url =
+                        "{% url 'em_sois_cartoes_modal_escolher_pessoa' %}" +
+                        "?tipo=" +
+                        encodeURIComponent(tipo);
+
+                    abrirModal(
+                        url,
+                        false
+                    );
+                }
+            );
+
+
+            /*
+             * Depois de escolher uma pessoa, substitui o conteúdo
+             * do mesmo modal pelo formulário do cartão.
+             *
+             * O modal não é fechado nem reaberto.
+             */
+            $(document).on(
+                "click",
+                ".js-escolher-pessoa-cartao",
+                function (evento) {
+                    evento.preventDefault();
+                    evento.stopPropagation();
+
+                    const url = $(this).attr(
+                        "data-url"
+                    );
+
+                    if (!url) {
+                        mostrarErro(
+                            "Não foi possível determinar o endereço do formulário."
+                        );
+
+                        return;
+                    }
+
+                    abrirModal(
+                        url,
+                        false
+                    );
+                }
+            );
+
+            $(document).on(
+                "click",
+                ".js-cartao-editar",
+                function () {
+                    abrirModal(
+                        $(this).data("url"),
+                        false
+                    );
+                }
+            );
+
+            $(document).on(
+                "click",
+                ".js-cartao-apagar",
+                function () {
+                    abrirModal(
+                        $(this).data("url"),
+                        true
+                    );
+                }
+            );
+
+            $(document).on(
+                "submit",
+                "#formCartaoMagnetico",
+                function (evento) {
+                    evento.preventDefault();
+
+                    const $form = $(this);
+
+                    const $botao = $form.find(
+                        '[type="submit"]'
+                    );
+
+                    const textoOriginal = $botao.html();
+
+                    $botao
+                        .prop("disabled", true)
+                        .html(
+                            '<i class="fa-solid fa-spinner fa-spin"></i> ' +
+                            "A gravar..."
+                        );
+
+                    $.ajax({
+                        url: $form.attr("action"),
+                        method: "POST",
+                        data: $form.serialize(),
+                        dataType: "json"
+                    })
+                        .done(function (data) {
+                            if (data.success) {
+                                $("#modalCartoes").modal("hide");
+
+                                mostrarSucesso(data.message);
+
+                                carregarTabela();
+                            } else {
+                                $("#modalCartoesContent")
+                                    .html(data.html);
+
+                                inicializarDatepickers();
+                                inicializarPesquisaPessoas();
+                            }
+                        })
+                        .fail(function () {
+                            mostrarErro(
+                                "Não foi possível guardar o pedido."
+                            );
+                        })
+                        .always(function () {
+                            $botao
+                                .prop("disabled", false)
+                                .html(textoOriginal);
+                        });
+                }
+            );
+
+            $(document).on(
+                "submit",
+                "#formApagarCartao",
+                function (evento) {
+                    evento.preventDefault();
+
+                    const $form = $(this);
+
+                    $.ajax({
+                        url: $form.attr("action"),
+                        method: "POST",
+                        data: $form.serialize(),
+                        dataType: "json"
+                    })
+                        .done(function (data) {
+                            if (data.success) {
+                                $("#modalCartoesSecundario")
+                                    .modal("hide");
+
+                                mostrarSucesso(data.message);
+
+                                carregarTabela();
+                            } else {
+                                mostrarErro(
+                                    data.message ||
+                                    "Não foi possível apagar."
+                                );
+                            }
+                        })
+                        .fail(function () {
+                            mostrarErro(
+                                "Não foi possível apagar o pedido."
+                            );
+                        });
+                }
+            );
+
+            $("#modalCartoes").on(
+                "hidden.bs.modal",
+                function () {
+                    $("#modalCartoesContent").empty();
+
+                    /*
+                     * Proteção contra backdrops que possam ter ficado
+                     * presos por uma animação interrompida.
+                     */
+                    if (!$(".modal.in, .modal.show").length) {
+                        $("body").removeClass("modal-open");
+                        $(".modal-backdrop").remove();
+                    }
+                }
+            );
+
+
+            $("#modalCartoesSecundario").on(
+                "hidden.bs.modal",
+                function () {
+                    $("#modalCartoesSecundarioContent").empty();
+
+                    if (!$(".modal.in, .modal.show").length) {
+                        $("body").removeClass("modal-open");
+                        $(".modal-backdrop").remove();
+                    }
+                }
+            );
+
+            $("#cartoesPesquisa").on(
+                "input",
+                function () {
+                    clearTimeout(cartoesTimer);
+
+                    cartoesTimer = setTimeout(
+                        carregarTabela,
+                        350
+                    );
+                }
+            );
+
+            $("#btnLimparCartoes").on(
+                "click",
+                function () {
+                    $("#cartoesPesquisa").val("");
+
+                    carregarTabela();
+                }
+            );
+
+            $("#btnNumerosAtribuidos").on(
+                "click",
+                function () {
+                    abrirModal(
+                        "{% url 'em_sois_cartoes_numeros_modal' %}",
+                        true
+                    );
+                }
+            );
+
+            $("#btnExportarCartoes").on(
+                "click",
+                function () {
+                    const url = new URL(
+                        "{% url 'em_sois_cartoes_exportar_excel' %}",
+                        window.location.origin
+                    );
+
+                    url.searchParams.set(
+                        "separador",
+                        cartoesSeparador
+                    );
+
+                    url.searchParams.set(
+                        "q",
+                        (
+                            $("#cartoesPesquisa").val() ||
+                            ""
+                        ).trim()
+                    );
+
+                    window.location.href = url.toString();
+                }
+            );
+
+        })();
+    </script>
+
+{% endblock content %}

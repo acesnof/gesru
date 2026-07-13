@@ -1,0 +1,605 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+    <style>
+        .corr-page {
+            --dark: #2f4050;
+            --green: #2eb395;
+            --blue: #1c84c6;
+            --red: #ed5565;
+            --border: #d7dde2;
+            --soft: #f7f9fb;
+            --muted: #75818d
+        }
+
+        .wrapper.wrapper-content.corr-page {
+            padding-top: 14px !important
+        }
+
+        .corr-page .btn, .corr-page .form-control, .corr-header, .corr-panel, .corr-toolbar, .corr-table-wrap,
+        #modalCorrespondencia .modal-content, #modalApagarCorrespondencia .modal-content {
+            border-radius: 0 !important
+        }
+
+        .corr-header {
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            color: #fff;
+            background: linear-gradient(135deg, var(--dark), var(--green));
+            border-left: 5px solid var(--green);
+            box-shadow: 0 6px 18px rgba(47, 64, 80, .18)
+        }
+
+        .corr-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px
+        }
+
+        .corr-header h2 {
+            margin: 0;
+            color: #fff;
+            font-size: 22px;
+            font-weight: 900
+        }
+
+        .corr-header p {
+            margin: 4px 0 0;
+            color: rgba(255, 255, 255, .9);
+            font-size: 12px
+        }
+
+        .btn-corr-add {
+            min-width: 190px;
+            height: 42px !important;
+            color: #fff !important;
+            background: var(--red) !important;
+            border: 0 !important;
+            font-size: 13px !important;
+            font-weight: 900 !important;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, .16)
+        }
+
+        .corr-panel {
+            overflow: hidden;
+            background: #fff;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055)
+        }
+
+        .corr-panel-head {
+            padding: 14px 16px;
+            background: #fbfcfd;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .corr-panel-head h3 {
+            margin: 0;
+            color: var(--dark);
+            font-size: 17px;
+            font-weight: 900
+        }
+
+        .corr-panel-head i {
+            color: var(--green)
+        }
+
+        .corr-panel-head small {
+            color: var(--muted);
+            font-size: 11px
+        }
+
+        .corr-panel-body {
+            padding: 16px
+        }
+
+        .corr-toolbar {
+            padding: 12px;
+            margin-bottom: 14px;
+            background: var(--soft);
+            border: 1px solid var(--border)
+        }
+
+        .corr-toolbar label {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--dark);
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase
+        }
+
+        .corr-toolbar .form-control {
+            height: 34px;
+            font-size: 12px
+        }
+
+        .corr-toolbar .btn {
+            height: 34px;
+            margin-top: 19px;
+            font-size: 12px;
+            font-weight: 900
+        }
+
+        .corr-tabs {
+            margin-bottom: 14px;
+            border-bottom: 1px solid var(--border)
+        }
+
+        .corr-tabs .nav-link {
+            min-width: 145px;
+            padding: 11px 18px;
+            color: var(--muted);
+            border: 0 !important;
+            border-bottom: 3px solid transparent !important;
+            font-size: 13px;
+            font-weight: 900;
+            text-align: center
+        }
+
+        .corr-tabs .nav-link.active {
+            color: var(--dark);
+            background: transparent !important;
+            border-bottom-color: var(--green) !important
+        }
+
+        .corr-tabs .nav-link.saidas.active {
+            border-bottom-color: var(--red) !important
+        }
+
+        .corr-count {
+            display: inline-block;
+            min-width: 24px;
+            margin-left: 5px;
+            padding: 2px 6px;
+            color: #fff;
+            background: var(--dark);
+            font-size: 10px;
+            text-align: center
+        }
+
+        .corr-table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--border)
+        }
+
+        .corr-table {
+            width: 100%;
+            min-width: 1450px;
+            margin: 0;
+            border-collapse: collapse
+        }
+
+        .corr-table th {
+            padding: 9px 8px;
+            color: #fff;
+            background: var(--dark);
+            font-size: 9px;
+            font-weight: 900;
+            text-align: center;
+            text-transform: uppercase;
+            white-space: nowrap
+        }
+
+        .corr-table td {
+            padding: 8px;
+            background: #fff;
+            border-top: 1px solid #e6eaee;
+            color: #263746;
+            font-size: 11px;
+            vertical-align: middle
+        }
+
+        .corr-table tbody tr:hover td {
+            background: rgba(46, 179, 149, .045)
+        }
+
+        .corr-table tbody td:first-child {
+            border-left: 4px solid var(--green)
+        }
+
+        .corr-table-saidas tbody td:first-child {
+            border-left-color: var(--red)
+        }
+
+        .corr-num {
+            font-size: 12px;
+            font-weight: 900;
+            white-space: nowrap
+        }
+
+        .corr-truncate {
+            display: block;
+            max-width: 260px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap
+        }
+
+        .corr-badge {
+            display: inline-block;
+            padding: 3px 7px;
+            background: #edf2f5;
+            border-left: 3px solid var(--blue);
+            font-size: 10px;
+            font-weight: 900;
+            white-space: nowrap
+        }
+
+        .corr-actions {
+            width: 74px;
+            min-width: 74px;
+            text-align: center;
+            white-space: nowrap
+        }
+
+        .corr-actions .btn {
+            width: 28px;
+            height: 28px;
+            padding: 0 !important;
+            border: 0 !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center
+        }
+
+        .corr-empty {
+            padding: 26px 15px;
+            color: var(--muted);
+            background: var(--soft);
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center
+        }
+
+        .corr-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 12px
+        }
+
+        .corr-pagination .pagination {
+            margin: 0
+        }
+
+        .corr-pagination .page-link {
+            border-radius: 0 !important;
+            font-size: 11px;
+            font-weight: 900
+        }
+
+        .corr-pagination .active .page-link {
+            background: var(--green);
+            border-color: var(--green)
+        }
+
+        .corr-loading {
+            opacity: .5;
+            pointer-events: none
+        }
+
+        .corr-modal-header {
+            min-height: 50px;
+            padding: 0 50px 0 12px;
+            color: #fff;
+            background: linear-gradient(90deg, var(--dark), var(--blue));
+            display: flex;
+            align-items: center;
+            position: relative
+        }
+
+        .corr-modal-danger {
+            background: linear-gradient(90deg, var(--dark), var(--red))
+        }
+
+        .corr-modal-icon {
+            width: 31px;
+            height: 31px;
+            border: 1px solid rgba(255, 255, 255, .45);
+            background: rgba(255, 255, 255, .12);
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        .corr-modal-title {
+            position: absolute;
+            left: 65px;
+            right: 65px;
+            top: 7px;
+            text-align: center
+        }
+
+        .corr-modal-title h4 {
+            margin: 0;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 900
+        }
+
+        .corr-modal-title small {
+            color: rgba(255, 255, 255, .92);
+            font-size: 9px;
+            font-weight: 800
+        }
+
+        .corr-modal-close {
+            position: absolute;
+            right: 12px;
+            top: 11px;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            color: #fff !important;
+            background: transparent !important;
+            border: 0 !important;
+            font-size: 18px
+        }
+
+        .corr-modal-body {
+            padding: 16px;
+            background: #fff
+        }
+
+        .corr-modal-body label {
+            margin-bottom: 5px;
+            color: var(--dark);
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase
+        }
+
+        .corr-modal-body .form-control {
+            height: 32px;
+            font-size: 12px
+        }
+
+        .corr-modal-body textarea.form-control {
+            min-height: 72px
+        }
+
+        .corr-errors {
+            display: block;
+            margin-top: 4px;
+            color: var(--red);
+            font-size: 10px;
+            font-weight: 800
+        }
+
+        .corr-modal-footer {
+            padding: 12px 16px !important;
+            background: #fbfcfd !important;
+            border-top: 1px solid var(--border) !important
+        }
+
+        .corr-modal-footer .btn {
+            height: 32px;
+            font-size: 12px;
+            font-weight: 900
+        }
+
+        @media (max-width: 991px) {
+            .corr-header-row {
+                align-items: flex-start;
+                flex-direction: column
+            }
+
+            .btn-corr-add {
+                width: 100%
+            }
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'gestao/em/sois/registo_correspondencia/barra_lateral.html' %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/">Estado Maior</a></li>
+                        <li class="breadcrumb-item"><a href="/gestao/em/sois/">SOIS</a></li>
+                        <li class="breadcrumb-item active"><strong>Registo de Correspondência</strong></li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight corr-page">
+                {% csrf_token %}
+                <div class="corr-header">
+                    <div class="corr-header-row">
+                        <div><h2><i class="fa-solid fa-envelopes-bulk"></i> Registo de Correspondência</h2>
+                            <p>Gestão de entradas e saídas de correspondência da SOIS.</p></div>
+                        <button type="button" class="btn btn-corr-add" id="btnAdicionarCorrespondencia"><i class="fa-solid fa-plus"></i> Adicionar Registo</button>
+                    </div>
+                </div>
+
+                <div class="corr-panel">
+                    <div class="corr-panel-head"><h3><i class="fa-solid fa-table-list"></i> Correspondência registada</h3><small>Listagem da correspondência por entradas e saídas..</small></div>
+                    <div class="corr-panel-body">
+                        <div class="corr-toolbar">
+                            <div class="row">
+                                <div class="col-lg-2 col-md-3"><label>Ano</label><select id="corrAno" class="form-control">{% for ano in anos %}
+                                    <option value="{{ ano }}" {% if ano == ano_escolhido %}selected{% endif %}>{{ ano }}</option>{% endfor %}</select></div>
+                                <div class="col-lg-6 col-md-5"><label>Pesquisa rápida</label><input id="corrPesquisa" class="form-control" autocomplete="off" placeholder="Número, assunto, remetente, GesDoc, processo, destino, receção..."></div>
+                                <div class="col-lg-2 col-md-2">
+                                    <button type="button" class="btn btn-default btn-block" id="btnLimparCorrespondencia"><i class="fa-solid fa-eraser"></i> Limpar filtros</button>
+                                </div>
+                                <div class="col-lg-2 col-md-2">
+                                    <button type="button" class="btn btn-success btn-block" id="btnExportarCorrespondencia"><i class="fa-solid fa-file-excel"></i> Exportar Excel</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <ul class="nav nav-tabs corr-tabs">
+                            <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#corr-entradas"><i class="fa-solid fa-arrow-down"></i> Entradas <span class="corr-count" id="corrCountEntradas">{{ total_entradas }}</span></a></li>
+                            <li class="nav-item"><a class="nav-link saidas" data-toggle="tab" href="#corr-saidas"><i class="fa-solid fa-arrow-up"></i> Saídas <span class="corr-count" id="corrCountSaidas">{{ total_saidas }}</span></a></li>
+                        </ul>
+
+                        <div id="corrTabelaContainer">{% include 'gestao/em/sois/registo_correspondencia/partials/_tabelas.html' %}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal inmodal fade" id="modalCorrespondencia" tabindex="-1">
+                <div class="modal-dialog modal-xl">
+                    <div class="modal-content" id="modalCorrespondenciaContent"></div>
+                </div>
+            </div>
+            <div class="modal inmodal fade" id="modalApagarCorrespondencia" tabindex="-1">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content" id="modalApagarCorrespondenciaContent"></div>
+                </div>
+            </div>
+            {% include "footer.html" %}
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            let timer = null, pedido = null;
+
+            function erro(m) {
+                if (typeof toastr !== 'undefined') {
+                    toastr.error(m)
+                } else {
+                    alert(m)
+                }
+            }
+
+            function sucesso(m) {
+                if (typeof toastr !== 'undefined') {
+                    toastr.success(m)
+                }
+            }
+
+            function params(extra) {
+                return $.extend({ano: $('#corrAno').val() || '', q: ($('#corrPesquisa').val() || '').trim()}, extra || {})
+            }
+
+            function datepickers() {
+                if ($.fn.datetimepicker) {
+                    $('.js-corr-datepicker').each(function () {
+                        try {
+                            $(this).datetimepicker('destroy')
+                        } catch (e) {
+                        }
+                        $(this).datetimepicker({format: 'd/m/Y', timepicker: false, datepicker: true, lang: 'pt', scrollInput: false})
+                    })
+                } else if (typeof flatpickr !== 'undefined') {
+                    document.querySelectorAll('.js-corr-datepicker').forEach(function (el) {
+                        if (el._flatpickr) el._flatpickr.destroy();
+                        flatpickr(el, {dateFormat: 'd/m/Y', allowInput: true, locale: (flatpickr.l10ns && flatpickr.l10ns.pt) ? 'pt' : 'default'})
+                    })
+                }
+            }
+
+            function carregar(extra) {
+                let c = $('#corrTabelaContainer').addClass('corr-loading');
+                if (pedido && pedido.readyState !== 4) pedido.abort();
+                pedido = $.get("{% url 'em_sois_registo_correspondencia_tabelas' %}", params(extra))
+                    .done(function (d) {
+                        c.html(d.html);
+                        $('#corrCountEntradas').text(d.total_entradas);
+                        $('#corrCountSaidas').text(d.total_saidas)
+                    })
+                    .fail(function (x, s) {
+                        if (s !== 'abort') erro('Não foi possível atualizar a tabela.')
+                    })
+                    .always(function () {
+                        c.removeClass('corr-loading')
+                    });
+            }
+
+            function modal(url, apagar) {
+                let m = apagar ? $('#modalApagarCorrespondencia') : $('#modalCorrespondencia');
+                let c = apagar ? $('#modalApagarCorrespondenciaContent') : $('#modalCorrespondenciaContent');
+                c.html('<div style="padding:35px;text-align:center"><i class="fa-solid fa-spinner fa-spin fa-2x text-navy"></i></div>');
+                m.modal('show');
+                $.get(url).done(function (d) {
+                    c.html(d.html);
+                    if (!apagar) datepickers()
+                }).fail(function () {
+                    m.modal('hide');
+                    erro('Não foi possível abrir o formulário.')
+                });
+            }
+
+            $(document).on('click', '#btnAdicionarCorrespondencia', function () {
+                modal("{% url 'em_sois_registo_correspondencia_adicionar' %}", false)
+            });
+            $(document).on('click', '.js-corr-editar', function () {
+                modal($(this).data('url'), false)
+            });
+            $(document).on('click', '.js-corr-apagar', function () {
+                modal($(this).data('url'), true)
+            });
+            $(document).on('click', '.js-corr-page', function (e) {
+                e.preventDefault();
+                carregar($(this).data('tipo') === 'Entrada' ? {entrada_page: $(this).data('pagina')} : {saida_page: $(this).data('pagina')})
+            });
+            $(document).on('submit', '#formCorrespondencia', function (e) {
+                e.preventDefault();
+                let f = $(this), b = f.find('[type=submit]'), t = b.html();
+                b.prop('disabled', true).html('<i class="fa-solid fa-spinner fa-spin"></i> A gravar...');
+                $.post(f.attr('action'), f.serialize()).done(function (d) {
+                    if (d.success) {
+                        $('#modalCorrespondencia').modal('hide');
+                        sucesso(d.message);
+                        carregar()
+                    } else {
+                        $('#modalCorrespondenciaContent').html(d.html);
+                        datepickers()
+                    }
+                }).fail(function () {
+                    erro('Não foi possível guardar.')
+                }).always(function () {
+                    b.prop('disabled', false).html(t)
+                });
+            });
+            $(document).on('submit', '#formApagarCorrespondencia', function (e) {
+                e.preventDefault();
+                let f = $(this), b = f.find('[type=submit]'), t = b.html();
+                b.prop('disabled', true);
+                $.post(f.attr('action'), f.serialize()).done(function (d) {
+                    if (d.success) {
+                        $('#modalApagarCorrespondencia').modal('hide');
+                        sucesso(d.message);
+                        carregar()
+                    } else {
+                        erro(d.message || 'Não foi possível apagar.')
+                    }
+                }).fail(function () {
+                    erro('Não foi possível apagar.')
+                }).always(function () {
+                    b.prop('disabled', false).html(t)
+                });
+            });
+            $('#corrAno').on('change', function () {
+                carregar()
+            });
+            $('#corrPesquisa').on('input', function () {
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    carregar()
+                }, 350)
+            });
+            $('#btnLimparCorrespondencia').on('click', function () {
+                $('#corrPesquisa').val('');
+                carregar()
+            });
+            $('#btnExportarCorrespondencia').on('click', function () {
+                let tipo = $('.corr-tabs .nav-link.active').hasClass('saidas') ? 'Saída' : 'Entrada';
+                let query = $.param({ano: $('#corrAno').val() || '', q: ($('#corrPesquisa').val() || '').trim(), tipo: tipo});
+                window.location.href = "{% url 'em_sois_registo_correspondencia_exportar_excel' %}" + '?' + query;
+            });
+        })();
+    </script>
+{% endblock content %}

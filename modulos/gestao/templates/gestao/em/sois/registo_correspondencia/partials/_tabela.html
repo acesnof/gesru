@@ -1,0 +1,69 @@
+{% if pagina.object_list %}
+    <div class="corr-table-wrap">
+        <table class="corr-table {% if tipo == 'Saída' %}corr-table-saidas{% endif %}">
+            <thead>
+            <tr>
+                <th>N.º</th>
+                <th>Data</th>
+                <th>Assunto</th>
+                <th>Remetente</th>
+                <th>Class. Segurança</th>
+                {% if tipo == 'Entrada' %}
+                    <th>N.º GesDoc</th>{% endif %}
+                <th>N.º Corresp.</th>
+                <th>Data Corresp.</th>
+                <th>Processo</th>
+                <th>Destino</th>
+                <th>Receção</th>
+                <th>Observações</th>
+                <th>Ações</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for registo in pagina.object_list %}
+                <tr>
+                    <td><span class="corr-num">{{ registo.numero|default:"—" }}</span></td>
+                    <td>{{ registo.data|date:"d/m/Y"|default:"—" }}</td>
+                    <td><span class="corr-truncate" title="{{ registo.assunto|default:'' }}">{{ registo.assunto|default:"—" }}</span></td>
+                    <td><span class="corr-truncate" title="{{ registo.remetente|default:'' }}">{{ registo.remetente|default:"—" }}</span></td>
+                    <td>{% if registo.classificacao_seguranca %}<span class="corr-badge">{{ registo.classificacao_seguranca }}</span>{% else %}—{% endif %}</td>
+                    {% if tipo == 'Entrada' %}
+                        <td>{{ registo.numero_gesdoc|default:"—" }}</td>{% endif %}
+                    <td>{{ registo.numero_correspondencia|default:"—" }}</td>
+                    <td>{{ registo.data_correspondencia|date:"d/m/Y"|default:"—" }}</td>
+                    <td>{{ registo.processo|default:"—" }}</td>
+                    <td><span class="corr-truncate" title="{{ registo.destino|default:'' }}">{{ registo.destino|default:"—" }}</span></td>
+                    <td>{{ registo.recepcao|default:"—" }}</td>
+                    <td><span class="corr-truncate" title="{{ registo.observacoes|default:'' }}">{{ registo.observacoes|default:"—" }}</span></td>
+                    <td class="corr-actions">
+                        <button type="button" class="btn btn-primary js-corr-editar" data-url="{% url 'em_sois_registo_correspondencia_editar' registo.pk %}" title="Editar"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button type="button" class="btn btn-danger js-corr-apagar" data-url="{% url 'em_sois_registo_correspondencia_apagar' registo.pk %}" title="Apagar"><i class="fa-solid fa-trash"></i></button>
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="corr-pagination">
+        <div style="color:#75818d;font-size:11px;font-weight:800">Registos {{ pagina.start_index }}–{{ pagina.end_index }} de {{ pagina.paginator.count }}</div>
+        {% if pagina.paginator.num_pages > 1 %}
+            <ul class="pagination pagination-sm">
+                {% if pagina.has_previous %}
+                    <li class="page-item"><a href="#" class="page-link js-corr-page" data-tipo="{{ tipo }}" data-pagina="{{ pagina.previous_page_number }}"><i class="fa-solid fa-chevron-left"></i></a></li>{% endif %}
+                {% for n in pagina.paginator.page_range %}
+                    {% if n == pagina.number %}
+                        <li class="page-item active"><span class="page-link">{{ n }}</span></li>
+                    {% elif n >= pagina.number|add:"-2" and n <= pagina.number|add:"2" %}
+                        <li class="page-item"><a href="#" class="page-link js-corr-page" data-tipo="{{ tipo }}" data-pagina="{{ n }}">{{ n }}</a></li>{% endif %}
+                {% endfor %}
+                {% if pagina.has_next %}
+                    <li class="page-item"><a href="#" class="page-link js-corr-page" data-tipo="{{ tipo }}" data-pagina="{{ pagina.next_page_number }}"><i class="fa-solid fa-chevron-right"></i></a></li>{% endif %}
+            </ul>
+        {% endif %}
+    </div>
+{% else %}
+    <div class="corr-empty"><i class="fa-solid fa-inbox fa-2x"></i>
+        <div style="margin-top:8px">Não existem registos de {{ tipo|lower }} para os filtros selecionados.</div>
+    </div>
+{% endif %}

@@ -5277,7 +5277,7 @@ class SOISRegistoCorrespondenciaForm(forms.ModelForm):
         ("Saída", "Saída"),
     )
 
-    CLASSIFICACO_SEGURANCA = (
+    CLASSIFICACAO_SEGURANCA = (
         ("", ""),
         ("Não Classificado", "Não Classificado"),
         ("Reservado", "Reservado"),
@@ -5286,36 +5286,108 @@ class SOISRegistoCorrespondenciaForm(forms.ModelForm):
         ("Muito Secreto", "Muito Secreto"),
     )
 
-    tipo = forms.ChoiceField(required=True, choices=TIPO_CORRESPONDENCIA, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Tipo")
-    numero = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Nr.º")
-    numero_gesdoc = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Nr.º GesDoc")
-    data = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Data")
-    assunto = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Assunto")
-    remetente = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Remetente")
-    classificacao_seguranca = forms.ChoiceField(required=False, choices=CLASSIFICACO_SEGURANCA, widget=forms.Select(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Classificação de Segurança")
-    numero_correspondencia = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Nr.º Correspondência")
-    data_correspondencia = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Data da Correspondência")
-    destino = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Destino")
-    processo = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Processo")
-    recepcao = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Recepção")
-    observacoes = forms.CharField(required=False, widget=forms.TextInput(attrs={'autocomplete': 'off', 'class': 'form-control'}), label="Observações")
+    tipo = forms.ChoiceField(
+        required=True,
+        choices=TIPO_CORRESPONDENCIA,
+        widget=forms.Select(attrs={"autocomplete": "off", "class": "form-control"}),
+        label="Tipo",
+    )
+    numero = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "class": "form-control"}),
+        label="N.º",
+    )
+    numero_gesdoc = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "class": "form-control"}),
+        label="N.º GesDoc",
+    )
+    data = forms.DateField(
+        required=False,
+        input_formats=settings.DATE_INPUT_FORMATS,
+        widget=forms.DateInput(
+            format="%d/%m/%Y",
+            attrs={
+                "autocomplete": "off",
+                "class": "form-control js-corr-datepicker",
+                "placeholder": "dd/mm/aaaa",
+            },
+        ),
+        label="Data",
+    )
+    assunto = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "class": "form-control"}),
+        label="Assunto",
+    )
+    remetente = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "class": "form-control"}),
+        label="Remetente",
+    )
+    classificacao_seguranca = forms.ChoiceField(
+        required=False,
+        choices=CLASSIFICACAO_SEGURANCA,
+        widget=forms.Select(attrs={"autocomplete": "off", "class": "form-control"}),
+        label="Classificação de Segurança",
+    )
+    numero_correspondencia = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "class": "form-control"}),
+        label="N.º Correspondência",
+    )
+    data_correspondencia = forms.DateField(
+        required=False,
+        input_formats=settings.DATE_INPUT_FORMATS,
+        widget=forms.DateInput(
+            format="%d/%m/%Y",
+            attrs={
+                "autocomplete": "off",
+                "class": "form-control js-corr-datepicker",
+                "placeholder": "dd/mm/aaaa",
+            },
+        ),
+        label="Data da Correspondência",
+    )
+    processo = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "class": "form-control"}),
+        label="Processo",
+    )
+    destino = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "class": "form-control"}),
+        label="Destino",
+    )
+    recepcao = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "class": "form-control"}),
+        label="Receção",
+    )
+    observacoes = forms.CharField(
+        required=False,
+        widget=forms.Textarea(
+            attrs={"autocomplete": "off", "class": "form-control", "rows": 3}
+        ),
+        label="Observações",
+    )
 
     class Meta:
         model = SOISRegistoCorrespondencia
         fields = [
-            'tipo',
-            'numero',
-            'numero_gesdoc',
-            'data',
-            'assunto',
-            'remetente',
-            'classificacao_seguranca',
-            'numero_correspondencia',
-            'data_correspondencia',
-            'processo',
-            'destino',
-            'recepcao',
-            'observacoes',
+            "tipo",
+            "numero",
+            "numero_gesdoc",
+            "data",
+            "assunto",
+            "remetente",
+            "classificacao_seguranca",
+            "numero_correspondencia",
+            "data_correspondencia",
+            "processo",
+            "destino",
+            "recepcao",
+            "observacoes",
         ]
 
 

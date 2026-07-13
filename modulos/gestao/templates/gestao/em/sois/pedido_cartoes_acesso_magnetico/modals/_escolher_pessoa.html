@@ -1,0 +1,250 @@
+<div class="cartoes-modal-header">
+
+    <div class="cartoes-modal-icon">
+
+        {% if tipo == "vinculado" %}
+
+            <i class="fa-solid fa-user"></i>
+
+        {% else %}
+
+            <i class="fa-solid fa-user-slash"></i>
+
+        {% endif %}
+
+    </div>
+
+    <div class="cartoes-modal-title">
+
+        <h4>
+
+            {% if tipo == "vinculado" %}
+
+                ESCOLHER PESSOA VINCULADA
+
+            {% else %}
+
+                ESCOLHER PESSOA NÃO VINCULADA
+
+            {% endif %}
+
+        </h4>
+
+        <small>
+
+            {% if tipo == "vinculado" %}
+
+                Pessoas vinculadas sem cartão atribuído.
+
+            {% else %}
+
+                Pessoas não vinculadas sem cartão atribuído.
+
+            {% endif %}
+
+        </small>
+
+    </div>
+
+    <div class="cartoes-modal-header-actions">
+
+        {% if tipo == "nao_vinculado" %}
+
+            <a
+                href="/administracao/pessoas_nao_vinculadas/adicionar/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="cartoes-modal-add-nao-vinculado"
+                title="Adicionar pessoa não vinculada"
+            >
+                <i class="fa-solid fa-plus"></i>
+
+                <span>
+                    Adicionar Não Vinculado
+                </span>
+            </a>
+
+        {% endif %}
+
+        <button
+            type="button"
+            class="cartoes-modal-close"
+            data-dismiss="modal"
+            aria-label="Fechar"
+            title="Fechar"
+        >
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+
+    </div>
+
+</div>
+
+<div class="modal-body cartoes-modal-body">
+
+    {% if pessoas %}
+
+        <div class="cartoes-pessoas-pesquisa">
+
+            <label for="pesquisaPessoaCartao">
+                Pesquisa rápida
+            </label>
+
+            <div class="cartoes-pesquisa-grupo">
+
+                <span class="cartoes-pesquisa-icone">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </span>
+
+                <input
+                    type="text"
+                    id="pesquisaPessoaCartao"
+                    class="cartoes-pesquisa-input"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="Pesquisar por NIM, posto ou nome..."
+                >
+
+                <button
+                    type="button"
+                    id="limparPesquisaPessoaCartao"
+                    class="cartoes-pesquisa-limpar"
+                    title="Limpar pesquisa"
+                    aria-label="Limpar pesquisa"
+                >
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+
+            </div>
+
+            <div class="cartoes-pessoas-pesquisa-info">
+
+                <span id="totalPessoasCartaoVisiveis">
+                    {{ pessoas|length }}
+                </span>
+
+                de
+
+                <span id="totalPessoasCartao">
+                    {{ pessoas|length }}
+                </span>
+
+                pessoas visíveis
+
+            </div>
+
+        </div>
+
+        <div
+            class="cartoes-pessoas-lista"
+            id="listaPessoasCartao"
+        >
+
+            {% for pessoa in pessoas %}
+
+                {% if tipo == "vinculado" %}
+
+                    <button
+                        type="button"
+                        class="cartoes-pessoa-opcao js-escolher-pessoa-cartao"
+                        data-url="{% url 'em_sois_cartoes_modal_adicionar' 'vinculado' pessoa.pk %}"
+                        data-pesquisa="{{ pessoa.user.username|default:'' }} {{ pessoa.nim_posto_forma_arma_nome_completo|default:'' }}"
+                    >
+
+                        <span class="cartoes-pessoa-conteudo">
+
+                            <strong>
+                                {{ pessoa.nim_posto_forma_arma_nome_completo }}
+                            </strong>
+
+                        </span>
+
+                        <i class="fa-solid fa-chevron-right"></i>
+
+                    </button>
+
+                {% else %}
+
+                    <button
+                        type="button"
+                        class="cartoes-pessoa-opcao js-escolher-pessoa-cartao"
+                        data-url="{% url 'em_sois_cartoes_modal_adicionar' 'nao_vinculado' pessoa.pk %}"
+                        data-pesquisa="{{ pessoa.nim|default:'' }} {{ pessoa.posto_categoria_civil|default:'' }} {{ pessoa.nome|default:'' }}"
+                    >
+
+                        <span class="cartoes-pessoa-conteudo">
+
+                            {% if pessoa.nim %}
+
+                                <strong>
+                                    {{ pessoa.nim }}
+                                </strong>
+
+                            {% endif %}
+
+                            {% if pessoa.posto_categoria_civil %}
+
+                                <span>
+                                    {{ pessoa.posto_categoria_civil }}
+                                </span>
+
+                            {% endif %}
+
+                            <span>
+                                {{ pessoa.nome|default:"" }}
+                            </span>
+
+                        </span>
+
+                        <i class="fa-solid fa-chevron-right"></i>
+
+                    </button>
+
+                {% endif %}
+
+            {% endfor %}
+
+        </div>
+
+        <div
+            class="cartoes-pessoas-sem-resultados"
+            id="semResultadosPessoasCartao"
+            style="display:none;"
+        >
+
+            <i class="fa-solid fa-magnifying-glass"></i>
+
+            <div>
+                Não foram encontradas pessoas para a pesquisa indicada.
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <div class="cartoes-empty">
+
+            <i class="fa-solid fa-user-slash fa-2x"></i>
+
+            <div style="margin-top:8px;">
+                Não existem pessoas disponíveis para atribuição.
+            </div>
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+<div class="modal-footer cartoes-modal-footer">
+
+    <button
+        type="button"
+        class="btn btn-white"
+        data-dismiss="modal"
+    >
+        <i class="fa-solid fa-xmark"></i>
+        Fechar
+    </button>
+
+</div>

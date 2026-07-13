@@ -1,0 +1,1174 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+
+<style>
+    .datas-page {
+        --datas-dark: #2f4050;
+        --datas-green: #2eb395;
+        --datas-blue: #1c84c6;
+        --datas-red: #ed5565;
+        --datas-border: #d7dde2;
+        --datas-soft: #f7f9fb;
+        --datas-muted: #75818d;
+        --datas-text: #263746;
+    }
+
+    .datas-page *,
+    #modalDatasRelevantes *,
+    #modalDatasRelevantesSecundario * {
+        border-radius: 0 !important;
+    }
+
+    .wrapper.wrapper-content.datas-page {
+        padding-top: 14px !important;
+    }
+
+    .datas-header {
+        margin-bottom: 16px;
+        padding: 18px 22px;
+        color: #ffffff;
+        background: linear-gradient(
+            135deg,
+            var(--datas-dark) 0%,
+            var(--datas-green) 100%
+        );
+        border-left: 5px solid var(--datas-green);
+        box-shadow: 0 6px 18px rgba(47, 64, 80, .18);
+    }
+
+    .datas-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .datas-header h2 {
+        margin: 0;
+        color: #ffffff;
+        font-size: 22px;
+        font-weight: 900;
+    }
+
+    .datas-header p {
+        margin: 5px 0 0;
+        color: rgba(255, 255, 255, .9);
+        font-size: 12px;
+    }
+
+    .btn-data-adicionar {
+        min-width: 190px;
+        height: 42px;
+        padding: 0 16px;
+        color: #ffffff !important;
+        background: var(--datas-blue) !important;
+        border: 0 !important;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, .15);
+        font-size: 12px;
+        font-weight: 900;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+    }
+
+    .datas-panel {
+        overflow: hidden;
+        margin-bottom: 20px;
+        background: #ffffff;
+        border: 1px solid var(--datas-border);
+        box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+    }
+
+    .datas-panel-header {
+        padding: 14px 16px;
+        background: #fbfcfd;
+        border-bottom: 1px solid var(--datas-border);
+    }
+
+    .datas-panel-header h3 {
+        margin: 0;
+        color: var(--datas-dark);
+        font-size: 17px;
+        font-weight: 900;
+    }
+
+    .datas-panel-header h3 i {
+        color: var(--datas-green);
+    }
+
+    .datas-panel-header small {
+        color: var(--datas-muted);
+        font-size: 11px;
+    }
+
+    .datas-panel-body {
+        padding: 16px;
+    }
+
+    .datas-toolbar {
+        margin-bottom: 14px;
+        padding: 12px;
+        background: var(--datas-soft);
+        border: 1px solid var(--datas-border);
+    }
+
+    .datas-toolbar label {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--datas-dark);
+        font-size: 10px;
+        font-weight: 900;
+        text-transform: uppercase;
+    }
+
+    .datas-toolbar .form-control {
+        height: 34px;
+        color: var(--datas-text);
+        background: #ffffff;
+        border: 1px solid #cfd6dc;
+        font-size: 12px;
+    }
+
+    .datas-toolbar .btn {
+        height: 34px;
+        margin-top: 19px;
+        border: 0 !important;
+        font-size: 11px;
+        font-weight: 900;
+    }
+
+    .datas-filtro-tipo {
+        height: 34px;
+        margin-top: 19px;
+        display: flex;
+    }
+
+    .datas-filtro-tipo .btn {
+        min-width: 135px;
+        margin: 0;
+        color: var(--datas-muted) !important;
+        background: #ffffff !important;
+        border: 1px solid #cfd6dc !important;
+    }
+
+    .datas-filtro-tipo .btn.active {
+        color: #ffffff !important;
+        background: var(--datas-dark) !important;
+        border-color: var(--datas-dark) !important;
+    }
+
+    .datas-resumo {
+        margin-bottom: 12px;
+        color: var(--datas-muted);
+        font-size: 11px;
+        font-weight: 700;
+        text-align: right;
+    }
+
+    .datas-resumo strong {
+        color: var(--datas-dark);
+        font-weight: 900;
+    }
+
+    .datas-table-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--datas-border);
+    }
+
+    .datas-table {
+        width: 100%;
+        min-width: 900px;
+        margin: 0;
+        border-collapse: collapse;
+    }
+
+    .datas-table thead th {
+        padding: 10px 8px;
+        color: #ffffff !important;
+        background: var(--datas-dark) !important;
+        border: 0;
+        font-size: 9px;
+        font-weight: 900;
+        text-align: center;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .datas-table tbody td {
+        padding: 10px 8px;
+        color: var(--datas-text) !important;
+        background: #ffffff;
+        border-top: 1px solid #e6eaee;
+        font-size: 11px;
+        vertical-align: middle;
+    }
+
+    .datas-table tbody tr:nth-child(even) td {
+        background: #fafbfd;
+    }
+
+    .datas-table tbody tr:hover td {
+        background: rgba(46, 179, 149, .07) !important;
+    }
+
+    .datas-table tbody td:first-child {
+        border-left: 4px solid var(--datas-green);
+    }
+
+    .datas-row-passado td {
+        color: #77828c !important;
+        background: #f1f3f5 !important;
+    }
+
+    .datas-row-passado td:first-child {
+        border-left-color: #9aa3ab !important;
+    }
+
+    .datas-data {
+        color: var(--datas-dark);
+        font-size: 12px;
+        font-weight: 900;
+        white-space: nowrap;
+    }
+
+    .datas-evento {
+        min-width: 230px;
+        font-weight: 900;
+    }
+
+    .datas-descricao {
+        min-width: 300px;
+    }
+
+    .datas-estado {
+        display: inline-flex;
+        min-width: 72px;
+        height: 24px;
+        padding: 0 8px;
+        color: #ffffff;
+        background: var(--datas-green);
+        font-size: 9px;
+        font-weight: 900;
+        align-items: center;
+        justify-content: center;
+        text-transform: uppercase;
+    }
+
+    .datas-estado-passado {
+        background: #9aa3ab;
+    }
+
+    .datas-actions {
+        min-width: 74px;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    .datas-actions .btn {
+        width: 28px;
+        height: 28px;
+        min-width: 28px;
+        min-height: 28px;
+        margin: 0 1px;
+        padding: 0 !important;
+        color: #ffffff !important;
+        border: 0 !important;
+        line-height: 1 !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .datas-actions .btn i {
+        margin: 0 !important;
+        padding: 0 !important;
+        color: #ffffff !important;
+        font-size: 12px;
+        line-height: 1 !important;
+    }
+
+    .datas-empty {
+        padding: 30px 15px;
+        color: var(--datas-muted);
+        background: var(--datas-soft);
+        font-size: 12px;
+        font-weight: 800;
+        text-align: center;
+    }
+
+    .datas-loading {
+        opacity: .45;
+        pointer-events: none;
+    }
+
+    /* ========================================================
+       MODAIS — MESMO MODELO DOS CARTÕES MAGNÉTICOS
+       ======================================================== */
+
+    #modalDatasRelevantes,
+    #modalDatasRelevantesSecundario {
+        color: #263746 !important;
+    }
+
+    #modalDatasRelevantes .modal-content,
+    #modalDatasRelevantesSecundario .modal-content {
+        overflow: hidden;
+        color: #263746 !important;
+        background: #ffffff !important;
+        border: 0 !important;
+        box-shadow: 0 18px 55px rgba(30, 45, 60, .35) !important;
+    }
+
+    .datas-modal-header {
+        min-height: 68px;
+        padding: 10px 16px;
+        color: #ffffff !important;
+        background: linear-gradient(
+            135deg,
+            #2f4050 0%,
+            #1c84c6 100%
+        ) !important;
+        display: grid;
+        grid-template-columns: 220px minmax(0, 1fr) 220px;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .datas-modal-success {
+        background: linear-gradient(
+            135deg,
+            #2f4050 0%,
+            #2eb395 100%
+        ) !important;
+    }
+
+    .datas-modal-danger {
+        background: linear-gradient(
+            135deg,
+            #2f4050 0%,
+            #ed5565 100%
+        ) !important;
+    }
+
+    .datas-modal-icon {
+        grid-column: 1;
+        justify-self: start;
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+        color: #ffffff !important;
+        background: rgba(255, 255, 255, .14);
+        border: 1px solid rgba(255, 255, 255, .45);
+        font-size: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .datas-modal-icon i {
+        color: #ffffff !important;
+    }
+
+    .datas-modal-title {
+        grid-column: 2;
+        min-width: 0;
+        color: #ffffff !important;
+        text-align: center;
+    }
+
+    .datas-modal-title h4 {
+        margin: 0 0 3px !important;
+        color: #ffffff !important;
+        font-size: 16px !important;
+        font-weight: 900 !important;
+    }
+
+    .datas-modal-title small {
+        display: block;
+        overflow: hidden;
+        color: rgba(255, 255, 255, .92) !important;
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .datas-modal-header-actions {
+        grid-column: 3;
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+
+    .datas-modal-close {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        margin: 0;
+        padding: 0 !important;
+        color: #ffffff !important;
+        background: rgba(255, 255, 255, .12) !important;
+        border: 1px solid rgba(255, 255, 255, .35) !important;
+        font-size: 17px;
+        line-height: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .datas-modal-close i {
+        color: #ffffff !important;
+    }
+
+    .datas-modal-close:hover,
+    .datas-modal-close:focus {
+        color: #ffffff !important;
+        background: rgba(255, 255, 255, .24) !important;
+        outline: none !important;
+    }
+
+    .datas-modal-body,
+    #modalDatasRelevantes .modal-body,
+    #modalDatasRelevantesSecundario .modal-body {
+        padding: 20px !important;
+        color: #263746 !important;
+        background: #ffffff !important;
+    }
+
+    .datas-modal-body p,
+    .datas-modal-body span,
+    .datas-modal-body div,
+    .datas-modal-body strong,
+    .datas-modal-body td {
+        color: #263746;
+    }
+
+    .datas-modal-body label {
+        display: block;
+        margin-bottom: 5px;
+        color: #2f4050 !important;
+        font-size: 10px;
+        font-weight: 900;
+        text-transform: uppercase;
+    }
+
+    .datas-modal-body .form-control,
+    .datas-modal-body input,
+    .datas-modal-body select,
+    .datas-modal-body textarea {
+        color: #263746 !important;
+        -webkit-text-fill-color: #263746 !important;
+        background: #ffffff !important;
+        border: 1px solid #cfd6dc !important;
+        opacity: 1 !important;
+        font-size: 12px;
+    }
+
+    .datas-modal-body .form-control {
+        height: 36px;
+    }
+
+    .datas-modal-body textarea.form-control {
+        min-height: 95px;
+        resize: vertical;
+    }
+
+    .datas-modal-body .form-control:focus {
+        color: #263746 !important;
+        background: #ffffff !important;
+        border-color: #1c84c6 !important;
+        box-shadow: 0 0 0 2px rgba(28, 132, 198, .12) !important;
+    }
+
+    .datas-modal-body select option {
+        color: #263746 !important;
+        background: #ffffff !important;
+    }
+
+    .datas-modal-body .alert {
+        color: #263746 !important;
+    }
+
+    .datas-modal-body .alert-warning,
+    .datas-modal-body .alert-warning * {
+        color: #7c5418 !important;
+        background: #fff7e6 !important;
+    }
+
+    .datas-modal-body .alert-danger,
+    .datas-modal-body .alert-danger * {
+        color: #8b2630 !important;
+        background: #fdecf0 !important;
+    }
+
+    .datas-modal-footer {
+        padding: 13px 18px !important;
+        background: #f7f9fb !important;
+        border-top: 1px solid #d7dde2 !important;
+    }
+
+    .datas-modal-footer .btn {
+        min-width: 110px;
+        height: 34px;
+        font-size: 11px;
+        font-weight: 900;
+    }
+
+    .datas-modal-footer .btn-white,
+    .datas-modal-footer .btn-default {
+        color: #2f4050 !important;
+        background: #ffffff !important;
+        border: 1px solid #cfd6dc !important;
+    }
+
+    .datas-modal-footer .btn-white i,
+    .datas-modal-footer .btn-default i {
+        color: #2f4050 !important;
+    }
+
+    .datas-modal-footer .btn-primary {
+        color: #ffffff !important;
+        background: #1c84c6 !important;
+        border: 0 !important;
+    }
+
+    .datas-modal-footer .btn-primary i {
+        color: #ffffff !important;
+    }
+
+    .datas-modal-footer .btn-danger {
+        color: #ffffff !important;
+        background: #ed5565 !important;
+        border: 0 !important;
+    }
+
+    .datas-modal-footer .btn-danger i {
+        color: #ffffff !important;
+    }
+
+    .datas-campo-erro,
+    .datas-campo-erro *,
+    .errorlist,
+    .errorlist li {
+        color: #ed5565 !important;
+        font-size: 10px !important;
+        font-weight: 800 !important;
+    }
+
+    .datas-apagar-tabela {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .datas-apagar-tabela th {
+        width: 25%;
+        padding: 10px;
+        color: #ffffff !important;
+        background: #2f4050 !important;
+        border: 1px solid #405262;
+        font-size: 10px;
+        text-transform: uppercase;
+    }
+
+    .datas-apagar-tabela td {
+        padding: 10px;
+        color: #263746 !important;
+        background: #ffffff !important;
+        border: 1px solid #d7dde2;
+        font-size: 11px;
+    }
+
+    @media (max-width: 767px) {
+        .datas-modal-header {
+            grid-template-columns: 42px minmax(0, 1fr) auto;
+            padding: 10px 12px;
+            gap: 8px;
+        }
+
+        .datas-modal-title h4 {
+            font-size: 13px !important;
+        }
+
+        .datas-modal-title small {
+            display: none;
+        }
+    }
+
+    @media (max-width: 991px) {
+        .datas-header-row {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .btn-data-adicionar {
+            width: 100%;
+        }
+
+        .datas-filtro-tipo {
+            margin-top: 10px;
+        }
+    }
+</style>
+
+<div id="wrapper">
+
+    {% include 'gestao/em/sois/datas_relevantes/barra_lateral.html' %}
+
+    <div id="page-wrapper" class="gray-bg dashbard-1">
+
+        <div class="row border-bottom">
+            {% include 'cabecalho_principal.html' %}
+        </div>
+
+        <div class="row wrapper border-bottom white-bg page-heading">
+
+            <div class="col-lg-10">
+
+                <h2>
+                    SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA
+                </h2>
+
+                <ol class="breadcrumb">
+
+                    <li class="breadcrumb-item">
+                        <a href="/inicio/">Início</a>
+                    </li>
+
+                    <li class="breadcrumb-item">
+                        <a href="/gestao/em/">Estado Maior</a>
+                    </li>
+
+                    <li class="breadcrumb-item">
+                        <a href="/gestao/em/sois/">SOIS</a>
+                    </li>
+
+                    <li class="breadcrumb-item active">
+                        <strong>Datas Relevantes</strong>
+                    </li>
+
+                </ol>
+
+            </div>
+
+        </div>
+
+        <div class="wrapper wrapper-content animated fadeInRight datas-page">
+
+            {% csrf_token %}
+
+            <div class="datas-header">
+
+                <div class="datas-header-row">
+
+                    <div>
+
+                        <h2>
+                            <i class="fa-solid fa-calendar-days"></i>
+                            Datas Relevantes
+                        </h2>
+
+                        <p>
+                            Registo dos eventos e datas relevantes
+                            para a Unidade.
+                        </p>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        class="btn btn-data-adicionar"
+                        id="btnAdicionarData"
+                    >
+                        <i class="fa-solid fa-plus"></i>
+                        Adicionar Evento
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="datas-panel">
+
+                <div class="datas-panel-header">
+
+                    <h3>
+                        <i class="fa-solid fa-calendar-check"></i>
+                        Eventos
+                    </h3>
+
+                    <small>
+                        Consulta, pesquisa e gestão das datas relevantes.
+                    </small>
+
+                </div>
+
+                <div class="datas-panel-body">
+
+                    <div class="datas-toolbar">
+
+                        <div class="row">
+
+                            <div class="col-lg-2">
+
+                                <label for="datasAno">
+                                    Ano
+                                </label>
+
+                                <select
+                                    id="datasAno"
+                                    class="form-control"
+                                >
+                                    {% for a in anos %}
+                                        <option
+                                            value="{{ a }}"
+                                            {% if a == ano %}selected{% endif %}
+                                        >
+                                            {{ a }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+
+                            </div>
+
+                            <div class="col-lg-4">
+
+                                <label for="datasPesquisa">
+                                    Pesquisa rápida
+                                </label>
+
+                                <input
+                                    type="text"
+                                    id="datasPesquisa"
+                                    class="form-control"
+                                    autocomplete="off"
+                                    placeholder="Pesquisar por evento ou descrição..."
+                                >
+
+                            </div>
+
+                            <div class="col-lg-3">
+
+                                <div class="datas-filtro-tipo">
+
+                                    <button
+                                        type="button"
+                                        class="btn js-datas-tipo {% if not mostrar_passados %}active{% endif %}"
+                                        data-passados="0"
+                                    >
+                                        Próximos eventos
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="btn js-datas-tipo {% if mostrar_passados %}active{% endif %}"
+                                        data-passados="1"
+                                    >
+                                        Mostrar todos
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                            <div class="col-lg-1">
+
+                                <button
+                                    type="button"
+                                    class="btn btn-default btn-block"
+                                    id="btnLimparDatas"
+                                    title="Limpar pesquisa"
+                                >
+                                    <i class="fa-solid fa-eraser"></i>
+                                </button>
+
+                            </div>
+
+                            <div class="col-lg-2">
+
+                                <button
+                                    type="button"
+                                    class="btn btn-success btn-block"
+                                    id="btnExportarDatas"
+                                >
+                                    <i class="fa-solid fa-file-excel"></i>
+                                    Excel
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="datas-resumo">
+
+                        Ano:
+                        <strong id="datasAnoResumo">
+                            {{ ano }}
+                        </strong>
+
+                        &nbsp;|&nbsp;
+
+                        Total:
+                        <strong id="datasTotal">
+                            {{ total_eventos }}
+                        </strong>
+
+                    </div>
+
+                    <div id="datasTabelaContainer">
+                        {% include 'gestao/em/sois/datas_relevantes/partials/_tabela.html' %}
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div
+            class="modal inmodal fade"
+            id="modalDatasRelevantes"
+            tabindex="-1"
+            role="dialog"
+        >
+            <div class="modal-dialog modal-xl">
+                <div
+                    class="modal-content"
+                    id="modalDatasRelevantesContent"
+                ></div>
+            </div>
+        </div>
+
+        <div
+            class="modal inmodal fade"
+            id="modalDatasRelevantesSecundario"
+            tabindex="-1"
+            role="dialog"
+        >
+            <div class="modal-dialog modal-lg">
+                <div
+                    class="modal-content"
+                    id="modalDatasRelevantesSecundarioContent"
+                ></div>
+            </div>
+        </div>
+
+        {% include "footer.html" %}
+
+    </div>
+
+</div>
+
+<script>
+(function () {
+    "use strict";
+
+    let timerPesquisa = null;
+    let pedidoTabela = null;
+    let mostrarPassados = {% if mostrar_passados %}true{% else %}false{% endif %};
+
+    function mostrarErro(mensagem) {
+        if (typeof toastr !== "undefined") {
+            toastr.error(mensagem);
+        } else {
+            alert(mensagem);
+        }
+    }
+
+    function mostrarSucesso(mensagem) {
+        if (typeof toastr !== "undefined") {
+            toastr.success(mensagem);
+        }
+    }
+
+    function anoSelecionado() {
+        return $("#datasAno").val();
+    }
+
+    function pesquisaAtual() {
+        return (
+            $("#datasPesquisa").val() || ""
+        ).trim();
+    }
+
+    function atualizarBotoesTipo() {
+        $(".js-datas-tipo").removeClass("active");
+
+        $('.js-datas-tipo[data-passados="' +
+            (mostrarPassados ? "1" : "0") +
+        '"]').addClass("active");
+    }
+
+    function carregarTabela() {
+        const $container = $("#datasTabelaContainer");
+
+        $container.addClass("datas-loading");
+
+        if (
+            pedidoTabela &&
+            pedidoTabela.readyState !== 4
+        ) {
+            pedidoTabela.abort();
+        }
+
+        pedidoTabela = $.ajax({
+            url: "{% url 'em_sois_datas_relevantes_tabela' %}",
+            method: "GET",
+            dataType: "json",
+            data: {
+                ano: anoSelecionado(),
+                passados: mostrarPassados ? "1" : "0",
+                q: pesquisaAtual()
+            }
+        })
+        .done(function (data) {
+            $container.html(data.html);
+            $("#datasTotal").text(data.total);
+            $("#datasAnoResumo").text(data.ano);
+        })
+        .fail(function (xhr, estado) {
+            if (estado !== "abort") {
+                mostrarErro(
+                    "Não foi possível atualizar as datas relevantes."
+                );
+                console.error(xhr.responseText);
+            }
+        })
+        .always(function () {
+            $container.removeClass("datas-loading");
+        });
+    }
+
+    function abrirModal(url, secundario) {
+        const $modal = secundario
+            ? $("#modalDatasRelevantesSecundario")
+            : $("#modalDatasRelevantes");
+
+        const $conteudo = secundario
+            ? $("#modalDatasRelevantesSecundarioContent")
+            : $("#modalDatasRelevantesContent");
+
+        $conteudo.html(
+            '<div class="modal-body" ' +
+                'style="' +
+                    'padding:45px;' +
+                    'text-align:center;' +
+                    'color:#2f4050;' +
+                    'background:#ffffff;' +
+                '"' +
+            '>' +
+                '<i class="fa-solid fa-spinner fa-spin fa-2x"></i>' +
+            '<div style="margin-top:12px;font-size:12px;font-weight:800;">' +
+            'A carregar...' +
+            '</div>' +
+            '</div>'
+        );
+
+        if (
+            !$modal.hasClass("in") &&
+            !$modal.hasClass("show")
+        ) {
+            $modal.modal({
+                backdrop: "static",
+                keyboard: true,
+                show: true
+            });
+        }
+
+        $.ajax({
+            url: url,
+            method: "GET",
+            dataType: "json"
+        })
+        .done(function (data) {
+            $conteudo.html(data.html);
+        })
+        .fail(function (xhr) {
+            mostrarErro(
+                "Não foi possível abrir o conteúdo."
+            );
+            console.error(xhr.responseText);
+        });
+    }
+
+    $("#datasAno").on("change", function () {
+        carregarTabela();
+    });
+
+    $("#datasPesquisa").on("input", function () {
+        clearTimeout(timerPesquisa);
+
+        timerPesquisa = setTimeout(
+            carregarTabela,
+            350
+        );
+    });
+
+    $(".js-datas-tipo").on("click", function () {
+        mostrarPassados = (
+            $(this).attr("data-passados") === "1"
+        );
+
+        atualizarBotoesTipo();
+        carregarTabela();
+    });
+
+    $("#btnLimparDatas").on("click", function () {
+        $("#datasPesquisa").val("");
+        carregarTabela();
+    });
+
+    $("#btnAdicionarData").on("click", function () {
+        const url =
+            "{% url 'em_sois_datas_relevantes_modal' %}" +
+            "?ano=" +
+            encodeURIComponent(anoSelecionado()) +
+            "&passados=" +
+            (mostrarPassados ? "1" : "0");
+
+        abrirModal(url, false);
+    });
+
+    $(document).on(
+        "click",
+        ".js-data-editar",
+        function () {
+            const url =
+                "{% url 'em_sois_datas_relevantes_modal' %}" +
+                "?id=" +
+                encodeURIComponent($(this).attr("data-id")) +
+                "&ano=" +
+                encodeURIComponent(anoSelecionado()) +
+                "&passados=" +
+                (mostrarPassados ? "1" : "0");
+
+            abrirModal(url, false);
+        }
+    );
+
+    $(document).on(
+        "click",
+        ".js-data-apagar",
+        function () {
+            abrirModal(
+                $(this).attr("data-url"),
+                true
+            );
+        }
+    );
+
+    $(document).on(
+        "submit",
+        "#formDataRelevante",
+        function (evento) {
+            evento.preventDefault();
+
+            const $form = $(this);
+            const $botao = $form.find(
+                '[type="submit"]'
+            );
+            const htmlOriginal = $botao.html();
+
+            $botao
+                .prop("disabled", true)
+                .html(
+                    '<i class="fa-solid fa-spinner fa-spin"></i> ' +
+                    "A gravar..."
+                );
+
+            $.ajax({
+                url: $form.attr("action"),
+                method: "POST",
+                data: $form.serialize(),
+                dataType: "json"
+            })
+            .done(function (data) {
+                if (data.success) {
+                    $("#modalDatasRelevantes").modal("hide");
+                    mostrarSucesso(data.message);
+                    carregarTabela();
+                } else {
+                    $("#modalDatasRelevantesContent")
+                        .html(data.html);
+                }
+            })
+            .fail(function (xhr) {
+                mostrarErro(
+                    "Não foi possível guardar o evento."
+                );
+                console.error(xhr.responseText);
+            })
+            .always(function () {
+                $botao
+                    .prop("disabled", false)
+                    .html(htmlOriginal);
+            });
+        }
+    );
+
+    $(document).on(
+        "submit",
+        "#formApagarDataRelevante",
+        function (evento) {
+            evento.preventDefault();
+
+            const $form = $(this);
+
+            $.ajax({
+                url: $form.attr("action"),
+                method: "POST",
+                data: $form.serialize(),
+                dataType: "json"
+            })
+            .done(function (data) {
+                if (data.success) {
+                    $("#modalDatasRelevantesSecundario")
+                        .modal("hide");
+
+                    mostrarSucesso(data.message);
+                    carregarTabela();
+                }
+            })
+            .fail(function () {
+                mostrarErro(
+                    "Não foi possível apagar o evento."
+                );
+            });
+        }
+    );
+
+    $("#btnExportarDatas").on("click", function () {
+        const url = new URL(
+            "{% url 'em_sois_datas_relevantes_exportar_excel' %}",
+            window.location.origin
+        );
+
+        url.searchParams.set(
+            "ano",
+            anoSelecionado()
+        );
+
+        url.searchParams.set(
+            "passados",
+            mostrarPassados ? "1" : "0"
+        );
+
+        url.searchParams.set(
+            "q",
+            pesquisaAtual()
+        );
+
+        window.location.href = url.toString();
+    });
+
+})();
+</script>
+
+{% endblock content %}

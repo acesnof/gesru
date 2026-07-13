@@ -1,0 +1,1123 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+
+    <style>
+        .requerimentos-page {
+            --req-dark: #2f4050;
+            --req-green: #2eb395;
+            --req-blue: #1c84c6;
+            --req-red: #ed5565;
+            --req-border: #d7dde2;
+            --req-soft: #f7f9fb;
+            --req-muted: #75818d;
+            --req-text: #263746;
+        }
+
+        .requerimentos-page *,
+        #modalRequerimentos *,
+        #modalRequerimentosSecundario * {
+            border-radius: 0 !important;
+        }
+
+        .wrapper.wrapper-content.requerimentos-page {
+            padding-top: 14px !important;
+        }
+
+        .requerimentos-header {
+            margin-bottom: 16px;
+            padding: 18px 22px;
+            color: #ffffff;
+            background: linear-gradient(
+                    135deg,
+                    var(--req-dark) 0%,
+                    var(--req-green) 100%
+            );
+            border-left: 5px solid var(--req-green);
+            box-shadow: 0 6px 18px rgba(47, 64, 80, .18);
+        }
+
+        .requerimentos-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .requerimentos-header h2 {
+            margin: 0;
+            color: #ffffff;
+            font-size: 22px;
+            font-weight: 900;
+        }
+
+        .requerimentos-header p {
+            margin: 5px 0 0;
+            color: rgba(255, 255, 255, .9);
+            font-size: 12px;
+        }
+
+        .btn-requerimento-adicionar {
+            min-width: 210px;
+            height: 42px;
+            padding: 0 16px;
+            color: #ffffff !important;
+            background: var(--req-blue) !important;
+            border: 0 !important;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, .15);
+            font-size: 12px;
+            font-weight: 900;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+
+        .requerimentos-panel {
+            overflow: hidden;
+            margin-bottom: 20px;
+            background: #ffffff;
+            border: 1px solid var(--req-border);
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+        }
+
+        .requerimentos-panel-header {
+            padding: 14px 16px;
+            background: #fbfcfd;
+            border-bottom: 1px solid var(--req-border);
+        }
+
+        .requerimentos-panel-header h3 {
+            margin: 0;
+            color: var(--req-dark);
+            font-size: 17px;
+            font-weight: 900;
+        }
+
+        .requerimentos-panel-header h3 i {
+            color: var(--req-green);
+        }
+
+        .requerimentos-panel-header small {
+            color: var(--req-muted);
+            font-size: 11px;
+        }
+
+        .requerimentos-panel-body {
+            padding: 16px;
+        }
+
+        .requerimentos-toolbar {
+            margin-bottom: 14px;
+            padding: 12px;
+            background: var(--req-soft);
+            border: 1px solid var(--req-border);
+        }
+
+        .requerimentos-toolbar label {
+            display: block;
+            margin-bottom: 4px;
+            color: var(--req-dark);
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .requerimentos-toolbar .form-control {
+            height: 34px;
+            color: var(--req-text);
+            background: #ffffff;
+            border: 1px solid #cfd6dc;
+            font-size: 12px;
+        }
+
+        .requerimentos-toolbar .btn {
+            height: 34px;
+            margin-top: 19px;
+            border: 0 !important;
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        .requerimentos-resumo {
+            margin-bottom: 12px;
+            color: var(--req-muted);
+            font-size: 11px;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .requerimentos-resumo strong {
+            color: var(--req-dark);
+            font-weight: 900;
+        }
+
+        .requerimentos-table-wrap {
+            overflow-x: auto;
+            border: 1px solid var(--req-border);
+        }
+
+        .requerimentos-table {
+            width: 100%;
+            min-width: 1260px;
+            margin: 0;
+            border-collapse: collapse;
+        }
+
+        .requerimentos-table thead th {
+            padding: 10px 7px;
+            color: #ffffff !important;
+            background: var(--req-dark) !important;
+            border: 0;
+            font-size: 9px;
+            font-weight: 900;
+            text-align: center;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .requerimentos-table tbody td {
+            padding: 8px 7px;
+            color: var(--req-text) !important;
+            background: #ffffff;
+            border-top: 1px solid #e6eaee;
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        .requerimentos-table tbody tr:nth-child(even) td {
+            background: #fafbfd;
+        }
+
+        .requerimentos-table tbody tr:hover td {
+            background: rgba(46, 179, 149, .07) !important;
+        }
+
+        .requerimentos-table tbody td:first-child {
+            border-left: 4px solid var(--req-green);
+        }
+
+        .requerimento-numero {
+            color: var(--req-dark);
+            font-size: 12px;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+
+        .requerimento-finalidade {
+            min-width: 220px;
+        }
+
+        .requerimento-observacoes {
+            min-width: 220px;
+        }
+
+        .requerimentos-actions {
+            min-width: 108px;
+            text-align: center;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .requerimentos-actions .btn {
+            width: 28px;
+            height: 28px;
+            min-width: 28px;
+            min-height: 28px;
+            margin: 0 1px;
+            padding: 0 !important;
+            color: #ffffff !important;
+            border: 0 !important;
+            line-height: 1 !important;
+            text-decoration: none !important;
+            vertical-align: middle;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .requerimentos-actions .btn i {
+            margin: 0 !important;
+            padding: 0 !important;
+            color: #ffffff !important;
+            font-size: 12px;
+            line-height: 1 !important;
+            display: block;
+        }
+
+        .requerimentos-empty {
+            padding: 30px 15px;
+            color: var(--req-muted);
+            background: var(--req-soft);
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .requerimentos-loading {
+            opacity: .45;
+            pointer-events: none;
+        }
+
+        /* ========================================================
+           MODAIS — MESMO MODELO DOS CARTÕES MAGNÉTICOS
+           ======================================================== */
+
+        #modalRequerimentos,
+        #modalRequerimentosSecundario {
+            color: #263746 !important;
+        }
+
+        #modalRequerimentos .modal-content,
+        #modalRequerimentosSecundario .modal-content {
+            overflow: hidden;
+            color: #263746 !important;
+            background: #ffffff !important;
+            border: 0 !important;
+            box-shadow: 0 18px 55px rgba(30, 45, 60, .35) !important;
+        }
+
+        .requerimento-modal-header {
+            min-height: 68px;
+            padding: 10px 16px;
+            color: #ffffff !important;
+            background: linear-gradient(
+                    135deg,
+                    #2f4050 0%,
+                    #1c84c6 100%
+            ) !important;
+            display: grid;
+            grid-template-columns: 220px minmax(0, 1fr) 220px;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .requerimento-modal-success {
+            background: linear-gradient(
+                    135deg,
+                    #2f4050 0%,
+                    #2eb395 100%
+            ) !important;
+        }
+
+        .requerimento-modal-danger {
+            background: linear-gradient(
+                    135deg,
+                    #2f4050 0%,
+                    #ed5565 100%
+            ) !important;
+        }
+
+        .requerimento-modal-icon {
+            grid-column: 1;
+            justify-self: start;
+            width: 38px;
+            height: 38px;
+            min-width: 38px;
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, .14);
+            border: 1px solid rgba(255, 255, 255, .45);
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .requerimento-modal-icon i {
+            color: #ffffff !important;
+        }
+
+        .requerimento-modal-title {
+            grid-column: 2;
+            min-width: 0;
+            color: #ffffff !important;
+            text-align: center;
+        }
+
+        .requerimento-modal-title h4 {
+            margin: 0 0 3px !important;
+            color: #ffffff !important;
+            font-size: 16px !important;
+            font-weight: 900 !important;
+        }
+
+        .requerimento-modal-title small {
+            display: block;
+            overflow: hidden;
+            color: rgba(255, 255, 255, .92) !important;
+            font-size: 10px !important;
+            font-weight: 700 !important;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .requerimento-modal-header-actions {
+            grid-column: 3;
+            justify-self: end;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .requerimento-modal-close {
+            width: 34px;
+            height: 34px;
+            min-width: 34px;
+            margin: 0;
+            padding: 0 !important;
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, .12) !important;
+            border: 1px solid rgba(255, 255, 255, .35) !important;
+            font-size: 17px;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .requerimento-modal-close i {
+            color: #ffffff !important;
+        }
+
+        .requerimento-modal-close:hover,
+        .requerimento-modal-close:focus {
+            color: #ffffff !important;
+            background: rgba(255, 255, 255, .24) !important;
+            outline: none !important;
+        }
+
+        .requerimento-modal-body,
+        #modalRequerimentos .modal-body,
+        #modalRequerimentosSecundario .modal-body {
+            padding: 20px !important;
+            color: #263746 !important;
+            background: #ffffff !important;
+        }
+
+        .requerimento-modal-body p,
+        .requerimento-modal-body span,
+        .requerimento-modal-body div,
+        .requerimento-modal-body strong,
+        .requerimento-modal-body td {
+            color: #263746;
+        }
+
+        .requerimento-modal-body label {
+            display: block;
+            margin-bottom: 5px;
+            color: #2f4050 !important;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .requerimento-modal-body .form-control,
+        .requerimento-modal-body input,
+        .requerimento-modal-body select,
+        .requerimento-modal-body textarea {
+            color: #263746 !important;
+            -webkit-text-fill-color: #263746 !important;
+            background: #ffffff !important;
+            border: 1px solid #cfd6dc !important;
+            opacity: 1 !important;
+            font-size: 12px;
+        }
+
+        .requerimento-modal-body .form-control {
+            height: 36px;
+        }
+
+        .requerimento-modal-body textarea.form-control {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .requerimento-modal-body .form-control:focus {
+            color: #263746 !important;
+            background: #ffffff !important;
+            border-color: #1c84c6 !important;
+            box-shadow: 0 0 0 2px rgba(28, 132, 198, .12) !important;
+        }
+
+        .requerimento-modal-body select option {
+            color: #263746 !important;
+            background: #ffffff !important;
+        }
+
+        .requerimento-modal-body .alert {
+            color: #263746 !important;
+        }
+
+        .requerimento-modal-body .alert-warning,
+        .requerimento-modal-body .alert-warning * {
+            color: #7c5418 !important;
+            background: #fff7e6 !important;
+        }
+
+        .requerimento-modal-body .alert-danger,
+        .requerimento-modal-body .alert-danger * {
+            color: #8b2630 !important;
+            background: #fdecf0 !important;
+        }
+
+        .requerimento-modal-footer {
+            padding: 13px 18px !important;
+            background: #f7f9fb !important;
+            border-top: 1px solid #d7dde2 !important;
+        }
+
+        .requerimento-modal-footer .btn {
+            min-width: 110px;
+            height: 34px;
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        .requerimento-modal-footer .btn-white,
+        .requerimento-modal-footer .btn-default {
+            color: #2f4050 !important;
+            background: #ffffff !important;
+            border: 1px solid #cfd6dc !important;
+        }
+
+        .requerimento-modal-footer .btn-white i,
+        .requerimento-modal-footer .btn-default i {
+            color: #2f4050 !important;
+        }
+
+        .requerimento-modal-footer .btn-primary {
+            color: #ffffff !important;
+            background: #1c84c6 !important;
+            border: 0 !important;
+        }
+
+        .requerimento-modal-footer .btn-primary i {
+            color: #ffffff !important;
+        }
+
+        .requerimento-modal-footer .btn-danger {
+            color: #ffffff !important;
+            background: #ed5565 !important;
+            border: 0 !important;
+        }
+
+        .requerimento-modal-footer .btn-danger i {
+            color: #ffffff !important;
+        }
+
+        .requerimento-erros,
+        .requerimento-erros *,
+        .errorlist,
+        .errorlist li {
+            color: #ed5565 !important;
+            font-size: 10px !important;
+            font-weight: 800 !important;
+        }
+
+        .requerimento-apagar-tabela {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .requerimento-apagar-tabela th {
+            width: 25%;
+            padding: 10px;
+            color: #ffffff !important;
+            background: #2f4050 !important;
+            border: 1px solid #405262;
+            font-size: 10px;
+            text-transform: uppercase;
+        }
+
+        .requerimento-apagar-tabela td {
+            padding: 10px;
+            color: #263746 !important;
+            background: #ffffff !important;
+            border: 1px solid #d7dde2;
+            font-size: 11px;
+        }
+
+        @media (max-width: 767px) {
+            .requerimento-modal-header {
+                grid-template-columns: 42px minmax(0, 1fr) auto;
+                padding: 10px 12px;
+                gap: 8px;
+            }
+
+            .requerimento-modal-title h4 {
+                font-size: 13px !important;
+            }
+
+            .requerimento-modal-title small {
+                display: none;
+            }
+        }
+
+        @media (max-width: 991px) {
+            .requerimentos-header-row {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .btn-requerimento-adicionar {
+                width: 100%;
+            }
+        }
+    </style>
+
+    <div id="wrapper">
+
+        {% include 'gestao/em/sois/requerimentos/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">
+                {% include 'cabecalho_principal.html' %}
+            </div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+
+                    <h2>
+                        SECÇÃO DE OPERAÇÕES, INFORMAÇÕES E SEGURANÇA
+                    </h2>
+
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item">
+                            <a href="/inicio/">Início</a>
+                        </li>
+
+                        <li class="breadcrumb-item">
+                            <a href="/gestao/em/">Estado Maior</a>
+                        </li>
+
+                        <li class="breadcrumb-item">
+                            <a href="/gestao/em/sois/">SOIS</a>
+                        </li>
+
+                        <li class="breadcrumb-item active">
+                            <strong>
+                                Requerimentos/Autorizações
+                            </strong>
+                        </li>
+                    </ol>
+
+                </div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight requerimentos-page">
+
+                {% csrf_token %}
+
+                <div class="requerimentos-header">
+
+                    <div class="requerimentos-header-row">
+
+                        <div>
+                            <h2>
+                                <i class="fa-solid fa-file-signature"></i>
+                                Requerimentos/Autorizações
+                            </h2>
+
+                            <p>
+                                Registo e gestão dos requerimentos e autorizações
+                                solicitados à SOIS.
+                            </p>
+                        </div>
+
+                        <button
+                                type="button"
+                                class="btn btn-requerimento-adicionar"
+                                id="btnAdicionarRequerimento"
+                        >
+                            <i class="fa-solid fa-plus"></i>
+                            Adicionar Requerimento
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="requerimentos-panel">
+
+                    <div class="requerimentos-panel-header">
+
+                        <h3>
+                            <i class="fa-solid fa-table-list"></i>
+                            Registos
+                        </h3>
+
+                        <small>
+                            Pesquisa, edição, impressão do termo
+                            e exportação para Excel.
+                        </small>
+
+                    </div>
+
+                    <div class="requerimentos-panel-body">
+
+                        <div class="requerimentos-toolbar">
+
+                            <div class="row">
+
+                                <div class="col-lg-2">
+
+                                    <label for="requerimentosAno">
+                                        Ano
+                                    </label>
+
+                                    <select
+                                            id="requerimentosAno"
+                                            class="form-control"
+                                    >
+                                        {% for ano in anos %}
+                                            <option
+                                                    value="{{ ano }}"
+                                                    {% if ano == ano_escolhido %}selected{% endif %}
+                                            >
+                                                {{ ano }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+
+                                </div>
+
+                                <div class="col-lg-5">
+
+                                    <label for="requerimentosPesquisa">
+                                        Pesquisa rápida
+                                    </label>
+
+                                    <input
+                                            type="text"
+                                            id="requerimentosPesquisa"
+                                            class="form-control"
+                                            autocomplete="off"
+                                            placeholder="Pesquisar por número, finalidade, nome, CC ou observações..."
+                                    >
+
+                                </div>
+
+                                <div class="col-lg-2">
+
+                                    <button
+                                            type="button"
+                                            class="btn btn-default btn-block"
+                                            id="btnLimparRequerimentos"
+                                    >
+                                        <i class="fa-solid fa-eraser"></i>
+                                        Limpar
+                                    </button>
+
+                                </div>
+
+                                <div class="col-lg-3">
+
+                                    <button
+                                            type="button"
+                                            class="btn btn-success btn-block"
+                                            id="btnExportarRequerimentos"
+                                    >
+                                        <i class="fa-solid fa-file-excel"></i>
+                                        Exportar Excel
+                                    </button>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="requerimentos-resumo">
+                            Ano:
+                            <strong id="requerimentosAnoResumo">
+                                {{ ano_escolhido }}
+                            </strong>
+
+                            &nbsp;|&nbsp;
+
+                            Total:
+                            <strong id="requerimentosTotal">
+                                {{ total_requerimentos }}
+                            </strong>
+                        </div>
+
+                        <div id="requerimentosTabelaContainer">
+                            {% include 'gestao/em/sois/requerimentos/partials/_tabela.html' %}
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div
+                    class="modal inmodal fade"
+                    id="modalRequerimentos"
+                    tabindex="-1"
+                    role="dialog"
+            >
+                <div class="modal-dialog modal-xl">
+                    <div
+                            class="modal-content"
+                            id="modalRequerimentosContent"
+                    ></div>
+                </div>
+            </div>
+
+            <div
+                    class="modal inmodal fade"
+                    id="modalRequerimentosSecundario"
+                    tabindex="-1"
+                    role="dialog"
+            >
+                <div class="modal-dialog modal-lg">
+                    <div
+                            class="modal-content"
+                            id="modalRequerimentosSecundarioContent"
+                    ></div>
+                </div>
+            </div>
+
+            {% include "footer.html" %}
+
+        </div>
+
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            let timerPesquisa = null;
+            let pedidoTabela = null;
+
+            function mostrarErro(mensagem) {
+                if (typeof toastr !== "undefined") {
+                    toastr.error(mensagem);
+                } else {
+                    alert(mensagem);
+                }
+            }
+
+            function mostrarSucesso(mensagem) {
+                if (typeof toastr !== "undefined") {
+                    toastr.success(mensagem);
+                }
+            }
+
+            function anoSelecionado() {
+                return $("#requerimentosAno").val();
+            }
+
+            function pesquisaAtual() {
+                return (
+                    $("#requerimentosPesquisa").val() || ""
+                ).trim();
+            }
+
+            function inicializarDatas() {
+                if (!$.fn.datetimepicker) {
+                    return;
+                }
+
+                $(".js-requerimento-datepicker").each(function () {
+                    try {
+                        $(this).datetimepicker("destroy");
+                    } catch (erro) {
+                    }
+
+                    $(this).datetimepicker({
+                        format: "d/m/Y",
+                        timepicker: false,
+                        datepicker: true,
+                        lang: "pt",
+                        scrollInput: false
+                    });
+                });
+
+                $(".js-requerimento-datetimepicker").each(function () {
+                    try {
+                        $(this).datetimepicker("destroy");
+                    } catch (erro) {
+                    }
+
+                    $(this).datetimepicker({
+                        format: "d/m/Y H:i",
+                        timepicker: true,
+                        datepicker: true,
+                        step: 15,
+                        lang: "pt",
+                        scrollInput: false
+                    });
+                });
+            }
+
+            function carregarTabela() {
+                const $container = $("#requerimentosTabelaContainer");
+
+                $container.addClass("requerimentos-loading");
+
+                if (
+                    pedidoTabela &&
+                    pedidoTabela.readyState !== 4
+                ) {
+                    pedidoTabela.abort();
+                }
+
+                pedidoTabela = $.ajax({
+                    url: "{% url 'em_sois_requerimentos_tabela' %}",
+                    method: "GET",
+                    dataType: "json",
+                    data: {
+                        ano: anoSelecionado(),
+                        q: pesquisaAtual()
+                    }
+                })
+                    .done(function (data) {
+                        $container.html(data.html);
+                        $("#requerimentosTotal").text(data.total);
+                        $("#requerimentosAnoResumo").text(data.ano);
+                    })
+                    .fail(function (xhr, estado) {
+                        if (estado !== "abort") {
+                            mostrarErro(
+                                "Não foi possível atualizar os requerimentos."
+                            );
+                            console.error(xhr.responseText);
+                        }
+                    })
+                    .always(function () {
+                        $container.removeClass("requerimentos-loading");
+                    });
+            }
+
+            function abrirModal(url, secundario) {
+                const $modal = secundario
+                    ? $("#modalRequerimentosSecundario")
+                    : $("#modalRequerimentos");
+
+                const $conteudo = secundario
+                    ? $("#modalRequerimentosSecundarioContent")
+                    : $("#modalRequerimentosContent");
+
+                $conteudo.html(
+                    '<div class="modal-body" ' +
+                    'style="' +
+                    'padding:45px;' +
+                    'text-align:center;' +
+                    'color:#2f4050;' +
+                    'background:#ffffff;' +
+                    '"' +
+                    '>' +
+                    '<i class="fa-solid fa-spinner fa-spin fa-2x"></i>' +
+                    '<div style="margin-top:12px;font-size:12px;font-weight:800;">' +
+                    'A carregar...' +
+                    '</div>' +
+                    '</div>'
+                );
+
+                if (
+                    !$modal.hasClass("in") &&
+                    !$modal.hasClass("show")
+                ) {
+                    $modal.modal({
+                        backdrop: "static",
+                        keyboard: true,
+                        show: true
+                    });
+                }
+
+                $.ajax({
+                    url: url,
+                    method: "GET",
+                    dataType: "json"
+                })
+                    .done(function (data) {
+                        $conteudo.html(data.html);
+                        inicializarDatas();
+                    })
+                    .fail(function (xhr) {
+                        mostrarErro(
+                            "Não foi possível abrir o conteúdo."
+                        );
+                        console.error(xhr.responseText);
+                    });
+            }
+
+            $("#requerimentosAno").on(
+                "change",
+                function () {
+                    $("#requerimentosPesquisa").val("");
+                    carregarTabela();
+                }
+            );
+
+            $("#requerimentosPesquisa").on(
+                "input",
+                function () {
+                    clearTimeout(timerPesquisa);
+
+                    timerPesquisa = setTimeout(
+                        carregarTabela,
+                        350
+                    );
+                }
+            );
+
+            $("#btnLimparRequerimentos").on(
+                "click",
+                function () {
+                    $("#requerimentosPesquisa").val("");
+                    carregarTabela();
+                }
+            );
+
+            $("#btnAdicionarRequerimento").on(
+                "click",
+                function () {
+                    const url =
+                        "{% url 'em_sois_requerimentos_adicionar' %}" +
+                        "?ano=" +
+                        encodeURIComponent(anoSelecionado());
+
+                    abrirModal(url, false);
+                }
+            );
+
+            $(document).on(
+                "click",
+                ".js-requerimento-editar",
+                function () {
+                    const url =
+                        $(this).attr("data-url") +
+                        "?ano=" +
+                        encodeURIComponent(anoSelecionado());
+
+                    abrirModal(url, false);
+                }
+            );
+
+            $(document).on(
+                "click",
+                ".js-requerimento-apagar",
+                function () {
+                    abrirModal(
+                        $(this).attr("data-url"),
+                        true
+                    );
+                }
+            );
+
+            $(document).on(
+                "submit",
+                "#formRequerimento",
+                function (evento) {
+                    evento.preventDefault();
+
+                    const $form = $(this);
+                    const $botao = $form.find(
+                        '[type="submit"]'
+                    );
+                    const htmlOriginal = $botao.html();
+
+                    $botao
+                        .prop("disabled", true)
+                        .html(
+                            '<i class="fa-solid fa-spinner fa-spin"></i> ' +
+                            "A gravar..."
+                        );
+
+                    $.ajax({
+                        url: $form.attr("action"),
+                        method: "POST",
+                        data: $form.serialize(),
+                        dataType: "json"
+                    })
+                        .done(function (data) {
+                            if (data.success) {
+                                $("#modalRequerimentos").modal("hide");
+                                mostrarSucesso(data.message);
+                                carregarTabela();
+                            } else {
+                                $("#modalRequerimentosContent")
+                                    .html(data.html);
+
+                                inicializarDatas();
+                            }
+                        })
+                        .fail(function (xhr) {
+                            mostrarErro(
+                                "Não foi possível guardar o requerimento."
+                            );
+                            console.error(xhr.responseText);
+                        })
+                        .always(function () {
+                            $botao
+                                .prop("disabled", false)
+                                .html(htmlOriginal);
+                        });
+                }
+            );
+
+            $(document).on(
+                "submit",
+                "#formApagarRequerimento",
+                function (evento) {
+                    evento.preventDefault();
+
+                    const $form = $(this);
+
+                    $.ajax({
+                        url: $form.attr("action"),
+                        method: "POST",
+                        data: $form.serialize(),
+                        dataType: "json"
+                    })
+                        .done(function (data) {
+                            if (data.success) {
+                                $("#modalRequerimentosSecundario")
+                                    .modal("hide");
+
+                                mostrarSucesso(data.message);
+                                carregarTabela();
+                            }
+                        })
+                        .fail(function () {
+                            mostrarErro(
+                                "Não foi possível apagar o requerimento."
+                            );
+                        });
+                }
+            );
+
+            $("#btnExportarRequerimentos").on(
+                "click",
+                function () {
+                    const url = new URL(
+                        "{% url 'em_sois_requerimentos_exportar_excel' %}",
+                        window.location.origin
+                    );
+
+                    url.searchParams.set(
+                        "ano",
+                        anoSelecionado()
+                    );
+
+                    url.searchParams.set(
+                        "q",
+                        pesquisaAtual()
+                    );
+
+                    window.location.href = url.toString();
+                }
+            );
+
+        })();
+    </script>
+
+{% endblock content %}
