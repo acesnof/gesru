@@ -1,0 +1,98 @@
+<form
+    method="post"
+    action="{% url 'em_sois_credenciacoes_modal_gerir' pessoa.pk %}{% if credenciacao %}?credenciacao={{ credenciacao.pk }}{% endif %}"
+    class="js-cred-submit"
+    novalidate
+>
+    {% csrf_token %}
+
+    <div class="cred-modal-header">
+        <div class="cred-modal-icon">
+            <i class="fa-solid fa-user-shield"></i>
+        </div>
+
+        <div class="cred-modal-title">
+            <h4>
+                {% if credenciacao %}
+                    Editar credenciação
+                {% else %}
+                    Adicionar credenciação
+                {% endif %}
+            </h4>
+            <small>
+                {{ pessoa.user.username }}
+                ·
+                {% firstof pessoa.nome pessoa.user.pessoa_vinculada.nome %}
+            </small>
+        </div>
+
+        <div class="cred-modal-head-actions">
+            <button
+                type="button"
+                class="cred-modal-close"
+                data-dismiss="modal"
+                aria-label="Fechar"
+            >
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="cred-modal-body">
+        {% if form.non_field_errors %}
+            <div class="cred-errors">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <div class="row">
+            {% for field in form.visible_fields %}
+                <div class="{% if field.name == 'alteracoes_obs' or field.name == 'despacho' %}col-md-12{% else %}col-md-6{% endif %}">
+                    <div class="form-group">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                            {% if field.field.required %}*{% endif %}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <small class="form-text text-muted">
+                                {{ field.help_text }}
+                            </small>
+                        {% endif %}
+
+                        {% if field.errors %}
+                            <div class="cred-errors">
+                                {{ field.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% for hidden in form.hidden_fields %}
+            {{ hidden }}
+        {% endfor %}
+    </div>
+
+    <div class="modal-footer cred-modal-footer">
+        <button
+            type="button"
+            class="btn btn-white"
+            data-dismiss="modal"
+        >
+            <i class="fa-solid fa-xmark"></i>
+            Cancelar
+        </button>
+
+        <button
+            type="submit"
+            class="btn btn-primary"
+        >
+            <i class="fa-solid fa-floppy-disk"></i>
+            Guardar
+        </button>
+    </div>
+</form>

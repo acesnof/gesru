@@ -31,6 +31,12 @@ from modulos.gestao.models import SOISPedidoParqueamento
 from modulos.pessoas.naovinculadas.models import PessoaNaoVinculada
 from modulos.pessoas.vinculadas.models import FormandosPerfil, PessoaVinculada
 
+from django.db.models import Prefetch
+from django.http import JsonResponse
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+
 
 # INÍCIO
 @login_required(login_url="/login/")
@@ -39,113 +45,441 @@ def em_sois(request):
     return render(request, 'gestao/em/sois/index.html')
 
 
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_funcoes(request):
-    funcoes = 1
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)) &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-         Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True)))
+# ============================================================
+# CREDENCIAÇÕES — NOVO BLOCO
+# Substituir as views principais antigas de listagem/gestão.
+# As views dos documentos de impressão podem permanecer.
+# ============================================================
 
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
+CREDENCIACOES_TEMPLATE = "gestao/em/sois/credenciacoes"
 
-    context = {
-        "funcoes": funcoes,
-        "pessoas_vinculadas": pessoas_vinculadas,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
+
+def _cred_vista(request):
+    vista = request.GET.get("vista", "validas")
+    permitidas = {"validas", "processo", "global", "efetivo", "funcoes"}
+    return vista if vista in permitidas else "validas"
+
+
+def _cred_pesquisa(request):
+    return (request.GET.get("q") or "").strip()
+
+
+def _cred_base_pessoas(ativas=True):
+    qs = PessoaVinculada.objects.filter(
+        conta_administrativa=False,
+        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso=(
+            "Regimento de Transmissões"
+        ),
+    )
+
+    if ativas:
+        qs = qs.filter(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=[
+                "Ativo",
+                "Adido",
+                "Adido Permanente",
+                "Soldado Recruta",
+            ]
+        )
+
+    return qs.select_related(
+        "user",
+        "user__pessoa_vinculada_identificacao",
+        "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+        "user__pessoa_vinculada_colocacao",
+        "user__pessoa_vinculada_colocacao__subunidade",
+        "user__pessoa_vinculada_funcao",
+        "user__pessoa_vinculada_foto",
+    ).distinct()
+
+
+def _cred_aplicar_pesquisa(qs, pesquisa):
+    if not pesquisa:
+        return qs
+
+    return qs.filter(
+        Q(user__username__icontains=pesquisa)
+        | Q(nome__icontains=pesquisa)
+        | Q(apelido_em_uso__icontains=pesquisa)
+        | Q(user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura__icontains=pesquisa)
+        | Q(user__pessoa_vinculada_funcao__funcao__icontains=pesquisa)
+        | Q(user__pessoa_vinculada_funcao__funcao_extenso__icontains=pesquisa)
+        | Q(user__pessoa_vinculada_credenciacoes__grau__grau__icontains=pesquisa)
+        | Q(user__pessoa_vinculada_credenciacoes__nr_certificado__icontains=pesquisa)
+        | Q(user__pessoa_vinculada_credenciacoes__despacho__icontains=pesquisa)
+    ).distinct()
+
+
+def _cred_pessoas(request):
+    hoje = timezone.localdate()
+    vista = _cred_vista(request)
+    pesquisa = _cred_pesquisa(request)
+    pessoas = _cred_base_pessoas(ativas=(vista != "global"))
+
+    credenciais = PessoaVinculadaCredenciacoes.objects.select_related(
+        "grau"
+    ).order_by("-data_fim", "-data_inicio", "-id")
+
+    if vista == "validas":
+        credenciais = credenciais.filter(
+            Q(data_fim__gte=hoje) | Q(data_fim__isnull=True),
+            aguardar_despacho=False,
+        )
+        pessoas = pessoas.filter(
+            user__pessoa_vinculada_credenciacoes__in=credenciais
+        )
+    elif vista == "processo":
+        credenciais = credenciais.filter(aguardar_despacho=True)
+        pessoas = pessoas.filter(
+            user__pessoa_vinculada_credenciacoes__in=credenciais
+        )
+    elif vista == "global":
+        pessoas = _cred_base_pessoas(ativas=False).filter(
+            user__pessoa_vinculada_credenciacoes__isnull=False
+        )
+    elif vista in {"efetivo", "funcoes"}:
+        pass
+
+    pessoas = _cred_aplicar_pesquisa(pessoas, pesquisa)
+    pessoas = pessoas.prefetch_related(
+        Prefetch(
+            "user__pessoa_vinculada_credenciacoes",
+            queryset=credenciais,
+            to_attr="credenciais_filtradas",
+        )
+    ).order_by(
+        "user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem",
+        "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
+        "nome",
+    )
+
+    resultado = []
+
+    for pessoa in pessoas:
+        credenciais_exibidas = list(
+            getattr(
+                pessoa.user,
+                "credenciais_filtradas",
+                [],
+            )
+        )
+
+        # A tabela principal apresenta todas as credenciações
+        # correspondentes à vista selecionada.
+        pessoa.credenciais_exibidas = credenciais_exibidas
+
+        # Mantido apenas para compatibilidade com templates antigos.
+        pessoa.credencial_atual = (
+            credenciais_exibidas[0]
+            if credenciais_exibidas
+            else None
+        )
+
+        resultado.append(pessoa)
+
+    return resultado
+
+
+def _cred_stats():
+    hoje = timezone.localdate()
+    return {
+        "validas": PessoaVinculadaCredenciacoes.objects.filter(
+            Q(data_fim__gte=hoje) | Q(data_fim__isnull=True),
+            aguardar_despacho=False,
+        ).count(),
+        "processo": PessoaVinculadaCredenciacoes.objects.filter(
+            aguardar_despacho=True
+        ).count(),
+        "expiradas": PessoaVinculadaCredenciacoes.objects.filter(
+            data_fim__lt=hoje,
+            aguardar_despacho=False,
+        ).count(),
+        "efetivo": _cred_base_pessoas(ativas=True).count(),
     }
 
-    return render(request, 'gestao/em/sois/credenciacoes/index.html', context)
 
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_funcoes_global(request):
-    funcoes = 1
-    funcoes_global = 1
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")))
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
-
-    context = {
-        "funcoes": funcoes,
-        "funcoes_global": funcoes_global,
-        "pessoas_vinculadas": pessoas_vinculadas,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
+def _cred_contexto(request):
+    stats = _cred_stats()
+    return {
+        "vista": _cred_vista(request),
+        "pesquisa": _cred_pesquisa(request),
+        "pessoas": _cred_pessoas(request),
+        "hoje": timezone.localdate(),
+        "total_validas": stats["validas"],
+        "total_processo": stats["processo"],
+        "total_expiradas": stats["expiradas"],
+        "total_efetivo": stats["efetivo"],
     }
 
-    return render(request, 'gestao/em/sois/credenciacoes/index.html', context)
-
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_credenciados_funcoes_editar(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_funcao = get_object_or_404(PessoaVinculadaFuncoes, id=pk)
-
-    form = PessoaVinculadaFuncoesForm(request.POST or None, request.FILES or None, instance=pessoa_vinculada_funcao)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Função editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_funcoes"))
-
-    context = {
-        "form": form,
-        "pessoa_vinculada": pessoa_vinculada,
-        "pessoa_vinculada_funcao": pessoa_vinculada_funcao,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request, 'gestao/em/sois/credenciacoes/editar_funcoes.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
 def em_sois_credenciacoes_credenciados(request):
-    credenciados = 1
-    hoje = timezone.now().date()
-    pessoas_vinculadas_credenciacoes = PessoaVinculadaCredenciacoes.objects.filter(Q(data_fim__gte=hoje)).values_list(
-        'user_id')
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-        Q(id__in=pessoas_vinculadas_credenciacoes)
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+    return render(
+        request,
+        f"{CREDENCIACOES_TEMPLATE}/index.html",
+        _cred_contexto(request),
+    )
 
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
 
-    context = {
-        "credenciados": credenciados,
-        "hoje": hoje,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_tabela(request):
+    contexto = _cred_contexto(request)
+    html = render_to_string(
+        f"{CREDENCIACOES_TEMPLATE}/partials/_tabela.html",
+        contexto,
+        request=request,
+    )
+    stats = _cred_stats()
+    return JsonResponse({
+        "success": True,
+        "html": html,
+        "stats": stats,
+    })
+
+
+def _cred_preparar_form(form):
+    campos_data = {
+        "data_inicio_processo",
+        "data_inicio_funcao",
+        "data_inicio",
+        "data_fim",
+        "data_despacho",
     }
+    for nome, campo in form.fields.items():
+        classes = campo.widget.attrs.get("class", "").split()
+        if getattr(campo.widget, "input_type", "") != "checkbox":
+            if "form-control" not in classes:
+                classes.append("form-control")
+        if nome in campos_data:
+            classes.append("js-cred-date")
+            campo.widget.attrs["autocomplete"] = "off"
+        campo.widget.attrs["class"] = " ".join(dict.fromkeys(classes))
+    return form
 
-    return render(request, 'gestao/em/sois/credenciacoes/index.html', context)
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_modal_gerir(request, pk):
+    pessoa = get_object_or_404(PessoaVinculada, pk=pk)
+    cred_id = request.GET.get("credenciacao")
+    credenciacao = None
+
+    if cred_id:
+        credenciacao = get_object_or_404(
+            PessoaVinculadaCredenciacoes,
+            pk=cred_id,
+            user=pessoa.user,
+        )
+
+    form = _cred_preparar_form(
+        PessoaVinculadaCredenciacoesForm(
+            request.POST or None,
+            instance=credenciacao,
+            initial={"user": pessoa.user.pk},
+        )
+    )
+
+    if request.method == "POST" and form.is_valid():
+        objeto = form.save(commit=False)
+        objeto.user = pessoa.user
+        objeto.save()
+        return JsonResponse({
+            "success": True,
+            "message": (
+                "Credenciação atualizada com sucesso."
+                if credenciacao
+                else "Credenciação adicionada com sucesso."
+            ),
+        })
+
+    html = render_to_string(
+        f"{CREDENCIACOES_TEMPLATE}/modals/_form_credenciacao.html",
+        {
+            "form": form,
+            "pessoa": pessoa,
+            "credenciacao": credenciacao,
+        },
+        request=request,
+    )
+    return JsonResponse({"success": False, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_modal_funcao(request, pk):
+    pessoa = get_object_or_404(PessoaVinculada, pk=pk)
+    funcao = PessoaVinculadaFuncoes.objects.filter(
+        user=pessoa.user
+    ).first()
+
+    form = _cred_preparar_form(
+        PessoaVinculadaFuncoesForm(
+            request.POST or None,
+            instance=funcao,
+            initial={"user": pessoa.user.pk},
+        )
+    )
+
+    if request.method == "POST" and form.is_valid():
+        objeto = form.save(commit=False)
+        objeto.user = pessoa.user
+        objeto.save()
+        return JsonResponse({
+            "success": True,
+            "message": "Função atualizada com sucesso.",
+        })
+
+    html = render_to_string(
+        f"{CREDENCIACOES_TEMPLATE}/modals/_form_funcao.html",
+        {"form": form, "pessoa": pessoa},
+        request=request,
+    )
+    return JsonResponse({"success": False, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_modal_documentos(request, pk, pkk):
+    pessoa = get_object_or_404(PessoaVinculada, pk=pk)
+    credenciacao = get_object_or_404(
+        PessoaVinculadaCredenciacoes,
+        pk=pkk,
+        user=pessoa.user,
+    )
+    html = render_to_string(
+        f"{CREDENCIACOES_TEMPLATE}/modals/_documentos.html",
+        {"pessoa": pessoa, "credenciacao": credenciacao},
+        request=request,
+    )
+    return JsonResponse({"success": True, "html": html})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_modal_apagar(request, pk, pkk):
+    pessoa = get_object_or_404(PessoaVinculada, pk=pk)
+    credenciacao = get_object_or_404(
+        PessoaVinculadaCredenciacoes,
+        pk=pkk,
+        user=pessoa.user,
+    )
+
+    if request.method == "POST":
+        credenciacao.delete()
+        return JsonResponse({
+            "success": True,
+            "message": "Credenciação apagada com sucesso.",
+        })
+
+    html = render_to_string(
+        f"{CREDENCIACOES_TEMPLATE}/modals/_apagar.html",
+        {"pessoa": pessoa, "credenciacao": credenciacao},
+        request=request,
+    )
+    return JsonResponse({"success": True, "html": html})
+
+
+# Compatibilidade com os URLs antigos:
+def em_sois_credenciacoes_em_processo(request):
+    query = urlencode({"vista": "processo"})
+    return redirect(
+        f"{reverse('em_sois_credenciacoes_credenciados')}?{query}"
+    )
+
+
+def em_sois_credenciacoes_credenciados_global(request):
+    query = urlencode({"vista": "global"})
+    return redirect(
+        f"{reverse('em_sois_credenciacoes_credenciados')}?{query}"
+    )
+
+
+def em_sois_credenciacoes_efetivo_atual(request):
+    query = urlencode({"vista": "efetivo"})
+    return redirect(
+        f"{reverse('em_sois_credenciacoes_credenciados')}?{query}"
+    )
+
+
+def em_sois_credenciacoes_funcoes(request):
+    query = urlencode({"vista": "funcoes"})
+    return redirect(
+        f"{reverse('em_sois_credenciacoes_credenciados')}?{query}"
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_funcoes_global(request):
+    query = urlencode({"vista": "funcoes"})
+    return redirect(
+        f"{reverse('em_sois_credenciacoes_credenciados')}?{query}"
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_efetivo_global(request):
+    query = urlencode({"vista": "global"})
+    return redirect(
+        f"{reverse('em_sois_credenciacoes_credenciados')}?{query}"
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_credenciados_funcoes_editar(request, pk=None):
+    return redirect(
+        reverse("em_sois_credenciacoes_credenciados")
+        + "?vista=funcoes"
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_gerir(request, pk=None):
+    return redirect(
+        reverse("em_sois_credenciacoes_credenciados")
+        + "?vista=efetivo"
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_editar(request, pk=None, pkk=None):
+    return redirect(
+        reverse("em_sois_credenciacoes_credenciados")
+        + "?vista=global"
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_apagar(request, pk=None, pkk=None):
+    credenciacao = get_object_or_404(
+        PessoaVinculadaCredenciacoes,
+        pk=pkk,
+        user_id=pk,
+    )
+    credenciacao.delete()
+    return redirect("em_sois_credenciacoes_credenciados")
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_sois_sarg_ois, login_url="/acesso_negado/")
+def em_sois_credenciacoes_apagar2(request, pk=None, pkk=None):
+    credenciacao = get_object_or_404(
+        PessoaVinculadaCredenciacoes,
+        pk=pkk,
+        user_id=pk,
+    )
+    credenciacao.delete()
+    return redirect(
+        reverse("em_sois_credenciacoes_credenciados")
+        + "?vista=global"
+    )
 
 
 @login_required(login_url="/login/")
@@ -167,45 +501,13 @@ def em_sois_credenciacoes_credenciados_imprimir(request):
         Q(id__in=pessoas_vinculadas_credenciacoes)
     ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
 
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
-
     context = {
         "credenciados": credenciados,
         "hoje": hoje,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
+        "pessoas_vinculadas": pessoas_vinculadas,
     }
 
     return render(request, 'gestao/em/sois/credenciacoes/imprimir.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_em_processo(request):
-    em_processo = 1
-    hoje = timezone.now().date()
-    pessoas_vinculadas_credenciacoes = PessoaVinculadaCredenciacoes.objects.filter(
-        Q(aguardar_despacho=True)).values_list('user_id')
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-        Q(id__in=pessoas_vinculadas_credenciacoes)
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
-
-    context = {
-        "em_processo": em_processo,
-        "hoje": hoje,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
-    }
-
-    return render(request, 'gestao/em/sois/credenciacoes/em_processo.html', context)
 
 
 @login_required(login_url="/login/")
@@ -227,12 +529,10 @@ def em_sois_credenciacoes_em_processo_imprimir(request):
         Q(id__in=pessoas_vinculadas_credenciacoes)
     ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
 
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
-
     context = {
         "em_processo": em_processo,
         "hoje": hoje,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
+        "pessoas_vinculadas": pessoas_vinculadas,
     }
 
     return render(request, 'gestao/em/sois/credenciacoes/imprimir.html', context)
@@ -240,163 +540,13 @@ def em_sois_credenciacoes_em_processo_imprimir(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_credenciados_global(request):
-    credenciados_global = 1
-    hoje = timezone.now().date()
-    pessoas_vinculadas_credenciacoes = PessoaVinculadaCredenciacoes.objects.filter(
-        Q(data_fim__gte=hoje) | Q(data_fim__lte=hoje)).values_list('user_id')
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") &
-        Q(id__in=pessoas_vinculadas_credenciacoes)
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
-
-    context = {
-        "credenciados_global": credenciados_global,
-        "hoje": hoje,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
-    }
-
-    return render(request, 'gestao/em/sois/credenciacoes/index.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_efetivo_atual(request):
-    cre_efetivo_atual = 1
-    hoje = timezone.now().date()
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp")) &
-        Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo")
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
-
-    context = {
-        "cre_efetivo_atual": cre_efetivo_atual,
-        "hoje": hoje,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
-    }
-
-    return render(request, 'gestao/em/sois/credenciacoes/index.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_efetivo_global(request):
-    cre_efetivo_global = 1
-    hoje = timezone.now().date()
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        (Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-         Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp"))
-    ).order_by('user__pessoa_vinculada_identificacao__cposto_categoria_civil__ordem')
-
-    pessoas_vinculadas_filter = PessoaVinculadaSituacaoDiariaIndividualFilter(request.GET, queryset=pessoas_vinculadas)
-
-    nr_total_pessoas_vinculadas = pessoas_vinculadas.count()
-
-    page = request.GET.get('page', 1)
-
-    paginator = Paginator(pessoas_vinculadas, 500)
-
-    try:
-        pessoas = paginator.page(page)
-    except PageNotAnInteger:
-        pessoas = paginator.page(1)
-    except EmptyPage:
-        pessoas = paginator.page(paginator.num_pages)
-
-    context = {
-        "cre_efetivo_global": cre_efetivo_global,
-        "hoje": hoje,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
-        "pessoas": pessoas,
-        "nr_total_pessoas_vinculadas": nr_total_pessoas_vinculadas,
-    }
-
-    return render(request, 'gestao/em/sois/credenciacoes/index.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_gerir(request, pk=None):
-    feriados_anuais = FeriadosGlobal.objects.all()
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_credenciacoes = PessoaVinculadaCredenciacoes.objects.filter(Q(user=pk))
-
-    form = PessoaVinculadaCredenciacoesForm(request.POST or None, request.FILES or None, initial={'user': pk})
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Credenciação adicionada com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_gerir", kwargs={'pk': pk}))
-
-    context = {
-        "form": form,
-        "pessoa_vinculada": pessoa_vinculada,
-        "pessoa_vinculada_credenciacoes": pessoa_vinculada_credenciacoes,
-        "feriados_anuais": feriados_anuais,
-    }
-
-    return render(request, 'gestao/em/sois/credenciacoes/gerir.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_editar(request, pk=None, pkk=None):
-    editar = 1
-    feriados_anuais = FeriadosGlobal.objects.all()
-    pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_credenciacao = get_object_or_404(PessoaVinculadaCredenciacoes, id=pkk)
-    pessoa_vinculada_credenciacoes = PessoaVinculadaCredenciacoes.objects.filter(Q(user=pk))
-
-    form = PessoaVinculadaCredenciacoesForm(request.POST or None, request.FILES or None,
-                                            instance=pessoa_vinculada_credenciacao)
-
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Credenciação editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_gerir", kwargs={'pk': pk}))
-
-    context = {
-        "form": form,
-        "pessoa_vinculada": pessoa_vinculada,
-        "pessoa_vinculada_credenciacao": pessoa_vinculada_credenciacao,
-        "pessoa_vinculada_credenciacoes": pessoa_vinculada_credenciacoes,
-        "feriados_anuais": feriados_anuais,
-        "editar": editar,
-
-    }
-
-    return render(request, 'gestao/em/sois/credenciacoes/gerir.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
 def em_sois_credenciacoes_drc(request, pk=None, pkk=None):
     pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_credenciacao = get_object_or_404(PessoaVinculadaCredenciacoes, id=pkk)
+    pessoa_vinculada_credenciacao = get_object_or_404(
+        PessoaVinculadaCredenciacoes,
+        id=pkk,
+        user=pessoa_vinculada.user,
+    )
     dados = SOISDadosCredenciacao.objects.get(id=1)
     form = SOISDadosCredenciacaoForm(request.POST or None, request.FILES or None, instance=dados)
 
@@ -404,7 +554,12 @@ def em_sois_credenciacoes_drc(request, pk=None, pkk=None):
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Dados atualizados com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_drc"))
+        return HttpResponseRedirect(
+            reverse(
+                "em_sois_credenciacoes_drc",
+                kwargs={"pk": pk, "pkk": pkk},
+            )
+        )
 
     context = {
         "pessoa_vinculada": pessoa_vinculada,
@@ -420,7 +575,11 @@ def em_sois_credenciacoes_drc(request, pk=None, pkk=None):
 @user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
 def em_sois_credenciacoes_dch(request, pk=None, pkk=None):
     pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_credenciacao = get_object_or_404(PessoaVinculadaCredenciacoes, id=pkk)
+    pessoa_vinculada_credenciacao = get_object_or_404(
+        PessoaVinculadaCredenciacoes,
+        id=pkk,
+        user=pessoa_vinculada.user,
+    )
     dados = SOISDadosCredenciacao.objects.get(id=1)
     form = SOISDadosCredenciacaoForm(request.POST or None, request.FILES or None, instance=dados)
 
@@ -428,7 +587,12 @@ def em_sois_credenciacoes_dch(request, pk=None, pkk=None):
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Dados atualizados com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_dch"))
+        return HttpResponseRedirect(
+            reverse(
+                request.resolver_match.url_name,
+                kwargs={"pk": pk, "pkk": pkk},
+            )
+        )
 
     context = {
         "pessoa_vinculada": pessoa_vinculada,
@@ -444,7 +608,11 @@ def em_sois_credenciacoes_dch(request, pk=None, pkk=None):
 @user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
 def em_sois_credenciacoes_ddc(request, pk=None, pkk=None):
     pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_credenciacao = get_object_or_404(PessoaVinculadaCredenciacoes, id=pkk)
+    pessoa_vinculada_credenciacao = get_object_or_404(
+        PessoaVinculadaCredenciacoes,
+        id=pkk,
+        user=pessoa_vinculada.user,
+    )
     dados = SOISDadosCredenciacao.objects.get(id=1)
     form = SOISDadosCredenciacaoForm(request.POST or None, request.FILES or None, instance=dados)
 
@@ -452,7 +620,12 @@ def em_sois_credenciacoes_ddc(request, pk=None, pkk=None):
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Dados atualizados com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_dch"))
+        return HttpResponseRedirect(
+            reverse(
+                request.resolver_match.url_name,
+                kwargs={"pk": pk, "pkk": pkk},
+            )
+        )
 
     context = {
         "pessoa_vinculada": pessoa_vinculada,
@@ -468,7 +641,11 @@ def em_sois_credenciacoes_ddc(request, pk=None, pkk=None):
 @user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
 def em_sois_credenciacoes_decl_conhecimento_cp_cjm(request, pk=None, pkk=None):
     pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_credenciacao = get_object_or_404(PessoaVinculadaCredenciacoes, id=pkk)
+    pessoa_vinculada_credenciacao = get_object_or_404(
+        PessoaVinculadaCredenciacoes,
+        id=pkk,
+        user=pessoa_vinculada.user,
+    )
     dados = SOISDadosCredenciacao.objects.get(id=1)
     form = SOISDadosCredenciacaoForm(request.POST or None, request.FILES or None, instance=dados)
 
@@ -476,7 +653,12 @@ def em_sois_credenciacoes_decl_conhecimento_cp_cjm(request, pk=None, pkk=None):
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Dados atualizados com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_dch"))
+        return HttpResponseRedirect(
+            reverse(
+                request.resolver_match.url_name,
+                kwargs={"pk": pk, "pkk": pkk},
+            )
+        )
 
     context = {
         "pessoa_vinculada": pessoa_vinculada,
@@ -492,7 +674,11 @@ def em_sois_credenciacoes_decl_conhecimento_cp_cjm(request, pk=None, pkk=None):
 @user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
 def em_sois_credenciacoes_decl_responsabilidade(request, pk=None, pkk=None):
     pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_credenciacao = get_object_or_404(PessoaVinculadaCredenciacoes, id=pkk)
+    pessoa_vinculada_credenciacao = get_object_or_404(
+        PessoaVinculadaCredenciacoes,
+        id=pkk,
+        user=pessoa_vinculada.user,
+    )
     dados = SOISDadosCredenciacao.objects.get(id=1)
     form = SOISDadosCredenciacaoForm(request.POST or None, request.FILES or None, instance=dados)
 
@@ -500,7 +686,12 @@ def em_sois_credenciacoes_decl_responsabilidade(request, pk=None, pkk=None):
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Dados atualizados com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_dch"))
+        return HttpResponseRedirect(
+            reverse(
+                request.resolver_match.url_name,
+                kwargs={"pk": pk, "pkk": pkk},
+            )
+        )
 
     context = {
         "pessoa_vinculada": pessoa_vinculada,
@@ -516,7 +707,11 @@ def em_sois_credenciacoes_decl_responsabilidade(request, pk=None, pkk=None):
 @user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
 def em_sois_credenciacoes_info_rgpd(request, pk=None, pkk=None):
     pessoa_vinculada = get_object_or_404(PessoaVinculada, id=pk)
-    pessoa_vinculada_credenciacao = get_object_or_404(PessoaVinculadaCredenciacoes, id=pkk)
+    pessoa_vinculada_credenciacao = get_object_or_404(
+        PessoaVinculadaCredenciacoes,
+        id=pkk,
+        user=pessoa_vinculada.user,
+    )
     dados = SOISDadosCredenciacao.objects.get(id=1)
     form = SOISDadosCredenciacaoForm(request.POST or None, request.FILES or None, instance=dados)
 
@@ -524,7 +719,12 @@ def em_sois_credenciacoes_info_rgpd(request, pk=None, pkk=None):
         instance = form.save(commit=False)
         instance.save()
         messages.success(request, 'Dados atualizados com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_dch"))
+        return HttpResponseRedirect(
+            reverse(
+                request.resolver_match.url_name,
+                kwargs={"pk": pk, "pkk": pkk},
+            )
+        )
 
     context = {
         "pessoa_vinculada": pessoa_vinculada,
@@ -538,30 +738,6 @@ def em_sois_credenciacoes_info_rgpd(request, pk=None, pkk=None):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_apagar(request, pk=None, pkk=None):
-    credenciacao = get_object_or_404(PessoaVinculadaCredenciacoes, user=pk, id=pkk).delete()
-
-    context = {
-        'em_sois_credenciacoes_credenciados': em_sois_credenciacoes_credenciados,
-    }
-
-    return HttpResponseRedirect(reverse("em_sois_credenciacoes_credenciados"))
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
-def em_sois_credenciacoes_apagar2(request, pk=None, pkk=None):
-    credenciacao = get_object_or_404(PessoaVinculadaCredenciacoes, user=pk, id=pkk).delete()
-
-    context = {
-        'em_sois_credenciacoes_credenciados': em_sois_credenciacoes_credenciados,
-    }
-
-    return HttpResponseRedirect(reverse("em_sois_credenciacoes_gerir", kwargs={'pk': pk}))
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
 def em_sois_credenciacoes_pesquisas_relacao(request):
     feriados_anuais = FeriadosGlobal.objects.all()
     hoje = timezone.now().date()
@@ -570,6 +746,10 @@ def em_sois_credenciacoes_pesquisas_relacao(request):
     get_nac = request.GET.get('get_nac')
     get_nato = request.GET.get('get_nato')
     get_ue = request.GET.get('get_ue')
+
+    nenhuma_marca_enviada = not any([get_nac, get_nato, get_ue])
+    if nenhuma_marca_enviada:
+        get_nac = '1'
 
     if data != '' and data is not None:
         data_x = datetime.datetime.strptime(data, "%d/%m/%Y")
@@ -1118,13 +1298,26 @@ def em_sois_credenciacoes_pesquisas_relacao(request):
 
     dados = SOISDadosCredenciacao.objects.get(id=1)
 
-    form = SOISDadosCredenciacaoForm(request.POST or None, request.FILES or None, instance=dados)
+    form = SOISDadosCredenciacaoForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=dados,
+    )
 
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Dados atualizados com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_pesquisas_geral"))
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(
+            request,
+            "Dados de assinatura atualizados com sucesso!",
+        )
+
+        parametros = request.GET.urlencode()
+        url_retorno = reverse(request.resolver_match.url_name)
+
+        if parametros:
+            url_retorno = f"{url_retorno}?{parametros}"
+
+        return HttpResponseRedirect(url_retorno)
 
     context = {
         "graus": graus,
@@ -1149,6 +1342,11 @@ def em_sois_credenciacoes_pesquisas_relacao(request):
         "pessoas_vinculadas_8": pessoas_vinculadas_8,
         "pessoas_vinculadas_9": pessoas_vinculadas_9,
         "pessoas_vinculadas_10": pessoas_vinculadas_10,
+        "pessoas_vinculadas_11": pessoas_vinculadas_11,
+        "pessoas_vinculadas_12": pessoas_vinculadas_12,
+        "pessoas_vinculadas_13": pessoas_vinculadas_13,
+        "pessoas_vinculadas_14": pessoas_vinculadas_14,
+        "pessoas_vinculadas_15": pessoas_vinculadas_15,
         "nr_pessoas_vinculadas": nr_pessoas_vinculadas,
         "F1": F1,
         "F2": F2,
@@ -1196,6 +1394,10 @@ def em_sois_credenciacoes_pesquisas_lista(request):
     get_nac = request.GET.get('get_nac')
     get_nato = request.GET.get('get_nato')
     get_ue = request.GET.get('get_ue')
+
+    nenhuma_marca_enviada = not any([get_nac, get_nato, get_ue])
+    if nenhuma_marca_enviada:
+        get_nac = '1'
 
     if data != '' and data is not None:
         data_x = datetime.datetime.strptime(data, "%d/%m/%Y")
@@ -1770,13 +1972,26 @@ def em_sois_credenciacoes_pesquisas_lista(request):
 
     dados = SOISDadosCredenciacao.objects.get(id=1)
 
-    form = SOISDadosCredenciacaoForm(request.POST or None, request.FILES or None, instance=dados)
+    form = SOISDadosCredenciacaoForm(
+        request.POST or None,
+        request.FILES or None,
+        instance=dados,
+    )
 
-    if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Dados atualizados com sucesso!')
-        return HttpResponseRedirect(reverse("em_sois_credenciacoes_pesquisas_geral"))
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(
+            request,
+            "Dados de assinatura atualizados com sucesso!",
+        )
+
+        parametros = request.GET.urlencode()
+        url_retorno = reverse(request.resolver_match.url_name)
+
+        if parametros:
+            url_retorno = f"{url_retorno}?{parametros}"
+
+        return HttpResponseRedirect(url_retorno)
 
     context = {
         "graus": graus,
@@ -1802,6 +2017,11 @@ def em_sois_credenciacoes_pesquisas_lista(request):
         "pessoas_vinculadas_8": pessoas_vinculadas_8,
         "pessoas_vinculadas_9": pessoas_vinculadas_9,
         "pessoas_vinculadas_10": pessoas_vinculadas_10,
+        "pessoas_vinculadas_11": pessoas_vinculadas_11,
+        "pessoas_vinculadas_12": pessoas_vinculadas_12,
+        "pessoas_vinculadas_13": pessoas_vinculadas_13,
+        "pessoas_vinculadas_14": pessoas_vinculadas_14,
+        "pessoas_vinculadas_15": pessoas_vinculadas_15,
         "nr_pessoas_vinculadas": nr_pessoas_vinculadas,
         "F1": F1,
         "F2": F2,

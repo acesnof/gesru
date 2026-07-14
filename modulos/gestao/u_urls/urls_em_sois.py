@@ -16,15 +16,66 @@ urlpatterns = [
     path('em/sois/multimedia/pessoas_fotos/', views_em_sois.em_sois_multimedia_pessoas_fotos, name='em_sois_multimedia_pessoas_fotos'),
     path('em/sois/multimedia/pessoas_fotos/<int:pessoa_id>/guardar/', views_em_sois.em_sois_multimedia_pessoas_fotos_guardar, name='em_sois_multimedia_pessoas_fotos_guardar'),
     path('em/sois/multimedia/pessoas_fotos/<int:pessoa_id>/modal/', views_em_sois.em_sois_multimedia_pessoas_fotos_modal, name='em_sois_multimedia_pessoas_fotos_modal'),
-    path('em/sois/<int:pk>/credenciacoes/<int:pkk>/apagar/', views_em_sois.em_sois_credenciacoes_apagar, name='em_sois_credenciacoes_apagar'),
-    path('em/sois/<int:pk>/credenciacoes/<int:pkk>/apagar2/', views_em_sois.em_sois_credenciacoes_apagar2, name='em_sois_credenciacoes_apagar2'),
+
+
+
+
+path(
+    "em/sois/credenciacoes/credenciados/",
+    views_em_sois.em_sois_credenciacoes_credenciados,
+    name="em_sois_credenciacoes_credenciados",
+),
+path(
+    "em/sois/credenciacoes/tabela/",
+    views_em_sois.em_sois_credenciacoes_tabela,
+    name="em_sois_credenciacoes_tabela",
+),
+path(
+    "em/sois/credenciacoes/<int:pk>/modal/gerir/",
+    views_em_sois.em_sois_credenciacoes_modal_gerir,
+    name="em_sois_credenciacoes_modal_gerir",
+),
+path(
+    "em/sois/credenciacoes/<int:pk>/modal/funcao/",
+    views_em_sois.em_sois_credenciacoes_modal_funcao,
+    name="em_sois_credenciacoes_modal_funcao",
+),
+path(
+    "em/sois/credenciacoes/<int:pk>/<int:pkk>/modal/documentos/",
+    views_em_sois.em_sois_credenciacoes_modal_documentos,
+    name="em_sois_credenciacoes_modal_documentos",
+),
+path(
+    "em/sois/credenciacoes/<int:pk>/<int:pkk>/modal/apagar/",
+    views_em_sois.em_sois_credenciacoes_modal_apagar,
+    name="em_sois_credenciacoes_modal_apagar",
+),
+
+
+
+
+    path('em/sois/credenciacoes/credenciados/global/', views_em_sois.em_sois_credenciacoes_credenciados_global, name='em_sois_credenciacoes_credenciados_global'),
+    path('em/sois/credenciacoes/efetivo_atual/', views_em_sois.em_sois_credenciacoes_efetivo_atual, name='em_sois_credenciacoes_efetivo_atual'),
+    path('em/sois/credenciacoes/efetivo_global/', views_em_sois.em_sois_credenciacoes_efetivo_global, name='em_sois_credenciacoes_efetivo_global'),
+    path('em/sois/credenciacoes/em_processo/', views_em_sois.em_sois_credenciacoes_em_processo, name='em_sois_credenciacoes_em_processo'),
+    path('em/sois/credenciacoes/funcoes/', views_em_sois.em_sois_credenciacoes_funcoes, name='em_sois_credenciacoes_funcoes'),
+    path('em/sois/credenciacoes/funcoes/global/', views_em_sois.em_sois_credenciacoes_funcoes_global, name='em_sois_credenciacoes_funcoes_global'),
+
+
+
+
+
+
+    path('em/sois/credenciacoes/credenciados/imprimir/', views_em_sois.em_sois_credenciacoes_credenciados_imprimir, name='em_sois_credenciacoes_credenciados_imprimir'),
+    path('em/sois/credenciacoes/em_processo/imprimir/', views_em_sois.em_sois_credenciacoes_em_processo_imprimir, name='em_sois_credenciacoes_em_processo_imprimir'),
+    path('em/sois/credenciacoes/pesquisas/relacao/', views_em_sois.em_sois_credenciacoes_pesquisas_relacao, name='em_sois_credenciacoes_pesquisas_relacao'),
+    path('em/sois/credenciacoes/pesquisas/lista/', views_em_sois.em_sois_credenciacoes_pesquisas_lista, name='em_sois_credenciacoes_pesquisas_lista'),
+    path('em/sois/<int:pk>/credenciacoes/<int:pkk>/info_rgpd/', views_em_sois.em_sois_credenciacoes_info_rgpd, name='em_sois_credenciacoes_info_rgpd'),
     path('em/sois/<int:pk>/credenciacoes/<int:pkk>/dch/', views_em_sois.em_sois_credenciacoes_dch, name='em_sois_credenciacoes_dch'),
     path('em/sois/<int:pk>/credenciacoes/<int:pkk>/ddc/', views_em_sois.em_sois_credenciacoes_ddc, name='em_sois_credenciacoes_ddc'),
+    path('em/sois/<int:pk>/credenciacoes/<int:pkk>/drc/', views_em_sois.em_sois_credenciacoes_drc, name='em_sois_credenciacoes_drc'),
     path('em/sois/<int:pk>/credenciacoes/<int:pkk>/decl_conhecimento_cp_cjm/', views_em_sois.em_sois_credenciacoes_decl_conhecimento_cp_cjm, name='em_sois_credenciacoes_decl_conhecimento_cp_cjm'),
     path('em/sois/<int:pk>/credenciacoes/<int:pkk>/decl_responsabilidade/', views_em_sois.em_sois_credenciacoes_decl_responsabilidade, name='em_sois_credenciacoes_decl_responsabilidade'),
-    path('em/sois/<int:pk>/credenciacoes/<int:pkk>/drc/', views_em_sois.em_sois_credenciacoes_drc, name='em_sois_credenciacoes_drc'),
-    path('em/sois/<int:pk>/credenciacoes/<int:pkk>/editar/', views_em_sois.em_sois_credenciacoes_editar, name='em_sois_credenciacoes_editar'),
-    path('em/sois/<int:pk>/credenciacoes/<int:pkk>/info_rgpd/', views_em_sois.em_sois_credenciacoes_info_rgpd, name='em_sois_credenciacoes_info_rgpd'),
 
     path(
         "em/sois/controlo_material/",
@@ -133,19 +184,7 @@ urlpatterns = [
         name='em_sois_registo_correspondencia_apagar'
     ),
 
-    path('em/sois/credenciacoes/<int:pk>/funcoes/editar/', views_em_sois.em_sois_credenciacoes_credenciados_funcoes_editar, name='em_sois_credenciacoes_credenciados_funcoes_editar'),
-    path('em/sois/credenciacoes/<int:pk>/gerir/', views_em_sois.em_sois_credenciacoes_gerir, name='em_sois_credenciacoes_gerir'),
-    path('em/sois/credenciacoes/credenciados/', views_em_sois.em_sois_credenciacoes_credenciados, name='em_sois_credenciacoes_credenciados'),
-    path('em/sois/credenciacoes/credenciados/global/', views_em_sois.em_sois_credenciacoes_credenciados_global, name='em_sois_credenciacoes_credenciados_global'),
-    path('em/sois/credenciacoes/credenciados/imprimir/', views_em_sois.em_sois_credenciacoes_credenciados_imprimir, name='em_sois_credenciacoes_credenciados_imprimir'),
-    path('em/sois/credenciacoes/efetivo_atual/', views_em_sois.em_sois_credenciacoes_efetivo_atual, name='em_sois_credenciacoes_efetivo_atual'),
-    path('em/sois/credenciacoes/efetivo_global/', views_em_sois.em_sois_credenciacoes_efetivo_global, name='em_sois_credenciacoes_efetivo_global'),
-    path('em/sois/credenciacoes/em_processo/', views_em_sois.em_sois_credenciacoes_em_processo, name='em_sois_credenciacoes_em_processo'),
-    path('em/sois/credenciacoes/em_processo/imprimir/', views_em_sois.em_sois_credenciacoes_em_processo_imprimir, name='em_sois_credenciacoes_em_processo_imprimir'),
-    path('em/sois/credenciacoes/funcoes/', views_em_sois.em_sois_credenciacoes_funcoes, name='em_sois_credenciacoes_funcoes'),
-    path('em/sois/credenciacoes/funcoes/global/', views_em_sois.em_sois_credenciacoes_funcoes_global, name='em_sois_credenciacoes_funcoes_global'),
-    path('em/sois/credenciacoes/pesquisas/lista/', views_em_sois.em_sois_credenciacoes_pesquisas_lista, name='em_sois_credenciacoes_pesquisas_lista'),
-    path('em/sois/credenciacoes/pesquisas/relacao/', views_em_sois.em_sois_credenciacoes_pesquisas_relacao, name='em_sois_credenciacoes_pesquisas_relacao'),
+
     path(
         "em/sois/datas_relevantes/",
         views_em_sois.em_sois_datas_relevantes,

@@ -1,0 +1,192 @@
+{% load static %}
+
+{% if pessoas %}
+<div class="cred-table-wrap">
+    <table class="cred-table {% if vista == 'funcoes' %}cred-table-functions{% endif %}">
+        {% if vista == "funcoes" %}
+            <colgroup>
+                <col style="width: 42%;">
+                <col style="width: 46%;">
+                <col style="width: 12%; min-width: 120px;">
+            </colgroup>
+        {% else %}
+            <colgroup>
+                <col style="width: 29%;">
+                <col style="width: 25%;">
+                <col style="width: 34%;">
+                <col style="width: 12%; min-width: 130px;">
+            </colgroup>
+        {% endif %}
+
+        <thead>
+        <tr>
+            <th>Identificação</th>
+            <th>Função</th>
+
+            {% if vista != "funcoes" %}
+                <th>Graus / Marcas</th>
+            {% endif %}
+
+            <th>Ações</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        {% for pessoa in pessoas %}
+            <tr>
+                <td>
+                    <div class="cred-person">
+                        {% if pessoa.user.pessoa_vinculada_foto.foto %}
+                            <img
+                                class="cred-photo"
+                                src="{{ pessoa.user.pessoa_vinculada_foto.foto.url }}"
+                                alt=""
+                            >
+                        {% else %}
+                            <div class="cred-photo-empty">
+                                <i class="fa-solid fa-user"></i>
+                            </div>
+                        {% endif %}
+
+                        <div>
+                            <div class="cred-person-name">
+                                {{ pessoa.user.username }}
+                                ·
+                                {% firstof pessoa.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura "" %}
+                                {% firstof pessoa.nome pessoa.user.pessoa_vinculada.nome "" %}
+                            </div>
+
+                            <div class="cred-person-sub">
+                                {% firstof pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura "Sem subunidade" %}
+                            </div>
+                        </div>
+                    </div>
+                </td>
+
+                <td class="cred-function-cell">
+                    {% firstof pessoa.user.pessoa_vinculada_funcao.funcao_extenso pessoa.user.pessoa_vinculada_funcao.funcao "—" %}
+                </td>
+
+                {% if vista != "funcoes" %}
+                    <td class="cred-grades-cell">
+                        {% if pessoa.credenciais_exibidas %}
+                            <div class="cred-grade-list">
+                                {% for credenciacao in pessoa.credenciais_exibidas %}
+                                    <div class="cred-grade-item">
+                                        <div class="cred-grade-main">
+                                            <div class="cred-grade-name">
+                                                {% firstof credenciacao.grau "Sem grau/marca" %}
+                                            </div>
+
+                                            <div class="cred-grade-meta">
+                                                {% if credenciacao.data_inicio %}
+                                                    <span>
+                                                        <i class="fa-regular fa-calendar-check"></i>
+                                                        {{ credenciacao.data_inicio|date:"d/m/Y" }}
+                                                    </span>
+                                                {% endif %}
+
+                                                {% if credenciacao.data_fim %}
+                                                    <span>
+                                                        <i class="fa-regular fa-calendar-xmark"></i>
+                                                        {{ credenciacao.data_fim|date:"d/m/Y" }}
+                                                    </span>
+                                                {% endif %}
+
+                                                {% if credenciacao.nr_certificado %}
+                                                    <span>
+                                                        <i class="fa-solid fa-certificate"></i>
+                                                        {{ credenciacao.nr_certificado }}
+                                                    </span>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+
+                                        <div class="cred-grade-side">
+                                            {% if credenciacao.aguardar_despacho %}
+                                                <span class="cred-badge cred-process">
+                                                    Em processo
+                                                </span>
+                                            {% elif credenciacao.data_fim and credenciacao.data_fim < hoje %}
+                                                <span class="cred-badge cred-expired">
+                                                    Expirada
+                                                </span>
+                                            {% else %}
+                                                <span class="cred-badge cred-valid">
+                                                    Válida
+                                                </span>
+                                            {% endif %}
+
+                                            <div class="cred-grade-actions">
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-primary js-cred-form"
+                                                    title="Editar esta credenciação"
+                                                    data-url="{% url 'em_sois_credenciacoes_modal_gerir' pessoa.pk %}?credenciacao={{ credenciacao.pk }}"
+                                                >
+                                                    <i class="fa-solid fa-pen"></i>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    class="btn cred-btn-docs js-cred-docs"
+                                                    title="Documentos desta credenciação"
+                                                    data-url="{% url 'em_sois_credenciacoes_modal_documentos' pessoa.pk credenciacao.pk %}"
+                                                >
+                                                    <i class="fa-solid fa-folder-open"></i>
+                                                </button>
+
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-danger js-cred-delete"
+                                                    title="Apagar esta credenciação"
+                                                    data-url="{% url 'em_sois_credenciacoes_modal_apagar' pessoa.pk credenciacao.pk %}"
+                                                >
+                                                    <i class="fa-solid fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <span class="cred-badge cred-none">
+                                Sem credenciação
+                            </span>
+                        {% endif %}
+                    </td>
+                {% endif %}
+
+                <td class="cred-actions cred-person-actions">
+                    {% if vista != "funcoes" %}
+                        <button
+                            type="button"
+                            class="btn btn-success js-cred-form"
+                            title="Adicionar nova credenciação"
+                            data-url="{% url 'em_sois_credenciacoes_modal_gerir' pessoa.pk %}"
+                        >
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    {% endif %}
+
+                    <button
+                        type="button"
+                        class="btn btn-warning js-cred-form"
+                        title="Editar função"
+                        data-url="{% url 'em_sois_credenciacoes_modal_funcao' pessoa.pk %}"
+                    >
+                        <i class="fa-solid fa-briefcase"></i>
+                    </button>
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="cred-empty">
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <br><br>
+    Não foram encontrados registos para esta vista e pesquisa.
+</div>
+{% endif %}
