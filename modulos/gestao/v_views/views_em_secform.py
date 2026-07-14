@@ -12,499 +12,235 @@ from django.utils import timezone
 from django.db.models import Q
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
+from datetime import datetime, timedelta
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_em_secform, login_url='/acesso_negado/')
+@user_passes_test(admin_em_secform, login_url="/acesso_negado/")
 def em_secform(request):
-    feriados_anuais = FeriadosGlobal.objects.all()
+    """
+    Dashboard otimizado da Secção de Formação.
+    Mantém a mesma informação e apresentação.
+    """
 
-    data = request.GET.get('data')
+    hoje = timezone.localdate()
+    data_recebida = (request.GET.get("data") or "").strip()
 
-    if data != '' and data is not None:
-        gsf_data_convertida = datetime.strptime(data, "%d/%m/%Y")
-        sf_data_convertida = gsf_data_convertida.date()
+    if data_recebida:
+        try:
+            sf_data_convertida = datetime.strptime(
+                data_recebida,
+                "%d/%m/%Y",
+            ).date()
+        except ValueError:
+            messages.warning(
+                request,
+                "A data indicada não é válida. Foi usada a data de hoje.",
+            )
+            sf_data_convertida = hoje
     else:
-        sf_data_convertida = timezone.now().date()
+        sf_data_convertida = hoje
 
-    hoje = timezone.now().date()
+    data_final = sf_data_convertida + timedelta(days=59)
 
-    sf_data_convertida_dezembro = sf_data_convertida.month == 12
+    feriados_periodo = set(
+        FeriadosGlobal.objects.filter(
+            data__range=(sf_data_convertida, data_final)
+        ).values_list("data", flat=True)
+    )
 
-    formacao = FormacaoEmCurso.objects.all()
+    calendario_dias = []
+    for indice in range(60):
+        dia = sf_data_convertida + timedelta(days=indice)
+        calendario_dias.append({
+            "numero": indice + 1,
+            "data": dia,
+            "util": (
+                dia.isoweekday() not in (6, 7)
+                and dia not in feriados_periodo
+            ),
+        })
 
-    formacoes_a_decorrer = FormacaoEmCurso.objects.filter(
-        Q(pfa__data_inicio__lte=hoje) &
-        Q(pfa__data_fim__gt=hoje) &
-        Q(pfa__estado="Confirmado")
-    ).order_by('pfa__data_inicio')
+    formacoes_base = FormacaoEmCurso.objects.select_related(
+        "pfa",
+        "pfa__oferta_formativa",
+    )
 
-    formacoes_futuras = FormacaoEmCurso.objects.filter(
-        Q(pfa__data_inicio__gt=hoje) &
-        Q(pfa__estado="Confirmado")
-    ).order_by('pfa__data_inicio')
+    formacoes_a_decorrer = formacoes_base.filter(
+        pfa__data_inicio__lte=hoje,
+        pfa__data_fim__gt=hoje,
+        pfa__estado="Confirmado",
+    ).order_by("pfa__data_inicio")
 
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(user__pessoa_vinculada_impedimento_funcao_cargo__funcao__dependencia__nome="SecForm") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"))
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+    formacoes_futuras = formacoes_base.filter(
+        pfa__data_inicio__gt=hoje,
+        pfa__estado="Confirmado",
+    ).order_by("pfa__data_inicio")
 
-    feriados = FeriadosGlobal.objects.values_list('data', flat=True)
+    atividades_qs = formacoes_base.filter(
+        pfa__data_inicio__lte=data_final,
+        pfa__data_fim__gte=sf_data_convertida,
+        pfa__estado="Confirmado",
+    ).order_by("pfa__data_inicio")
 
-    dia_1 = sf_data_convertida
-    if not dia_1.isoweekday() in (6, 7) and dia_1 not in feriados:
-        dia_1_an = 1
-    else:
-        dia_1_an = 0
-    dia_2 = sf_data_convertida + timedelta(days=1)
-    if not dia_2.isoweekday() in (6, 7) and dia_2 not in feriados:
-        dia_2_an = 1
-    else:
-        dia_2_an = 0
-    dia_3 = sf_data_convertida + timedelta(days=2)
-    if not dia_3.isoweekday() in (6, 7) and dia_3 not in feriados:
-        dia_3_an = 1
-    else:
-        dia_3_an = 0
-    dia_4 = sf_data_convertida + timedelta(days=3)
-    if not dia_4.isoweekday() in (6, 7) and dia_4 not in feriados:
-        dia_4_an = 1
-    else:
-        dia_4_an = 0
-    dia_5 = sf_data_convertida + timedelta(days=4)
-    if not dia_5.isoweekday() in (6, 7) and dia_5 not in feriados:
-        dia_5_an = 1
-    else:
-        dia_5_an = 0
-    dia_6 = sf_data_convertida + timedelta(days=5)
-    if not dia_6.isoweekday() in (6, 7) and dia_6 not in feriados:
-        dia_6_an = 1
-    else:
-        dia_6_an = 0
-    dia_7 = sf_data_convertida + timedelta(days=6)
-    if not dia_7.isoweekday() in (6, 7) and dia_7 not in feriados:
-        dia_7_an = 1
-    else:
-        dia_7_an = 0
-    dia_8 = sf_data_convertida + timedelta(days=7)
-    if not dia_8.isoweekday() in (6, 7) and dia_8 not in feriados:
-        dia_8_an = 1
-    else:
-        dia_8_an = 0
-    dia_9 = sf_data_convertida + timedelta(days=8)
-    if not dia_9.isoweekday() in (6, 7) and dia_9 not in feriados:
-        dia_9_an = 1
-    else:
-        dia_9_an = 0
-    dia_10 = sf_data_convertida + timedelta(days=9)
-    if not dia_10.isoweekday() in (6, 7) and dia_10 not in feriados:
-        dia_10_an = 1
-    else:
-        dia_10_an = 0
-    dia_11 = sf_data_convertida + timedelta(days=10)
-    if not dia_11.isoweekday() in (6, 7) and dia_11 not in feriados:
-        dia_11_an = 1
-    else:
-        dia_11_an = 0
-    dia_12 = sf_data_convertida + timedelta(days=11)
-    if not dia_12.isoweekday() in (6, 7) and dia_12 not in feriados:
-        dia_12_an = 1
-    else:
-        dia_12_an = 0
-    dia_13 = sf_data_convertida + timedelta(days=12)
-    if not dia_13.isoweekday() in (6, 7) and dia_13 not in feriados:
-        dia_13_an = 1
-    else:
-        dia_13_an = 0
-    dia_14 = sf_data_convertida + timedelta(days=13)
-    if not dia_14.isoweekday() in (6, 7) and dia_14 not in feriados:
-        dia_14_an = 1
-    else:
-        dia_14_an = 0
-    dia_15 = sf_data_convertida + timedelta(days=14)
-    if not dia_15.isoweekday() in (6, 7) and dia_15 not in feriados:
-        dia_15_an = 1
-    else:
-        dia_15_an = 0
-    dia_16 = sf_data_convertida + timedelta(days=15)
-    if not dia_16.isoweekday() in (6, 7) and dia_16 not in feriados:
-        dia_16_an = 1
-    else:
-        dia_16_an = 0
-    dia_17 = sf_data_convertida + timedelta(days=16)
-    if not dia_17.isoweekday() in (6, 7) and dia_17 not in feriados:
-        dia_17_an = 1
-    else:
-        dia_17_an = 0
-    dia_18 = sf_data_convertida + timedelta(days=17)
-    if not dia_18.isoweekday() in (6, 7) and dia_18 not in feriados:
-        dia_18_an = 1
-    else:
-        dia_18_an = 0
-    dia_19 = sf_data_convertida + timedelta(days=18)
-    if not dia_19.isoweekday() in (6, 7) and dia_19 not in feriados:
-        dia_19_an = 1
-    else:
-        dia_19_an = 0
-    dia_20 = sf_data_convertida + timedelta(days=19)
-    if not dia_20.isoweekday() in (6, 7) and dia_20 not in feriados:
-        dia_20_an = 1
-    else:
-        dia_20_an = 0
-    dia_21 = sf_data_convertida + timedelta(days=20)
-    if not dia_21.isoweekday() in (6, 7) and dia_21 not in feriados:
-        dia_21_an = 1
-    else:
-        dia_21_an = 0
-    dia_22 = sf_data_convertida + timedelta(days=21)
-    if not dia_22.isoweekday() in (6, 7) and dia_22 not in feriados:
-        dia_22_an = 1
-    else:
-        dia_22_an = 0
-    dia_23 = sf_data_convertida + timedelta(days=22)
-    if not dia_23.isoweekday() in (6, 7) and dia_23 not in feriados:
-        dia_23_an = 1
-    else:
-        dia_23_an = 0
-    dia_24 = sf_data_convertida + timedelta(days=23)
-    if not dia_24.isoweekday() in (6, 7) and dia_24 not in feriados:
-        dia_24_an = 1
-    else:
-        dia_24_an = 0
-    dia_25 = sf_data_convertida + timedelta(days=24)
-    if not dia_25.isoweekday() in (6, 7) and dia_25 not in feriados:
-        dia_25_an = 1
-    else:
-        dia_25_an = 0
-    dia_26 = sf_data_convertida + timedelta(days=25)
-    if not dia_26.isoweekday() in (6, 7) and dia_26 not in feriados:
-        dia_26_an = 1
-    else:
-        dia_26_an = 0
-    dia_27 = sf_data_convertida + timedelta(days=26)
-    if not dia_27.isoweekday() in (6, 7) and dia_27 not in feriados:
-        dia_27_an = 1
-    else:
-        dia_27_an = 0
-    dia_28 = sf_data_convertida + timedelta(days=27)
-    if not dia_28.isoweekday() in (6, 7) and dia_28 not in feriados:
-        dia_28_an = 1
-    else:
-        dia_28_an = 0
-    dia_29 = sf_data_convertida + timedelta(days=28)
-    if not dia_29.isoweekday() in (6, 7) and dia_29 not in feriados:
-        dia_29_an = 1
-    else:
-        dia_29_an = 0
-    dia_30 = sf_data_convertida + timedelta(days=29)
-    if not dia_30.isoweekday() in (6, 7) and dia_30 not in feriados:
-        dia_30_an = 1
-    else:
-        dia_30_an = 0
-    dia_31 = sf_data_convertida + timedelta(days=30)
-    if not dia_31.isoweekday() in (6, 7) and dia_31 not in feriados:
-        dia_31_an = 1
-    else:
-        dia_31_an = 0
-    dia_32 = sf_data_convertida + timedelta(days=31)
-    if not dia_32.isoweekday() in (6, 7) and dia_32 not in feriados:
-        dia_32_an = 1
-    else:
-        dia_32_an = 0
-    dia_33 = sf_data_convertida + timedelta(days=32)
-    if not dia_33.isoweekday() in (6, 7) and dia_33 not in feriados:
-        dia_33_an = 1
-    else:
-        dia_33_an = 0
-    dia_34 = sf_data_convertida + timedelta(days=33)
-    if not dia_34.isoweekday() in (6, 7) and dia_34 not in feriados:
-        dia_34_an = 1
-    else:
-        dia_34_an = 0
-    dia_35 = sf_data_convertida + timedelta(days=34)
-    if not dia_35.isoweekday() in (6, 7) and dia_35 not in feriados:
-        dia_35_an = 1
-    else:
-        dia_35_an = 0
-    dia_36 = sf_data_convertida + timedelta(days=35)
-    if not dia_36.isoweekday() in (6, 7) and dia_36 not in feriados:
-        dia_36_an = 1
-    else:
-        dia_36_an = 0
-    dia_37 = sf_data_convertida + timedelta(days=36)
-    if not dia_37.isoweekday() in (6, 7) and dia_37 not in feriados:
-        dia_37_an = 1
-    else:
-        dia_37_an = 0
-    dia_38 = sf_data_convertida + timedelta(days=37)
-    if not dia_38.isoweekday() in (6, 7) and dia_38 not in feriados:
-        dia_38_an = 1
-    else:
-        dia_38_an = 0
-    dia_39 = sf_data_convertida + timedelta(days=38)
-    if not dia_39.isoweekday() in (6, 7) and dia_39 not in feriados:
-        dia_39_an = 1
-    else:
-        dia_39_an = 0
-    dia_40 = sf_data_convertida + timedelta(days=39)
-    if not dia_40.isoweekday() in (6, 7) and dia_40 not in feriados:
-        dia_40_an = 1
-    else:
-        dia_40_an = 0
-    dia_41 = sf_data_convertida + timedelta(days=40)
-    if not dia_41.isoweekday() in (6, 7) and dia_41 not in feriados:
-        dia_41_an = 1
-    else:
-        dia_41_an = 0
-    dia_42 = sf_data_convertida + timedelta(days=41)
-    if not dia_42.isoweekday() in (6, 7) and dia_42 not in feriados:
-        dia_42_an = 1
-    else:
-        dia_42_an = 0
-    dia_43 = sf_data_convertida + timedelta(days=42)
-    if not dia_43.isoweekday() in (6, 7) and dia_43 not in feriados:
-        dia_43_an = 1
-    else:
-        dia_43_an = 0
-    dia_44 = sf_data_convertida + timedelta(days=43)
-    if not dia_44.isoweekday() in (6, 7) and dia_44 not in feriados:
-        dia_44_an = 1
-    else:
-        dia_44_an = 0
-    dia_45 = sf_data_convertida + timedelta(days=44)
-    if not dia_45.isoweekday() in (6, 7) and dia_45 not in feriados:
-        dia_45_an = 1
-    else:
-        dia_45_an = 0
-    dia_46 = sf_data_convertida + timedelta(days=45)
-    if not dia_46.isoweekday() in (6, 7) and dia_46 not in feriados:
-        dia_46_an = 1
-    else:
-        dia_46_an = 0
-    dia_47 = sf_data_convertida + timedelta(days=46)
-    if not dia_47.isoweekday() in (6, 7) and dia_47 not in feriados:
-        dia_47_an = 1
-    else:
-        dia_47_an = 0
-    dia_48 = sf_data_convertida + timedelta(days=47)
-    if not dia_48.isoweekday() in (6, 7) and dia_48 not in feriados:
-        dia_48_an = 1
-    else:
-        dia_48_an = 0
-    dia_49 = sf_data_convertida + timedelta(days=48)
-    if not dia_49.isoweekday() in (6, 7) and dia_49 not in feriados:
-        dia_49_an = 1
-    else:
-        dia_49_an = 0
-    dia_50 = sf_data_convertida + timedelta(days=49)
-    if not dia_50.isoweekday() in (6, 7) and dia_50 not in feriados:
-        dia_50_an = 1
-    else:
-        dia_50_an = 0
-    dia_51 = sf_data_convertida + timedelta(days=50)
-    if not dia_51.isoweekday() in (6, 7) and dia_51 not in feriados:
-        dia_51_an = 1
-    else:
-        dia_51_an = 0
-    dia_52 = sf_data_convertida + timedelta(days=51)
-    if not dia_52.isoweekday() in (6, 7) and dia_52 not in feriados:
-        dia_52_an = 1
-    else:
-        dia_52_an = 0
-    dia_53 = sf_data_convertida + timedelta(days=52)
-    if not dia_53.isoweekday() in (6, 7) and dia_53 not in feriados:
-        dia_53_an = 1
-    else:
-        dia_53_an = 0
-    dia_54 = sf_data_convertida + timedelta(days=53)
-    if not dia_54.isoweekday() in (6, 7) and dia_54 not in feriados:
-        dia_54_an = 1
-    else:
-        dia_54_an = 0
-    dia_55 = sf_data_convertida + timedelta(days=54)
-    if not dia_55.isoweekday() in (6, 7) and dia_55 not in feriados:
-        dia_55_an = 1
-    else:
-        dia_55_an = 0
-    dia_56 = sf_data_convertida + timedelta(days=55)
-    if not dia_56.isoweekday() in (6, 7) and dia_56 not in feriados:
-        dia_56_an = 1
-    else:
-        dia_56_an = 0
-    dia_57 = sf_data_convertida + timedelta(days=56)
-    if not dia_57.isoweekday() in (6, 7) and dia_57 not in feriados:
-        dia_57_an = 1
-    else:
-        dia_57_an = 0
-    dia_58 = sf_data_convertida + timedelta(days=57)
-    if not dia_58.isoweekday() in (6, 7) and dia_58 not in feriados:
-        dia_58_an = 1
-    else:
-        dia_58_an = 0
-    dia_59 = sf_data_convertida + timedelta(days=58)
-    if not dia_59.isoweekday() in (6, 7) and dia_59 not in feriados:
-        dia_59_an = 1
-    else:
-        dia_59_an = 0
-    dia_60 = sf_data_convertida + timedelta(days=59)
-    if not dia_60.isoweekday() in (6, 7) and dia_60 not in feriados:
-        dia_60_an = 1
-    else:
-        dia_60_an = 0
+    ferias_qs = FeriasEscolares.objects.filter(
+        data_inicio__lte=data_final,
+        data_fim__gte=sf_data_convertida,
+    ).order_by("data_inicio")
 
-    atividades = FormacaoEmCurso.objects.filter(
-        (Q(pfa__data_inicio__lte=dia_1) & Q(pfa__data_fim__gte=dia_1) & Q(pfa__data_fim__lte=dia_60)) |
-        ((Q(pfa__data_inicio__gte=dia_1) & Q(pfa__data_inicio__lte=dia_60)) & Q(pfa__data_fim__gte=dia_60)) |
-        (Q(pfa__data_inicio__lte=dia_1) & Q(pfa__data_fim__gte=dia_60)) |
-        (Q(pfa__data_inicio__gte=dia_1) & Q(pfa__data_inicio__lte=dia_60) & Q(pfa__data_fim__gte=dia_1) & Q(pfa__data_fim__lte=dia_60)) &
-        Q(pfa__estado="Confirmado")
-    ).order_by('pfa__data_inicio')
+    def formatar_data_curta(valor):
+        if not valor:
+            return ""
 
-    ferias_escolares = FeriasEscolares.objects.filter(
-        (Q(data_inicio__lte=dia_1) & Q(data_fim__gte=dia_1) & Q(data_fim__lte=dia_60)) |
-        ((Q(data_inicio__gte=dia_1) & Q(data_inicio__lte=dia_60)) & Q(data_fim__gte=dia_60)) |
-        (Q(data_inicio__lte=dia_1) & Q(data_fim__gte=dia_60)) |
-        (Q(data_inicio__gte=dia_1) & Q(data_inicio__lte=dia_60) & Q(data_fim__gte=dia_1) & Q(data_fim__lte=dia_60))
-    ).order_by('data_inicio')
+        meses = (
+            "JAN", "FEV", "MAR", "ABR", "MAI", "JUN",
+            "JUL", "AGO", "SET", "OUT", "NOV", "DEC",
+        )
+        return (
+            f"{valor.day:02d}"
+            f"{meses[valor.month - 1]}"
+            f"{str(valor.year)[-2:]}"
+        )
+
+    ferias_calendario = []
+
+    for ferias in ferias_qs:
+        titulo = ferias.designacao or ""
+
+        if ferias.data_inicio == ferias.data_fim:
+            periodo = formatar_data_curta(ferias.data_inicio)
+        else:
+            periodo = (
+                f"{formatar_data_curta(ferias.data_inicio)} a "
+                f"{formatar_data_curta(ferias.data_fim)}"
+            )
+
+        celulas = []
+
+        for dia in calendario_dias:
+            dentro = (
+                ferias.data_inicio
+                <= dia["data"]
+                <= ferias.data_fim
+            )
+
+            if dentro:
+                classe = "fesc" if dia["util"] else "fesc_dar"
+                titulo_celula = f"{titulo}: {periodo}"
+            else:
+                classe = "sem_fesc" if dia["util"] else "sem_fesc_dar"
+                titulo_celula = ""
+
+            celulas.append({
+                "classe": classe,
+                "titulo": titulo_celula,
+            })
+
+        ferias_calendario.append({
+            "designacao": titulo,
+            "titulo": titulo,
+            "celulas": celulas,
+        })
+
+    atividades_calendario = []
+
+    for atividade in atividades_qs:
+        pfa = atividade.pfa
+        oferta = pfa.oferta_formativa
+
+        numero = pfa.numero or ""
+        designacao = (
+            oferta.designacao_abreviada
+            if oferta
+            else ""
+        )
+        nome = f"{numero} {designacao}".strip()
+        periodo = (
+            f"{formatar_data_curta(pfa.data_inicio)} a "
+            f"{formatar_data_curta(pfa.data_fim)}"
+        )
+
+        celulas = []
+
+        for dia in calendario_dias:
+            dentro = (
+                pfa.data_inicio
+                <= dia["data"]
+                <= pfa.data_fim
+            )
+
+            if dentro:
+                classe = "com_at" if dia["util"] else "com_at_dar"
+                titulo_celula = f"{nome}: {periodo}"
+            else:
+                classe = "sem_at" if dia["util"] else "sem_at_dar"
+                titulo_celula = ""
+
+            celulas.append({
+                "classe": classe,
+                "titulo": titulo_celula,
+            })
+
+        atividades_calendario.append({
+            "objeto": atividade,
+            "nome": nome,
+            "titulo": nome,
+            "celulas": celulas,
+        })
+
+    pessoas_vinculadas = (
+        PessoaVinculada.objects
+        .filter(
+            Q(conta_administrativa=False)
+            & Q(
+                user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso=(
+                    "Regimento de Transmissões"
+                )
+            )
+            & Q(
+                user__pessoa_vinculada_impedimento_funcao_cargo__funcao__dependencia__nome="SecForm"
+            )
+            & Q(
+                user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"
+            )
+        )
+        .select_related(
+            "user",
+            "user__pessoa_vinculada_foto",
+            "user__pessoa_vinculada_identificacao",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_colocacao",
+            "user__pessoa_vinculada_funcao",
+        )
+        .order_by(
+            "user__pessoa_vinculada_identificacao__"
+            "codigo_antiguidade_relativa"
+        )
+        .distinct()
+    )
 
     context = {
-        "feriados_anuais": feriados_anuais,
         "hoje": hoje,
-        "formacao": formacao,
+        "sf_data_convertida": sf_data_convertida,
+        "sf_data_convertida_dezembro": (
+            sf_data_convertida.month == 12
+        ),
+        "calendario_dias": calendario_dias,
+        "ferias_escolares": ferias_qs,
+        "ferias_calendario": ferias_calendario,
+        "atividades": atividades_qs,
+        "atividades_calendario": atividades_calendario,
         "formacoes_a_decorrer": formacoes_a_decorrer,
         "formacoes_futuras": formacoes_futuras,
         "pessoas_vinculadas": pessoas_vinculadas,
-        "sf_data_convertida": sf_data_convertida,
-        "sf_data_convertida_dezembro": sf_data_convertida_dezembro,
-        "ferias_escolares": ferias_escolares,
-
-        "atividades": atividades,
-        "dia_1": dia_1,
-        "dia_2": dia_2,
-        "dia_3": dia_3,
-        "dia_4": dia_4,
-        "dia_5": dia_5,
-        "dia_6": dia_6,
-        "dia_7": dia_7,
-        "dia_8": dia_8,
-        "dia_9": dia_9,
-        "dia_10": dia_10,
-        "dia_11": dia_11,
-        "dia_12": dia_12,
-        "dia_13": dia_13,
-        "dia_14": dia_14,
-        "dia_15": dia_15,
-        "dia_16": dia_16,
-        "dia_17": dia_17,
-        "dia_18": dia_18,
-        "dia_19": dia_19,
-        "dia_20": dia_20,
-        "dia_21": dia_21,
-        "dia_22": dia_22,
-        "dia_23": dia_23,
-        "dia_24": dia_24,
-        "dia_25": dia_25,
-        "dia_26": dia_26,
-        "dia_27": dia_27,
-        "dia_28": dia_28,
-        "dia_29": dia_29,
-        "dia_30": dia_30,
-        "dia_31": dia_31,
-        "dia_32": dia_32,
-        "dia_33": dia_33,
-        "dia_34": dia_34,
-        "dia_35": dia_35,
-        "dia_36": dia_36,
-        "dia_37": dia_37,
-        "dia_38": dia_38,
-        "dia_39": dia_39,
-        "dia_40": dia_40,
-        "dia_41": dia_41,
-        "dia_42": dia_42,
-        "dia_43": dia_43,
-        "dia_44": dia_44,
-        "dia_45": dia_45,
-        "dia_46": dia_46,
-        "dia_47": dia_47,
-        "dia_48": dia_48,
-        "dia_49": dia_49,
-        "dia_50": dia_50,
-        "dia_51": dia_51,
-        "dia_52": dia_52,
-        "dia_53": dia_53,
-        "dia_54": dia_54,
-        "dia_55": dia_55,
-        "dia_56": dia_56,
-        "dia_57": dia_57,
-        "dia_58": dia_58,
-        "dia_59": dia_59,
-        "dia_60": dia_60,
-        "dia_1_an": dia_1_an,
-        "dia_2_an": dia_2_an,
-        "dia_3_an": dia_3_an,
-        "dia_4_an": dia_4_an,
-        "dia_5_an": dia_5_an,
-        "dia_6_an": dia_6_an,
-        "dia_7_an": dia_7_an,
-        "dia_8_an": dia_8_an,
-        "dia_9_an": dia_9_an,
-        "dia_10_an": dia_10_an,
-        "dia_11_an": dia_11_an,
-        "dia_12_an": dia_12_an,
-        "dia_13_an": dia_13_an,
-        "dia_14_an": dia_14_an,
-        "dia_15_an": dia_15_an,
-        "dia_16_an": dia_16_an,
-        "dia_17_an": dia_17_an,
-        "dia_18_an": dia_18_an,
-        "dia_19_an": dia_19_an,
-        "dia_20_an": dia_20_an,
-        "dia_21_an": dia_21_an,
-        "dia_22_an": dia_22_an,
-        "dia_23_an": dia_23_an,
-        "dia_24_an": dia_24_an,
-        "dia_25_an": dia_25_an,
-        "dia_26_an": dia_26_an,
-        "dia_27_an": dia_27_an,
-        "dia_28_an": dia_28_an,
-        "dia_29_an": dia_29_an,
-        "dia_30_an": dia_30_an,
-        "dia_31_an": dia_31_an,
-        "dia_32_an": dia_32_an,
-        "dia_33_an": dia_33_an,
-        "dia_34_an": dia_34_an,
-        "dia_35_an": dia_35_an,
-        "dia_36_an": dia_36_an,
-        "dia_37_an": dia_37_an,
-        "dia_38_an": dia_38_an,
-        "dia_39_an": dia_39_an,
-        "dia_40_an": dia_40_an,
-        "dia_41_an": dia_41_an,
-        "dia_42_an": dia_42_an,
-        "dia_43_an": dia_43_an,
-        "dia_44_an": dia_44_an,
-        "dia_45_an": dia_45_an,
-        "dia_46_an": dia_46_an,
-        "dia_47_an": dia_47_an,
-        "dia_48_an": dia_48_an,
-        "dia_49_an": dia_49_an,
-        "dia_50_an": dia_50_an,
-        "dia_51_an": dia_51_an,
-        "dia_52_an": dia_52_an,
-        "dia_53_an": dia_53_an,
-        "dia_54_an": dia_54_an,
-        "dia_55_an": dia_55_an,
-        "dia_56_an": dia_56_an,
-        "dia_57_an": dia_57_an,
-        "dia_58_an": dia_58_an,
-        "dia_59_an": dia_59_an,
-        "dia_60_an": dia_60_an,
     }
 
-    return render(request, 'gestao/em/secform/index.html', context)
-
+    return render(
+        request,
+        "gestao/em/secform/index.html",
+        context,
+    )
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform, login_url='/acesso_negado/')
