@@ -143,15 +143,50 @@
                                         margin: 0 2px;
                                     }
 
-                                    .select2-container .select2-selection--multiple,
-                                    .select2-container .select2-selection--single,
+                                    .filtro-pgmun {
+                                        width: 100%;
+                                        font-size: 10px;
+                                    }
+
+                                    .filtro-pgmun + .select2-container {
+                                        width: 100% !important;
+                                    }
+
+                                    .filtro-pgmun + .select2-container .select2-selection--single {
+                                        height: 32px !important;
+                                        min-height: 32px !important;
+                                        border-radius: 3px !important;
+                                        border: 1px solid #e5e6e7 !important;
+                                        display: flex !important;
+                                        align-items: center !important;
+                                    }
+
+                                    .filtro-pgmun + .select2-container .select2-selection__rendered {
+                                        font-size: 10px !important;
+                                        line-height: 30px !important;
+                                        padding-left: 6px !important;
+                                        padding-right: 20px !important;
+                                        color: #333 !important;
+                                    }
+
+                                    .filtro-pgmun + .select2-container .select2-selection__placeholder {
+                                        color: #7e8282 !important;
+                                        opacity: 1 !important;
+                                    }
+
+                                    .filtro-pgmun + .select2-container .select2-selection__clear {
+                                        font-size: 14px !important;
+                                        margin-right: 6px !important;
+                                        color: #999 !important;
+                                    }
+
+                                    .filtro-pgmun + .select2-container .select2-selection__arrow {
+                                        height: 30px !important;
+                                    }
+
                                     .select2-container .select2-dropdown,
                                     .select2-container--default .select2-results > .select2-results__options {
                                         font-size: 10px !important;
-                                    }
-
-                                    .filtro-pgmun {
-                                        font-size: 10px;
                                     }
 
                                     .pgmun-componentes-toggle {
@@ -469,16 +504,24 @@
             }
 
             function inicializarFiltrosTabela() {
-                $('.filtro-pgmun').select2({
-                    placeholder: "Filtro...",
-                    width: '100%',
-                    allowClear: true
+                carregarOpcoesFiltros();
+
+                $(".filtro-pgmun").each(function () {
+                    if ($(this).hasClass("select2-hidden-accessible")) {
+                        $(this).select2("destroy");
+                    }
+
+                    $(this).select2({
+                        placeholder: "Filtro...",
+                        width: "100%",
+                        allowClear: true,
+                        minimumResultsForSearch: Infinity
+                    });
                 });
 
-                carregarOpcoesFiltros();
                 aplicarFiltros();
 
-                $('.filtro-pgmun').on('change', function () {
+                $(".filtro-pgmun").off("change").on("change", function () {
                     aplicarFiltros();
                 });
             }
@@ -504,6 +547,11 @@
 
                     select.innerHTML = "";
 
+                    const optVazia = document.createElement("option");
+                    optVazia.value = "";
+                    optVazia.textContent = "";
+                    select.appendChild(optVazia);
+
                     Array.from(valores)
                         .sort()
                         .forEach(function (valor) {
@@ -521,14 +569,14 @@
                 document.querySelectorAll("table.tabela-pgmun tbody tr").forEach(function (row) {
                     const passa = filtros.every(function (select) {
                         const campo = select.dataset.campo;
-                        const selecionados = $(select).val() || [];
+                        const selecionado = $(select).val() || "";
 
-                        if (!campo || selecionados.length === 0) {
+                        if (!campo || !selecionado) {
                             return true;
                         }
 
                         const valorLinha = limparTexto(row.dataset[campo]);
-                        return selecionados.includes(valorLinha);
+                        return valorLinha === selecionado;
                     });
 
                     row.style.display = passa ? '' : 'none';
