@@ -6,12 +6,12 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from modulos.unidade.decorators import admin_unidade_servico_diario_puc
+from modulos.unidade.decorators import admin_unidade_servico_diario_passar
 
 from modulos.administracao.models import EscalasServico, SeccaoGrupo
 from modulos.pessoas.vinculadas.models import PessoaVinculada
-from modulos.unidade.forms import ServicoDiarioPUCForm
-from modulos.unidade.models import ServicoDiarioPUC, ServicoDiarioPUCAnexo, ListaTelefonica
+from modulos.unidade.forms import ServicoDiarioPASSARForm
+from modulos.unidade.models import ServicoDiarioPASSAR, ServicoDiarioPASSARAnexo, ListaTelefonica
 
 from modulos.infoboard.v_views.visualizacao_views import get_infoboard_escalas_servico_context
 
@@ -25,9 +25,9 @@ def _pessoa_vinculada_do_request(request):
         return None
 
 
-def _utilizador_pode_gerir_puc(user):
+def _utilizador_pode_gerir_passar(user):
     """
-    Define se o utilizador pode ver o botão Gestão PUC no dashboard.
+    Define se o utilizador pode ver o botão Gestão PASSAR no dashboard.
 
     Usa exatamente a mesma função do decorators.py:
     - ADMIN Administradores
@@ -39,25 +39,25 @@ def _utilizador_pode_gerir_puc(user):
     """
 
     try:
-        return admin_unidade_servico_diario_puc(user).exists()
+        return admin_unidade_servico_diario_passar(user).exists()
     except Exception:
         return False
 
 
-def _pucs_queryset():
+def _passars_queryset():
     """
-    Queryset base das PUC.
+    Queryset base das PASSAR.
 
     A ordenação final NÃO é feita aqui, porque:
     - quando mostramos só ativas, queremos ordenar por data_hora_fim ascendente;
     - quando mostramos todas, queremos primeiro as ativas por data_hora_fim ascendente
       e depois as inativas por data_hora_fim descendente.
 
-    Essa lógica fica em _contexto_puc().
+    Essa lógica fica em _contexto_passar().
     """
 
     return (
-        ServicoDiarioPUC.objects
+        ServicoDiarioPASSAR.objects
         .select_related(
             'entidade',
             'entidade__user',
@@ -79,16 +79,16 @@ def _pucs_queryset():
     )
 
 
-def _contexto_puc(request):
+def _contexto_passar(request):
     """
-    Contexto das PUC.
+    Contexto das PASSAR.
 
     Regras de ordenação:
 
     1. Modo normal:
-       Mostra apenas PUC ativas.
+       Mostra apenas PASSAR ativas.
        Ordena por data_hora_fim ascendente.
-       Assim, a PUC que termina mais perto da data/hora atual aparece primeiro.
+       Assim, a PASSAR que termina mais perto da data/hora atual aparece primeiro.
 
     2. Modo todas:
        Mostra primeiro as ativas, também por data_hora_fim ascendente.
@@ -99,14 +99,14 @@ def _contexto_puc(request):
     agora = timezone.now()
     mostrar_todas = request.GET.get('todas') == '1'
 
-    pucs_base = _pucs_queryset()
+    passars_base = _passars_queryset()
 
-    total_todas = ServicoDiarioPUC.objects.count()
-    total_ativas = ServicoDiarioPUC.objects.filter(data_hora_fim__gte=agora).count()
+    total_todas = ServicoDiarioPASSAR.objects.count()
+    total_ativas = ServicoDiarioPASSAR.objects.filter(data_hora_fim__gte=agora).count()
 
     if mostrar_todas:
-        pucs_ativas = (
-            pucs_base
+        passars_ativas = (
+            passars_base
             .filter(data_hora_fim__gte=agora)
             .order_by(
                 'data_hora_fim',
@@ -117,8 +117,8 @@ def _contexto_puc(request):
             )
         )
 
-        pucs_inativas = (
-            pucs_base
+        passars_inativas = (
+            passars_base
             .filter(data_hora_fim__lt=agora)
             .order_by(
                 '-data_hora_fim',
@@ -129,12 +129,12 @@ def _contexto_puc(request):
             )
         )
 
-        pucs = list(pucs_ativas) + list(pucs_inativas)
-        total_visiveis = len(pucs)
+        passars = list(passars_ativas) + list(passars_inativas)
+        total_visiveis = len(passars)
 
     else:
-        pucs = (
-            pucs_base
+        passars = (
+            passars_base
             .filter(data_hora_fim__gte=agora)
             .order_by(
                 'data_hora_fim',
@@ -145,7 +145,7 @@ def _contexto_puc(request):
             )
         )
 
-        total_visiveis = pucs.count()
+        total_visiveis = passars.count()
 
     seccoes_grupos = SeccaoGrupo.objects.all().order_by('ordem', 'nome')
 
@@ -160,7 +160,7 @@ def _contexto_puc(request):
     )
 
     return {
-        'pucs': pucs,
+        'passars': passars,
         'mostrar_todas': mostrar_todas,
         'total_todas': total_todas,
         'total_ativas': total_ativas,
@@ -172,11 +172,11 @@ def _contexto_puc(request):
 
 
 def _contexto_dashboard_servico_diario(request):
-    context = _contexto_puc(request)
+    context = _contexto_passar(request)
 
     context.update({
         'lista_telefonica': ListaTelefonica.objects.order_by('-data', '-id').first(),
-        'pode_gerir_puc': _utilizador_pode_gerir_puc(request.user),
+        'pode_gerir_passar': _utilizador_pode_gerir_passar(request.user),
     })
 
     context.update(get_infoboard_escalas_servico_context())
@@ -191,19 +191,19 @@ def unidade_servico_diario_dashboard(request):
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_puc, login_url='/acesso_negado/')
-def unidade_servico_diario_puc(request):
-    context = _contexto_puc(request)
-    return render(request, 'unidade/servico_diario/ponto_unico_contacto.html', context)
+@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
+def unidade_servico_diario_passar(request):
+    context = _contexto_passar(request)
+    return render(request, 'unidade/servico_diario/passar.html', context)
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_puc, login_url='/acesso_negado/')
-def unidade_servico_diario_puc_tabela(request):
-    context = _contexto_puc(request)
+@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
+def unidade_servico_diario_passar_tabela(request):
+    context = _contexto_passar(request)
 
     html = render_to_string(
-        'unidade/servico_diario/partials/_puc_tabela.html',
+        'unidade/servico_diario/partials/_passar_tabela.html',
         context,
         request=request
     )
@@ -217,20 +217,20 @@ def unidade_servico_diario_puc_tabela(request):
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_puc, login_url='/acesso_negado/')
-def unidade_servico_diario_puc_modal(request, puc_id=None):
-    puc = None
+@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
+def unidade_servico_diario_passar_modal(request, passar_id=None):
+    passar = None
 
-    if puc_id:
-        puc = get_object_or_404(ServicoDiarioPUC, id=puc_id)
+    if passar_id:
+        passar = get_object_or_404(ServicoDiarioPASSAR, id=passar_id)
 
-    form = ServicoDiarioPUCForm(instance=puc)
+    form = ServicoDiarioPASSARForm(instance=passar)
 
     html = render_to_string(
-        'unidade/servico_diario/partials/_puc_modal_form.html',
+        'unidade/servico_diario/partials/_passar_modal_form.html',
         {
             'form': form,
-            'puc': puc,
+            'passar': passar,
         },
         request=request
     )
@@ -239,44 +239,44 @@ def unidade_servico_diario_puc_modal(request, puc_id=None):
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_puc, login_url='/acesso_negado/')
+@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
 @require_POST
-def unidade_servico_diario_puc_guardar(request, puc_id=None):
-    puc = None
+def unidade_servico_diario_passar_guardar(request, passar_id=None):
+    passar = None
 
-    if puc_id:
-        puc = get_object_or_404(ServicoDiarioPUC, id=puc_id)
+    if passar_id:
+        passar = get_object_or_404(ServicoDiarioPASSAR, id=passar_id)
 
-    form = ServicoDiarioPUCForm(
+    form = ServicoDiarioPASSARForm(
         request.POST,
         request.FILES,
-        instance=puc
+        instance=passar
     )
 
     if form.is_valid():
-        puc = form.save(commit=False)
-        puc.entidade = _pessoa_vinculada_do_request(request)
-        puc.save()
+        passar = form.save(commit=False)
+        passar.entidade = _pessoa_vinculada_do_request(request)
+        passar.save()
         form.save_m2m()
 
         ficheiros = request.FILES.getlist('anexos')
         for ficheiro in ficheiros:
-            ServicoDiarioPUCAnexo.objects.create(
-                puc=puc,
+            ServicoDiarioPASSARAnexo.objects.create(
+                passar=passar,
                 ficheiro=ficheiro,
                 nome_original=ficheiro.name
             )
 
         return JsonResponse({
             'success': True,
-            'message': 'PUC gravada com sucesso.'
+            'message': 'PASSAR gravada com sucesso.'
         })
 
     html = render_to_string(
-        'unidade/servico_diario/partials/_puc_modal_form.html',
+        'unidade/servico_diario/partials/_passar_modal_form.html',
         {
             'form': form,
-            'puc': puc,
+            'passar': passar,
         },
         request=request
     )
@@ -288,14 +288,14 @@ def unidade_servico_diario_puc_guardar(request, puc_id=None):
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_puc, login_url='/acesso_negado/')
-def unidade_servico_diario_puc_apagar_modal(request, puc_id):
-    puc = get_object_or_404(ServicoDiarioPUC, id=puc_id)
+@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
+def unidade_servico_diario_passar_apagar_modal(request, passar_id):
+    passar = get_object_or_404(ServicoDiarioPASSAR, id=passar_id)
 
     html = render_to_string(
-        'unidade/servico_diario/partials/_puc_modal_apagar.html',
+        'unidade/servico_diario/partials/_passar_modal_apagar.html',
         {
-            'puc': puc,
+            'passar': passar,
         },
         request=request
     )
@@ -304,23 +304,23 @@ def unidade_servico_diario_puc_apagar_modal(request, puc_id):
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_puc, login_url='/acesso_negado/')
+@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
 @require_POST
-def unidade_servico_diario_puc_apagar(request, puc_id):
-    puc = get_object_or_404(ServicoDiarioPUC, id=puc_id)
-    puc.delete()
+def unidade_servico_diario_passar_apagar(request, passar_id):
+    passar = get_object_or_404(ServicoDiarioPASSAR, id=passar_id)
+    passar.delete()
 
     return JsonResponse({
         'success': True,
-        'message': 'PUC apagada com sucesso.'
+        'message': 'PASSAR apagada com sucesso.'
     })
 
 
 @login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_puc, login_url='/acesso_negado/')
+@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
 @require_POST
-def unidade_servico_diario_puc_anexo_apagar(request, anexo_id):
-    anexo = get_object_or_404(ServicoDiarioPUCAnexo, id=anexo_id)
+def unidade_servico_diario_passar_anexo_apagar(request, anexo_id):
+    anexo = get_object_or_404(ServicoDiarioPASSARAnexo, id=anexo_id)
     anexo.delete()
 
     return JsonResponse({

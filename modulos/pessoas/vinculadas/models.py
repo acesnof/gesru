@@ -480,6 +480,9 @@ class PessoaVinculada(models.Model):
             instance.pessoa_vinculada.save()
 
 
+auditlog.register(PessoaVinculada)
+
+
 # Dados Biográficos
 
 # Identificação

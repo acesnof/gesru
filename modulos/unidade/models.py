@@ -2567,20 +2567,20 @@ auditlog.register(ListaTelefonica)
 
 
 # =========================================================
-# Serviço Diário - Ponto Único de Contacto
+# Serviço Diário - Plataforma de Apoio ao Serviço, Situação, Atividades e Registos
 # =========================================================
 
-class ServicoDiarioPUC(models.Model):
+class ServicoDiarioPASSAR(models.Model):
     class Meta:
         ordering = ['-data_hora_inicio', '-id']
-        verbose_name = 'Serviço Diário - Ponto Único de Contacto'
-        verbose_name_plural = 'Serviço Diário - Pontos Únicos de Contacto'
+        verbose_name = 'Serviço Diário - Plataforma de Apoio ao Serviço, Situação, Atividades e Registos'
+        verbose_name_plural = 'Serviço Diário - Plataforma de Apoio ao Serviço, Situação, Atividades e Registos'
 
     entidade = models.ForeignKey(
         PessoaVinculada,
         null=True,
         blank=True,
-        related_name='servico_diario_pucs_registados',
+        related_name='servico_diario_passars_registados',
         verbose_name='Entidade',
         on_delete=models.SET_NULL
     )
@@ -2589,7 +2589,7 @@ class ServicoDiarioPUC(models.Model):
         SeccaoGrupo,
         null=True,
         blank=False,
-        related_name='servico_diario_pucs',
+        related_name='servico_diario_passars',
         verbose_name='Secção/Grupo',
         on_delete=models.SET_NULL
     )
@@ -2604,7 +2604,7 @@ class ServicoDiarioPUC(models.Model):
     acoes = models.ManyToManyField(
         EscalasServico,
         blank=False,
-        related_name='servico_diario_pucs',
+        related_name='servico_diario_passars',
         verbose_name='Ação/Escala de Serviço'
     )
 
@@ -2656,24 +2656,24 @@ class ServicoDiarioPUC(models.Model):
         return '; '.join([acao.nome for acao in self.acoes.all()])
 
 
-auditlog.register(ServicoDiarioPUC)
+auditlog.register(ServicoDiarioPASSAR)
 
 
-class ServicoDiarioPUCAnexo(models.Model):
+class ServicoDiarioPASSARAnexo(models.Model):
     class Meta:
         ordering = ['id']
-        verbose_name = 'Serviço Diário - PUC - Anexo'
-        verbose_name_plural = 'Serviço Diário - PUC - Anexos'
+        verbose_name = 'Serviço Diário - PASSAR - Anexo'
+        verbose_name_plural = 'Serviço Diário - PASSAR - Anexos'
 
-    puc = models.ForeignKey(
-        ServicoDiarioPUC,
+    passar = models.ForeignKey(
+        ServicoDiarioPASSAR,
         related_name='anexos',
-        verbose_name='PUC',
+        verbose_name='PASSAR',
         on_delete=models.CASCADE
     )
 
     ficheiro = models.FileField(
-        upload_to='files_unidade_servico_diario_puc/',
+        upload_to='files_unidade_servico_diario_passar/',
         null=True,
         blank=False,
         verbose_name='Anexo'
@@ -2695,4 +2695,4 @@ class ServicoDiarioPUCAnexo(models.Model):
         return self.nome_original or str(self.ficheiro)
 
 
-auditlog.register(ServicoDiarioPUCAnexo)
+auditlog.register(ServicoDiarioPASSARAnexo)

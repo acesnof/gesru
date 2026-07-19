@@ -1374,11 +1374,11 @@ class PlanoGeralManutencaoUnidadeExecucaoRelatorioForm(forms.ModelForm):
 from django import forms
 from django.core.exceptions import ValidationError
 
-from modulos.unidade.models import ServicoDiarioPUC
+from modulos.unidade.models import ServicoDiarioPASSAR
 from modulos.administracao.models import EscalasServico, SeccaoGrupo
 
 
-class ServicoDiarioPUCForm(forms.ModelForm):
+class ServicoDiarioPASSARForm(forms.ModelForm):
     acoes = forms.ModelMultipleChoiceField(
         queryset=EscalasServico.objects.none(),
         required=True,
@@ -1387,7 +1387,7 @@ class ServicoDiarioPUCForm(forms.ModelForm):
     )
 
     class Meta:
-        model = ServicoDiarioPUC
+        model = ServicoDiarioPASSAR
         fields = [
             'seccao_grupo',
             'assunto',
@@ -1399,24 +1399,24 @@ class ServicoDiarioPUCForm(forms.ModelForm):
 
         widgets = {
             'seccao_grupo': forms.Select(attrs={
-                'class': 'form-control puc-input'
+                'class': 'form-control passar-input'
             }),
             'assunto': forms.TextInput(attrs={
-                'class': 'form-control puc-input',
-                'placeholder': 'Assunto da PUC'
+                'class': 'form-control passar-input',
+                'placeholder': 'Assunto da PASSAR'
             }),
             'descricao': forms.Textarea(attrs={
-                'class': 'form-control puc-input',
+                'class': 'form-control passar-input',
                 'rows': 4,
                 'placeholder': 'Descrição / informação complementar'
             }),
             'data_hora_inicio': forms.TextInput(attrs={
-                'class': 'form-control puc-input js-puc-datetime',
+                'class': 'form-control passar-input js-passar-datetime',
                 'placeholder': 'dd/mm/aaaa hh:mm',
                 'autocomplete': 'off'
             }),
             'data_hora_fim': forms.TextInput(attrs={
-                'class': 'form-control puc-input js-puc-datetime',
+                'class': 'form-control passar-input js-passar-datetime',
                 'placeholder': 'dd/mm/aaaa hh:mm',
                 'autocomplete': 'off'
             }),

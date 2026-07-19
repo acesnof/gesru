@@ -1178,56 +1178,56 @@ urlpatterns = [
     ),
 
     path(
-        "servico_diario/puc/",
-        views_unidade_servico_diario.unidade_servico_diario_puc,
-        name="unidade_servico_diario_puc"
+        "servico_diario/passar/",
+        views_unidade_servico_diario.unidade_servico_diario_passar,
+        name="unidade_servico_diario_passar"
     ),
 
     path(
-        "servico_diario/puc/tabela/",
-        views_unidade_servico_diario.unidade_servico_diario_puc_tabela,
-        name="unidade_servico_diario_puc_tabela"
+        "servico_diario/passar/tabela/",
+        views_unidade_servico_diario.unidade_servico_diario_passar_tabela,
+        name="unidade_servico_diario_passar_tabela"
     ),
 
     path(
-        "servico_diario/puc/modal/",
-        views_unidade_servico_diario.unidade_servico_diario_puc_modal,
-        name="unidade_servico_diario_puc_modal"
+        "servico_diario/passar/modal/",
+        views_unidade_servico_diario.unidade_servico_diario_passar_modal,
+        name="unidade_servico_diario_passar_modal"
     ),
 
     path(
-        "servico_diario/puc/<int:puc_id>/modal/",
-        views_unidade_servico_diario.unidade_servico_diario_puc_modal,
-        name="unidade_servico_diario_puc_editar_modal"
+        "servico_diario/passar/<int:passar_id>/modal/",
+        views_unidade_servico_diario.unidade_servico_diario_passar_modal,
+        name="unidade_servico_diario_passar_editar_modal"
     ),
 
     path(
-        "servico_diario/puc/guardar/",
-        views_unidade_servico_diario.unidade_servico_diario_puc_guardar,
-        name="unidade_servico_diario_puc_guardar"
+        "servico_diario/passar/guardar/",
+        views_unidade_servico_diario.unidade_servico_diario_passar_guardar,
+        name="unidade_servico_diario_passar_guardar"
     ),
 
     path(
-        "servico_diario/puc/<int:puc_id>/guardar/",
-        views_unidade_servico_diario.unidade_servico_diario_puc_guardar,
-        name="unidade_servico_diario_puc_editar_guardar"
+        "servico_diario/passar/<int:passar_id>/guardar/",
+        views_unidade_servico_diario.unidade_servico_diario_passar_guardar,
+        name="unidade_servico_diario_passar_editar_guardar"
     ),
 
     path(
-        "servico_diario/puc/<int:puc_id>/apagar/modal/",
-        views_unidade_servico_diario.unidade_servico_diario_puc_apagar_modal,
-        name="unidade_servico_diario_puc_apagar_modal"
+        "servico_diario/passar/<int:passar_id>/apagar/modal/",
+        views_unidade_servico_diario.unidade_servico_diario_passar_apagar_modal,
+        name="unidade_servico_diario_passar_apagar_modal"
     ),
 
     path(
-        "servico_diario/puc/<int:puc_id>/apagar/",
-        views_unidade_servico_diario.unidade_servico_diario_puc_apagar,
-        name="unidade_servico_diario_puc_apagar"
+        "servico_diario/passar/<int:passar_id>/apagar/",
+        views_unidade_servico_diario.unidade_servico_diario_passar_apagar,
+        name="unidade_servico_diario_passar_apagar"
     ),
 
     path(
-        "servico_diario/puc/anexo/<int:anexo_id>/apagar/",
-        views_unidade_servico_diario.unidade_servico_diario_puc_anexo_apagar,
-        name="unidade_servico_diario_puc_anexo_apagar"
+        "servico_diario/passar/anexo/<int:anexo_id>/apagar/",
+        views_unidade_servico_diario.unidade_servico_diario_passar_anexo_apagar,
+        name="unidade_servico_diario_passar_anexo_apagar"
     ),
 ]
