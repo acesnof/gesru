@@ -4,6 +4,26 @@ from django.urls import path
 urlpatterns = [
 
     path('', views.administracao, name='administracao'),
+    path(
+        'catalogos/<slug:slug>/',
+        views.administracao_catalogo_lista,
+        name='administracao_catalogo_lista',
+    ),
+    path(
+        'catalogos/<slug:slug>/novo/',
+        views.administracao_catalogo_formulario,
+        name='administracao_catalogo_criar',
+    ),
+    path(
+        'catalogos/<slug:slug>/<int:pk>/editar/',
+        views.administracao_catalogo_formulario,
+        name='administracao_catalogo_editar',
+    ),
+    path(
+        'catalogos/<slug:slug>/<int:pk>/eliminar/',
+        views.administracao_catalogo_eliminar,
+        name='administracao_catalogo_eliminar',
+    ),
     path('pessoas_vinculadas/grupos_utilizadores/', views.auditoria_grupos_utilizadores, name='auditoria_grupos_utilizadores'),
     path('pessoas_vinculadas/lista/', views.admin_pessoas_vinculadas_lista, name='admin_pessoas_vinculadas_lista'),
     path('pessoas_vinculadas/lista/global/', views.admin_pessoas_vinculadas_lista_global, name='admin_pessoas_vinculadas_lista_global'),

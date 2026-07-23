@@ -18,6 +18,7 @@ urlpatterns = [
     path('comando/secr_cmd/dashboard/guias_alertas/gravar/', views_comando_seccmd.ajax_comando_secr_cmd_guias_alertas_gravar, name='ajax_comando_secr_cmd_guias_alertas_gravar'),
     path('comando/secr_cmd/dashboard/guias_alertas/modal/', views_comando_seccmd.ajax_comando_secr_cmd_guias_alertas_modal, name='ajax_comando_secr_cmd_guias_alertas_modal'),
     path('comando/secr_cmd/gestao/', views_comando_seccmd.comando_secr_cmd_gestao, name='comando_secr_cmd_gestao'),
+    path('comando/secr_cmd/gestao/condutores/', views_comando_seccmd.comando_secrcmd_gestao_efetivos_condutores, name='comando_secrcmd_gestao_efetivos_condutores'),
     path('comando/secr_cmd/gestao/escalas_servico/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico, name='comando_secrcmd_gestao_escalas_servico'),
     path('comando/secr_cmd/gestao/escalas_servico/<int:pk>/apagar/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_apagar, name='comando_secrcmd_gestao_escalas_servico_apagar'),
     path('comando/secr_cmd/gestao/escalas_servico/<int:pk>/editar/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_editar, name='comando_secrcmd_gestao_escalas_servico_editar'),

@@ -990,13 +990,16 @@ class Cursos(models.Model):
     AMBITO = (
         ('Militar', 'Militar'),
         ('Civil', 'Civil'),
+        ('Militar/Civil', 'Militar/Civil'),
     )
 
     codigo = models.CharField(max_length=255, null=True, blank=True, verbose_name='Código do Curso')
     nome = models.CharField(max_length=255, null=True, blank=True, verbose_name='Nome do Curso')
     abreviatura = models.CharField(max_length=255, null=True, blank=True, verbose_name='Abreviatura')
     abreviatura_interna = models.CharField(max_length=255, null=True, blank=True, verbose_name='Abreviatura Interna')
-    ambito = models.CharField(max_length=255, choices=AMBITO, default="1", verbose_name='Ambito')
+    ambito = models.CharField(max_length=255, choices=AMBITO, default="Militar", verbose_name='Ambito')
+    carta_curso_viaturas = models.BooleanField(default=False, null=True, verbose_name='Carta/Habilitação/Curso relativo a viaturas militares.')
+    ordenacao_carta_curso_viaturas = models.PositiveIntegerField(null=True, blank=True, verbose_name='Ordenação Carta/Habilitação/Curso')
 
     def __str__(self):
         return '{}'.format(self.nome)
@@ -1127,74 +1130,6 @@ class IndicacoesParaMarcarFerias(models.Model):
 
 
 auditlog.register(IndicacoesParaMarcarFerias)
-
-
-class ControloSemanasSubunidades(models.Model):
-    class Meta:
-        ordering = ['subunidade']
-        verbose_name = 'Controlo das Semanas - Subunidades'
-        verbose_name_plural = 'Controlo das Semanas - Subunidades'
-
-    subunidade = models.ForeignKey(Subunidades, related_name='controlo_semanas_subunidades', on_delete=models.CASCADE)
-    semana_1 = models.BooleanField(default=False, verbose_name='Semana 1')
-    semana_2 = models.BooleanField(default=False, verbose_name='Semana 2')
-    semana_3 = models.BooleanField(default=False, verbose_name='Semana 3')
-    semana_4 = models.BooleanField(default=False, verbose_name='Semana 4')
-    semana_5 = models.BooleanField(default=False, verbose_name='Semana 5')
-    semana_6 = models.BooleanField(default=False, verbose_name='Semana 6')
-    semana_7 = models.BooleanField(default=False, verbose_name='Semana 7')
-    semana_8 = models.BooleanField(default=False, verbose_name='Semana 8')
-    semana_9 = models.BooleanField(default=False, verbose_name='Semana 9')
-    semana_10 = models.BooleanField(default=False, verbose_name='Semana 10')
-    semana_11 = models.BooleanField(default=False, verbose_name='Semana 11')
-    semana_12 = models.BooleanField(default=False, verbose_name='Semana 12')
-    semana_13 = models.BooleanField(default=False, verbose_name='Semana 13')
-    semana_14 = models.BooleanField(default=False, verbose_name='Semana 14')
-    semana_15 = models.BooleanField(default=False, verbose_name='Semana 15')
-    semana_16 = models.BooleanField(default=False, verbose_name='Semana 16')
-    semana_17 = models.BooleanField(default=False, verbose_name='Semana 17')
-    semana_18 = models.BooleanField(default=False, verbose_name='Semana 18')
-    semana_19 = models.BooleanField(default=False, verbose_name='Semana 19')
-    semana_20 = models.BooleanField(default=False, verbose_name='Semana 20')
-    semana_21 = models.BooleanField(default=False, verbose_name='Semana 21')
-    semana_22 = models.BooleanField(default=False, verbose_name='Semana 22')
-    semana_23 = models.BooleanField(default=False, verbose_name='Semana 23')
-    semana_24 = models.BooleanField(default=False, verbose_name='Semana 24')
-    semana_25 = models.BooleanField(default=False, verbose_name='Semana 25')
-    semana_26 = models.BooleanField(default=False, verbose_name='Semana 26')
-    semana_27 = models.BooleanField(default=False, verbose_name='Semana 27')
-    semana_28 = models.BooleanField(default=False, verbose_name='Semana 28')
-    semana_29 = models.BooleanField(default=False, verbose_name='Semana 29')
-    semana_30 = models.BooleanField(default=False, verbose_name='Semana 30')
-    semana_31 = models.BooleanField(default=False, verbose_name='Semana 31')
-    semana_32 = models.BooleanField(default=False, verbose_name='Semana 32')
-    semana_33 = models.BooleanField(default=False, verbose_name='Semana 33')
-    semana_34 = models.BooleanField(default=False, verbose_name='Semana 34')
-    semana_35 = models.BooleanField(default=False, verbose_name='Semana 35')
-    semana_36 = models.BooleanField(default=False, verbose_name='Semana 36')
-    semana_37 = models.BooleanField(default=False, verbose_name='Semana 37')
-    semana_38 = models.BooleanField(default=False, verbose_name='Semana 38')
-    semana_39 = models.BooleanField(default=False, verbose_name='Semana 39')
-    semana_40 = models.BooleanField(default=False, verbose_name='Semana 40')
-    semana_43 = models.BooleanField(default=False, verbose_name='Semana 43')
-    semana_41 = models.BooleanField(default=False, verbose_name='Semana 41')
-    semana_42 = models.BooleanField(default=False, verbose_name='Semana 42')
-    semana_44 = models.BooleanField(default=False, verbose_name='Semana 44')
-    semana_45 = models.BooleanField(default=False, verbose_name='Semana 45')
-    semana_46 = models.BooleanField(default=False, verbose_name='Semana 46')
-    semana_47 = models.BooleanField(default=False, verbose_name='Semana 47')
-    semana_48 = models.BooleanField(default=False, verbose_name='Semana 48')
-    semana_49 = models.BooleanField(default=False, verbose_name='Semana 49')
-    semana_50 = models.BooleanField(default=False, verbose_name='Semana 50')
-    semana_51 = models.BooleanField(default=False, verbose_name='Semana 51')
-    semana_52 = models.BooleanField(default=False, verbose_name='Semana 52')
-    semana_53 = models.BooleanField(default=False, verbose_name='Semana 53')
-
-    def __str__(self):
-        return '{}'.format(self.subunidade)
-
-
-auditlog.register(ControloSemanasSubunidades)
 
 
 class NomeEntidadeGuiasMarcha(models.Model):

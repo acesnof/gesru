@@ -12,6 +12,8 @@ from django.shortcuts import render
 from django.http import JsonResponse
 from django.db import transaction
 from django.db.models import Case, When, IntegerField
+from django.db.models import F, Max
+from datetime import datetime, time
 
 
 @login_required(login_url="/login/")
@@ -1901,3 +1903,150 @@ def comando_secrcmd_gestao_escalas_servico_externo_eoptc_imprimir(request):
     return render(request,
                   'gestao/comando/secr_cmd/gestao/servico/externo/eoptc/pessoal_escalado_eoptc.html',
                   context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
+def comando_secrcmd_gestao_efetivos_condutores(request):
+    subunidades_rtm = ["CCS", "CompGE", "BTm/CCS", "BTm/CTm", "BTm/CTmAp"]
+    classes_militares = ["Oficial", "Sargento", "Praça"]
+    categorias = list(
+        Cursos.objects.filter(carta_curso_viaturas=True).order_by(
+            F("ordenacao_carta_curso_viaturas").asc(nulls_last=True),
+            "abreviatura_interna",
+            "nome",
+        )
+    )
+    ids_categorias_disponiveis = {categoria.id for categoria in categorias}
+    categorias_selecionadas = {
+                                  int(valor) for valor in request.GET.getlist("categoria") if valor.isdigit()
+                              } & ids_categorias_disponiveis
+    subunidades_selecionadas = [
+        valor for valor in request.GET.getlist("subunidade")
+        if valor in subunidades_rtm
+    ]
+    classes_selecionadas = [
+        valor for valor in request.GET.getlist("classe")
+        if valor in classes_militares
+    ]
+    if not classes_selecionadas:
+        classes_selecionadas = ["Praça"]
+
+    data_inicio_texto = request.GET.get("data_inicio", "")
+    try:
+        data_inicio = datetime.strptime(data_inicio_texto, "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        data_inicio = timezone.localdate()
+        data_inicio_texto = data_inicio.isoformat()
+
+    inicio_situacoes = timezone.make_aware(
+        datetime.combine(data_inicio, time.min),
+        timezone.get_current_timezone(),
+    )
+
+    pessoas = PessoaVinculada.objects.filter(
+        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões",
+        user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_rtm,
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo",
+        user__pessoa_vinculada_identificacao__categoria_militar__extenso__in=classes_selecionadas,
+        user__pessoa_vinculada_cursos__curso__carta_curso_viaturas=True,
+    )
+    if categorias_selecionadas:
+        pessoas = pessoas.filter(
+            user__pessoa_vinculada_cursos__curso_id__in=categorias_selecionadas
+        )
+    if subunidades_selecionadas:
+        pessoas = pessoas.filter(
+            user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=subunidades_selecionadas
+        )
+
+    pessoas = pessoas.select_related(
+        "user",
+        "user__pessoa_vinculada_colocacao__subunidade",
+        "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+        "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        "user__pessoa_vinculada_identificacao__situacao_geral",
+        "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+        "user__pessoa_vinculada_gestao_contratual",
+    ).distinct().order_by(
+        "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa"
+    )
+
+    linhas = []
+    totais = {categoria.id: 0 for categoria in categorias}
+    for pessoa in pessoas:
+        cursos_pessoa = {
+            curso.curso_id
+            for curso in pessoa.user.pessoa_vinculada_cursos.filter(
+                curso__carta_curso_viaturas=True
+            )
+        }
+        celulas_categorias = []
+        for categoria in categorias:
+            possui = categoria.id in cursos_pessoa
+            celulas_categorias.append({"curso": categoria, "possui": possui})
+            if possui:
+                totais[categoria.id] += 1
+
+        situacoes = pessoa.user.pessoa_vinculada_situacao_diaria_individual.filter(
+            data_hora_fim__gte=inicio_situacoes,
+            anulado=False,
+        ).select_related("situacao_diaria").order_by("data_hora_inicio")
+
+        linhas.append({
+            "pessoa": pessoa,
+            "categorias": celulas_categorias,
+            "situacoes": situacoes,
+        })
+
+    context = {
+        "agora": inicio_situacoes,
+        "data_inicio": data_inicio_texto,
+        "todas_categorias_selecionadas": (
+                not categorias_selecionadas
+                or len(categorias_selecionadas) == len(categorias)
+        ),
+        "categorias": [
+            {
+                "curso": categoria,
+                "selecionada": (
+                        not categorias_selecionadas
+                        or categoria.id in categorias_selecionadas
+                ),
+                "total": totais[categoria.id],
+            }
+            for categoria in categorias
+        ],
+        "todas_subunidades_selecionadas": (
+                not subunidades_selecionadas
+                or len(subunidades_selecionadas) == len(subunidades_rtm)
+        ),
+        "subunidades": [
+            {
+                "abreviatura": subunidade,
+                "selecionada": (
+                        not subunidades_selecionadas
+                        or subunidade in subunidades_selecionadas
+                ),
+            }
+            for subunidade in subunidades_rtm
+        ],
+        "todas_classes_selecionadas": (
+                len(classes_selecionadas) == len(classes_militares)
+        ),
+        "classes": [
+            {
+                "nome": classe,
+                "selecionada": classe in classes_selecionadas,
+            }
+            for classe in classes_militares
+        ],
+        "linhas": linhas,
+        "total_pessoas": len(linhas),
+    }
+
+    return render(
+        request,
+        'gestao/comum/gestao_efetivos/condutores/condutores.html',
+        context,
+    )

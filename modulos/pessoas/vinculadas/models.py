@@ -391,9 +391,9 @@ class PessoaVinculada(models.Model):
     def nim_posto_forma_arma_nome_completo(self) -> str:
         """
         Exemplo de saída:
-          - QP Militar:     '01508298 SAj Tm FILIPE MIGUEL DA COSTA OLIVEIRA DA FONSECA'
-          - Não QP Militar: '01508298 SAj RC FILIPE MIGUEL DA COSTA OLIVEIRA DA FONSECA'
-          - Civil:          '01508298 Téc FILIPE MIGUEL DA COSTA OLIVEIRA DA FONSECA'
+          - QP Militar:     '01508298 SCh Tm FILIPE MIGUEL DA COSTA OLIVEIRA DA FONSECA'
+          - Não QP Militar: '01508298 2Sarg RC FILIPE MIGUEL DA COSTA OLIVEIRA DA FONSECA'
+          - Civil:          '01508298 AssTec FILIPE MIGUEL DA COSTA OLIVEIRA DA FONSECA'
         """
 
         def get(obj, chain, default=""):

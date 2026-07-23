@@ -118,8 +118,6 @@ admin.site.register(EscalasServicoUnidade)
 admin.site.register(EscalasServicoExterno)
 admin.site.register(EscalaServicoExternoFuncoes)
 
-admin.site.register(ControloSemanasSubunidades)
-
 admin.site.register(NomeEntidadeGuiasMarcha)
 admin.site.register(ValorKmVAP)
 admin.site.register(DestinoGuiasMarchaDistancias)

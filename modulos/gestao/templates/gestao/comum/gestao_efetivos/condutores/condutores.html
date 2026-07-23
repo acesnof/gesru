@@ -1,0 +1,254 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Condutores RTm</title>
+    {% include 'css.html' %}
+    <style>
+        :root {
+            --cond-verde: #1ab394;
+            --cond-borda: #d9dee3;
+            --cond-fundo: #f3f3f4;
+            --cond-header: #676a6c;
+            --cond-curso: rgba(116, 188, 248, 1);
+        }
+        html, body { height: 100%; background: var(--cond-fundo); color: #2f4050; }
+        body { margin: 0; font-size: 12px; overflow: hidden; }
+        .cond-page { height: 100vh; display: flex; flex-direction: column; padding: 8px; gap: 8px; }
+        .cond-toolbar, .cond-content {
+            background: #fff; border: 1px solid var(--cond-borda); border-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+        }
+        .cond-toolbar { padding: 8px; flex: 0 0 auto; }
+        .cond-topline { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+        .cond-title { margin: 0; font-size: 17px; font-weight: 700; }
+        .cond-subtitle { color: #888; font-size: 11px; }
+        .cond-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .cond-filters {
+            display: grid;
+            grid-template-columns: minmax(320px, 1.5fr) minmax(250px, 1fr) minmax(220px, .7fr) 220px;
+            gap: 8px;
+        }
+        .cond-filter-box { border: 1px solid var(--cond-borda); background: #fbfbfb; border-radius: 4px; padding: 7px; }
+        .cond-filter-title {
+            display: flex; justify-content: space-between; margin-bottom: 5px;
+            font-size: 10px; font-weight: 700; text-transform: uppercase; color: #676a6c;
+        }
+        .cond-filter-body { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+        .cond-check {
+            display: inline-flex; align-items: center; gap: 4px; margin: 0; font-weight: 400;
+            white-space: nowrap; cursor: pointer;
+        }
+        .cond-check input { margin: 0; }
+        .cond-date { height: 30px; width: 100%; border: 1px solid #e5e6e7; padding: 5px 8px; }
+        .cond-content { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+        .cond-report-header {
+            padding: 8px 10px; border-bottom: 1px solid var(--cond-borda);
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        }
+        .cond-report-header h2 { margin: 0; font-size: 15px; font-weight: 800; }
+        .cond-search { height: 30px; min-width: 250px; border: 1px solid #e5e6e7; padding: 5px 8px; }
+        .cond-table-wrap { flex: 1 1 auto; min-height: 0; overflow: auto; }
+        .cond-table { width: 100%; min-width: 1200px; border-collapse: separate; border-spacing: 0; font-size: 10px; }
+        .cond-table th, .cond-table td {
+            border-right: 1px solid #777; border-bottom: 1px solid #777;
+            padding: 4px; text-align: center; vertical-align: middle;
+        }
+        .cond-table th:first-child, .cond-table td:first-child { border-left: 1px solid #777; }
+        .cond-table thead th {
+            position: sticky; top: 0; z-index: 4; color: #fff; background: var(--cond-header);
+            text-transform: uppercase; white-space: nowrap;
+        }
+        .cond-table thead th.cond-course { background: var(--cond-curso); color: #2f4050; }
+        .cond-table tbody tr:hover td { background: rgba(220, 220, 220, .55); }
+        .cond-name { text-align: left !important; white-space: nowrap; }
+        .cond-mark { color: var(--cond-verde); font-size: 14px; font-weight: 800; }
+        .cond-situations { min-width: 260px; text-align: left !important; }
+        .cond-situation { display: block; margin-bottom: 2px; white-space: nowrap; }
+        .cond-empty { padding: 50px !important; color: #ed5565; font-weight: 700; }
+        .cond-total td { background: #f5f5f5; font-weight: 700; }
+        @media (max-width: 1100px) {
+            .cond-filters { grid-template-columns: 1fr; }
+            body { overflow: auto; }
+            .cond-page { height: auto; min-height: 100vh; }
+            .cond-content { min-height: 600px; }
+        }
+        @page { size: A4 landscape; margin: 5mm; }
+        @media print {
+            html, body { height: auto; overflow: visible; background: #fff; }
+            .cond-page { height: auto; padding: 0; display: block; }
+            .cond-toolbar, .cond-search { display: none !important; }
+            .cond-content { border: 0; box-shadow: none; overflow: visible; display: block; }
+            .cond-report-header { justify-content: center; border: 0; text-align: center; }
+            .cond-table-wrap { overflow: visible; }
+            .cond-table { min-width: 0; font-size: 7px; border-collapse: collapse; }
+            .cond-table th, .cond-table td { position: static; padding: 2px; }
+            .cond-situations { min-width: 0; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+    </style>
+</head>
+<body>
+<div class="cond-page">
+    <form method="get" class="cond-toolbar" id="formFiltrosCondutores">
+        <div class="cond-topline">
+            <div>
+                <h1 class="cond-title">Lista de Condutores do RTm</h1>
+                <div class="cond-subtitle">Registos encontrados: <b>{{ total_pessoas }}</b> · Situações desde {{ agora|date:"d/m/Y" }}</div>
+            </div>
+            <div class="cond-actions">
+                <button type="submit" class="btn btn-success btn-xs"><i class="fa fa-arrow-alt-right"></i> Filtrar</button>
+                <a href="{% url 'em_secpes_pessoal_gestao_efetivos_condutores' %}" class="btn btn-default btn-xs"><i class="fa fa-times"></i> Limpar</a>
+                <button type="button" class="btn btn-primary btn-xs" onclick="window.print();"><i class="fa fa-print"></i> Imprimir</button>
+                <button type="button" class="btn btn-info btn-xs" onclick="exportarCondutoresExcel();"><i class="fa fa-file-excel"></i> Exportar Excel</button>
+            </div>
+        </div>
+        <div class="cond-filters">
+            <div class="cond-filter-box">
+                <div class="cond-filter-title">
+                    <span>Cartas / Habilitações / Cursos</span>
+                    <label class="cond-check"><input type="checkbox" data-check-all=".cond-category" {% if todas_categorias_selecionadas %}checked{% endif %}> Todos</label>
+                </div>
+                <div class="cond-filter-body">
+                    {% for categoria in categorias %}
+                        <label class="cond-check" title="{{ categoria.curso.nome }}">
+                            <input type="checkbox" name="categoria" value="{{ categoria.curso.id }}" class="cond-category" {% if categoria.selecionada %}checked{% endif %}>
+                            {{ categoria.curso.abreviatura_interna|default:categoria.curso.abreviatura|default:categoria.curso.nome }}
+                        </label>
+                    {% empty %}
+                        <span class="text-danger">Não existem cursos marcados para viaturas.</span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="cond-filter-box">
+                <div class="cond-filter-title">
+                    <span>Subunidades</span>
+                    <label class="cond-check"><input type="checkbox" data-check-all=".cond-subunit" {% if todas_subunidades_selecionadas %}checked{% endif %}> Todas</label>
+                </div>
+                <div class="cond-filter-body">
+                    {% for subunidade in subunidades %}
+                        <label class="cond-check">
+                            <input type="checkbox" name="subunidade" value="{{ subunidade.abreviatura }}" class="cond-subunit" {% if subunidade.selecionada %}checked{% endif %}>
+                            {{ subunidade.abreviatura }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="cond-filter-box">
+                <div class="cond-filter-title">
+                    <span>Classes</span>
+                    <label class="cond-check"><input type="checkbox" data-check-all=".cond-class" {% if todas_classes_selecionadas %}checked{% endif %}> Todas</label>
+                </div>
+                <div class="cond-filter-body">
+                    {% for classe in classes %}
+                        <label class="cond-check">
+                            <input type="checkbox" name="classe" value="{{ classe.nome }}" class="cond-class" {% if classe.selecionada %}checked{% endif %}>
+                            {{ classe.nome }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="cond-filter-box">
+                <div class="cond-filter-title"><span>Início das situações diárias</span></div>
+                <input type="date" name="data_inicio" value="{{ data_inicio }}" class="cond-date">
+            </div>
+        </div>
+    </form>
+
+    <section class="cond-content">
+        <div class="cond-report-header">
+            <div>
+                <h2>Condutores do Regimento de Transmissões</h2>
+                <small>Habilitações e situações diárias a partir da data selecionada</small>
+            </div>
+            <input type="text" id="pesquisaCondutores" class="cond-search" placeholder="Pesquisa rápida...">
+        </div>
+        <div class="cond-table-wrap">
+            <table class="cond-table" id="tabelaCondutores">
+                <thead>
+                <tr>
+                    <th>Subun.</th>
+                    <th>Identificação</th>
+                    {% for categoria in categorias %}
+                        <th class="cond-course" title="{{ categoria.curso.nome }}">
+                            {{ categoria.curso.abreviatura_interna|default:categoria.curso.abreviatura|default:categoria.curso.nome }}
+                        </th>
+                    {% endfor %}
+                    <th>Situações diárias</th>
+                </tr>
+                </thead>
+                <tbody>
+                {% for linha in linhas %}
+                    <tr class="cond-data-row">
+                        <td>{{ linha.pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:linha.pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura }}</td>
+                        <td class="cond-name">{{ linha.pessoa.nim_posto_forma_arma_nome_completo }}</td>
+                        {% for celula in linha.categorias %}
+                            <td>{% if celula.possui %}<span class="cond-mark">X</span>{% endif %}</td>
+                        {% endfor %}
+                        <td class="cond-situations">
+                            {% for situacao in linha.situacoes %}
+                                <span class="cond-situation">
+                                    {{ situacao.situacao_diaria }}
+                                    ({{ situacao.data_hora_inicio|date:"dMy" }} a {{ situacao.data_hora_fim|date:"dMy" }})
+                                </span>
+                            {% empty %}—{% endfor %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="100" class="cond-empty">Não foram encontrados condutores para os filtros selecionados.</td></tr>
+                {% endfor %}
+                {% if linhas %}
+                    <tr class="cond-total">
+                        <td colspan="2">Totais</td>
+                        {% for categoria in categorias %}<td>{{ categoria.total }}</td>{% endfor %}
+                        <td></td>
+                    </tr>
+                {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<script src="{% static 'assets/datatables/jQuery-3.3.1/jquery-3.3.1.min.js' %}"></script>
+<script src="{% static 'assets/datatables/JSZip-2.5.0/jszip.min.js' %}"></script>
+<script>
+    document.querySelectorAll('[data-check-all]').forEach(function (control) {
+        var items = document.querySelectorAll(control.getAttribute('data-check-all'));
+        control.addEventListener('change', function () {
+            items.forEach(function (item) {
+                item.checked = control.checked;
+            });
+        });
+        items.forEach(function (item) {
+            item.addEventListener('change', function () {
+                control.checked = Array.prototype.every.call(items, function (checkbox) {
+                    return checkbox.checked;
+                });
+            });
+        });
+    });
+
+    document.getElementById('pesquisaCondutores').addEventListener('input', function () {
+        var termo = this.value.toLowerCase().trim();
+        document.querySelectorAll('.cond-data-row').forEach(function (row) {
+            row.style.display = row.textContent.toLowerCase().indexOf(termo) !== -1 ? '' : 'none';
+        });
+    });
+
+    function exportarCondutoresExcel() {
+        var tabela = document.getElementById('tabelaCondutores').cloneNode(true);
+        var html = '<html><head><meta charset="UTF-8"></head><body>' + tabela.outerHTML + '</body></html>';
+        var blob = new Blob([html], {type: 'application/vnd.ms-excel;charset=utf-8;'});
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'condutores_rtm.xls';
+        link.click();
+        URL.revokeObjectURL(link.href);
+    }
+</script>
+</body>
+</html>
