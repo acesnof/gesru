@@ -1,8 +1,6 @@
 from django.urls import path
 from modulos.gestao.v_views.pesquisas import views_pesquisas
 from modulos.gestao.v_views.pesquisas.geral import views_geral
-from modulos.gestao.v_views.pesquisas.pessoas_vinculadas import views_pessoas_vinculadas
-from modulos.gestao.v_views.pesquisas.lista_antiguidades import views_lista_antiguidades
 from modulos.gestao.v_views.pesquisas.previsao_efetivo import views_previsao_efetivo_geral, views_previsao_efetivo_ferias
 
 from modulos.gestao.v_views.pesquisas.contactos import views_contactos
@@ -43,16 +41,6 @@ urlpatterns = [
     path('pesquisas/geral/btm/ctmap/imprimir/', views_geral.pesquisas_geral_btm_ctmap_imprimir,
          name='pesquisas_geral_btm_ctmap_imprimir'),
 
-    # Pesquisas - Pessoas Vinculadas
-    path('pesquisas/pessoas_vinculadas/geral/', views_pessoas_vinculadas.pesquisas_pessoas_geral, name='pesquisas_pessoas_geral'),
-
-    path('pesquisas/pessoas_vinculadas/lista/', views_pessoas_vinculadas.pesquisas_pessoas_vinculadas_ativas, name='pesquisas_pessoas_vinculadas_ativas'),
-
-    # Pesquisas - Lista de Antiguidades
-    path('pesquisas/antiguidades/lista/', views_lista_antiguidades.pesquisas_lista_antiguidades, name='pesquisas_lista_antiguidades'),
-
-
-
     # Pesquisas - Previsão do Efetivo Geral - Geral
     path('pesquisas/previsao_efetivo_geral/geral/imprimir/', views_previsao_efetivo_geral.previsao_efetivo_geral_imprimir, name='previsao_efetivo_geral_imprimir'),
     path('pesquisas/previsao_efetivo_geral/impedimentos/imprimir/', views_previsao_efetivo_geral.previsao_efetivo_geral_impedimentos_imprimir, name='previsao_efetivo_geral_impedimentos_imprimir'),
@@ -64,11 +52,6 @@ urlpatterns = [
     path('pesquisas/previsao_efetivo/ferias/geral/nominal/', views_previsao_efetivo_ferias.planeamento_ferias_anual_impedimentos_imprimir, name='planeamento_ferias_anual_impedimentos_imprimir'),
     path('pesquisas/previsao_efetivo/ferias/servico_interno/nominal/', views_previsao_efetivo_ferias.planeamento_ferias_anual_servico_interno_imprimir, name='planeamento_ferias_anual_servico_interno_imprimir'),
     path('pesquisas/previsao_efetivo/ferias/servico_externo/nominal/', views_previsao_efetivo_ferias.planeamento_ferias_anual_servico_externo_imprimir, name='planeamento_ferias_anual_servico_externo_imprimir'),
-
-
-
-
-
 
     # Pesquisas - Contactos
     path('pesquisas/contactos/', views_contactos.pesquisas_contactos, name='pesquisas_contactos'),
