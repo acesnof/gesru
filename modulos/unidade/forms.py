@@ -1374,11 +1374,11 @@ class PlanoGeralManutencaoUnidadeExecucaoRelatorioForm(forms.ModelForm):
 from django import forms
 from django.core.exceptions import ValidationError
 
-from modulos.unidade.models import ServicoDiarioPASSAR
+from modulos.unidade.models import PASSARExpediente
 from modulos.administracao.models import EscalasServico, SeccaoGrupo
 
 
-class ServicoDiarioPASSARForm(forms.ModelForm):
+class PASSARExpedienteForm(forms.ModelForm):
     acoes = forms.ModelMultipleChoiceField(
         queryset=EscalasServico.objects.none(),
         required=True,
@@ -1387,7 +1387,7 @@ class ServicoDiarioPASSARForm(forms.ModelForm):
     )
 
     class Meta:
-        model = ServicoDiarioPASSAR
+        model = PASSARExpediente
         fields = [
             'seccao_grupo',
             'assunto',

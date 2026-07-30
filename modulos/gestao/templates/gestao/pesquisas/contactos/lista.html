@@ -271,6 +271,30 @@
             white-space: nowrap;
         }
 
+        .contactos-emergencia-header {
+            background: #ed5565 !important;
+            color: #ffffff !important;
+        }
+
+        .contactos-emergencia {
+            min-width: 285px;
+            background: #fff7f8;
+            border-right: 1px solid rgba(237, 85, 101, .28);
+            line-height: 1.35;
+        }
+
+        .contactos-emergencia-nome {
+            color: #b52f40;
+            font-size: 12px;
+            font-weight: 900;
+            margin-bottom: 3px;
+        }
+
+        .contactos-emergencia-detalhe {
+            color: var(--theme-dark);
+            margin-top: 2px;
+        }
+
         .contactos-email a,
         .contactos-telefone a {
             color: var(--theme-dark);
@@ -305,7 +329,7 @@
 
         @media (max-width: 768px) {
             .contactos-table {
-                min-width: 1300px;
+                min-width: 1600px;
             }
         }
     </style>
@@ -375,12 +399,12 @@
 
                         <div class="contactos-search">
                             <div class="row">
-                                <div class="col-lg-10">
+                                <div class="col-lg-8">
                                     <label>Pesquisa rápida</label>
                                     <input type="text"
                                            id="pesquisaRapidaContactos"
                                            class="form-control"
-                                           placeholder="Pesquisar por NIM, nome, posto, subunidade, função, morada, telefone ou email...">
+                                           placeholder="Pesquisar por NIM, nome, posto, subunidade, função, morada, telefone, email ou contacto de emergência...">
                                 </div>
 
                                 <div class="col-lg-2">
@@ -390,11 +414,20 @@
                                         <i class="fa-solid fa-eraser"></i> Limpar
                                     </button>
                                 </div>
+
+                                <div class="col-lg-2">
+                                    <button type="button"
+                                            class="btn btn-success btn-block"
+                                            id="btnExportarContactosExcel"
+                                            data-url="{% url 'pesquisas_contactos_exportar_excel' %}">
+                                        <i class="fa-solid fa-file-excel"></i> Exportar Excel
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
                         <div class="table-responsive">
-                            <table id="lista_pesquisas_contactos" class="contactos-table">
+                            <table class="contactos-table">
                                 <thead>
                                 <tr>
                                     <th></th>
@@ -405,32 +438,14 @@
                                     <th>Morada</th>
                                     <th>Telefone</th>
                                     <th>Email</th>
+                                    <th class="contactos-emergencia-header">Contacto Emergência</th>
                                 </tr>
                                 </thead>
 
                                 <tbody>
                                 {% for pessoa_vinculada in pessoas_vinculadas %}
                                     <tr class="contactos-row"
-                                        data-search="
-                                            {{ pessoa_vinculada.user.username }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura }}
-                                            {{ pessoa_vinculada.nome_apelido_em_uso }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}
-                                            {% for funcao in pessoa_vinculada.user.pessoa_vinculada_impedimento_funcao_cargo.all %}
-                                                {{ funcao.funcao.nome }}
-                                                {{ funcao.funcao.dependencia.nome }}
-                                            {% endfor %}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_residencia.morada }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_residencia.codigo_postal_formatado }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_residencia.freguesia }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_residencia.concelho }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_residencia.distrito }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_contactos.numero_telefone }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_contactos.numero_telemovel }}
-                                            {{ pessoa_vinculada.user.pessoa_vinculada_contactos.email }}
-                                        ">
+                                        data-search="{{ pessoa_vinculada.contactos_dados.pesquisa }}">
 
                                         <td class="contactos-foto">
                                             {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
@@ -533,10 +548,59 @@
                                                 <span class="text-muted">—</span>
                                             {% endif %}
                                         </td>
+
+                                        <td class="contactos-emergencia">
+                                            {% with emergencia=pessoa_vinculada.contactos_dados %}
+                                                {% if emergencia.contacto_emergencia %}
+                                                    {% if emergencia.emergencia_nome %}
+                                                        <div class="contactos-emergencia-nome">
+                                                            {{ emergencia.emergencia_nome }}
+                                                        </div>
+                                                    {% endif %}
+
+                                                    {% if emergencia.emergencia_telefone %}
+                                                        <div class="contactos-emergencia-detalhe">
+                                                            <i class="fas fa-phone"></i>
+                                                            {{ emergencia.emergencia_telefone }}
+                                                        </div>
+                                                    {% endif %}
+
+                                                    {% if emergencia.emergencia_telemovel %}
+                                                        <div class="contactos-emergencia-detalhe">
+                                                            <i class="fas fa-mobile-alt"></i>
+                                                            {{ emergencia.emergencia_telemovel }}
+                                                        </div>
+                                                    {% endif %}
+
+                                                    {% if emergencia.emergencia_morada %}
+                                                        <div class="contactos-emergencia-detalhe">
+                                                            <i class="fa-solid fa-location-dot"></i>
+                                                            {{ emergencia.emergencia_morada }}
+                                                        </div>
+                                                    {% endif %}
+
+                                                    {% if emergencia.emergencia_codigo_postal or emergencia.emergencia_localidade %}
+                                                        <div class="contactos-emergencia-detalhe">
+                                                            {% if emergencia.emergencia_codigo_postal %}
+                                                                {{ emergencia.emergencia_codigo_postal }}
+                                                            {% endif %}
+                                                            {% if emergencia.emergencia_codigo_postal and emergencia.emergencia_localidade %}
+                                                                -
+                                                            {% endif %}
+                                                            {% if emergencia.emergencia_localidade %}
+                                                                {{ emergencia.emergencia_localidade }}
+                                                            {% endif %}
+                                                        </div>
+                                                    {% endif %}
+                                                {% else %}
+                                                    <span class="text-muted">—</span>
+                                                {% endif %}
+                                            {% endwith %}
+                                        </td>
                                     </tr>
                                 {% empty %}
                                     <tr>
-                                        <td colspan="8">
+                                        <td colspan="9">
                                             <div class="contactos-empty">
                                                 <i class="fa-solid fa-circle-info"></i>
                                                 Não existem contactos disponíveis.
@@ -563,12 +627,26 @@
     </div>
 
     <script>
+        function normalizarTextoPesquisaContactos(valor) {
+            return (valor || '')
+                .toString()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
         function aplicarPesquisaRapidaContactos() {
-            let termo = ($('#pesquisaRapidaContactos').val() || '').toLowerCase().trim();
+            let termo = normalizarTextoPesquisaContactos(
+                $('#pesquisaRapidaContactos').val()
+            );
             let total = 0;
 
             $('.contactos-row').each(function () {
-                let texto = ($(this).data('search') || '').toLowerCase();
+                let texto = normalizarTextoPesquisaContactos(
+                    $(this).attr('data-search')
+                );
 
                 if (termo === '' || texto.indexOf(termo) >= 0) {
                     $(this).show();
@@ -588,7 +666,28 @@
             aplicarPesquisaRapidaContactos();
         });
 
+        $(document).on('click', '#btnExportarContactosExcel', function () {
+            let url = $(this).data('url');
+            let pesquisa = ($('#pesquisaRapidaContactos').val() || '').trim();
+
+            if (pesquisa) {
+                url += '?q=' + encodeURIComponent(pesquisa);
+            }
+
+            window.location.href = url;
+        });
+
         $(document).ready(function () {
+            {% if limpar_token_rgpd %}
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(
+                        {},
+                        document.title,
+                        "{% url 'pesquisas_contactos' %}"
+                    );
+                }
+            {% endif %}
+
             aplicarPesquisaRapidaContactos();
         });
     </script>

@@ -1,0 +1,955 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load admin_tags %}
+
+{% block content %}
+
+    <style>
+        .passar-page {
+            --theme-green: #2eb395;
+            --theme-green-dark: #24977d;
+            --theme-dark: #2f4050;
+            --theme-border: #d7dde2;
+            --theme-soft: #f8fafc;
+            --theme-danger: #ed5565;
+            --theme-danger-dark: #d94452;
+            --theme-warning: #f8ac59;
+            --theme-muted: #7a8792;
+            --theme-info: #1c84c6;
+        }
+
+        .wrapper.wrapper-content.passar-page {
+            padding-top: 14px !important;
+        }
+
+        .passar-page .form-control,
+        .passar-page input,
+        .passar-page select,
+        .passar-page textarea,
+        .passar-page .btn,
+        .passar-page .label,
+        .passar-page .badge,
+        .passar-page .alert,
+        .passar-page .ibox,
+        .passar-page .ibox-title,
+        .passar-page .ibox-content,
+        .passar-header,
+        .passar-panel,
+        .passar-panel-header,
+        .passar-panel-body,
+        .passar-search,
+        .passar-table,
+        .passar-empty,
+        .passar-card,
+        #modalPASSAR .modal-content,
+        #modalPASSARApagar .modal-content {
+            border-radius: 0 !important;
+        }
+
+        .passar-header {
+            background: linear-gradient(135deg, var(--theme-dark) 0%, var(--theme-green) 100%);
+            color: #ffffff;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            border-left: 5px solid var(--theme-green);
+            box-shadow: 0 6px 18px rgba(47, 64, 80, 0.18);
+        }
+
+        .passar-header h2 {
+            margin: 0;
+            color: #ffffff;
+            font-weight: 900;
+            letter-spacing: .2px;
+            font-size: 22px;
+        }
+
+        .passar-header p {
+            margin: 4px 0 0 0;
+            color: rgba(255, 255, 255, 0.90);
+            font-size: 12px;
+        }
+
+        .passar-header-actions {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding-top: 2px;
+        }
+
+        .btn-passar-topo {
+            min-width: 170px;
+            height: 42px;
+            padding: 0 16px;
+            border: none !important;
+            font-weight: 900 !important;
+            font-size: 13px !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, .16);
+            transition: all .18s;
+        }
+
+        .btn-passar-topo i {
+            margin-right: 6px;
+        }
+
+        .btn-passar-topo:hover {
+            transform: translateY(-1px);
+        }
+
+        .btn-passar-voltar {
+            background: #ffffff !important;
+            color: var(--theme-dark) !important;
+            border: 2px solid #ffffff !important;
+        }
+
+        .btn-passar-add {
+            background: var(--theme-danger) !important;
+            color: #ffffff !important;
+        }
+
+        .btn-passar-toggle {
+            background: var(--theme-info) !important;
+            color: #ffffff !important;
+        }
+
+        .passar-card {
+            background: #ffffff;
+            border: 1px solid var(--theme-border);
+            padding: 14px 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+            border-left: 4px solid var(--theme-green);
+            min-height: 96px;
+        }
+
+        .passar-card.warning {
+            border-left-color: var(--theme-warning);
+        }
+
+        .passar-card.info {
+            border-left-color: var(--theme-info);
+        }
+
+        .passar-card.danger {
+            border-left-color: var(--theme-danger);
+        }
+
+        .passar-card-label {
+            color: var(--theme-muted);
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            margin-bottom: 6px;
+        }
+
+        .passar-card-title {
+            color: var(--theme-dark);
+            font-size: 15px;
+            font-weight: 900;
+            margin-bottom: 5px;
+        }
+
+        .passar-card-value {
+            color: var(--theme-dark);
+            font-size: 25px;
+            font-weight: 900;
+            line-height: 1;
+        }
+
+        .passar-panel {
+            background: #ffffff;
+            border: 1px solid var(--theme-border);
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .passar-panel-header {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--theme-border);
+            background: #fbfcfd;
+        }
+
+        .passar-panel-header h3 {
+            margin: 0;
+            color: var(--theme-dark);
+            font-size: 17px;
+            font-weight: 900;
+        }
+
+        .passar-panel-header h3 i {
+            color: var(--theme-green);
+        }
+
+        .passar-panel-header small {
+            color: var(--theme-muted);
+            font-size: 11px;
+        }
+
+        .passar-panel-body {
+            padding: 16px;
+        }
+
+        .passar-search {
+            background: var(--theme-soft);
+            border: 1px solid var(--theme-border);
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+
+        .passar-search label {
+            color: var(--theme-dark);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            font-weight: 900;
+            margin-bottom: 4px;
+        }
+
+        .passar-search .form-control {
+            height: 34px;
+            font-size: 12px;
+            border: 1px solid #cfd7de;
+        }
+
+        .passar-search .btn {
+            height: 34px;
+            font-weight: 900;
+            margin-top: 19px;
+            border: none !important;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, .08);
+        }
+
+        .passar-info-alert {
+            background: rgba(46, 179, 149, 0.08);
+            border-left: 4px solid var(--theme-green);
+            color: #1f6f60;
+            padding: 9px 11px;
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 14px;
+        }
+
+        .passar-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 7px;
+        }
+
+        .passar-table thead tr:first-child {
+            background-color: var(--theme-dark);
+            color: #ffffff;
+            height: 34px;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: .35px;
+        }
+
+        .passar-table thead tr:first-child th {
+            padding: 8px 10px;
+            font-weight: 900;
+            border: none;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        .passar-table thead tr.passar-filter-row {
+            background-color: #eaf4f1;
+            height: 34px;
+        }
+
+        .passar-table thead tr.passar-filter-row th {
+            padding: 5px 5px;
+            border-top: 1px solid rgba(46, 179, 149, 0.22);
+            border-bottom: 1px solid rgba(46, 179, 149, 0.22);
+        }
+
+        .passar-row {
+            background: #ffffff;
+            box-shadow: 0 2px 9px rgba(0, 0, 0, .045);
+            transition: all .15s;
+        }
+
+        .passar-row:hover {
+            background: rgba(46, 179, 149, 0.045);
+            box-shadow: 0 5px 14px rgba(47, 64, 80, 0.10);
+        }
+
+        .passar-row td {
+            padding: 9px 5px;
+            border-top: 1px solid var(--theme-border);
+            border-bottom: 1px solid var(--theme-border);
+            vertical-align: middle;
+            font-size: 11px;
+            color: #113129;
+        }
+
+        .passar-row td:first-child {
+            border-left: 4px solid var(--theme-green);
+        }
+
+        .passar-row.inativa td:first-child {
+            border-left-color: var(--theme-danger);
+        }
+
+        .passar-main-text {
+            color: var(--theme-dark);
+            font-size: 12px;
+            font-weight: 900;
+            line-height: 1.2;
+        }
+
+        .passar-sub-text {
+            color: var(--theme-muted);
+            font-size: 10px;
+            margin-top: 3px;
+        }
+
+        .passar-acao-line {
+            display: block;
+            font-weight: 800;
+            margin-bottom: 2px;
+        }
+
+        .passar-actions {
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        .passar-actions .btn {
+            margin-left: 4px;
+            font-weight: 900;
+            border: none !important;
+            box-shadow: 0 4px 9px rgba(0, 0, 0, .08);
+        }
+
+        .passar-empty {
+            background: var(--theme-soft);
+            border: 1px dashed var(--theme-border);
+            padding: 18px;
+            color: var(--theme-muted);
+            font-size: 12px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .passar-filter-select {
+            height: 28px !important;
+            font-size: 10px !important;
+            padding: 3px 6px !important;
+            border: 1px solid rgba(46, 179, 149, 0.35) !important;
+            color: #2f4050 !important;
+            background: #ffffff !important;
+            font-weight: 800;
+        }
+
+        #modalPASSAR .modal-content,
+        #modalPASSARApagar .modal-content {
+            border: none;
+        }
+
+        #modalPASSAR .modal-content,
+        #modalPASSARApagar .modal-content {
+            border: 1px solid rgba(255, 255, 255, .35) !important;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, .28) !important;
+        }
+
+        .passar-modal-header {
+            height: 48px;
+            min-height: 48px;
+            background: linear-gradient(90deg, #2f4050 0%, #1c84c6 100%) !important;
+            color: #ffffff !important;
+            display: flex;
+            align-items: center;
+            position: relative;
+            padding: 0 48px 0 12px;
+            border-bottom: none !important;
+        }
+
+        .passar-modal-header-danger {
+            background: linear-gradient(90deg, #2f4050 0%, #ed5565 100%) !important;
+        }
+
+        .passar-modal-header-icon {
+            width: 30px;
+            height: 30px;
+            min-width: 30px;
+            border: 1px solid rgba(255, 255, 255, .45);
+            background: rgba(255, 255, 255, .12);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+        }
+
+        .passar-modal-header-icon i {
+            color: #ffffff !important;
+            font-size: 15px;
+        }
+
+        .passar-modal-header-title {
+            position: absolute;
+            left: 70px;
+            right: 70px;
+            top: 7px;
+            text-align: center;
+            color: #ffffff !important;
+        }
+
+        .passar-modal-header-title h4 {
+            margin: 0;
+            padding: 0;
+            color: #ffffff !important;
+            font-size: 15px;
+            font-weight: 900;
+            line-height: 18px;
+            text-transform: uppercase;
+        }
+
+        .passar-modal-header-title small {
+            display: block;
+            margin-top: 0;
+            color: rgba(255, 255, 255, .92) !important;
+            font-size: 9px;
+            font-weight: 800;
+            line-height: 12px;
+        }
+
+        .passar-modal-close {
+            position: absolute;
+            right: 12px;
+            top: 11px;
+            width: 26px;
+            height: 26px;
+            border: none !important;
+            background: transparent !important;
+            color: #ffffff !important;
+            padding: 0 !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: .95;
+        }
+
+        .passar-modal-close i {
+            color: #ffffff !important;
+            font-size: 18px;
+        }
+
+        .passar-modal-close:hover {
+            opacity: 1;
+            transform: scale(1.08);
+        }
+
+        .passar-modal-body {
+            background: #ffffff;
+            padding: 16px 16px 12px 16px;
+        }
+
+        .passar-modal-body label {
+            color: #2f4050;
+            font-size: 10px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: .25px;
+            margin-bottom: 5px;
+        }
+
+        .passar-modal-body .form-control {
+            height: 30px;
+            font-size: 12px;
+            border: 1px solid #cfd7de;
+            box-shadow: none;
+        }
+
+        .passar-modal-body textarea.form-control {
+            height: auto;
+        }
+
+        .passar-checkbox-panel {
+            border: 1px solid #d7dde2;
+            padding: 12px;
+            background: #f8fafc;
+            max-height: 190px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .passar-checkbox-label {
+            font-size: 12px !important;
+            font-weight: 800 !important;
+            color: #2f4050 !important;
+            text-transform: none !important;
+            letter-spacing: 0 !important;
+            margin-bottom: 0 !important;
+        }
+
+        .passar-current-files {
+            border: 1px solid #d7dde2;
+            padding: 10px;
+            background: #ffffff;
+        }
+
+        .passar-current-file-line {
+            margin-bottom: 5px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .passar-modal-timestamp {
+            font-size: 12px;
+            font-weight: 800;
+            margin-bottom: 0;
+        }
+
+        .passar-delete-table {
+            margin-bottom: 12px;
+        }
+
+        .passar-delete-table th {
+            color: #2f4050;
+            background: #f8fafc;
+            font-size: 12px;
+            font-weight: 900;
+            vertical-align: middle !important;
+        }
+
+        .passar-delete-table td {
+            color: #1f2d3a;
+            font-size: 12px;
+            vertical-align: middle !important;
+        }
+
+        .passar-modal-footer {
+            background: #fbfcfd !important;
+            border-top: 1px solid #d7dde2 !important;
+            padding: 12px 16px !important;
+        }
+
+        .passar-modal-footer .btn {
+            height: 31px;
+            font-size: 12px !important;
+            font-weight: 900 !important;
+            border-radius: 0 !important;
+        }
+
+        .passar-actions {
+            width: 72px;
+            min-width: 72px;
+            max-width: 72px;
+            white-space: nowrap;
+            text-align: center;
+            padding-left: 3px !important;
+            padding-right: 3px !important;
+        }
+
+        .passar-actions .btn-passar-action-icon {
+            width: 28px !important;
+            height: 28px !important;
+            min-width: 28px !important;
+            padding: 0 !important;
+            margin-left: 2px !important;
+            margin-right: 0 !important;
+            border: none !important;
+            box-shadow: 0 3px 7px rgba(0, 0, 0, .10);
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .passar-actions .btn-passar-action-icon i {
+            font-size: 14px;
+        }
+
+        @media (max-width: 991px) {
+            .passar-header-actions {
+                justify-content: flex-start;
+                margin-top: 12px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .passar-table {
+                min-width: 1300px;
+            }
+
+            .btn-passar-topo {
+                min-width: 100%;
+            }
+        }
+
+        .passar-entidade-cell {
+            min-width: 265px;
+            max-width: 265px;
+            white-space: nowrap;
+            padding-left: 5px !important;
+            padding-right: 5px !important;
+        }
+
+        .passar-entidade-nome {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .passar-anexos-cell {
+            min-width: 92px;
+            white-space: nowrap;
+        }
+
+        .passar-anexo-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            margin-bottom: 3px;
+        }
+
+        .passar-anexo-link {
+            font-size: 11px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .btn-passar-anexo-delete {
+            width: 17px !important;
+            height: 17px !important;
+            min-width: 17px !important;
+            padding: 0 !important;
+            line-height: 15px !important;
+            font-size: 9px !important;
+            border: none !important;
+            box-shadow: none !important;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #modalPASSAR input[type="file"].form-control {
+            height: 36px !important;
+            min-height: 36px !important;
+            padding: 5px 8px !important;
+            line-height: 24px !important;
+            display: flex !important;
+            align-items: center !important;
+            font-size: 12px !important;
+        }
+
+        #modalPASSAR input[type="file"].form-control::file-selector-button {
+            height: 24px !important;
+            line-height: 20px !important;
+            padding: 2px 10px !important;
+            margin-top: 0 !important;
+            margin-bottom: 0 !important;
+            margin-right: 8px !important;
+            border: 1px solid #b8c2cc !important;
+            background: #f8fafc !important;
+            color: #2f4050 !important;
+            font-size: 12px !important;
+            font-weight: 800 !important;
+            cursor: pointer;
+        }
+    </style>
+
+    <div id="wrapper">
+        {% include 'unidade/passar/expediente/barra_lateral.html' %}
+
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-10">
+                    <h2>UNIDADE</h2>
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/">Unidade</a></li>
+                        <li class="breadcrumb-item"><a href="/unidade/passar/">PASSAR</a></li>
+                        <li class="breadcrumb-item active"><strong>Expediente</strong></li>
+                    </ol>
+                </div>
+                <div class="col-lg-2"></div>
+            </div>
+
+            <div class="wrapper wrapper-content animated fadeInRight passar-page">
+
+                <div class="passar-header">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <h2><i class="fa-solid fa-paperclip"></i> Expediente</h2>
+                            <p>Área destinada ao registo, organização e consulta da documentação de serviço, informação e expediente da Unidade.</p>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="passar-header-actions">
+                                <a href="{% url 'unidade_passar' %}" class="btn btn-passar-topo btn-passar-voltar">
+                                    <i class="fa-solid fa-arrow-left"></i> Voltar
+                                </a>
+
+                                <button type="button" class="btn btn-passar-topo btn-passar-toggle" id="btn-toggle-passar-expedientes">
+                                    {% if mostrar_todas %}
+                                        <i class="fa-solid fa-filter"></i> Ver só ativos
+                                    {% else %}
+                                        <i class="fa-solid fa-list"></i> Ver todos
+                                    {% endif %}
+                                </button>
+
+                                {% if pode_gerir_passar %}
+                                    <button type="button" class="btn btn-passar-topo btn-passar-add" id="btn-adicionar-passar-expediente">
+                                        <i class="fa-solid fa-plus"></i> Adicionar item ao Expediente
+                                    </button>
+                                {% endif %}
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="passar-panel">
+
+                    <div class="passar-panel-body">
+
+                        <div class="passar-search">
+                            <div class="row">
+                                <div class="col-lg-8">
+                                    <label>Pesquisa rápida</label>
+                                    <input type="text" id="passar-pesquisa-rapida" class="form-control" placeholder="Pesquisar por entidade, secção, assunto, ação, descrição, datas ou anexos...">
+                                </div>
+                                <div class="col-lg-2">
+                                    <button type="button" class="btn btn-default btn-block" id="btn-limpar-pesquisa">
+                                        <i class="fa-solid fa-eraser"></i> Limpar
+                                    </button>
+                                </div>
+                                <div class="col-lg-2">
+                                    <button type="button" class="btn btn-primary btn-block" id="btn-recarregar-passar-expedientes">
+                                        <i class="fa-solid fa-rotate"></i> Atualizar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="passar-tabela-container">
+                            {% include 'unidade/passar/expediente/partials/_passar_tabela.html' %}
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="modal inmodal fade" id="modalPASSAR" tabindex="-1" role="dialog" aria-hidden="true">
+                <div class="modal-dialog modal-xl">
+                    <div class="modal-content" id="modalPASSARContent"></div>
+                </div>
+            </div>
+
+            <div class="modal inmodal fade" id="modalPASSARApagar" tabindex="-1" role="dialog" aria-hidden="true">
+                <div class="modal-dialog modal-lg">
+                    <div class="modal-content" id="modalPASSARApagarContent"></div>
+                </div>
+            </div>
+
+            {% include 'footer.html' %}
+        </div>
+    </div>
+
+    <script>
+        let mostrarTodasPASSAR = {% if mostrar_todas %}true{% else %}false{% endif %};
+
+        function passarCsrfToken() {
+            return $('[name=csrfmiddlewaretoken]').first().val();
+        }
+
+        function passarUrlTabela() {
+            return "{% url 'unidade_passar_expediente_tabela' %}" + (mostrarTodasPASSAR ? "?todas=1" : "");
+        }
+
+        function inicializarDateTimePickerPASSAR() {
+            if ($.fn.datetimepicker) {
+                $('.js-passar-datetime').datetimepicker({
+                    format: 'd/m/Y H:i',
+                    step: 5,
+                    lang: 'pt',
+                    timepicker: true,
+                    datepicker: true
+                });
+            }
+
+            if (typeof flatpickr !== 'undefined') {
+                flatpickr('.js-passar-datetime', {
+                    enableTime: true,
+                    time_24hr: true,
+                    dateFormat: 'd/m/Y H:i',
+                    locale: 'pt'
+                });
+            }
+        }
+
+        function atualizarCardsPASSAR(data) {
+            $('#card-total-ativas').text(data.total_ativas);
+            $('#card-total-todas').text(data.total_todas);
+            $('#card-total-visiveis').text(data.total_visiveis);
+            $('#card-modo').text(mostrarTodasPASSAR ? 'Todas' : 'Ativas');
+        }
+
+        function carregarTabelaPASSAR() {
+            $.get(passarUrlTabela(), function (data) {
+                $('#passar-tabela-container').html(data.html);
+                atualizarCardsPASSAR(data);
+                aplicarPesquisaRapidaPASSAR();
+            });
+        }
+
+        function abrirModalPASSAR(url) {
+            $.get(url, function (data) {
+                $('#modalPASSARContent').html(data.html);
+                $('#modalPASSAR').modal('show');
+                inicializarDateTimePickerPASSAR();
+            });
+        }
+
+        function abrirModalApagarPASSAR(url) {
+            $.get(url, function (data) {
+                $('#modalPASSARApagarContent').html(data.html);
+                $('#modalPASSARApagar').modal('show');
+            });
+        }
+
+        function aplicarPesquisaRapidaPASSAR() {
+            let termo = ($('#passar-pesquisa-rapida').val() || '').toLowerCase().trim();
+            let filtroSeccao = ($('#filtro-passar-seccao').val() || '').toLowerCase().trim();
+            let filtroAcao = ($('#filtro-passar-acao').val() || '').toLowerCase().trim();
+            let total = 0;
+
+            $('.passar-row').each(function () {
+                let texto = ($(this).data('search') || '').toLowerCase();
+                let seccao = ($(this).data('seccao') || '').toLowerCase();
+                let acoes = ($(this).data('acoes') || '').toLowerCase();
+
+                let okPesquisa = termo === '' || texto.indexOf(termo) >= 0;
+                let okSeccao = filtroSeccao === '' || seccao === filtroSeccao;
+                let okAcao = filtroAcao === '' || acoes.split('|').indexOf(filtroAcao) >= 0;
+
+                if (okPesquisa && okSeccao && okAcao) {
+                    $(this).show();
+                    total++;
+                } else {
+                    $(this).hide();
+                }
+            });
+
+            $('#total-filtrado-browser').text(total);
+        }
+
+        $(document).on('click', '#btn-adicionar-passar-expediente', function () {
+            abrirModalPASSAR("{% url 'unidade_passar_expediente_modal' %}");
+        });
+
+        $(document).on('click', '.btn-editar-passar', function () {
+            abrirModalPASSAR($(this).data('url'));
+        });
+
+        $(document).on('click', '.btn-apagar-passar', function () {
+            abrirModalApagarPASSAR($(this).data('url'));
+        });
+
+        $(document).on('submit', '#formPASSAR', function (e) {
+            e.preventDefault();
+
+            let form = $(this);
+            let formData = new FormData(this);
+
+            $.ajax({
+                url: form.attr('action'),
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (data) {
+                    if (data.success) {
+                        $('#modalPASSAR').modal('hide');
+                        carregarTabelaPASSAR();
+
+                        if (typeof toastr !== 'undefined') {
+                            toastr.success(data.message);
+                        }
+                    } else {
+                        $('#modalPASSARContent').html(data.html);
+                        inicializarDateTimePickerPASSAR();
+                    }
+                }
+            });
+        });
+
+        $(document).on('submit', '#formPASSARApagar', function (e) {
+            e.preventDefault();
+
+            let form = $(this);
+
+            $.post(form.attr('action'), form.serialize(), function (data) {
+                if (data.success) {
+                    $('#modalPASSARApagar').modal('hide');
+                    carregarTabelaPASSAR();
+
+                    if (typeof toastr !== 'undefined') {
+                        toastr.success(data.message);
+                    }
+                }
+            });
+        });
+
+        $(document).on('click', '.btn-apagar-anexo-passar', function () {
+            if (!confirm('Tem a certeza que deseja apagar este anexo?')) {
+                return;
+            }
+
+            $.post($(this).data('url'), {
+                csrfmiddlewaretoken: passarCsrfToken()
+            }, function (data) {
+                if (data.success) {
+                    carregarTabelaPASSAR();
+
+                    if (typeof toastr !== 'undefined') {
+                        toastr.success(data.message);
+                    }
+                }
+            });
+        });
+
+        $(document).on('keyup', '#passar-pesquisa-rapida', aplicarPesquisaRapidaPASSAR);
+        $(document).on('change', '#filtro-passar-seccao', aplicarPesquisaRapidaPASSAR);
+        $(document).on('change', '#filtro-passar-acao', aplicarPesquisaRapidaPASSAR);
+
+        $(document).on('click', '#btn-limpar-pesquisa', function () {
+            $('#passar-pesquisa-rapida').val('');
+            $('#filtro-passar-seccao').val('');
+            $('#filtro-passar-acao').val('');
+            aplicarPesquisaRapidaPASSAR();
+        });
+
+        $(document).on('click', '#btn-recarregar-passar-expedientes', function () {
+            carregarTabelaPASSAR();
+        });
+
+        $(document).on('click', '#btn-toggle-passar-expedientes', function () {
+            mostrarTodasPASSAR = !mostrarTodasPASSAR;
+
+            if (mostrarTodasPASSAR) {
+                $(this).html('<i class="fa-solid fa-filter"></i> Ver só ativas');
+            } else {
+                $(this).html('<i class="fa-solid fa-list"></i> Ver todas');
+            }
+
+            carregarTabelaPASSAR();
+        });
+
+        $(document).ready(function () {
+            aplicarPesquisaRapidaPASSAR();
+        });
+    </script>
+
+{% endblock content %}

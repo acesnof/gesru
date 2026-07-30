@@ -2570,7 +2570,7 @@ auditlog.register(ListaTelefonica)
 # Serviço Diário - Plataforma de Apoio ao Serviço, Situação, Atividades e Registos
 # =========================================================
 
-class ServicoDiarioPASSAR(models.Model):
+class PASSARExpediente(models.Model):
     class Meta:
         ordering = ['-data_hora_inicio', '-id']
         verbose_name = 'Serviço Diário - Plataforma de Apoio ao Serviço, Situação, Atividades e Registos'
@@ -2656,17 +2656,17 @@ class ServicoDiarioPASSAR(models.Model):
         return '; '.join([acao.nome for acao in self.acoes.all()])
 
 
-auditlog.register(ServicoDiarioPASSAR)
+auditlog.register(PASSARExpediente)
 
 
-class ServicoDiarioPASSARAnexo(models.Model):
+class PASSARExpedienteAnexo(models.Model):
     class Meta:
         ordering = ['id']
         verbose_name = 'Serviço Diário - PASSAR - Anexo'
         verbose_name_plural = 'Serviço Diário - PASSAR - Anexos'
 
     passar = models.ForeignKey(
-        ServicoDiarioPASSAR,
+        PASSARExpediente,
         related_name='anexos',
         verbose_name='PASSAR',
         on_delete=models.CASCADE
@@ -2695,4 +2695,4 @@ class ServicoDiarioPASSARAnexo(models.Model):
         return self.nome_original or str(self.ficheiro)
 
 
-auditlog.register(ServicoDiarioPASSARAnexo)
+auditlog.register(PASSARExpedienteAnexo)

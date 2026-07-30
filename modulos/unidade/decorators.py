@@ -86,5 +86,5 @@ def admin_unidade_pgmun(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'UNIDADE - Plano Geral Manutenção'])
 
 
-def admin_unidade_servico_diario_passar(user):
+def admin_unidade_passar_expediente(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'CMD Comando', 'EM Secção de Pessoal', 'EM SOIS', 'EM Secção Logística', 'EM Secção de Formação'])

@@ -58,6 +58,7 @@ urlpatterns = [
 
     # Pesquisas - Contactos - imprimir
     path('pesquisas/contactos/imprimir/', views_contactos.pesquisas_contactos_imprimir, name='pesquisas_contactos_imprimir'),
+    path('pesquisas/contactos/exportar_excel/', views_contactos.pesquisas_contactos_exportar_excel, name='pesquisas_contactos_exportar_excel'),
 
     # Pesquisas - Alimentação
     path('pesquisas/alimentacao/', views_pesquisas.pesquisas_alimentacao, name='pesquisas_alimentacao'),

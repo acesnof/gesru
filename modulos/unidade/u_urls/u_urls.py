@@ -2,7 +2,7 @@ from django.urls import path
 
 from modulos.unidade.v_views import views_unidade, views_unidade_gestao_alojamentos, views_unidade_gestao_alojamentos_messe_sargentos, \
     views_unidade_gestao_alojamentos_messe_oficiais, views_unidade_gestao_alojamentos_caserna_ctm, views_unidade_gestao_alojamentos_caserna_n8, \
-    views_unidade_gestao_alojamentos_caserna_ccs, views_unidade_gestao_alojamentos_caserna_ctmap, views_unidade_reuniao_comando, views_unidade_cadeia_comando, views_unidade_requisicoes, views_unidade_atividades_pendentes, views_unidade_pgmun, views_unidade_registo_analise, views_unidade_servico_diario
+    views_unidade_gestao_alojamentos_caserna_ccs, views_unidade_gestao_alojamentos_caserna_ctmap, views_unidade_reuniao_comando, views_unidade_cadeia_comando, views_unidade_requisicoes, views_unidade_atividades_pendentes, views_unidade_pgmun, views_unidade_passar_limpezas, views_unidade_servico_diario, views_unidade_passar, views_unidade_passar_gastos, views_unidade_passar_expediente
 from modulos.unidade.v_views import views_unidade_gestao_parque_informatico as v
 from modulos.unidade.v_views import views_unidade_gestao_eventos_tarefas
 
@@ -13,7 +13,7 @@ urlpatterns = [
     path('cadeia_comando/', views_unidade_cadeia_comando.unidade_cadeia_comando, name='unidade_cadeia_comando'),
     path('cadeia_comando/imprimir/', views_unidade_cadeia_comando.unidade_cadeia_comando_imprimir, name='unidade_cadeia_comando_imprimir'),
 
-    path('registo_analise/gastos_mensais/', views_unidade_registo_analise.unidade_registo_analise_gastos_mensais, name='unidade_registo_analise_gastos_mensais'),
+    path('passar/gastos_mensais/', views_unidade_passar_gastos.unidade_passar_gastos, name='unidade_passar_gastos'),
 
     path('reuniao_comando/', views_unidade_reuniao_comando.unidade_reuniao_comando, name='unidade_reuniao_comando'),
     path('reuniao_comando/administracao/', views_unidade_reuniao_comando.unidade_reuniao_comando_administracao, name='unidade_reuniao_comando_administracao'),
@@ -1155,20 +1155,74 @@ urlpatterns = [
         name="unidade_pgmun_execucao_relatorio_guardar"
     ),
 
+    path("passar/limpezas/", views_unidade_passar_limpezas.unidade_passar_limpezas, name="unidade_passar_limpezas"),
+
+    path("passar/limpezas/importar/", views_unidade_passar_limpezas.importar_json_limpezas, name="importar_json_limpezas"),
+    path("passar/limpezas/api/calendario/", views_unidade_passar_limpezas.api_calendario_dados, name="api_calendario_dados"),
+    path("passar/limpezas/api/dia/", views_unidade_passar_limpezas.api_limpezas_por_dia, name="api_limpezas_por_dia"),
+    path("passar/limpezas/api/compartimentos/", views_unidade_passar_limpezas.api_compartimentos_dados, name="api_compartimentos_dados"),
+    path("passar/limpezas/api/funcionarios/", views_unidade_passar_limpezas.api_funcionarios_dados, name="api_funcionarios_dados"),
+    path("passar/limpezas/exportar/", views_unidade_passar_limpezas.exportar_limpezas_excel, name="exportar_limpezas_excel"),
+
     path(
-        "registo_analise/",
-        views_unidade_registo_analise.unidade_registo_analise,
-        name="unidade_registo_analise"
+        "passar/",
+        views_unidade_passar.unidade_passar,
+        name="unidade_passar"
     ),
 
-    path("registo_analise/limpezas/", views_unidade_registo_analise.unidade_registo_analise_limpezas, name="unidade_registo_analise_limpezas"),
+    path(
+        "passar/expediente/",
+        views_unidade_passar_expediente.unidade_passar_expediente,
+        name="unidade_passar_expediente"
+    ),
 
-    path("registo_analise/limpezas/importar/", views_unidade_registo_analise.importar_json_limpezas, name="importar_json_limpezas"),
-    path("registo_analise/limpezas/api/calendario/", views_unidade_registo_analise.api_calendario_dados, name="api_calendario_dados"),
-    path("registo_analise/limpezas/api/dia/", views_unidade_registo_analise.api_limpezas_por_dia, name="api_limpezas_por_dia"),
-    path("registo_analise/limpezas/api/compartimentos/", views_unidade_registo_analise.api_compartimentos_dados, name="api_compartimentos_dados"),
-    path("registo_analise/limpezas/api/funcionarios/", views_unidade_registo_analise.api_funcionarios_dados, name="api_funcionarios_dados"),
-    path("registo_analise/limpezas/exportar/", views_unidade_registo_analise.exportar_limpezas_excel, name="exportar_limpezas_excel"),
+    path(
+        "passar/expediente/tabela/",
+        views_unidade_passar_expediente.unidade_passar_expediente_tabela,
+        name="unidade_passar_expediente_tabela"
+    ),
+
+    path(
+        "passar/expediente/modal/",
+        views_unidade_passar_expediente.unidade_passar_expediente_modal,
+        name="unidade_passar_expediente_modal"
+    ),
+
+    path(
+        "passar/expediente/<int:passar_id>/modal/",
+        views_unidade_passar_expediente.unidade_passar_expediente_modal,
+        name="unidade_passar_expediente_editar_modal"
+    ),
+
+    path(
+        "passar/expediente/guardar/",
+        views_unidade_passar_expediente.unidade_passar_expediente_guardar,
+        name="unidade_passar_expediente_guardar"
+    ),
+
+    path(
+        "passar/expediente/<int:passar_id>/guardar/",
+        views_unidade_passar_expediente.unidade_passar_expediente_guardar,
+        name="unidade_passar_expediente_editar_guardar"
+    ),
+
+    path(
+        "passar/expediente/<int:passar_id>/apagar/modal/",
+        views_unidade_passar_expediente.unidade_passar_expediente_apagar_modal,
+        name="unidade_passar_expediente_apagar_modal"
+    ),
+
+    path(
+        "passar/expediente/<int:passar_id>/apagar/",
+        views_unidade_passar_expediente.unidade_passar_expediente_apagar,
+        name="unidade_passar_expediente_apagar"
+    ),
+
+    path(
+        "passar/expediente/anexo/<int:anexo_id>/apagar/",
+        views_unidade_passar_expediente.unidade_passar_expediente_anexo_apagar,
+        name="unidade_passar_expediente_anexo_apagar"
+    ),
 
     # SERVIÇO DIÁRIO
     path(
@@ -1177,57 +1231,4 @@ urlpatterns = [
         name="unidade_servico_diario_dashboard"
     ),
 
-    path(
-        "servico_diario/passar/",
-        views_unidade_servico_diario.unidade_servico_diario_passar,
-        name="unidade_servico_diario_passar"
-    ),
-
-    path(
-        "servico_diario/passar/tabela/",
-        views_unidade_servico_diario.unidade_servico_diario_passar_tabela,
-        name="unidade_servico_diario_passar_tabela"
-    ),
-
-    path(
-        "servico_diario/passar/modal/",
-        views_unidade_servico_diario.unidade_servico_diario_passar_modal,
-        name="unidade_servico_diario_passar_modal"
-    ),
-
-    path(
-        "servico_diario/passar/<int:passar_id>/modal/",
-        views_unidade_servico_diario.unidade_servico_diario_passar_modal,
-        name="unidade_servico_diario_passar_editar_modal"
-    ),
-
-    path(
-        "servico_diario/passar/guardar/",
-        views_unidade_servico_diario.unidade_servico_diario_passar_guardar,
-        name="unidade_servico_diario_passar_guardar"
-    ),
-
-    path(
-        "servico_diario/passar/<int:passar_id>/guardar/",
-        views_unidade_servico_diario.unidade_servico_diario_passar_guardar,
-        name="unidade_servico_diario_passar_editar_guardar"
-    ),
-
-    path(
-        "servico_diario/passar/<int:passar_id>/apagar/modal/",
-        views_unidade_servico_diario.unidade_servico_diario_passar_apagar_modal,
-        name="unidade_servico_diario_passar_apagar_modal"
-    ),
-
-    path(
-        "servico_diario/passar/<int:passar_id>/apagar/",
-        views_unidade_servico_diario.unidade_servico_diario_passar_apagar,
-        name="unidade_servico_diario_passar_apagar"
-    ),
-
-    path(
-        "servico_diario/passar/anexo/<int:anexo_id>/apagar/",
-        views_unidade_servico_diario.unidade_servico_diario_passar_anexo_apagar,
-        name="unidade_servico_diario_passar_anexo_apagar"
-    ),
 ]

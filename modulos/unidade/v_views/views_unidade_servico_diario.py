@@ -1,18 +1,10 @@
-from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.auth.decorators import login_required
 from django.db.models import Prefetch
-from django.http import JsonResponse
-from django.shortcuts import get_object_or_404, render
-from django.template.loader import render_to_string
+from django.shortcuts import render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
-
-from modulos.unidade.decorators import admin_unidade_servico_diario_passar
-
 from modulos.administracao.models import EscalasServico, SeccaoGrupo
 from modulos.pessoas.vinculadas.models import PessoaVinculada
-from modulos.unidade.forms import ServicoDiarioPASSARForm
-from modulos.unidade.models import ServicoDiarioPASSAR, ServicoDiarioPASSARAnexo, ListaTelefonica
-
+from modulos.unidade.models import PASSARExpediente, ListaTelefonica
 from modulos.infoboard.v_views.visualizacao_views import get_infoboard_escalas_servico_context
 
 
@@ -23,25 +15,6 @@ def _pessoa_vinculada_do_request(request):
         return None
     except Exception:
         return None
-
-
-def _utilizador_pode_gerir_passar(user):
-    """
-    Define se o utilizador pode ver o botão Gestão PASSAR no dashboard.
-
-    Usa exatamente a mesma função do decorators.py:
-    - ADMIN Administradores
-    - CMD Comando
-    - EM Secção de Pessoal
-    - EM SOIS
-    - EM Secção Logística
-    - EM Secção de Formação
-    """
-
-    try:
-        return admin_unidade_servico_diario_passar(user).exists()
-    except Exception:
-        return False
 
 
 def _passars_queryset():
@@ -57,7 +30,7 @@ def _passars_queryset():
     """
 
     return (
-        ServicoDiarioPASSAR.objects
+        PASSARExpediente.objects
         .select_related(
             'entidade',
             'entidade__user',
@@ -101,8 +74,8 @@ def _contexto_passar(request):
 
     passars_base = _passars_queryset()
 
-    total_todas = ServicoDiarioPASSAR.objects.count()
-    total_ativas = ServicoDiarioPASSAR.objects.filter(data_hora_fim__gte=agora).count()
+    total_todas = PASSARExpediente.objects.count()
+    total_ativas = PASSARExpediente.objects.filter(data_hora_fim__gte=agora).count()
 
     if mostrar_todas:
         passars_ativas = (
@@ -176,7 +149,6 @@ def _contexto_dashboard_servico_diario(request):
 
     context.update({
         'lista_telefonica': ListaTelefonica.objects.order_by('-data', '-id').first(),
-        'pode_gerir_passar': _utilizador_pode_gerir_passar(request.user),
     })
 
     context.update(get_infoboard_escalas_servico_context())
@@ -188,142 +160,3 @@ def _contexto_dashboard_servico_diario(request):
 def unidade_servico_diario_dashboard(request):
     context = _contexto_dashboard_servico_diario(request)
     return render(request, 'unidade/servico_diario/dashboard.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
-def unidade_servico_diario_passar(request):
-    context = _contexto_passar(request)
-    return render(request, 'unidade/servico_diario/passar.html', context)
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
-def unidade_servico_diario_passar_tabela(request):
-    context = _contexto_passar(request)
-
-    html = render_to_string(
-        'unidade/servico_diario/partials/_passar_tabela.html',
-        context,
-        request=request
-    )
-
-    return JsonResponse({
-        'html': html,
-        'total_ativas': context['total_ativas'],
-        'total_todas': context['total_todas'],
-        'total_visiveis': context['total_visiveis'],
-    })
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
-def unidade_servico_diario_passar_modal(request, passar_id=None):
-    passar = None
-
-    if passar_id:
-        passar = get_object_or_404(ServicoDiarioPASSAR, id=passar_id)
-
-    form = ServicoDiarioPASSARForm(instance=passar)
-
-    html = render_to_string(
-        'unidade/servico_diario/partials/_passar_modal_form.html',
-        {
-            'form': form,
-            'passar': passar,
-        },
-        request=request
-    )
-
-    return JsonResponse({'html': html})
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
-@require_POST
-def unidade_servico_diario_passar_guardar(request, passar_id=None):
-    passar = None
-
-    if passar_id:
-        passar = get_object_or_404(ServicoDiarioPASSAR, id=passar_id)
-
-    form = ServicoDiarioPASSARForm(
-        request.POST,
-        request.FILES,
-        instance=passar
-    )
-
-    if form.is_valid():
-        passar = form.save(commit=False)
-        passar.entidade = _pessoa_vinculada_do_request(request)
-        passar.save()
-        form.save_m2m()
-
-        ficheiros = request.FILES.getlist('anexos')
-        for ficheiro in ficheiros:
-            ServicoDiarioPASSARAnexo.objects.create(
-                passar=passar,
-                ficheiro=ficheiro,
-                nome_original=ficheiro.name
-            )
-
-        return JsonResponse({
-            'success': True,
-            'message': 'PASSAR gravada com sucesso.'
-        })
-
-    html = render_to_string(
-        'unidade/servico_diario/partials/_passar_modal_form.html',
-        {
-            'form': form,
-            'passar': passar,
-        },
-        request=request
-    )
-
-    return JsonResponse({
-        'success': False,
-        'html': html
-    })
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
-def unidade_servico_diario_passar_apagar_modal(request, passar_id):
-    passar = get_object_or_404(ServicoDiarioPASSAR, id=passar_id)
-
-    html = render_to_string(
-        'unidade/servico_diario/partials/_passar_modal_apagar.html',
-        {
-            'passar': passar,
-        },
-        request=request
-    )
-
-    return JsonResponse({'html': html})
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
-@require_POST
-def unidade_servico_diario_passar_apagar(request, passar_id):
-    passar = get_object_or_404(ServicoDiarioPASSAR, id=passar_id)
-    passar.delete()
-
-    return JsonResponse({
-        'success': True,
-        'message': 'PASSAR apagada com sucesso.'
-    })
-
-
-@login_required(login_url="/login/")
-@user_passes_test(admin_unidade_servico_diario_passar, login_url='/acesso_negado/')
-@require_POST
-def unidade_servico_diario_passar_anexo_apagar(request, anexo_id):
-    anexo = get_object_or_404(ServicoDiarioPASSARAnexo, id=anexo_id)
-    anexo.delete()
-
-    return JsonResponse({
-        'success': True,
-        'message': 'Anexo apagado com sucesso.'
-    })
