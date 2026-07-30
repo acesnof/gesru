@@ -12,7 +12,7 @@ from modulos.gestao.models import SOISCartoesMagneticos
 import datetime
 from urllib.parse import quote, urlencode
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db.models import F, Q, Sum
+from django.db.models import IntegerField, OuterRef, Q, Subquery, Sum
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from modulos.gestao.forms import (
@@ -3591,7 +3591,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 from django.contrib.auth.models import User
-from django.db.models import Exists, OuterRef
+from django.db.models import Exists
 from django.template.loader import render_to_string
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
@@ -4493,19 +4493,66 @@ def _cm_estilizar_form(form, tipo):
 
 
 def _cm_stock_rows(pesquisa=""):
+    requisicoes_por_material = (
+        SOISRequisicaoMaterial.objects
+        .filter(material_id=OuterRef("pk"))
+        .order_by()
+        .values("material_id")
+        .annotate(
+            total_requisitado=Sum("quantidade_requisitada"),
+            total_recebido=Sum("quantidade_recebida"),
+        )
+    )
+    requisicoes_pendentes_por_material = (
+        SOISRequisicaoMaterial.objects
+        .filter(material_id=OuterRef("pk"))
+        .filter(
+            Q(quantidade_recebida__isnull=True)
+            | Q(quantidade_recebida=0)
+        )
+        .order_by()
+        .values("material_id")
+        .annotate(total_pendente=Sum("quantidade_requisitada"))
+    )
+    entregas_por_material = (
+        SOISEntregaMaterial.objects
+        .filter(material_id=OuterRef("pk"))
+        .order_by()
+        .values("material_id")
+        .annotate(total_entregue=Sum("quantidade_entregue"))
+    )
+
     materiais = (
         SOISMaterial.objects
         .annotate(
             total_requisitado=Coalesce(
-                Sum("sois_material_requisitado__quantidade_requisitada"),
+                Subquery(
+                    requisicoes_por_material.values("total_requisitado")[:1],
+                    output_field=IntegerField(),
+                ),
                 0,
             ),
             total_recebido=Coalesce(
-                Sum("sois_material_requisitado__quantidade_recebida"),
+                Subquery(
+                    requisicoes_por_material.values("total_recebido")[:1],
+                    output_field=IntegerField(),
+                ),
+                0,
+            ),
+            total_pendente=Coalesce(
+                Subquery(
+                    requisicoes_pendentes_por_material.values(
+                        "total_pendente"
+                    )[:1],
+                    output_field=IntegerField(),
+                ),
                 0,
             ),
             total_entregue=Coalesce(
-                Sum("sois_material_entregue__quantidade_entregue"),
+                Subquery(
+                    entregas_por_material.values("total_entregue")[:1],
+                    output_field=IntegerField(),
+                ),
                 0,
             ),
         )
@@ -4520,15 +4567,12 @@ def _cm_stock_rows(pesquisa=""):
 
     rows = []
     for material in materiais:
-        material.stock_atual = (
-                int(material.total_recebido or 0)
-                - int(material.total_entregue or 0)
-        )
-        material.pendente_receber = max(
-            int(material.total_requisitado or 0)
-            - int(material.total_recebido or 0),
+        material.stock_atual = max(
+            int(material.total_recebido or 0)
+            - int(material.total_entregue or 0),
             0,
         )
+        material.pendente_receber = int(material.total_pendente or 0)
         rows.append(material)
 
     return rows
@@ -4544,7 +4588,7 @@ def _cm_requisicoes_queryset(pesquisa="", apenas_pendentes=True):
     if apenas_pendentes:
         queryset = queryset.filter(
             Q(quantidade_recebida__isnull=True)
-            | Q(quantidade_recebida__lt=F("quantidade_requisitada"))
+            | Q(quantidade_recebida=0)
         )
 
     if pesquisa:
@@ -4630,10 +4674,10 @@ def _cm_contexto(request):
     )
 
     for requisicao in requisicoes:
-        requisicao.quantidade_pendente = max(
+        requisicao.quantidade_pendente = (
             int(requisicao.quantidade_requisitada or 0)
-            - int(requisicao.quantidade_recebida or 0),
-            0,
+            if int(requisicao.quantidade_recebida or 0) == 0
+            else 0
         )
 
     entregas = _cm_entregas_queryset(
@@ -4949,16 +4993,16 @@ def em_sois_controlo_material_exportar_excel(request):
     if separador == "stock":
         cabecalhos = [
             "Material", "Requisitado", "Recebido",
-            "Entregue", "Stock", "Pendente", "Observações",
+            "Pendente", "Entregue", "Stock", "Observações",
         ]
         linhas = [
             [
                 m.material or "",
                 m.total_requisitado or 0,
                 m.total_recebido or 0,
+                m.pendente_receber,
                 m.total_entregue or 0,
                 m.stock_atual,
-                m.pendente_receber,
                 m.observacoes or "",
             ]
             for m in contexto["stock_rows"]
@@ -4973,7 +5017,7 @@ def em_sois_controlo_material_exportar_excel(request):
                 r.material.material if r.material else "",
                 r.quantidade_requisitada or 0,
                 r.quantidade_recebida or 0,
-                max((r.quantidade_requisitada or 0) - (r.quantidade_recebida or 0), 0),
+                r.quantidade_pendente,
                 r.data,
                 r.observacoes or "",
             ]
