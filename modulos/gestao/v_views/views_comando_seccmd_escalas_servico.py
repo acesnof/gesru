@@ -14,6 +14,24 @@ from modulos.gestao.forms import *
 import json
 from django.db.models import Q
 from django.db import models
+from calendar import monthrange
+from datetime import date, timedelta
+from django.db import transaction
+from django.views.decorators.http import require_http_methods
+
+from modulos.administracao.models import EscalasServico, FeriadosGlobal
+from modulos.pessoas.vinculadas.models import (
+    PessoaVinculadaEscalasServico,
+    PessoaVinculadaEscalasServicoDispensas,
+    PessoaVinculadaEscalasServicoPrevisao,
+    PessoaVinculadaEscalasServicoPrevisaoTroca,
+    PessoaVinculadaSituacaoDiariaIndividual,
+)
+from modulos.gestao.services.previsao_escalas import (
+    MotorPrevisao,
+    escala_funciona_no_dia,
+    tipo_dia,
+)
 
 
 @login_required(login_url="/login/")
@@ -1524,3 +1542,500 @@ def comando_secrcmd_gestao_escalas_servico_livro_escalas_imprimir(request, pk=No
     }
 
     return render(request, 'gestao/comando/secr_cmd/gestao/escalas_servico/livro_escalas/imprimir.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
+@require_http_methods(['GET', 'POST'])
+def comando_secrcmd_gestao_escalas_servico_previsao(request):
+    hoje = timezone.localdate()
+    inicio_padrao = hoje.replace(day=1)
+    fim_padrao = hoje.replace(day=monthrange(hoje.year, hoje.month)[1])
+
+    def ler_data(valor, padrao):
+        try:
+            return date.fromisoformat(valor)
+        except (TypeError, ValueError):
+            return padrao
+
+    dados = request.POST if request.method == 'POST' else request.GET
+    data_inicio = ler_data(dados.get('data_inicio'), inicio_padrao)
+    data_fim = ler_data(dados.get('data_fim'), fim_padrao)
+    if data_fim < data_inicio:
+        data_inicio, data_fim = data_fim, data_inicio
+    if (data_fim - data_inicio).days > 366:
+        data_fim = data_inicio + timedelta(days=366)
+        messages.warning(request, 'O período foi limitado a 367 dias.')
+
+    escalas = EscalasServico.objects.filter(
+        ativa=True, tipo_servico__nome__iexact='Serviço Interno'
+    ).select_related('tipo_servico').order_by('ordem', 'nome')
+    escala_id = dados.get('escala')
+    escala = escalas.filter(pk=escala_id).first() if escala_id else escalas.first()
+
+    if request.method == 'POST' and escala:
+        motor = MotorPrevisao(escala, data_inicio, data_fim)
+        dias_servico = list(motor.dias_servico())
+
+        def voltar_previsao():
+            return redirect('{}?escala={}&data_inicio={}&data_fim={}'.format(
+                request.path, escala.pk, data_inicio.isoformat(), data_fim.isoformat()
+            ))
+
+        acao = request.POST.get('acao')
+        if acao == 'refazer_previsao':
+            ultimo_validado = PessoaVinculadaEscalasServicoPrevisao.objects.filter(
+                escala_servico=escala,
+                validado=True,
+            ).aggregate(data=models.Max('data_servico'))['data']
+
+            with transaction.atomic():
+                linhas_abertas = PessoaVinculadaEscalasServicoPrevisao.objects.filter(
+                    escala_servico=escala,
+                    validado=False,
+                )
+                if ultimo_validado:
+                    linhas_abertas = linhas_abertas.filter(data_servico__gt=ultimo_validado)
+                total_linhas = linhas_abertas.count()
+                ultima_data_aberta = linhas_abertas.aggregate(data=models.Max('data_servico'))['data']
+                horizonte_reservas = data_fim + timedelta(days=14)
+                fim_recalculo = max(horizonte_reservas, ultima_data_aberta) if ultima_data_aberta else horizonte_reservas
+                total_trocas = PessoaVinculadaEscalasServicoPrevisaoTroca.objects.filter(
+                    previsao__in=linhas_abertas
+                ).count()
+                linhas_abertas.delete()
+
+                if ultimo_validado and ultimo_validado < fim_recalculo:
+                    inicio_recalculo = ultimo_validado + timedelta(days=1)
+                    MotorPrevisao(escala, inicio_recalculo, fim_recalculo).recalcular()
+                    messages.success(
+                        request,
+                        'Previsão refeita após {}. Foram substituídas {} linhas e eliminadas {} trocas não validadas.'.format(
+                            ultimo_validado.strftime('%d/%m/%Y'), total_linhas, total_trocas
+                        )
+                    )
+                elif not ultimo_validado:
+                    MotorPrevisao(escala, data_inicio, fim_recalculo).recalcular()
+                    messages.success(
+                        request,
+                        'Previsão refeita desde o início com base nas datas de inscrição. Foram substituídas {} linhas e eliminadas {} trocas não validadas.'.format(
+                            total_linhas, total_trocas
+                        )
+                    )
+                else:
+                    messages.info(request, 'Não existem dias posteriores ao último serviço validado no período selecionado.')
+            return voltar_previsao()
+
+        if acao in ('adicionar_troca', 'editar_troca', 'apagar_troca'):
+            with transaction.atomic():
+                if acao == 'adicionar_troca':
+                    previsao = get_object_or_404(
+                        PessoaVinculadaEscalasServicoPrevisao,
+                        pk=request.POST.get('previsao_id'), escala_servico=escala,
+                        validado=False, efetivo__isnull=False,
+                    )
+                    cadeia = list(previsao.trocas.order_by('ordem'))
+                    origem_id = cadeia[-1].interveniente_substituto_id if cadeia else previsao.efetivo_id
+                    try:
+                        substituto_id = int(request.POST.get('interveniente_substituto'))
+                    except (TypeError, ValueError):
+                        substituto_id = None
+                    ids_disponiveis = {p.pk for p in motor.elegiveis(previsao.data_servico)}
+                    if substituto_id not in ids_disponiveis or substituto_id == origem_id:
+                        messages.error(request, 'A pessoa escolhida para a troca não está disponível ou coincide com o interveniente atual.')
+                        return voltar_previsao()
+                    PessoaVinculadaEscalasServicoPrevisaoTroca.objects.create(
+                        previsao=previsao,
+                        escala_servico=escala,
+                        titular_servico_id=previsao.efetivo_id,
+                        interveniente_origem_id=origem_id,
+                        interveniente_substituto_id=substituto_id,
+                        ordem=len(cadeia) + 1,
+                        data_submissao=ler_data(request.POST.get('data_submissao'), hoje),
+                        observacoes=request.POST.get('observacoes', '').strip(),
+                    )
+                    messages.success(request, 'Troca adicionada e previsão atualizada.')
+
+                else:
+                    troca = get_object_or_404(
+                        PessoaVinculadaEscalasServicoPrevisaoTroca,
+                        pk=request.POST.get('troca_id'), escala_servico=escala,
+                        previsao__validado=False,
+                    )
+                    previsao = troca.previsao
+                    if acao == 'apagar_troca':
+                        troca.delete()
+                        messages.success(request, 'Troca removida e previsão reposta.')
+                    else:
+                        try:
+                            substituto_id = int(request.POST.get('interveniente_substituto'))
+                        except (TypeError, ValueError):
+                            substituto_id = None
+                        ids_disponiveis = {p.pk for p in motor.elegiveis(previsao.data_servico)}
+                        if substituto_id not in ids_disponiveis or substituto_id == troca.interveniente_origem_id:
+                            messages.error(request, 'A pessoa escolhida não está disponível para esta troca.')
+                            return voltar_previsao()
+                        troca.interveniente_substituto_id = substituto_id
+                        troca.data_submissao = ler_data(request.POST.get('data_submissao'), troca.data_submissao)
+                        troca.observacoes = request.POST.get('observacoes', '').strip()
+                        troca.save()
+                        messages.success(request, 'Troca alterada e previsão atualizada.')
+
+                # Reconstitui a cadeia depois de editar ou apagar um elo.
+                cadeia_atual = list(previsao.trocas.order_by('ordem'))
+                origem_id = previsao.efetivo_id
+                for ordem, item_troca in enumerate(cadeia_atual, 1):
+                    item_troca.ordem = ordem
+                    item_troca.titular_servico_id = previsao.efetivo_id
+                    item_troca.interveniente_origem_id = origem_id
+                    item_troca.save()
+                    origem_id = item_troca.interveniente_substituto_id
+                # A destroca pode ocorrer fora do mês atualmente visível. Gera-se
+                # horizonte suficiente para a colocar na primeira oportunidade.
+                fim_horizonte_troca = max(data_fim, previsao.data_servico + timedelta(days=366))
+                MotorPrevisao(escala, data_inicio, fim_horizonte_troca).recalcular()
+            return voltar_previsao()
+
+        with transaction.atomic():
+            linhas_por_dia = {}
+            for dia in dias_servico:
+                linhas_por_dia[dia] = [
+                    PessoaVinculadaEscalasServicoPrevisao.objects.get_or_create(
+                        escala_servico=escala, data_servico=dia, indice=indice
+                    )[0]
+                    for indice in range(1, (escala.total_efetivo or 0) + 1)
+                ]
+
+            # Primeiro guardamos todas as escolhas manuais.
+            for dia, linhas_dia in linhas_por_dia.items():
+                pessoas_validas = {
+                    pessoa.pk for pessoa in motor.pessoas_inscritas(dia)
+                }
+                for linha in linhas_dia:
+                    sufixo = '{}_{}'.format(dia.isoformat(), linha.indice)
+                    ids = {}
+                    for campo in ('efetivo', 'efetivo_pt_pd', 'reserva'):
+                        valor = request.POST.get('{}_{}'.format(campo, sufixo))
+                        try:
+                            ids[campo] = int(valor) if valor else None
+                        except (TypeError, ValueError):
+                            ids[campo] = None
+                        if ids[campo] not in pessoas_validas:
+                            ids[campo] = None
+                    novo_pt_pd = request.POST.get('pt_pd_{}'.format(sufixo), '')
+                    alterada = any([
+                        linha.efetivo_id != ids['efetivo'],
+                        linha.efetivo_pt_pd_id != ids['efetivo_pt_pd'],
+                        linha.reserva_id != ids['reserva'],
+                        linha.pt_pd != novo_pt_pd,
+                    ])
+                    if not linha.validado:
+                        linha.efetivo_id = ids['efetivo']
+                        linha.efetivo_pt_pd_id = ids['efetivo_pt_pd']
+                        linha.reserva_id = ids['reserva']
+                        linha.pt_pd = novo_pt_pd if novo_pt_pd in ('PT', 'PD') else ''
+                        if not linha.pt_pd:
+                            linha.efetivo_pt_pd_id = None
+                        if alterada:
+                            linha.origem = 'MANUAL'
+                        linha.save()
+
+            # Cada dia pode ser validado ou desvalidado livremente.
+            if request.POST.get('acao') == 'guardar':
+                for dia in dias_servico:
+                    linhas_dia = linhas_por_dia[dia]
+                    estava_validado = bool(linhas_dia) and all(l.validado for l in linhas_dia)
+                    pretende_validar = request.POST.get('validado_{}'.format(dia.isoformat())) == '1'
+                    if estava_validado and not pretende_validar:
+                        for linha in linhas_dia:
+                            linha.validado = False
+                            linha.save(update_fields=['validado', 'atualizado_em'])
+                        continue
+                    if not pretende_validar:
+                        continue
+                    for linha in linhas_dia:
+                        linha.validado = True
+                        linha.save(update_fields=['validado', 'atualizado_em'])
+                messages.success(request, 'As alterações manuais e validações foram guardadas.')
+            elif request.POST.get('acao') == 'recalcular':
+                ultima_validacao = PessoaVinculadaEscalasServicoPrevisao.objects.filter(
+                    escala_servico=escala, validado=True
+                ).aggregate(data=models.Max('data_servico'))['data']
+                ultima_troca = PessoaVinculadaEscalasServicoPrevisaoTroca.objects.filter(
+                    escala_servico=escala,
+                ).aggregate(data=models.Max('previsao__data_servico'))['data']
+                fim_horizonte = (
+                    max(data_fim + timedelta(days=14), ultima_troca + timedelta(days=366))
+                    if ultima_troca else data_fim + timedelta(days=14)
+                )
+                inicio_recalculo = ultima_validacao + timedelta(days=1) if ultima_validacao else data_inicio
+                if inicio_recalculo <= fim_horizonte:
+                    MotorPrevisao(escala, inicio_recalculo, fim_horizonte).recalcular()
+                messages.success(request, 'A previsão não validada foi atualizada.')
+
+        return voltar_previsao()
+
+    linhas_tabela = []
+    pessoas = []
+    ranking_escala_a = []
+    ranking_escala_b = []
+    mostrar_ranking_a = False
+    mostrar_ranking_b = False
+    if escala:
+        motor = MotorPrevisao(escala, data_inicio, data_fim)
+        dias_servico = list(motor.dias_servico())
+        existentes = {
+            (linha.data_servico, linha.indice): linha
+            for linha in PessoaVinculadaEscalasServicoPrevisao.objects.filter(
+                escala_servico=escala, data_servico__range=(data_inicio, data_fim)
+            ).select_related(
+                'efetivo', 'efetivo__user__pessoa_vinculada_identificacao__posto_categoria_civil',
+                'efetivo__user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+                'efetivo__user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+                'efetivo__user__pessoa_vinculada_colocacao__subunidade',
+                'efetivo_pt_pd', 'efetivo_pt_pd__user__pessoa_vinculada_identificacao__posto_categoria_civil',
+                'efetivo_pt_pd__user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+                'efetivo_pt_pd__user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+                'efetivo_pt_pd__user__pessoa_vinculada_colocacao__subunidade',
+                'reserva', 'reserva__user__pessoa_vinculada_identificacao__posto_categoria_civil',
+                'reserva__user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+                'reserva__user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+                'reserva__user__pessoa_vinculada_colocacao__subunidade',
+            ).prefetch_related(
+                Prefetch(
+                    'trocas',
+                    queryset=PessoaVinculadaEscalasServicoPrevisaoTroca.objects.select_related(
+                        'interveniente_origem',
+                        'interveniente_origem__user__pessoa_vinculada_identificacao__posto_categoria_civil',
+                        'interveniente_origem__user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+                        'interveniente_origem__user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+                        'interveniente_origem__user__pessoa_vinculada_colocacao__subunidade',
+                        'interveniente_substituto',
+                        'interveniente_substituto__user__pessoa_vinculada_identificacao__posto_categoria_civil',
+                        'interveniente_substituto__user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+                        'interveniente_substituto__user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+                        'interveniente_substituto__user__pessoa_vinculada_colocacao__subunidade',
+                    ).order_by('ordem')
+                )
+            )
+        }
+        pessoas = list({i.pessoa_vinculada_id: i.pessoa_vinculada for i in motor.inscricoes if i.pessoa_vinculada_id}.values())
+        inscricoes_hoje = MotorPrevisao(escala, hoje, hoje).inscricoes_ativas(hoje)
+
+        # Estado das filas baseado exclusivamente em serviços validados. O
+        # efetivo nominal é usado porque as PT/PD não alteram a ordem da escala.
+        ultimos_validados = {'A': {}, 'B': {}}
+        for registo in PessoaVinculadaEscalasServicoPrevisao.objects.filter(
+            escala_servico=escala, validado=True, efetivo__isnull=False
+        ).only('data_servico', 'efetivo_id'):
+            tipo = tipo_dia(registo.data_servico, motor.feriados)
+            anterior = ultimos_validados[tipo].get(registo.efetivo_id)
+            if anterior is None or registo.data_servico > anterior:
+                ultimos_validados[tipo][registo.efetivo_id] = registo.data_servico
+
+        dias_escala = [escala.seg, escala.ter, escala.qua, escala.qui, escala.sex, escala.sab, escala.dom]
+        mostrar_ranking_a = escala.escala_a or (
+            not escala.escala_a and not escala.escala_b and any(dias_escala[:5])
+        )
+        mostrar_ranking_b = escala.escala_b or (
+            not escala.escala_a and not escala.escala_b and any(dias_escala)
+        )
+
+        inscricoes_ids = [item.pk for item in inscricoes_hoje]
+        pessoas_users = [
+            item.pessoa_vinculada.user_id
+            for item in inscricoes_hoje if item.pessoa_vinculada_id
+        ]
+        dispensas_atuais = {
+            item.escalamento_id: item
+            for item in PessoaVinculadaEscalasServicoDispensas.objects.filter(
+                escalamento_id__in=inscricoes_ids,
+                dispensa_data_inicio__lte=hoje,
+                dispensa_data_fim__gte=hoje,
+            ).order_by('dispensa_data_inicio')
+        }
+        agora = timezone.now()
+        situacoes_atuais = {
+            item.user_id: item
+            for item in PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
+                user_id__in=pessoas_users,
+                anulado=False,
+                data_hora_inicio__lte=agora,
+                data_hora_fim__gte=agora,
+            ).select_related('situacao_diaria').order_by('data_hora_inicio')
+        }
+
+        def pessoa_admite_tipo(inscricao, tipo):
+            if inscricao.escala_a or inscricao.escala_b:
+                return inscricao.escala_a if tipo == 'A' else inscricao.escala_b
+            dias_pessoa = [
+                inscricao.seg, inscricao.ter, inscricao.qua, inscricao.qui,
+                inscricao.sex, inscricao.sab, inscricao.dom,
+            ]
+            if any(dias_pessoa):
+                return any(dias_pessoa[:5]) if tipo == 'A' else any(dias_pessoa)
+            return True
+
+        def construir_ranking(tipo):
+            itens = []
+            for inscricao in inscricoes_hoje:
+                if not inscricao.pessoa_vinculada_id or not pessoa_admite_tipo(inscricao, tipo):
+                    continue
+                pessoa = inscricao.pessoa_vinculada
+                codigo = getattr(
+                    pessoa.user.pessoa_vinculada_identificacao,
+                    'codigo_antiguidade_relativa',
+                    0,
+                ) or 0
+                itens.append({
+                    'pessoa': pessoa,
+                    'data': ultimos_validados[tipo].get(pessoa.pk),
+                    'data_inscricao': inscricao.data_inicio,
+                    'codigo': codigo,
+                    'dispensa_atual': dispensas_atuais.get(inscricao.pk),
+                    'situacao_atual': situacoes_atuais.get(pessoa.user_id),
+                })
+            itens.sort(key=lambda item: (
+                item['data'] is not None,
+                item['data'] or item['data_inscricao'] or date.max,
+                -item['codigo'],
+            ))
+            return itens
+
+        if mostrar_ranking_a:
+            ranking_escala_a = construir_ranking('A')
+        if mostrar_ranking_b:
+            ranking_escala_b = construir_ranking('B')
+        for dia in dias_servico:
+            linhas_dia = []
+            for indice in range(1, (escala.total_efetivo or 0) + 1):
+                linha = existentes.get((dia, indice))
+                trocas_linha = list(linha.trocas.all()) if linha else []
+                ator_atual = (
+                    trocas_linha[-1].interveniente_substituto
+                    if trocas_linha else (linha.efetivo if linha else None)
+                )
+                linhas_dia.append({
+                    'indice': indice,
+                    'registo': linha,
+                    'trocas': trocas_linha,
+                    'ator_atual': ator_atual,
+                })
+            linhas_tabela.append({
+                'dia': dia,
+                'tipo': tipo_dia(dia, motor.feriados),
+                'feriado': dia in motor.feriados,
+                'pessoas': motor.pessoas_inscritas(dia),
+                'linhas': linhas_dia,
+                'validado': bool(linhas_dia) and all(x['registo'] and x['registo'].validado for x in linhas_dia),
+            })
+
+    context = {
+        'escalas': escalas,
+        'escala_selecionada': escala,
+        'data_inicio': data_inicio,
+        'data_fim': data_fim,
+        'linhas_tabela': linhas_tabela,
+        'pessoas': pessoas,
+        'ranking_escala_a': ranking_escala_a,
+        'ranking_escala_b': ranking_escala_b,
+        'mostrar_ranking_a': mostrar_ranking_a,
+        'mostrar_ranking_b': mostrar_ranking_b,
+        'hoje': hoje,
+    }
+    return render(request, 'gestao/comando/secr_cmd/gestao/escalas_servico/previsao/index.html', context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
+def comando_secrcmd_gestao_escalas_servico_previsao_efetivo(request, pk):
+    escala = get_object_or_404(
+        EscalasServico.objects.select_related('tipo_servico'),
+        pk=pk, ativa=True, tipo_servico__nome__iexact='Serviço Interno'
+    )
+    hoje = timezone.localdate()
+    try:
+        data_inicio = date.fromisoformat(request.GET.get('data_inicio'))
+    except (TypeError, ValueError):
+        data_inicio = hoje.replace(day=1)
+    try:
+        data_fim = date.fromisoformat(request.GET.get('data_fim'))
+    except (TypeError, ValueError):
+        data_fim = hoje.replace(day=monthrange(hoje.year, hoje.month)[1])
+
+    motor = MotorPrevisao(escala, data_inicio, data_fim)
+    ultimos = {'A': {}, 'B': {}}
+    for registo in PessoaVinculadaEscalasServicoPrevisao.objects.filter(
+        escala_servico=escala, validado=True, efetivo__isnull=False
+    ).only('data_servico', 'efetivo_id'):
+        tipo = tipo_dia(registo.data_servico, motor.feriados)
+        if registo.efetivo_id not in ultimos[tipo] or registo.data_servico > ultimos[tipo][registo.efetivo_id]:
+            ultimos[tipo][registo.efetivo_id] = registo.data_servico
+
+    inscricoes_hoje = MotorPrevisao(escala, hoje, hoje).inscricoes_ativas(hoje)
+    ids_inscricoes = [item.pk for item in inscricoes_hoje]
+    ids_users = [item.pessoa_vinculada.user_id for item in inscricoes_hoje if item.pessoa_vinculada_id]
+    dispensas = {
+        item.escalamento_id: item
+        for item in PessoaVinculadaEscalasServicoDispensas.objects.filter(
+            escalamento_id__in=ids_inscricoes,
+            dispensa_data_inicio__lte=hoje,
+            dispensa_data_fim__gte=hoje,
+        ).order_by('dispensa_data_inicio')
+    }
+    agora = timezone.now()
+    situacoes = {
+        item.user_id: item
+        for item in PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
+            user_id__in=ids_users, anulado=False,
+            data_hora_inicio__lte=agora, data_hora_fim__gte=agora,
+        ).select_related('situacao_diaria').order_by('data_hora_inicio')
+    }
+
+    dias_escala = [escala.seg, escala.ter, escala.qua, escala.qui, escala.sex, escala.sab, escala.dom]
+    mostrar_a = escala.escala_a or (not escala.escala_a and not escala.escala_b and any(dias_escala[:5]))
+    mostrar_b = escala.escala_b or (not escala.escala_a and not escala.escala_b and any(dias_escala))
+
+    def admite(inscricao, tipo):
+        if inscricao.escala_a or inscricao.escala_b:
+            return inscricao.escala_a if tipo == 'A' else inscricao.escala_b
+        dias = [inscricao.seg, inscricao.ter, inscricao.qua, inscricao.qui, inscricao.sex, inscricao.sab, inscricao.dom]
+        if any(dias):
+            return any(dias[:5]) if tipo == 'A' else any(dias)
+        return True
+
+    def ranking(tipo):
+        itens = []
+        for inscricao in inscricoes_hoje:
+            if not inscricao.pessoa_vinculada_id or not admite(inscricao, tipo):
+                continue
+            pessoa = inscricao.pessoa_vinculada
+            codigo = getattr(pessoa.user.pessoa_vinculada_identificacao, 'codigo_antiguidade_relativa', 0) or 0
+            itens.append({
+                'pessoa': pessoa,
+                'data': ultimos[tipo].get(pessoa.pk),
+                'data_inscricao': inscricao.data_inicio,
+                'codigo': codigo,
+                'dispensa_atual': dispensas.get(inscricao.pk),
+                'situacao_atual': situacoes.get(pessoa.user_id),
+            })
+        itens.sort(key=lambda item: (
+            item['data'] is not None,
+            item['data'] or item['data_inscricao'] or date.max,
+            -item['codigo'],
+        ))
+        return itens
+
+    return render(request, 'gestao/comando/secr_cmd/gestao/escalas_servico/previsao/efetivo.html', {
+        'escala': escala,
+        'escalas_ativas': EscalasServico.objects.filter(
+            ativa=True, tipo_servico__nome__iexact='Serviço Interno'
+        ).order_by('ordem', 'nome'),
+        'ranking_escala_a': ranking('A') if mostrar_a else [],
+        'ranking_escala_b': ranking('B') if mostrar_b else [],
+        'mostrar_ranking_a': mostrar_a,
+        'mostrar_ranking_b': mostrar_b,
+        'hoje': hoje,
+        'data_inicio': data_inicio,
+        'data_fim': data_fim,
+    })

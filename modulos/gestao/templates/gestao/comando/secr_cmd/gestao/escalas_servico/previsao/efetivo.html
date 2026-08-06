@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+
+{% block content %}
+    <style>
+        .roster-page {
+            --green: #2eb395;
+            --green-dark: #24977d;
+            --dark: #2f4050;
+            --line: #d7dde2;
+            padding: 24px;
+            background: #f3f6f8;
+            min-height: 100vh;
+        }
+
+        .roster-page-header {
+            background: linear-gradient(120deg, #1f6f60, #24977d 42%, #2eb395);
+            color: #fff;
+            border-left: 5px solid #7ce0c8;
+            padding: 18px 22px;
+            box-shadow: 0 7px 22px rgba(31, 111, 96, .22);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        .roster-page-header h1 {
+            margin: 0;
+            color: #fff;
+            font-size: 22px;
+            font-weight: 900;
+        }
+
+        .roster-page-header p {
+            margin: 5px 0 0;
+            color: #e5fff8;
+            font-size: 12px;
+        }
+
+        .roster-filter label {
+            display: block;
+            margin-bottom: 4px;
+            color: #d8fff5;
+            font-size: 9px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .roster-filter select {
+            width: 310px;
+            height: 36px;
+            border: 1px solid rgba(255, 255, 255, .55);
+            background: #fff;
+            color: #2f4050;
+            padding: 0 9px;
+            font-size: 11px;
+            font-weight: 700;
+            border-radius: 0;
+        }
+
+        .roster-note {
+            margin: 14px 0;
+            padding: 10px 12px;
+            background: rgba(46, 179, 149, .08);
+            border: 1px solid rgba(46, 179, 149, .3);
+            color: #1f6f60;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .roster-grid {
+            display: grid;
+            grid-template-columns:{% if mostrar_ranking_a and mostrar_ranking_b %}1fr 1fr{% else %}1fr{% endif %};
+            gap: 16px;
+        }
+
+        .roster-panel {
+            background: #fff;
+            border: 1px solid var(--line);
+            box-shadow: 0 4px 13px rgba(0, 0, 0, .055);
+        }
+
+        .roster-title {
+            padding: 12px 14px;
+            background: linear-gradient(180deg, rgba(46, 179, 149, .12), rgba(46, 179, 149, .24));
+            border-bottom: 1px solid rgba(46, 179, 149, .35);
+            color: #1f6f60;
+            font-size: 13px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .roster-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        .roster-table th {
+            padding: 9px;
+            text-align: left;
+            background: #fbfcfd;
+            border-bottom: 1px solid var(--line);
+            color: #7a8792;
+            font-size: 9px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+
+        .roster-table th.detail {
+            background: #eef5f3;
+            color: #3d7167;
+        }
+
+        .roster-table td {
+            padding: 9px;
+            border-bottom: 1px solid #edf1f4;
+            color: var(--dark);
+        }
+
+        .roster-table tbody tr {
+            transition: background-color .16s;
+        }
+
+        .roster-table tbody tr:hover td {
+            background: rgba(46, 179, 149, .12);
+        }
+
+        .roster-table tbody tr:first-child td {
+            background: rgba(46, 179, 149, .06);
+            font-weight: 900;
+        }
+
+        .date {
+            width: 105px;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .situation {
+            min-width: 190px;
+            font-size: 10px;
+        }
+
+        .never, .available {
+            color: #24977d;
+            font-weight: 900;
+        }
+
+        .blocked {
+            color: #a94442;
+            font-weight: 900;
+        }
+
+        @media (max-width: 1100px) {
+            .roster-grid {
+                grid-template-columns:1fr;
+            }
+
+            .roster-page-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .roster-filter select {
+                width: min(80vw, 420px);
+            }
+        }
+    </style>
+    <main class="roster-page">
+        <header class="roster-page-header">
+            <div><h1><i class="fa fa-users"></i> Efetivo da Escala — {{ escala.nome }}</h1>
+                <p>Situação consultada em {{ hoje|date:'d/m/Y' }}.</p></div>
+            <div class="roster-filter"><label for="activeScaleFilter">Escala ativa</label><select id="activeScaleFilter">{% for item_escala in escalas_ativas %}
+                <option value="{% url 'comando_secrcmd_gestao_escalas_servico_previsao_efetivo' item_escala.id %}?data_inicio={{ data_inicio|date:'Y-m-d' }}&data_fim={{ data_fim|date:'Y-m-d' }}" {% if item_escala.id == escala.id %}selected{% endif %}>{{ item_escala.nome }}</option>{% endfor %}</select></div>
+        </header>
+        <div class="roster-note"><i class="fa fa-info-circle"></i> Listas ordenadas do elemento <strong>mais folgado</strong> para o <strong>menos folgado</strong>, considerando apenas serviços validados.</div>
+        <div class="roster-grid">
+            {% if mostrar_ranking_a %}
+                <section class="roster-panel">
+                    <div class="roster-title">Escala A</div>
+                    <table class="roster-table">
+                        <thead>
+                        <tr>
+                            <th>Identificação</th>
+                            <th class="date">Último serviço</th>
+                            <th class="detail date">Inscrição</th>
+                            <th class="detail">Situação</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for item in ranking_escala_a %}
+                            <tr>
+                                <td>{{ item.pessoa.nim_posto_forma_arma_nome_abreviado_subunidade }}</td>
+                                <td class="date">{% if item.data %}{{ item.data|date:'d/m/Y' }}{% else %}<span class="never">Nunca</span>{% endif %}</td>
+                                <td class="date">{{ item.data_inscricao|date:'d/m/Y' }}</td>
+                                <td class="situation" {% if item.dispensa_atual %}title="Dispensa de escala{% if item.dispensa_atual.observacoes %} | Observações: {{ item.dispensa_atual.observacoes }}{% endif %}"{% elif item.situacao_atual %}title="Situação diária: {{ item.situacao_atual.situacao_diaria.situacao }}{% if item.situacao_atual.situacao_diaria.tipo %} | Tipo: {{ item.situacao_atual.situacao_diaria.tipo }}{% endif %}{% if item.situacao_atual.situacao_diaria.observacoes %} | Observações: {{ item.situacao_atual.situacao_diaria.observacoes }}{% endif %}{% if item.situacao_atual.observacoes %} | Observações individuais: {{ item.situacao_atual.observacoes }}{% endif %}"{% endif %}>{% if item.dispensa_atual %}<span class="blocked">Dispensa de escala</span><br>{{ item.dispensa_atual.dispensa_data_inicio|date:'d/m/Y' }} — {{ item.dispensa_atual.dispensa_data_fim|date:'d/m/Y' }}{% elif item.situacao_atual %}
+                                    <span class="blocked">{{ item.situacao_atual.situacao_diaria.situacao }}</span><br>{{ item.situacao_atual.data_hora_inicio|date:'d/m/Y H:i' }} — {{ item.situacao_atual.data_hora_fim|date:'d/m/Y H:i' }}{% else %}<span class="available">Disponível</span>{% endif %}</td>
+                            </tr>{% empty %}
+                            <tr>
+                                <td colspan="4">Sem pessoas nesta escala.</td>
+                            </tr>{% endfor %}
+                        </tbody>
+                    </table>
+                </section>
+            {% endif %}
+            {% if mostrar_ranking_b %}
+                <section class="roster-panel">
+                    <div class="roster-title">Escala B</div>
+                    <table class="roster-table">
+                        <thead>
+                        <tr>
+                            <th>Identificação</th>
+                            <th class="date">Último serviço</th>
+                            <th class="detail date">Inscrição</th>
+                            <th class="detail">Situação</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for item in ranking_escala_b %}
+                            <tr>
+                                <td>{{ item.pessoa.nim_posto_forma_arma_nome_abreviado_subunidade }}</td>
+                                <td class="date">{% if item.data %}{{ item.data|date:'d/m/Y' }}{% else %}<span class="never">Nunca</span>{% endif %}</td>
+                                <td class="date">{{ item.data_inscricao|date:'d/m/Y' }}</td>
+                                <td class="situation" {% if item.dispensa_atual %}title="Dispensa de escala{% if item.dispensa_atual.observacoes %} | Observações: {{ item.dispensa_atual.observacoes }}{% endif %}"{% elif item.situacao_atual %}title="Situação diária: {{ item.situacao_atual.situacao_diaria.situacao }}{% if item.situacao_atual.situacao_diaria.tipo %} | Tipo: {{ item.situacao_atual.situacao_diaria.tipo }}{% endif %}{% if item.situacao_atual.situacao_diaria.observacoes %} | Observações: {{ item.situacao_atual.situacao_diaria.observacoes }}{% endif %}{% if item.situacao_atual.observacoes %} | Observações individuais: {{ item.situacao_atual.observacoes }}{% endif %}"{% endif %}>{% if item.dispensa_atual %}<span class="blocked">Dispensa de escala</span><br>{{ item.dispensa_atual.dispensa_data_inicio|date:'d/m/Y' }} — {{ item.dispensa_atual.dispensa_data_fim|date:'d/m/Y' }}{% elif item.situacao_atual %}
+                                    <span class="blocked">{{ item.situacao_atual.situacao_diaria.situacao }}</span><br>{{ item.situacao_atual.data_hora_inicio|date:'d/m/Y H:i' }} — {{ item.situacao_atual.data_hora_fim|date:'d/m/Y H:i' }}{% else %}<span class="available">Disponível</span>{% endif %}</td>
+                            </tr>{% empty %}
+                            <tr>
+                                <td colspan="4">Sem pessoas nesta escala.</td>
+                            </tr>{% endfor %}
+                        </tbody>
+                    </table>
+                </section>
+            {% endif %}
+        </div>
+    </main>
+    <script>document.getElementById('activeScaleFilter').addEventListener('change', function () {
+        window.location.href = this.value;
+    });</script>
+{% endblock %}

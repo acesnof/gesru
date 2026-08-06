@@ -113,5 +113,7 @@ admin.site.register(PessoaVinculadaControloAtavioApresentacao)
 
 admin.site.register(PessoaVinculadaAlteracoesIndividuais)
 
+admin.site.register(PessoaVinculadaEscalasServicoPrevisao)
+
 
 

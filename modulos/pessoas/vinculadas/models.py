@@ -237,6 +237,18 @@ class PessoaVinculada(models.Model):
         return " ".join([p for p in partes if p]).strip()
 
     @property
+    def nim_posto_forma_arma_nome_abreviado_subunidade(self) -> str:
+        """Identificação abreviada seguida da abreviatura interna da subunidade."""
+        identificacao = self.nim_posto_forma_arma_nome_abreviado
+        try:
+            subunidade = self.user.pessoa_vinculada_colocacao.subunidade
+            abreviatura = (subunidade.abreviatura_interna or '').strip() if subunidade else ''
+        except (AttributeError, PessoaVinculadaColocacaoGeral.DoesNotExist):
+            abreviatura = ''
+
+        return '{} / {}'.format(identificacao, abreviatura) if abreviatura else identificacao
+
+    @property
     def posto_forma_arma_nome_abreviado(self) -> str:
         """
         - QP:   '<Posto> <Arma> F. FONSECA'
@@ -13380,6 +13392,121 @@ class PessoaVinculadaEscalasServicoDispensas(models.Model):
 
 
 auditlog.register(PessoaVinculadaEscalasServicoDispensas)
+
+
+class PessoaVinculadaEscalasServicoPrevisao(models.Model):
+    """Linha de trabalho da previsão, independente do livro de escala definitivo."""
+
+    ORIGEM = (
+        ('AUTOMATICA', 'Automática'),
+        ('MANUAL', 'Manual'),
+    )
+    PT_PD = (
+        ('', '---'),
+        ('PT', 'PT'),
+        ('PD', 'PD'),
+    )
+
+    class Meta:
+        ordering = ['data_servico', 'indice']
+        verbose_name = 'SecrCmd - Serviço - Previsão de escala'
+        verbose_name_plural = 'SecrCmd - Serviços - Previsões de escala'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['escala_servico', 'data_servico', 'indice'],
+                name='unique_previsao_escala_dia_indice'
+            )
+        ]
+
+    escala_servico = models.ForeignKey(
+        EscalasServico, related_name='previsoes', on_delete=models.CASCADE,
+        verbose_name='Escala de Serviço'
+    )
+    data_servico = models.DateField(verbose_name='Dia do serviço')
+    indice = models.PositiveIntegerField(default=1, verbose_name='N.º do efetivo')
+    efetivo = models.ForeignKey(
+        PessoaVinculada, null=True, blank=True, related_name='previsoes_como_efetivo',
+        on_delete=models.SET_NULL, verbose_name='Efetivo'
+    )
+    pt_pd = models.CharField(max_length=2, blank=True, default='', choices=PT_PD, verbose_name='PT/PD')
+    efetivo_pt_pd = models.ForeignKey(
+        PessoaVinculada, null=True, blank=True, related_name='previsoes_como_efetivo_pt_pd',
+        on_delete=models.SET_NULL, verbose_name='Efetivo PT/PD'
+    )
+    reserva = models.ForeignKey(
+        PessoaVinculada, null=True, blank=True, related_name='previsoes_como_reserva',
+        on_delete=models.SET_NULL, verbose_name='Reserva'
+    )
+    validado = models.BooleanField(default=False, verbose_name='Validado')
+    origem = models.CharField(max_length=10, choices=ORIGEM, default='MANUAL', verbose_name='Origem')
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return '{} - {} ({})'.format(self.escala_servico, self.data_servico, self.indice)
+
+
+auditlog.register(PessoaVinculadaEscalasServicoPrevisao)
+
+
+class PessoaVinculadaEscalasServicoPrevisaoTroca(models.Model):
+    """Um elo da cadeia de trocas associada a uma nomeação nominal."""
+
+    class Meta:
+        ordering = ['previsao__data_servico', 'previsao__indice', 'ordem']
+        verbose_name = 'SecrCmd - Serviço - Troca da previsão'
+        verbose_name_plural = 'SecrCmd - Serviços - Trocas da previsão'
+        constraints = [
+            models.UniqueConstraint(
+                fields=['previsao', 'ordem'],
+                name='unique_troca_previsao_ordem'
+            )
+        ]
+
+    previsao = models.ForeignKey(
+        PessoaVinculadaEscalasServicoPrevisao,
+        related_name='trocas',
+        on_delete=models.CASCADE,
+        verbose_name='Previsão'
+    )
+    escala_servico = models.ForeignKey(
+        EscalasServico,
+        related_name='trocas_previsao',
+        on_delete=models.CASCADE,
+        verbose_name='Escala de Serviço'
+    )
+    titular_servico = models.ForeignKey(
+        PessoaVinculada,
+        related_name='trocas_previsao_como_titular',
+        on_delete=models.CASCADE,
+        verbose_name='Titular do serviço'
+    )
+    interveniente_origem = models.ForeignKey(
+        PessoaVinculada,
+        related_name='trocas_previsao_como_origem',
+        on_delete=models.CASCADE,
+        verbose_name='Interveniente original'
+    )
+    interveniente_substituto = models.ForeignKey(
+        PessoaVinculada,
+        related_name='trocas_previsao_como_substituto',
+        on_delete=models.CASCADE,
+        verbose_name='Interveniente substituto'
+    )
+    ordem = models.PositiveIntegerField(default=1, verbose_name='Ordem na cadeia')
+    data_submissao = models.DateField(default=timezone.localdate, verbose_name='Data de submissão')
+    observacoes = models.TextField(null=True, blank=True, verbose_name='Observações')
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return '{}: {} → {}'.format(
+            self.previsao,
+            self.interveniente_origem,
+            self.interveniente_substituto,
+        )
+
+
+auditlog.register(PessoaVinculadaEscalasServicoPrevisaoTroca)
 
 
 class PessoaVinculadaEscalasServicoLivrosEscala(models.Model):
