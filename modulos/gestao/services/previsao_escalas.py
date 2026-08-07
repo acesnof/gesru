@@ -31,7 +31,10 @@ def escala_funciona_no_dia(escala, data, feriados):
 
 
 def inscricao_permite_dia(inscricao, data, feriados):
-    if not inscricao.data_inicio or data < inscricao.data_inicio + timedelta(days=7):
+    dias_ate_primeiro_servico = getattr(inscricao, 'dias_ate_primeiro_servico', None)
+    if dias_ate_primeiro_servico is None:
+        dias_ate_primeiro_servico = 7
+    if not inscricao.data_inicio or data < inscricao.data_inicio + timedelta(days=dias_ate_primeiro_servico):
         return False
     if inscricao.data_fim and data > inscricao.data_fim:
         return False

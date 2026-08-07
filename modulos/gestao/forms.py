@@ -7375,6 +7375,13 @@ class PessoaVinculadaEscalasServicoForm(forms.ModelForm):
 
     data_inicio = forms.DateField(required=True, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de início')
     data_fim = forms.DateField(required=False, input_formats=settings.DATE_INPUT_FORMATS, widget=forms.DateInput(format='%d/%m/%Y', attrs={'autocomplete': 'off'}), label='Data de fim')
+    dias_ate_primeiro_servico = forms.IntegerField(
+        required=False,
+        initial=7,
+        min_value=0,
+        widget=forms.NumberInput(attrs={'min': 0, 'autocomplete': 'off'}),
+        label='Dias até 1.º serviço',
+    )
 
     escala_a = forms.BooleanField(required=False, initial=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off'}), label="Escala A")
     escala_b = forms.BooleanField(required=False, initial=False, widget=forms.CheckboxInput(attrs={'autocomplete': 'off'}), label="Escala B")
@@ -7394,6 +7401,7 @@ class PessoaVinculadaEscalasServicoForm(forms.ModelForm):
             'escala_servico',
             'data_inicio',
             'data_fim',
+            'dias_ate_primeiro_servico',
             'observacoes',
             'escala_a',
             'escala_b',
@@ -7406,6 +7414,10 @@ class PessoaVinculadaEscalasServicoForm(forms.ModelForm):
             'sab',
             'dom',
         ]
+
+    def clean_dias_ate_primeiro_servico(self):
+        valor = self.cleaned_data.get('dias_ate_primeiro_servico')
+        return 7 if valor in (None, '') else valor
 
 
 class PessoaVinculadaEscalasServicoDispensasForm(forms.ModelForm):

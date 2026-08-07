@@ -13296,6 +13296,11 @@ class PessoaVinculadaEscalasServico(models.Model):
     escala_servico = models.ForeignKey(EscalasServico, null=True, blank=False, verbose_name='Escala de Serviço', on_delete=models.CASCADE)
     data_inicio = models.DateField(null=True, blank=False, verbose_name='Data de Início')
     data_fim = models.DateField(null=True, blank=True, verbose_name='Data de Fim')
+    dias_ate_primeiro_servico = models.PositiveSmallIntegerField(
+        default=7,
+        blank=False,
+        verbose_name='Dias até ao primeiro serviço',
+    )
     observacoes = models.CharField(max_length=255, null=True, blank=True, verbose_name='Observações')
     escala_a = models.BooleanField(default=False, verbose_name='Escala A')
     escala_b = models.BooleanField(default=False, verbose_name='Escala B')
@@ -13309,6 +13314,10 @@ class PessoaVinculadaEscalasServico(models.Model):
     dom = models.BooleanField(default=False, verbose_name='Domingo')
 
     def clean(self):
+        # Salvaguarda dados antigos/importados sem valor. Na base de dados o
+        # campo é obrigatório, mas a regra funcional continua sempre nos 7 dias.
+        if self.dias_ate_primeiro_servico in (None, ''):
+            self.dias_ate_primeiro_servico = 7
         if not self.data_inicio:
             raise ValidationError({'data_inicio': 'A data de início é obrigatória.'})
 
