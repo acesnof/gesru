@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from modulos.gestao.filters import *
 from modulos.gestao.decorators import *
 from django.db.models import Q
+from django.utils import timezone
 from modulos.administracao.models import PostosCategoriasCivisFiltros, CategoriasMilitares
 from datetime import date, timedelta
 import calendar
@@ -596,7 +597,12 @@ def construir_filtro_qualificacao(qualificacao):
 # ============================================================
 # Helpers: ausências da Pesquisa Geral
 # ============================================================
-def preencher_dados_previsao_geral(pessoas, dias, data_inicio_filtro, data_fim_filtro):
+def preencher_dados_previsao_geral(
+        pessoas, dias, data_inicio_filtro, data_fim_filtro,
+        marcar_dia_inicio_ao_fim_do_dia=False,
+        mostrar_horas_reais_no_title=False,
+        marcar_intervalo_inclusivo=False,
+        incluir_situacoes_servico=False):
     """
     Preenche os dados da tabela da Pesquisa Geral.
 
@@ -617,6 +623,10 @@ def preencher_dados_previsao_geral(pessoas, dias, data_inicio_filtro, data_fim_f
         dados[pessoa] = []
         periodos_por_dia[pessoa] = {}
 
+        filtro_situacoes = Q(situacao_diaria__presente=False)
+        if incluir_situacoes_servico:
+            filtro_situacoes |= Q(situacao_diaria__situacao="Serviço")
+
         periodos = (
             PessoaVinculadaSituacaoDiariaIndividual.objects
             .filter(
@@ -625,15 +635,24 @@ def preencher_dados_previsao_geral(pessoas, dias, data_inicio_filtro, data_fim_f
                 Q(data_hora_fim__date__gte=data_inicio_filtro) &
                 Q(anulado=False) &
                 Q(transitar=False) &
-                ~Q(situacao_diaria__presente="True")
+                filtro_situacoes
             )
             .select_related("artigo", "situacao_diaria")
             .order_by("data_hora_inicio", "data_hora_fim")
         )
 
         for periodo in periodos:
-            inicio = periodo.data_hora_inicio.date()
-            fim_real = periodo.data_hora_fim.date()
+            inicio_data_hora = periodo.data_hora_inicio
+            fim_data_hora = periodo.data_hora_fim
+
+            if mostrar_horas_reais_no_title:
+                if timezone.is_aware(inicio_data_hora):
+                    inicio_data_hora = timezone.localtime(inicio_data_hora)
+                if timezone.is_aware(fim_data_hora):
+                    fim_data_hora = timezone.localtime(fim_data_hora)
+
+            inicio = inicio_data_hora.date()
+            fim_real = fim_data_hora.date()
             mesmo_dia = inicio == fim_real
 
             if mesmo_dia:
@@ -656,22 +675,66 @@ def preencher_dados_previsao_geral(pessoas, dias, data_inicio_filtro, data_fim_f
                 inicio_title = inicio
 
             tipo_licenca = obter_tipo_situacao(periodo.situacao_diaria)
-            title_periodo = f"{tipo_licenca} - De {inicio_title.strftime('%d/%m/%Y')} até {fim_title.strftime('%d/%m/%Y')}"
+            situacao_nome = getattr(periodo.situacao_diaria, "situacao", "") or ""
+            situacao_tipo = getattr(periodo.situacao_diaria, "tipo", "") or ""
+            codigo_situacao = getattr(periodo.situacao_diaria, "codigo_situacao", "") or ""
+            codigo_artigo = getattr(periodo.artigo, "codigo_artigo", "") or ""
+            tipo_artigo = getattr(periodo.artigo, "tipo", "") or ""
+
+            codigos_ferias = {"FAAM", "ACTM", "FACM", "FTSM", "FAAC", "FACC", "FTSC"}
+            if situacao_nome == "Serviço":
+                classe_css, abreviatura = "servico", "S"
+            elif codigo_artigo in codigos_ferias:
+                classe_css, abreviatura = "lpf", "LPF"
+            elif situacao_nome == "Licença":
+                classe_css, abreviatura = "lic", "LIC"
+            elif situacao_nome == "Diligência" and situacao_tipo == "FND":
+                classe_css, abreviatura = "fnd", "FND"
+            elif situacao_nome == "Guia de Marcha" or codigo_situacao in {"DL02", "DL03"}:
+                classe_css, abreviatura = "dgm", "DGM"
+            elif (
+                    situacao_nome == "CIT" or
+                    codigo_artigo in {"CITAPF", "CITPAD1"} or
+                    tipo_artigo == "CIT" or
+                    codigo_situacao in {"CO02", "BH01"}
+            ):
+                classe_css, abreviatura = "cbh", "CBH"
+            else:
+                classe_css, abreviatura = "outro", ""
+
+            if mostrar_horas_reais_no_title:
+                descricao_partes = []
+                if periodo.situacao_diaria:
+                    for campo in ("situacao", "tipo", "observacoes"):
+                        valor = getattr(periodo.situacao_diaria, campo, None)
+                        if valor and str(valor).strip() not in descricao_partes:
+                            descricao_partes.append(str(valor).strip())
+
+                descricao = " - ".join(descricao_partes) or tipo_licenca
+                title_periodo = (
+                    f"{descricao} - De "
+                    f"{inicio_data_hora.strftime('%d/%m/%Y %H:%M')} até "
+                    f"{fim_data_hora.strftime('%d/%m/%Y %H:%M')}"
+                )
+            else:
+                title_periodo = f"{tipo_licenca} - De {inicio_title.strftime('%d/%m/%Y')} até {fim_title.strftime('%d/%m/%Y')}"
 
             comeca_ao_fim_do_dia = (
-                    periodo.data_hora_inicio.hour == 14 and periodo.data_hora_inicio.minute in [0, 30] or
-                    periodo.data_hora_inicio.hour == 15 and periodo.data_hora_inicio.minute in [0, 30] or
-                    periodo.data_hora_inicio.hour == 16 and periodo.data_hora_inicio.minute in [0, 30] or
-                    periodo.data_hora_inicio.hour == 17 and periodo.data_hora_inicio.minute == 0
+                    inicio_data_hora.hour == 14 and inicio_data_hora.minute in [0, 30] or
+                    inicio_data_hora.hour == 15 and inicio_data_hora.minute in [0, 30] or
+                    inicio_data_hora.hour == 16 and inicio_data_hora.minute in [0, 30] or
+                    inicio_data_hora.hour == 17 and inicio_data_hora.minute == 0
             )
 
             for dia in dias:
                 marcar_dia = False
 
-                if inicio == dia:
+                if marcar_intervalo_inclusivo and inicio <= dia <= fim_real:
+                    marcar_dia = True
+                elif inicio == dia:
                     if mesmo_dia:
                         marcar_dia = True
-                    elif not comeca_ao_fim_do_dia:
+                    elif marcar_dia_inicio_ao_fim_do_dia or not comeca_ao_fim_do_dia:
                         marcar_dia = True
                 elif inicio < dia < fim_real:
                     marcar_dia = True
@@ -687,6 +750,12 @@ def preencher_dados_previsao_geral(pessoas, dias, data_inicio_filtro, data_fim_f
                         "tipo": periodo.situacao_diaria.tipo if periodo.situacao_diaria else "",
                         "tipo_licenca": tipo_licenca,
                         "title_periodo": title_periodo,
+                        "classe_css": classe_css,
+                        "abreviatura": abreviatura,
+                        "e_servico": bool(
+                            periodo.situacao_diaria and
+                            periodo.situacao_diaria.situacao == "Serviço"
+                        ),
                         "mesmo_dia": mesmo_dia,
                         "prioridade_title": 2 if mesmo_dia else 1,
                     }
@@ -915,7 +984,13 @@ def previsao_efetivo_geral_impedimentos_imprimir(request):
 # ============================================================
 # Helper das views de Serviço Interno / Serviço Externo
 # ============================================================
-def previsao_efetivo_geral_servico_imprimir(request, tipo_servico_nome, tipo_vista, titulo_pagina):
+def previsao_efetivo_geral_servico_imprimir(
+        request, tipo_servico_nome, tipo_vista, titulo_pagina,
+        template_previsao=TEMPLATE_PREVISAO_GERAL,
+        marcar_dia_inicio_ao_fim_do_dia=False,
+        mostrar_horas_reais_no_title=False,
+        marcar_intervalo_inclusivo=False,
+        incluir_situacoes_servico=False):
     """
     Base comum para:
     - Pesquisa Geral - Serviço Interno;
@@ -932,7 +1007,7 @@ def previsao_efetivo_geral_servico_imprimir(request, tipo_servico_nome, tipo_vis
     escalas_disponiveis = (
         EscalasServico.objects
         .filter(ativa=True, tipo_servico__nome=tipo_servico_nome)
-        .order_by("nome")
+        .order_by("ordem", "nome")
     )
 
     escala_selecionada_id_raw = params.get("escala_selecionada")
@@ -1007,6 +1082,10 @@ def previsao_efetivo_geral_servico_imprimir(request, tipo_servico_nome, tipo_vis
         contexto["dias"],
         contexto["data_inicio_filtro"],
         contexto["data_fim_filtro"],
+        marcar_dia_inicio_ao_fim_do_dia=marcar_dia_inicio_ao_fim_do_dia,
+        mostrar_horas_reais_no_title=mostrar_horas_reais_no_title,
+        marcar_intervalo_inclusivo=marcar_intervalo_inclusivo,
+        incluir_situacoes_servico=incluir_situacoes_servico,
     )
 
     tem_filtros_base = bool(escala_selecionada and len(contexto["meses_selecionados"]) <= 2)
@@ -1031,7 +1110,7 @@ def previsao_efetivo_geral_servico_imprimir(request, tipo_servico_nome, tipo_vis
         titulo_pagina=titulo_pagina,
     )
 
-    return render(request, TEMPLATE_PREVISAO_GERAL, contexto)
+    return render(request, template_previsao, contexto)
 
 
 # ============================================================

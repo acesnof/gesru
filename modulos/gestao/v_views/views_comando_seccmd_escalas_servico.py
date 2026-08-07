@@ -32,6 +32,52 @@ from modulos.gestao.services.previsao_escalas import (
     escala_funciona_no_dia,
     tipo_dia,
 )
+from modulos.gestao.v_views.pesquisas.previsao_efetivo.views_previsao_efetivo_geral import (
+    previsao_efetivo_geral_servico_imprimir,
+)
+
+
+TEMPLATE_SECRCMD_PREVISAO_EFETIVO_GERAL = (
+    "gestao/comando/secr_cmd/gestao/escalas_servico/previsao/"
+    "previsao_efetivo_geral.html"
+)
+
+
+def _comando_secrcmd_previsao_efetivo_geral_servico(
+        request, tipo_servico_nome, tipo_vista, titulo_pagina):
+    return previsao_efetivo_geral_servico_imprimir(
+        request=request,
+        tipo_servico_nome=tipo_servico_nome,
+        tipo_vista=tipo_vista,
+        titulo_pagina=titulo_pagina,
+        template_previsao=TEMPLATE_SECRCMD_PREVISAO_EFETIVO_GERAL,
+        marcar_dia_inicio_ao_fim_do_dia=True,
+        mostrar_horas_reais_no_title=True,
+        marcar_intervalo_inclusivo=True,
+        incluir_situacoes_servico=True,
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
+def comando_secrcmd_previsao_efetivo_geral_servico_interno(request):
+    return _comando_secrcmd_previsao_efetivo_geral_servico(
+        request,
+        "Serviço Interno",
+        "servico_interno",
+        "Previsão do Efetivo - Serviço Interno",
+    )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
+def comando_secrcmd_previsao_efetivo_geral_servico_externo(request):
+    return _comando_secrcmd_previsao_efetivo_geral_servico(
+        request,
+        "Serviço Exterior",
+        "servico_externo",
+        "Previsão do Efetivo - Serviço Externo",
+    )
 
 
 @login_required(login_url="/login/")
