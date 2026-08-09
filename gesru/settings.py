@@ -136,3 +136,5 @@ MEDIA_ROOT = BASE_DIR / 'mediafiles'
 
 CRISPY_TEMPLATE_PACK = 'bootstrap4'
 CRISPY_ALLOWED_TEMPLATE_PACKS = ("bootstrap", "bootstrap4", "bootstrap5")
+
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000
