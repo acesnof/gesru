@@ -117,7 +117,7 @@ class MotorPrevisao:
             if dispensa.dispensa_data_inicio <= data <= dispensa.dispensa_data_fim:
                 return True
             duracao = (dispensa.dispensa_data_fim - dispensa.dispensa_data_inicio).days + 1
-            if duracao >= 90 and dispensa.dispensa_data_fim < data < dispensa.dispensa_data_fim + timedelta(days=7):
+            if duracao >= 180 and dispensa.dispensa_data_fim < data < dispensa.dispensa_data_fim + timedelta(days=7):
                 return True
 
         for situacao in self.situacoes[inscricao.pessoa_vinculada.user_id]:
@@ -126,7 +126,7 @@ class MotorPrevisao:
                 return True
             duracao = situacao.data_hora_fim - situacao.data_hora_inicio
             fim_data = timezone.localtime(situacao.data_hora_fim).date() if timezone.is_aware(situacao.data_hora_fim) else situacao.data_hora_fim.date()
-            if duracao >= timedelta(days=90) and fim_data < data < fim_data + timedelta(days=7):
+            if duracao >= timedelta(days=180) and fim_data < data < fim_data + timedelta(days=7):
                 return True
         return False
 
