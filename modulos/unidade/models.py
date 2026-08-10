@@ -2674,6 +2674,7 @@ class PASSARExpedienteAnexo(models.Model):
 
     ficheiro = models.FileField(
         upload_to='files_unidade_servico_diario_passar/',
+        max_length=255,
         null=True,
         blank=False,
         verbose_name='Anexo'
