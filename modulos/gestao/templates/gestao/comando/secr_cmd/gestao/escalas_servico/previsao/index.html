@@ -386,6 +386,16 @@
             min-width: 285px;
         }
 
+        .effective-person {
+            display: inline-block;
+            min-width: 185px;
+            padding: 9px 8px;
+            border: 1px solid #cfd8df;
+            background: #f1f5f9;
+            color: #2f4050;
+            font-size: 11px;
+        }
+
         .effective-box .select2-container {
             flex: 1;
         }
@@ -424,6 +434,33 @@
 
         .trade-chain-row strong {
             color: #1f6f60;
+        }
+
+        .trade-display {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px 7px;
+            min-width: 185px;
+            line-height: 1.35;
+        }
+
+        .trade-display .trade-person {
+            white-space: nowrap;
+            font-weight: 700;
+            color: #2f4050;
+        }
+
+        .trade-display .trade-kind {
+            display: inline-block;
+            min-width: 24px;
+            padding: 2px 4px;
+            border: 1px solid rgba(46, 179, 149, .4);
+            background: rgba(46, 179, 149, .1);
+            color: #1f6f60;
+            font-size: 9px;
+            font-weight: 900;
+            text-align: center;
         }
 
         .trade-mini-btn {
@@ -509,6 +546,46 @@
         .roster-panel {
             border: 1px solid var(--line);
             background: #fff;
+        }
+
+        .roster-search {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin-bottom: 14px;
+            padding: 9px 11px;
+            border: 1px solid var(--line);
+            background: #f8fafc;
+        }
+
+        .roster-search i {
+            color: var(--green-dark);
+        }
+
+        .roster-search input {
+            flex: 1;
+            min-width: 0;
+            height: 34px;
+            border: 1px solid #cfd8df;
+            padding: 6px 9px;
+            background: #fff;
+        }
+
+        .roster-search-count {
+            min-width: 82px;
+            color: #657580;
+            font-size: 10px;
+            font-weight: 800;
+            text-align: right;
+        }
+
+        .roster-search-empty {
+            display: none;
+            margin: 0 0 14px;
+            padding: 10px;
+            border: 1px dashed #cfd8df;
+            color: #657580;
+            text-align: center;
         }
 
         .roster-title {
@@ -775,7 +852,7 @@
                                             <th>#</th>
                                             <th>Efetivo</th>
                                             <th>PT/PD</th>
-                                            <th>Titular original</th>
+                                            <th>Trocas/Destrocas</th>
                                             <th>Reserva</th>
                                             <th>Validação</th>
                                         </tr>
@@ -793,31 +870,33 @@
                                                     <td><span class="slot-pill">{{ item.indice }}</span></td>
                                                     <td>
                                                         <div class="effective-box">
-                                                            {% if item.registo.pt_pd and item.registo.efetivo_pt_pd %}
-                                                                <select class="forecast-select" disabled>
-                                                                    <option selected>{{ item.registo.efetivo_pt_pd.nim_posto_forma_arma_nome_abreviado_subunidade }}</option>
-                                                                </select>
+                                                            {% if item.registo.pt_pd and item.registo.efetivo %}
+                                                                <span class="effective-person">{{ item.registo.efetivo.nim_posto_forma_arma_nome_abreviado }}</span>
                                                                 <input type="hidden" name="efetivo_{{ dia.dia|date:'Y-m-d' }}_{{ item.indice }}" value="{{ item.registo.efetivo_id }}">
                                                             {% else %}
                                                                 <select class="forecast-select js-person-search" name="efetivo_{{ dia.dia|date:'Y-m-d' }}_{{ item.indice }}" {% if item.registo.validado %}disabled{% endif %}>
                                                                     <option value="">— Selecionar —</option>{% for pessoa in dia.pessoas %}
-                                                                    <option value="{{ pessoa.id }}" {% if item.registo.efetivo_id == pessoa.id %}selected{% endif %}>{{ pessoa.nim_posto_forma_arma_nome_abreviado_subunidade }}</option>{% endfor %}</select>
+                                                                    <option value="{{ pessoa.id }}" {% if item.registo.efetivo_id == pessoa.id %}selected{% endif %}>{{ pessoa.nim_posto_forma_arma_nome_abreviado }}</option>{% endfor %}</select>
                                                             {% endif %}
-                                                            {% if item.registo and item.registo.efetivo_id and not item.registo.validado and item.registo.pt_pd != 'PD' %}
-                                                                <button type="button" class="trade-add-btn js-trade-add" data-toggle="modal" data-target="#tradeModal" data-previsao="{{ item.registo.id }}" data-origem-id="{{ item.ator_atual.id }}" data-origem="{{ item.ator_atual.nim_posto_forma_arma_nome_abreviado_subunidade|escape }}" data-pessoas="{% for pessoa in dia.pessoas %}{{ pessoa.id }},{% endfor %}"><i class="fa fa-plus"></i> Troca</button>{% endif %}
+                                                            {% if item.registo and item.registo.efetivo_id and not item.registo.validado %}
+                                                                <button type="button" class="trade-add-btn js-trade-add" data-toggle="modal" data-target="#tradeModal" data-previsao="{{ item.registo.id }}" data-origem-id="{{ item.ator_atual.id }}" data-origem="{{ item.ator_atual.nim_posto_forma_arma_nome_abreviado|escape }}" data-pessoas="{% for pessoa_id in item.ids_intervenientes_troca %}{{ pessoa_id }},{% endfor %}"><i class="fa fa-plus"></i> Troca</button>{% endif %}
                                                         </div>
                                                         {% if item.registo.validado and not item.registo.pt_pd %}<input type="hidden" name="efetivo_{{ dia.dia|date:'Y-m-d' }}_{{ item.indice }}" value="{{ item.registo.efetivo_id|default:'' }}">{% endif %}
                                                         {% if item.trocas %}
                                                             <div class="trade-chain">{% for troca in item.trocas %}
-                                                                <div class="trade-chain-row"><strong>Troca {{ troca.ordem }}:</strong> {{ troca.interveniente_origem.nim_posto_forma_arma_nome_abreviado_subunidade }} <i class="fa fa-long-arrow-right"></i> {{ troca.interveniente_substituto.nim_posto_forma_arma_nome_abreviado_subunidade }} · {{ troca.data_submissao|date:'d/m/Y' }} {% if not item.registo.validado %}
-                                                                    <button type="button" class="trade-mini-btn js-trade-edit" title="Editar" data-toggle="modal" data-target="#tradeModal" data-troca="{{ troca.id }}" data-previsao="{{ item.registo.id }}" data-origem-id="{{ troca.interveniente_origem_id }}" data-origem="{{ troca.interveniente_origem.nim_posto_forma_arma_nome_abreviado_subunidade|escape }}" data-substituto="{{ troca.interveniente_substituto_id }}" data-data="{{ troca.data_submissao|date:'Y-m-d' }}" data-observacoes="{{ troca.observacoes|default:''|escapejs }}" data-pessoas="{% for pessoa in dia.pessoas %}{{ pessoa.id }},{% endfor %}"><i class="fa fa-edit"></i></button>
-                                                                    <button type="button" class="trade-mini-btn delete js-trade-delete" title="Apagar" data-troca="{{ troca.id }}"><i class="fa fa-trash"></i></button>{% endif %}</div>{% endfor %}</div>{% endif %}
+                                                                <div class="trade-chain-row"><strong>Troca {{ troca.ordem }}:</strong> {{ troca.interveniente_origem.nim_posto_forma_arma_nome_abreviado }} <i class="fa fa-long-arrow-right"></i> {{ troca.interveniente_substituto.nim_posto_forma_arma_nome_abreviado }} · {{ troca.data_submissao|date:'d/m/Y' }} {% if not item.registo.validado %}
+                                                                    <button type="button" class="trade-mini-btn js-trade-edit" title="Editar" data-toggle="modal" data-target="#tradeModal" data-troca="{{ troca.id }}" data-previsao="{{ item.registo.id }}" data-origem-id="{{ troca.interveniente_origem_id }}" data-origem="{{ troca.interveniente_origem.nim_posto_forma_arma_nome_abreviado|escape }}" data-substituto="{{ troca.interveniente_substituto_id }}" data-data="{{ troca.data_submissao|date:'Y-m-d' }}" data-observacoes="{{ troca.observacoes|default:''|escapejs }}" data-pessoas="{% for pessoa_id in item.ids_intervenientes_troca %}{{ pessoa_id }},{% endfor %}"><i class="fa fa-edit"></i></button>
+                                                                    {% if forloop.last %}<button type="button" class="trade-mini-btn delete js-trade-delete" title="Apagar" data-troca="{{ troca.id }}"><i class="fa fa-trash"></i></button>{% endif %}{% endif %}</div>{% endfor %}</div>{% endif %}
                                                     </td>
                                                     <td>{% if item.registo.pt_pd %}<span class="validated-badge">{{ item.registo.pt_pd }}</span>{% else %}<span class="day-meta">—</span>{% endif %}<input type="hidden" name="pt_pd_{{ dia.dia|date:'Y-m-d' }}_{{ item.indice }}" value="{{ item.registo.pt_pd|default:'' }}"></td>
-                                                    <td>{% if item.registo.pt_pd and item.registo.efetivo %}<strong>{{ item.registo.efetivo.nim_posto_forma_arma_nome_abreviado_subunidade }}</strong>{% else %}<span class="day-meta">—</span>{% endif %}<input type="hidden" name="efetivo_pt_pd_{{ dia.dia|date:'Y-m-d' }}_{{ item.indice }}" value="{{ item.registo.efetivo_pt_pd_id|default:'' }}"></td>
+                                                    <td>{% if item.trocas %}
+                                                        <span class="trade-display">{% if item.registo.pt_pd == 'PD' %}<span class="trade-person">{{ item.trocas.0.interveniente_origem.nim_posto_forma_arma_nome_abreviado }}</span><span class="trade-kind">PT</span>{% endif %}{% for troca in item.trocas %}{% if not forloop.first %}<span class="trade-kind">PT</span>{% endif %}<span class="trade-person">{{ troca.interveniente_substituto.nim_posto_forma_arma_nome_abreviado }}</span>{% endfor %}</span>
+                                                        {% elif item.destroca_atores %}<span class="trade-display">{% for pessoa in item.destroca_atores %}{% if not forloop.first %}<span class="trade-kind">PD</span>{% endif %}<span class="trade-person">{{ pessoa.nim_posto_forma_arma_nome_abreviado }}</span>{% endfor %}</span>
+                                                        {% elif item.registo.pt_pd and item.registo.efetivo_pt_pd %}<span class="trade-display"><span class="trade-person">{{ item.registo.efetivo_pt_pd.nim_posto_forma_arma_nome_abreviado }}</span></span>
+                                                        {% else %}<span class="day-meta">—</span>{% endif %}<input type="hidden" name="efetivo_pt_pd_{{ dia.dia|date:'Y-m-d' }}_{{ item.indice }}" value="{{ item.registo.efetivo_pt_pd_id|default:'' }}"></td>
                                                     <td><select class="forecast-select js-person-search" name="reserva_{{ dia.dia|date:'Y-m-d' }}_{{ item.indice }}" {% if item.registo.validado %}disabled{% endif %}>
                                                         <option value="">— Selecionar —</option>{% for pessoa in dia.pessoas %}
-                                                        <option value="{{ pessoa.id }}" {% if item.registo.reserva_id == pessoa.id %}selected{% endif %}>{{ pessoa.nim_posto_forma_arma_nome_abreviado_subunidade }}</option>{% endfor %}</select>{% if item.registo.validado %}<input type="hidden" name="reserva_{{ dia.dia|date:'Y-m-d' }}_{{ item.indice }}" value="{{ item.registo.reserva_id|default:'' }}">{% endif %}</td>
+                                                        <option value="{{ pessoa.id }}" {% if item.registo.reserva_id == pessoa.id %}selected{% endif %}>{{ pessoa.nim_posto_forma_arma_nome_abreviado }}</option>{% endfor %}</select>{% if item.registo.validado %}<input type="hidden" name="reserva_{{ dia.dia|date:'Y-m-d' }}_{{ item.indice }}" value="{{ item.registo.reserva_id|default:'' }}">{% endif %}</td>
                                                     {% if forloop.first %}
                                                         <td class="validation-cell" rowspan="{{ dia.linhas|length }}"><input class="validation-check" type="checkbox" name="validado_{{ dia.dia|date:'Y-m-d' }}" value="1" {% if dia.validado %}checked{% endif %} title="Validar ou desvalidar o dia">{% if dia.validado %}
                                                             <div><span class="validated-badge"><i class="fa fa-check"></i> Validado</span></div>{% endif %}</td>{% endif %}
@@ -853,6 +932,12 @@
                         <div class="forecast-alert roster-order-note" style="margin:0 0 14px;background:rgba(46,179,149,.08);border-color:rgba(46,179,149,.3);color:#1f6f60;">
                             <i class="fa fa-info-circle"></i> As listas estão ordenadas do elemento mais folgado para o menos folgado, considerando apenas serviços validados.
                         </div>
+                        <div class="roster-search">
+                            <i class="fa fa-search" aria-hidden="true"></i>
+                            <input id="rosterQuickSearch" type="search" placeholder="Pesquisa rápida nas escalas A e B..." autocomplete="off" aria-label="Pesquisar no efetivo das escalas A e B">
+                            <span class="roster-search-count" id="rosterSearchCount"></span>
+                        </div>
+                        <div class="roster-search-empty" id="rosterSearchEmpty">Nenhum militar encontrado nas escalas A ou B.</div>
                         <div class="row">
                             {% if mostrar_ranking_a %}
                                 <div class="{% if mostrar_ranking_b %}col-md-6{% else %}col-md-12{% endif %}">
@@ -868,8 +953,8 @@
                                             </tr>
                                             </thead>
                                             <tbody>{% for item in ranking_escala_a %}
-                                                <tr>
-                                                    <td>{{ item.pessoa.nim_posto_forma_arma_nome_abreviado_subunidade }}</td>
+                                                <tr data-roster-person>
+                                                    <td>{{ item.pessoa.nim_posto_forma_arma_nome_abreviado }}</td>
                                                     <td class="roster-date">{% if item.data %}{{ item.data|date:'d/m/Y' }}{% else %}<span class="roster-never">Nunca</span>{% endif %}</td>
                                                     <td class="roster-detail-head roster-enrollment">{{ item.data_inscricao|date:'d/m/Y' }}</td>
                                                     <td class="roster-detail-head roster-status" {% if item.dispensa_atual %}title="Dispensa de escala{% if item.dispensa_atual.observacoes %} | Observações: {{ item.dispensa_atual.observacoes }}{% endif %}"{% elif item.situacao_atual %}title="Situação diária: {{ item.situacao_atual.situacao_diaria.situacao }}{% if item.situacao_atual.situacao_diaria.tipo %} | Tipo: {{ item.situacao_atual.situacao_diaria.tipo }}{% endif %}{% if item.situacao_atual.situacao_diaria.observacoes %} | Observações: {{ item.situacao_atual.situacao_diaria.observacoes }}{% endif %}{% if item.situacao_atual.observacoes %} | Observações individuais: {{ item.situacao_atual.observacoes }}{% endif %}"{% endif %}>{% if item.dispensa_atual %}<strong>Dispensa de escala</strong><br>{{ item.dispensa_atual.dispensa_data_inicio|date:'d/m/Y' }} — {{ item.dispensa_atual.dispensa_data_fim|date:'d/m/Y' }}{% elif item.situacao_atual %}
@@ -896,8 +981,8 @@
                                             </tr>
                                             </thead>
                                             <tbody>{% for item in ranking_escala_b %}
-                                                <tr>
-                                                    <td>{{ item.pessoa.nim_posto_forma_arma_nome_abreviado_subunidade }}</td>
+                                                <tr data-roster-person>
+                                                    <td>{{ item.pessoa.nim_posto_forma_arma_nome_abreviado }}</td>
                                                     <td class="roster-date">{% if item.data %}{{ item.data|date:'d/m/Y' }}{% else %}<span class="roster-never">Nunca</span>{% endif %}</td>
                                                     <td class="roster-detail-head roster-enrollment">{{ item.data_inscricao|date:'d/m/Y' }}</td>
                                                     <td class="roster-detail-head roster-status" {% if item.dispensa_atual %}title="Dispensa de escala{% if item.dispensa_atual.observacoes %} | Observações: {{ item.dispensa_atual.observacoes }}{% endif %}"{% elif item.situacao_atual %}title="Situação diária: {{ item.situacao_atual.situacao_diaria.situacao }}{% if item.situacao_atual.situacao_diaria.tipo %} | Tipo: {{ item.situacao_atual.situacao_diaria.tipo }}{% endif %}{% if item.situacao_atual.situacao_diaria.observacoes %} | Observações: {{ item.situacao_atual.situacao_diaria.observacoes }}{% endif %}{% if item.situacao_atual.observacoes %} | Observações individuais: {{ item.situacao_atual.observacoes }}{% endif %}"{% endif %}>{% if item.dispensa_atual %}<strong>Dispensa de escala</strong><br>{{ item.dispensa_atual.dispensa_data_inicio|date:'d/m/Y' }} — {{ item.dispensa_atual.dispensa_data_fim|date:'d/m/Y' }}{% elif item.situacao_atual %}
@@ -970,7 +1055,7 @@
                                 <select class="trade-form-control js-trade-person" id="tradeSubstituto" name="interveniente_substituto" required>
                                     <option value="">— Selecionar pessoa —</option>
                                     {% for pessoa in pessoas %}
-                                        <option value="{{ pessoa.id }}">{{ pessoa.nim_posto_forma_arma_nome_abreviado_subunidade }}</option>{% endfor %}
+                                        <option value="{{ pessoa.id }}">{{ pessoa.nim_posto_forma_arma_nome_abreviado }}</option>{% endfor %}
                                 </select>
                             </div>
                         </div>
@@ -1035,17 +1120,34 @@
             });
         });
 
+        var selectPessoasTroca = document.getElementById('tradeSubstituto');
+        var opcoesPessoasTroca = Array.prototype.slice.call(
+            selectPessoasTroca ? selectPessoasTroca.options : []
+        ).map(function (option) {
+            return {value: option.value, text: option.text};
+        });
+
         function filtrarPessoasTroca(button, selecionado) {
             var permitidos = new Set((button.dataset.pessoas || '').split(',').filter(Boolean));
+            var origem = String(button.dataset.origemId || '');
             var select = document.getElementById('tradeSubstituto');
-            Array.from(select.options).forEach(function (option) {
-                if (!option.value) return;
-                var permitido = permitidos.has(option.value) || option.value === String(selecionado || '');
-                option.disabled = !permitido;
-                option.hidden = !permitido;
+            if (!select) return;
+            var valorSelecionado = String(selecionado || '');
+            select.innerHTML = '';
+            opcoesPessoasTroca.forEach(function (dados) {
+                if (dados.value && (
+                    !permitidos.has(dados.value) || dados.value === origem
+                )) return;
+                var option = new Option(
+                    dados.text,
+                    dados.value,
+                    false,
+                    dados.value === valorSelecionado
+                );
+                select.add(option);
             });
             if (window.jQuery && jQuery.fn.select2) {
-                jQuery(select).trigger('change.select2');
+                jQuery(select).trigger('change');
             }
         }
 
@@ -1084,6 +1186,45 @@
                 document.getElementById('tradeDeleteForm').submit();
             });
         });
+
+        (function () {
+            var input = document.getElementById('rosterQuickSearch');
+            if (!input) return;
+            var contador = document.getElementById('rosterSearchCount');
+            var vazio = document.getElementById('rosterSearchEmpty');
+            var linhas = Array.prototype.slice.call(
+                document.querySelectorAll('#scaleRosterModal tr[data-roster-person]')
+            );
+
+            function normalizar(valor) {
+                return (valor || '').toString().toLowerCase().normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '');
+            }
+
+            function filtrarEfetivo() {
+                var termo = normalizar(input.value.trim());
+                var total = 0;
+                linhas.forEach(function (linha) {
+                    var visivel = !termo || normalizar(
+                        linha.innerText || linha.textContent
+                    ).indexOf(termo) !== -1;
+                    linha.style.display = visivel ? '' : 'none';
+                    if (visivel) total += 1;
+                });
+                contador.textContent = termo ? total + ' resultado(s)' : '';
+                vazio.style.display = termo && total === 0 ? 'block' : 'none';
+            }
+
+            input.addEventListener('input', filtrarEfetivo);
+            input.addEventListener('keydown', function (evento) {
+                if (evento.key === 'Enter') evento.preventDefault();
+            });
+            if (window.jQuery) {
+                jQuery('#scaleRosterModal').on('shown.bs.modal', function () {
+                    input.focus();
+                });
+            }
+        })();
 
         (function () {
             var input = document.getElementById('forecastQuickSearch');

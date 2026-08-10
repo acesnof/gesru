@@ -353,6 +353,25 @@ class MotorPrevisao:
                         troca.previsao = destino
             destinos_usados.add(destino.pk)
             cadeias_posicionadas.append((destino, cadeia))
+        cadeias_posicionadas.sort(key=lambda item: (
+            item[0].data_servico, item[0].indice,
+        ))
+
+        def reserva_para(linha, preferido_id, executor_id):
+            """Prefere o titular nominal; usa a reserva normal se estiver impedido."""
+            ids_disponiveis = {p.pk for p in self.elegiveis(linha.data_servico)}
+            if preferido_id in ids_disponiveis and preferido_id != executor_id:
+                return preferido_id
+            tipo_linha = tipo_dia(linha.data_servico, self.feriados)
+            for seguinte in linhas:
+                if seguinte.data_servico <= linha.data_servico:
+                    continue
+                if tipo_dia(seguinte.data_servico, self.feriados) != tipo_linha:
+                    continue
+                candidato_id = seguinte.efetivo_id
+                if candidato_id and candidato_id != executor_id and candidato_id in ids_disponiveis:
+                    return candidato_id
+            return None
 
         # Primeiro fixa o resultado final de cada cadeia no serviço de origem.
         for linha, cadeia in cadeias_posicionadas:
@@ -361,7 +380,13 @@ class MotorPrevisao:
             ultimo = cadeia[-1]
             linha.pt_pd = 'PT'
             linha.efetivo_pt_pd_id = ultimo.interveniente_substituto_id
-            linha.reserva_id = ultimo.interveniente_origem_id
+            # Na origem, o titular nominal mantém-se como reserva mesmo quando
+            # a troca tem vários elos (A PT B PT C).
+            linha.reserva_id = reserva_para(
+                linha,
+                cadeia[0].titular_servico_id,
+                ultimo.interveniente_substituto_id,
+            )
             linha.save(update_fields=['pt_pd', 'efetivo_pt_pd', 'reserva', 'atualizado_em'])
 
         # Cada elo cria a respetiva destroca na próxima nomeação do substituto.
@@ -374,16 +399,35 @@ class MotorPrevisao:
                     and linha.data_servico > linha_origem.data_servico
                     and linha.efetivo_id == troca.interveniente_substituto_id
                     and linha.pk not in pd_usadas
-                    and troca.interveniente_origem_id in {p.pk for p in self.elegiveis(linha.data_servico)}
                 ]
                 if not candidatos:
                     continue
                 destino = candidatos[0]
+                cadeia_destino = cadeias.get(destino.pk, [])
+                if cadeia_destino:
+                    # Uma troca feita sobre uma PD começa em quem executaria
+                    # essa PD, nunca no titular nominal da linha.
+                    origem_cadeia_id = troca.interveniente_origem_id
+                    for elo_destino in cadeia_destino:
+                        if elo_destino.interveniente_origem_id != origem_cadeia_id:
+                            elo_destino.interveniente_origem_id = origem_cadeia_id
+                            elo_destino.save(update_fields=[
+                                'interveniente_origem', 'atualizado_em',
+                            ])
+                        origem_cadeia_id = elo_destino.interveniente_substituto_id
+                executor_id = (
+                    cadeia_destino[-1].interveniente_substituto_id
+                    if cadeia_destino else troca.interveniente_origem_id
+                )
                 destino.pt_pd = 'PD'
-                destino.efetivo_pt_pd_id = troca.interveniente_origem_id
+                destino.efetivo_pt_pd_id = executor_id
                 # Na PD executa o interveniente original; o substituto, que é o
                 # outro interveniente da troca, fica como reserva.
-                destino.reserva_id = troca.interveniente_substituto_id
+                destino.reserva_id = reserva_para(
+                    destino,
+                    destino.efetivo_id,
+                    executor_id,
+                )
                 destino.save(update_fields=['pt_pd', 'efetivo_pt_pd', 'reserva', 'atualizado_em'])
                 pd_usadas.add(destino.pk)
 

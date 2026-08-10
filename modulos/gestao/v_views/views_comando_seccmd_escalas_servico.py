@@ -1681,16 +1681,28 @@ def comando_secrcmd_gestao_escalas_servico_previsao(request):
                         validado=False, efetivo__isnull=False,
                     )
                     cadeia = list(previsao.trocas.order_by('ordem'))
-                    origem_id = cadeia[-1].interveniente_substituto_id if cadeia else previsao.efetivo_id
+                    origem_id = (
+                        cadeia[-1].interveniente_substituto_id
+                        if cadeia else (
+                            previsao.efetivo_pt_pd_id
+                            if previsao.pt_pd in ('PT', 'PD') and previsao.efetivo_pt_pd_id
+                            else previsao.efetivo_id
+                        )
+                    )
                     try:
                         substituto_id = int(request.POST.get('interveniente_substituto'))
                     except (TypeError, ValueError):
                         substituto_id = None
-                    ids_disponiveis = {p.pk for p in motor.elegiveis(previsao.data_servico)}
-                    if substituto_id not in ids_disponiveis or substituto_id == origem_id:
-                        messages.error(request, 'A pessoa escolhida para a troca não está disponível ou coincide com o interveniente atual.')
+                    ids_intervenientes = {
+                        pessoa.pk for pessoa in motor.pessoas_inscritas(previsao.data_servico)
+                    }
+                    if substituto_id not in ids_intervenientes or substituto_id == origem_id:
+                        messages.error(
+                            request,
+                            'A troca não foi gravada: escolha outro militar da escala.'
+                        )
                         return voltar_previsao()
-                    PessoaVinculadaEscalasServicoPrevisaoTroca.objects.create(
+                    nova_troca = PessoaVinculadaEscalasServicoPrevisaoTroca.objects.create(
                         previsao=previsao,
                         escala_servico=escala,
                         titular_servico_id=previsao.efetivo_id,
@@ -1700,7 +1712,10 @@ def comando_secrcmd_gestao_escalas_servico_previsao(request):
                         data_submissao=ler_data(request.POST.get('data_submissao'), hoje),
                         observacoes=request.POST.get('observacoes', '').strip(),
                     )
-                    messages.success(request, 'Troca adicionada e previsão atualizada.')
+                    messages.success(
+                        request,
+                        'Troca {} gravada e previsão atualizada.'.format(nova_troca.ordem)
+                    )
 
                 else:
                     troca = get_object_or_404(
@@ -1709,7 +1724,47 @@ def comando_secrcmd_gestao_escalas_servico_previsao(request):
                         previsao__validado=False,
                     )
                     previsao = troca.previsao
+                    cadeia_anterior = list(previsao.trocas.order_by('ordem'))
+                    origem_base_id = cadeia_anterior[0].interveniente_origem_id
                     if acao == 'apagar_troca':
+                        ultima_troca = cadeia_anterior[-1]
+                        if troca.pk != ultima_troca.pk:
+                            messages.error(
+                                request,
+                                'As trocas têm de ser apagadas pela ordem inversa. '
+                                'Apague primeiro a troca {}.'.format(ultima_troca.ordem)
+                            )
+                            return voltar_previsao()
+
+                        # Limpa já a PD criada por este elo. Isto também cobre
+                        # linhas nominais alteradas manualmente, que o motor não
+                        # deve limpar de forma indiscriminada.
+                        pd_da_troca = PessoaVinculadaEscalasServicoPrevisao.objects.filter(
+                            escala_servico=escala,
+                            validado=False,
+                            data_servico__gt=previsao.data_servico,
+                            efetivo_id=troca.interveniente_substituto_id,
+                            pt_pd='PD',
+                            efetivo_pt_pd_id=troca.interveniente_origem_id,
+                        ).order_by('data_servico', 'indice').first()
+                        if pd_da_troca:
+                            pd_da_troca.pt_pd = ''
+                            pd_da_troca.efetivo_pt_pd = None
+                            pd_da_troca.reserva = None
+                            pd_da_troca.save(update_fields=[
+                                'pt_pd', 'efetivo_pt_pd', 'reserva', 'atualizado_em',
+                            ])
+
+                        # Sem mais elos, a linha de origem volta ao seu estado
+                        # nominal antes de as eventuais PD anteriores serem
+                        # novamente materializadas pelo recálculo.
+                        if len(cadeia_anterior) == 1:
+                            previsao.pt_pd = ''
+                            previsao.efetivo_pt_pd = None
+                            previsao.reserva = None
+                            previsao.save(update_fields=[
+                                'pt_pd', 'efetivo_pt_pd', 'reserva', 'atualizado_em',
+                            ])
                         troca.delete()
                         messages.success(request, 'Troca removida e previsão reposta.')
                     else:
@@ -1717,9 +1772,11 @@ def comando_secrcmd_gestao_escalas_servico_previsao(request):
                             substituto_id = int(request.POST.get('interveniente_substituto'))
                         except (TypeError, ValueError):
                             substituto_id = None
-                        ids_disponiveis = {p.pk for p in motor.elegiveis(previsao.data_servico)}
-                        if substituto_id not in ids_disponiveis or substituto_id == troca.interveniente_origem_id:
-                            messages.error(request, 'A pessoa escolhida não está disponível para esta troca.')
+                        ids_intervenientes = {
+                            pessoa.pk for pessoa in motor.pessoas_inscritas(previsao.data_servico)
+                        }
+                        if substituto_id not in ids_intervenientes or substituto_id == troca.interveniente_origem_id:
+                            messages.error(request, 'Escolha outro militar da escala para esta troca.')
                             return voltar_previsao()
                         troca.interveniente_substituto_id = substituto_id
                         troca.data_submissao = ler_data(request.POST.get('data_submissao'), troca.data_submissao)
@@ -1729,7 +1786,9 @@ def comando_secrcmd_gestao_escalas_servico_previsao(request):
 
                 # Reconstitui a cadeia depois de editar ou apagar um elo.
                 cadeia_atual = list(previsao.trocas.order_by('ordem'))
-                origem_id = previsao.efetivo_id
+                if acao == 'adicionar_troca':
+                    origem_base_id = cadeia_atual[0].interveniente_origem_id
+                origem_id = origem_base_id
                 for ordem, item_troca in enumerate(cadeia_atual, 1):
                     item_troca.ordem = ordem
                     item_troca.titular_servico_id = previsao.efetivo_id
@@ -1954,27 +2013,67 @@ def comando_secrcmd_gestao_escalas_servico_previsao(request):
             ranking_escala_b = construir_ranking('B')
         for dia in dias_servico:
             linhas_dia = []
+            pessoas_dia = motor.pessoas_inscritas(dia)
+            ids_intervenientes_troca = {pessoa.pk for pessoa in pessoas_dia}
             for indice in range(1, (escala.total_efetivo or 0) + 1):
                 linha = existentes.get((dia, indice))
                 trocas_linha = list(linha.trocas.all()) if linha else []
                 ator_atual = (
                     trocas_linha[-1].interveniente_substituto
-                    if trocas_linha else (linha.efetivo if linha else None)
+                    if trocas_linha else (
+                        linha.efetivo_pt_pd
+                        if linha and linha.pt_pd in ('PT', 'PD') and linha.efetivo_pt_pd_id
+                        else (linha.efetivo if linha else None)
+                    )
                 )
                 linhas_dia.append({
                     'indice': indice,
                     'registo': linha,
                     'trocas': trocas_linha,
                     'ator_atual': ator_atual,
+                    'ids_intervenientes_troca': ids_intervenientes_troca,
+                    'destroca_atores': [],
                 })
             linhas_tabela.append({
                 'dia': dia,
                 'tipo': tipo_dia(dia, motor.feriados),
                 'feriado': dia in motor.feriados,
-                'pessoas': motor.pessoas_inscritas(dia),
+                'pessoas': pessoas_dia,
                 'linhas': linhas_dia,
                 'validado': bool(linhas_dia) and all(x['registo'] and x['registo'].validado for x in linhas_dia),
             })
+
+        # Identifica o elo que materializou cada PD para apresentar toda a
+        # dívida quando a troca de origem também ocorreu sobre uma PD.
+        trocas_por_destroca = {}
+        for troca in PessoaVinculadaEscalasServicoPrevisaoTroca.objects.filter(
+            escala_servico=escala,
+        ).select_related(
+            'previsao', 'titular_servico', 'interveniente_origem',
+        ).order_by('previsao__data_servico', 'ordem'):
+            chave = (troca.interveniente_substituto_id, troca.interveniente_origem_id)
+            trocas_por_destroca.setdefault(chave, []).append(troca)
+
+        for dia_tabela in linhas_tabela:
+            for item in dia_tabela['linhas']:
+                linha = item['registo']
+                if not linha or linha.pt_pd != 'PD' or not linha.efetivo_pt_pd_id:
+                    continue
+                candidatas = [
+                    troca for troca in trocas_por_destroca.get(
+                        (linha.efetivo_id, linha.efetivo_pt_pd_id), []
+                    )
+                    if troca.previsao.data_servico < linha.data_servico
+                ]
+                if not candidatas:
+                    item['destroca_atores'] = [linha.efetivo_pt_pd]
+                    continue
+                responsavel = candidatas[-1]
+                item['destroca_atores'] = (
+                    [responsavel.titular_servico, responsavel.interveniente_origem]
+                    if responsavel.previsao.pt_pd == 'PD'
+                    else [responsavel.interveniente_origem]
+                )
 
     context = {
         'escalas': escalas,
