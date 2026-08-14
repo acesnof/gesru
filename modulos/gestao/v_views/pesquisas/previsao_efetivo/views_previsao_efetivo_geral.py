@@ -5,6 +5,10 @@ from modulos.gestao.decorators import *
 from django.db.models import Q
 from django.utils import timezone
 from modulos.administracao.models import PostosCategoriasCivisFiltros, CategoriasMilitares
+from modulos.pessoas.vinculadas.models import (
+    PessoaVinculadaEscalasServico,
+    PessoaVinculadaEscalasServicoDispensas,
+)
 from datetime import date, timedelta
 import calendar
 
@@ -602,7 +606,8 @@ def preencher_dados_previsao_geral(
         marcar_dia_inicio_ao_fim_do_dia=False,
         mostrar_horas_reais_no_title=False,
         marcar_intervalo_inclusivo=False,
-        incluir_situacoes_servico=False):
+        incluir_situacoes_servico=False,
+        marcar_dia_anterior_antes_das_0930=False):
     """
     Preenche os dados da tabela da Pesquisa Geral.
 
@@ -654,6 +659,12 @@ def preencher_dados_previsao_geral(
             inicio = inicio_data_hora.date()
             fim_real = fim_data_hora.date()
             mesmo_dia = inicio == fim_real
+            inicio_marcacao = inicio
+            if (
+                    marcar_dia_anterior_antes_das_0930 and
+                    (inicio_data_hora.hour, inicio_data_hora.minute) < (9, 30)
+            ):
+                inicio_marcacao -= timedelta(days=1)
 
             if mesmo_dia:
                 fim_title = fim_real
@@ -729,7 +740,7 @@ def preencher_dados_previsao_geral(
             for dia in dias:
                 marcar_dia = False
 
-                if marcar_intervalo_inclusivo and inicio <= dia <= fim_real:
+                if marcar_intervalo_inclusivo and inicio_marcacao <= dia <= fim_real:
                     marcar_dia = True
                 elif inicio == dia:
                     if mesmo_dia:
@@ -742,7 +753,7 @@ def preencher_dados_previsao_geral(
                 if marcar_dia and dia not in dados[pessoa]:
                     dados[pessoa].append(dia)
 
-                if inicio <= dia <= fim_real:
+                if inicio_marcacao <= dia <= fim_real:
                     novo_periodo = {
                         "inicio_ajustado": inicio_title,
                         "fim_ajustado": fim_title,
@@ -990,7 +1001,9 @@ def previsao_efetivo_geral_servico_imprimir(
         marcar_dia_inicio_ao_fim_do_dia=False,
         mostrar_horas_reais_no_title=False,
         marcar_intervalo_inclusivo=False,
-        incluir_situacoes_servico=False):
+        incluir_situacoes_servico=False,
+        marcar_dia_anterior_antes_das_0930=False,
+        incluir_dispensas_escala=False):
     """
     Base comum para:
     - Pesquisa Geral - Serviço Interno;
@@ -1086,7 +1099,56 @@ def previsao_efetivo_geral_servico_imprimir(
         mostrar_horas_reais_no_title=mostrar_horas_reais_no_title,
         marcar_intervalo_inclusivo=marcar_intervalo_inclusivo,
         incluir_situacoes_servico=incluir_situacoes_servico,
+        marcar_dia_anterior_antes_das_0930=marcar_dia_anterior_antes_das_0930,
     )
+
+    if incluir_dispensas_escala and vinculacoes:
+        vinculos_por_id = {vinculo.pk: vinculo for vinculo in vinculacoes}
+        dispensas = (
+            PessoaVinculadaEscalasServicoDispensas.objects
+            .filter(
+                escalamento_id__in=vinculos_por_id,
+                dispensa_data_inicio__lte=contexto["data_fim_filtro"],
+                dispensa_data_fim__gte=contexto["data_inicio_filtro"],
+            )
+            .select_related("escalamento", "escalamento__pessoa_vinculada")
+            .order_by("dispensa_data_inicio", "dispensa_data_fim")
+        )
+        dias_visiveis = set(contexto["dias"])
+        for dispensa in dispensas:
+            vinculo = vinculos_por_id[dispensa.escalamento_id]
+            pessoa = vinculo.pessoa_vinculada.user
+            if pessoa not in dados:
+                continue
+
+            inicio_dispensa = dispensa.dispensa_data_inicio
+            fim_dispensa = dispensa.dispensa_data_fim
+            dia = max(inicio_dispensa, contexto["data_inicio_filtro"])
+            ultimo_dia = min(fim_dispensa, contexto["data_fim_filtro"])
+            title_periodo = (
+                "Dispensa de escala - De "
+                f"{inicio_dispensa.strftime('%d/%m/%Y')} até "
+                f"{fim_dispensa.strftime('%d/%m/%Y')}"
+            )
+            while dia <= ultimo_dia:
+                if dia in dias_visiveis:
+                    if dia not in dados[pessoa]:
+                        dados[pessoa].append(dia)
+                    # A dispensa tem prioridade sobre qualquer situação diária.
+                    periodos_por_dia[pessoa][dia] = {
+                        "inicio_ajustado": inicio_dispensa,
+                        "fim_ajustado": fim_dispensa,
+                        "codigo": "",
+                        "tipo": "Dispensa de escala",
+                        "tipo_licenca": "Dispensa de escala",
+                        "title_periodo": title_periodo,
+                        "classe_css": "dispensa-escala",
+                        "abreviatura": "",
+                        "e_servico": False,
+                        "mesmo_dia": inicio_dispensa == fim_dispensa,
+                        "prioridade_title": 100,
+                    }
+                dia += timedelta(days=1)
 
     tem_filtros_base = bool(escala_selecionada and len(contexto["meses_selecionados"]) <= 2)
 

@@ -55,6 +55,8 @@ def _comando_secrcmd_previsao_efetivo_geral_servico(
         mostrar_horas_reais_no_title=True,
         marcar_intervalo_inclusivo=True,
         incluir_situacoes_servico=True,
+        marcar_dia_anterior_antes_das_0930=True,
+        incluir_dispensas_escala=True,
     )
 
 
@@ -65,7 +67,7 @@ def comando_secrcmd_previsao_efetivo_geral_servico_interno(request):
         request,
         "Serviço Interno",
         "servico_interno",
-        "Previsão do Efetivo - Serviço Interno",
+        "Previsão para as Escalas Serviço - Serviço Interno",
     )
 
 
@@ -76,7 +78,7 @@ def comando_secrcmd_previsao_efetivo_geral_servico_externo(request):
         request,
         "Serviço Exterior",
         "servico_externo",
-        "Previsão do Efetivo - Serviço Externo",
+        "Previsão para as Escalas Serviço - Serviço Externo",
     )
 
 
