@@ -2953,6 +2953,24 @@ def em_sois_parqueamento_exportar_excel(request):
     return response
 
 
+def _primeiro_ultimo_nome(nome):
+    partes = (nome or "").split()
+    if len(partes) < 2:
+        return " ".join(partes)
+    return f"{partes[0]} {partes[-1]}"
+
+
+def _viaturas_selecionadas(pedido):
+    viaturas = []
+    for numero in range(1, 6):
+        if getattr(pedido, f"imp_viatura_{numero}_matricula", False):
+            viaturas.append({
+                "marca": getattr(pedido, f"viatura_{numero}_marca", ""),
+                "matricula": getattr(pedido, f"viatura_{numero}_matricula", ""),
+            })
+    return viaturas
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_sois_sarg_ois, login_url='/acesso_negado/')
 def em_sois_pedido_parqueamento_vinculado_imprimir(request, pk=None, pkk=None):
@@ -2977,6 +2995,8 @@ def em_sois_pedido_parqueamento_vinculado_imprimir(request, pk=None, pkk=None):
         "pedido": pedido,
         "pessoa_vinculada": pessoa_vinculada,
         "hoje": hoje,
+        "nome_distico": _primeiro_ultimo_nome(pessoa_vinculada.nome),
+        "viaturas_selecionadas": _viaturas_selecionadas(pedido),
         "form": form,
     }
 
@@ -3088,6 +3108,8 @@ def em_sois_pedido_parqueamento_nao_vinculado_imprimir(
         "pedido": pedido,
         "pessoa_nao_vinculada": pessoa_nao_vinculada,
         "hoje": hoje,
+        "nome_distico": _primeiro_ultimo_nome(pessoa_nao_vinculada.nome),
+        "viaturas_selecionadas": _viaturas_selecionadas(pedido),
         "form": form,
         "cartao_inem": cartao_inem,
         "cor_cartao": cor_cartao,

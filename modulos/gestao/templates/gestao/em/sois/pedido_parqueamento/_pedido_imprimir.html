@@ -1,0 +1,336 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Requerimento de Estacionamento de Viatura Própria - {% if vinculado %}{{ pedido.user_interno.username }} {{ pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura|upper }}{% else %}{{ pedido.user_externo.nim }} {{ pedido.user_externo.posto_categoria_civil.abreviatura|upper }}{% endif %} {{ nome_distico }}</title>
+    {% include 'css.html' %}
+    <style>
+        @page { size: A4 portrait; margin: 15mm; }
+        * { box-sizing: border-box; }
+        html, body { min-height: 100%; }
+        body {
+            margin: 0;
+            padding: 74px 0 30px;
+            color: #000;
+            background: #e7eaec;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        .print-toolbar {
+            position: fixed;
+            inset: 0 0 auto;
+            z-index: 1050;
+            min-height: 58px;
+            padding: 10px 18px;
+            color: #fff;
+            background: linear-gradient(135deg, #2f4050, #1c84c6);
+            border-bottom: 4px solid #1c84c6;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+        }
+        .print-toolbar-inner {
+            min-height: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .print-toolbar-title, .print-toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .print-toolbar-options { min-width: 0; flex: 1 1 auto; }
+        .print-toolbar-form { margin: 0; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .print-toolbar-label { margin: 0 4px 0 0; color: #fff; font-size: 10px; font-weight: 900; text-transform: uppercase; white-space: nowrap; }
+        .print-toolbar-checks { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 7px; }
+        .print-check { min-height: 30px; margin: 0; padding: 0 9px; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.34); font-size: 10px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .print-check input { width: 15px; height: 15px; margin: 0; }
+        .print-toolbar-icon {
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, .15);
+            border: 1px solid rgba(255, 255, 255, .38);
+        }
+        .print-toolbar h2 {
+            margin: 0;
+            color: #fff;
+            font-size: 15px;
+            font-weight: 900;
+            text-transform: uppercase;
+        }
+        .print-toolbar small {
+            display: block;
+            margin-top: 3px;
+            font-size: 10px;
+            font-weight: 700;
+        }
+        .print-btn {
+            min-height: 32px;
+            padding: 0 12px;
+            color: #fff !important;
+            border: 1px solid transparent;
+            border-radius: 0 !important;
+            font-size: 11px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+        .print-btn-print { background: #2eb395; border-color: #24977d; }
+        .print-btn-update { background: #1c84c6; border-color: #176fa7; }
+        .print-btn-close { width: 34px; padding: 0; background: #ed5565; border-color: #d94452; }
+        .print-page {
+            width: 210mm;
+            height: 297mm;
+            margin: 0 auto 18px;
+            padding: 15mm;
+            background: #fff;
+            border: 0;
+            outline: 1px solid #b8bec5;
+            box-shadow: 0 8px 28px rgba(47, 64, 80, .18);
+        }
+        .request-page { position: relative; padding: 15mm; font-family: Arial, Helvetica, sans-serif; font-size: 11.04pt; line-height: 1.22; }
+        .annex-footer {
+            position: absolute;
+            right: 15mm;
+            bottom: 15mm;
+            left: 15mm;
+            font-size: 8.04pt;
+            font-weight: 400;
+            text-decoration: underline;
+        }
+        .unit-heading {
+            margin: 0 0 14.8mm;
+            padding-top: 12.5mm;
+            font-size: 11.04pt;
+            font-weight: 700;
+            text-align: center;
+        }
+        .request-title {
+            margin: 0 0 5.8mm;
+            font-size: 11.04pt;
+            font-weight: 700;
+            text-align: center;
+            text-transform: uppercase;
+        }
+        .request-intro { margin: 0 0 5.1mm; line-height: 1.23; text-align: justify; }
+        .request-text strong { font-weight: 700; }
+        .request-rules { margin: 0; padding: 0; list-style: none; }
+        .request-rules li { position: relative; margin: 0; padding: 0 0 0 10mm; line-height: 5.02mm; text-align: justify; }
+        .request-rules .rule-number { position: absolute; left: 0; font-weight: 700; }
+        .signature-block { position: relative; height: 31mm; margin-top: 11.4mm; }
+        .request-date { position: absolute; top: 0; left: -.8mm; }
+        .requester { position: absolute; top: -7.2mm; right: 15.5mm; width: 68mm; text-align: center; }
+        .signature-title { font-weight: 400; }
+        .signature-line { margin-top: 9.3mm; white-space: nowrap; letter-spacing: -.25pt; }
+        .signature-caption { margin-top: 1mm; font-size: 11.04pt; }
+        .dispatch {
+            margin: 0;
+            text-align: left;
+        }
+        .dispatch h2 { margin: 0 0 5.4mm; font-size: 11.04pt; font-weight: 700; }
+        .dispatch-options { margin: 0 0 10.8mm; font-weight: 700; }
+        .dispatch-options .second-option { margin-left: 15mm; }
+        .commander { width: 90mm; margin-right: auto; margin-left: auto; font-size: 9pt; text-align: center; }
+        .commander p { margin: 0 0 8mm; }
+        .commander strong { font-weight: 700; }
+        .checkbox { font-family: "Segoe UI Symbol", Arial, sans-serif; }
+        .distico-page {
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 30mm;
+        }
+        .distico {
+            width: 9cm;
+            height: 9cm;
+            padding: 3.6mm 3mm 2.4mm;
+            overflow: hidden;
+            color: #000;
+            border: .36mm solid #000;
+            display: flex;
+            flex-direction: column;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .distico--oficial { color: #fff; background: #ff0000; }
+        .distico--sargento { color: #fff; background: #4f6228; }
+        .distico--praca { background: #ffff00; }
+        .distico--restante { background: #b3a2c7; }
+        .distico-top { min-height: 27mm; display: flex; align-items: flex-start; justify-content: space-between; gap: 5mm; }
+        .distico-logo { width: 29.4mm; height: auto; object-fit: contain; }
+        .distico-matriculas { flex: 1; padding-top: 9mm; text-align: left; font-size: 17pt; font-weight: 900; line-height: .95; }
+        .distico-label { font-size: 12pt; font-weight: 900; line-height: 1; text-transform: uppercase; }
+        .distico-value { margin: .5mm 0 1.8mm; font-size: 18.5pt; font-weight: 900; line-height: 1; text-transform: uppercase; }
+        .distico-name { font-size: 17pt; white-space: nowrap; }
+        .distico-personal { margin: auto 0 1.3mm; font-size: 10.5pt; font-weight: 900; text-align: center; text-transform: uppercase; }
+        .distico-warning { margin: 0; font-size: 7.4pt; font-weight: 700; line-height: 1.08; text-align: center; }
+        .distico-warning-en { margin-top: .6mm; font-style: italic; }
+        .distico--muitas-matriculas .distico-matriculas { padding-top: 4mm; font-size: 12pt; line-height: .95; }
+        .distico--tres-matriculas .distico-matriculas > div:not(.distico-label) { font-size: 21px; }
+        @media (max-width: 1200px) {
+            body { padding-top: 118px; }
+            .print-toolbar-inner { align-items: flex-start; flex-wrap: wrap; }
+            .print-toolbar-options { order: 3; width: 100%; flex-basis: 100%; }
+            .print-toolbar-form { justify-content: flex-start; }
+        }
+        @media print {
+            html, body {
+                width: auto !important;
+                min-width: 0 !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: #fff;
+            }
+            main { width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; }
+            .print-toolbar { display: none !important; }
+            .print-page {
+                width: 180mm;
+                height: 267mm;
+                margin: 0;
+                outline: 0;
+                box-shadow: none;
+                break-after: page;
+                page-break-after: always;
+            }
+            .request-page { padding: 0; }
+            .request-page .annex-footer { right: 0; bottom: 0; left: 0; }
+            .print-page:last-child { break-after: auto; page-break-after: auto; }
+            .distico-page { padding-top: 15mm; }
+        }
+    </style>
+</head>
+<body>
+<div class="print-toolbar">
+    <div class="print-toolbar-inner">
+        <div class="print-toolbar-title">
+            <span class="print-toolbar-icon"><i class="fa fa-car"></i></span>
+            <div>
+                <h2>Requerimento de Estacionamento de Viatura Própria</h2>
+                <small>Pré-visualização das duas páginas para impressão.</small>
+            </div>
+        </div>
+        <div class="print-toolbar-options">
+            <form method="post" action="" enctype="multipart/form-data" class="print-toolbar-form">
+                {% csrf_token %}
+                <div class="d-none">
+                    {{ form.user_interno }}{{ form.user_externo }}{{ form.data }}{{ form.numero }}
+                    {{ form.frequencia_curso }}{{ form.frequencia_curso_data_inicio }}{{ form.frequencia_curso_data_fim }}
+                    {{ form.colocacao_unidade }}{{ form.diligencia }}{{ form.diligencia_data_inicio }}{{ form.diligencia_data_fim }}
+                    {{ form.outra_situacao }}{{ form.outra_situacao_descricao }}
+                    {{ form.viatura_1_marca }}{{ form.viatura_1_matricula }}
+                    {{ form.viatura_2_marca }}{{ form.viatura_2_matricula }}
+                    {{ form.viatura_3_marca }}{{ form.viatura_3_matricula }}
+                    {{ form.viatura_4_marca }}{{ form.viatura_4_matricula }}
+                    {{ form.viatura_5_marca }}{{ form.viatura_5_matricula }}
+                    {{ form.dua_livrete }}
+                    {{ form.infracao_1_data }}{{ form.infracao_1_observacoes }}
+                    {{ form.infracao_2_data }}{{ form.infracao_2_observacoes }}
+                    {{ form.infracao_3_data }}{{ form.infracao_3_observacoes }}
+                    {{ form.infracao_4_data }}{{ form.infracao_4_observacoes }}
+                    {{ form.infracao_5_data }}{{ form.infracao_5_observacoes }}
+                    {{ form.bloqueado }}{{ form.bloqueado_data_inicio }}{{ form.bloqueado_data_fim }}{{ form.bloqueado_observacoes }}
+                </div>
+                <span class="print-toolbar-label">Matrículas:</span>
+                <div class="print-toolbar-checks">
+                    {% if pedido.viatura_1_matricula %}<label class="print-check">{{ form.imp_viatura_1_matricula }} {{ pedido.viatura_1_matricula|upper }}</label>{% endif %}
+                    {% if pedido.viatura_2_matricula %}<label class="print-check">{{ form.imp_viatura_2_matricula }} {{ pedido.viatura_2_matricula|upper }}</label>{% endif %}
+                    {% if pedido.viatura_3_matricula %}<label class="print-check">{{ form.imp_viatura_3_matricula }} {{ pedido.viatura_3_matricula|upper }}</label>{% endif %}
+                    {% if pedido.viatura_4_matricula %}<label class="print-check">{{ form.imp_viatura_4_matricula }} {{ pedido.viatura_4_matricula|upper }}</label>{% endif %}
+                    {% if pedido.viatura_5_matricula %}<label class="print-check">{{ form.imp_viatura_5_matricula }} {{ pedido.viatura_5_matricula|upper }}</label>{% endif %}
+                </div>
+                <button type="submit" class="print-btn print-btn-update"><i class="fa fa-refresh"></i> Atualizar</button>
+            </form>
+        </div>
+        <div class="print-toolbar-actions">
+            <button type="button" class="print-btn print-btn-print" onclick="window.print();">
+                <i class="fa fa-print"></i> Imprimir
+            </button>
+            <button type="button" class="print-btn print-btn-close" onclick="window.close();" title="Fechar" aria-label="Fechar">
+                <i class="fa fa-times"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<main>
+    <section class="print-page request-page">
+        <p class="unit-heading">REGIMENTO DE TRANSMISSÕES</p>
+        <h1 class="request-title">Requerimento de Estacionamento de Viatura Própria</h1>
+
+        <p class="request-intro">
+            {% if vinculado %}
+                {% if pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura %}<strong>{{ pedido.user_interno.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura|upper }}</strong>, {% endif %}{% if pedido.user_interno.username %}<strong>{{ pedido.user_interno.username }}</strong>, {% endif %}{% if pedido.user_interno.pessoa_vinculada.nome %}<strong>{{ pedido.user_interno.pessoa_vinculada.nome }}</strong>, {% endif %}
+            {% else %}
+                {% if pedido.user_externo.posto_categoria_civil.abreviatura %}<strong>{{ pedido.user_externo.posto_categoria_civil.abreviatura|upper }}</strong>, {% endif %}{% if pedido.user_externo.nim %}<strong>{{ pedido.user_externo.nim }}</strong>, {% endif %}{% if pedido.user_externo.nome %}<strong>{{ pedido.user_externo.nome }}</strong>, {% endif %}
+            {% endif %}
+            solicita ao Exmo. Comandante do Regimento de Transmissões (RTm) autorização para o estacionamento na Unidade {% if viaturas_selecionadas|length > 1 %}das viaturas próprias{% else %}da viatura própria{% endif %}
+            {% for viatura in viaturas_selecionadas %}{% if not forloop.first %}; {% endif %}<strong>{{ viatura.marca|upper }}</strong> <strong>{{ viatura.matricula|upper }}</strong>{% endfor %}.
+        </p>
+        <ol class="request-rules">
+            <li><span class="rule-number">1.</span>Declaro que tenho conhecimento da NEP 09.01 - Circulação e Estacionamento de Viaturas no RTm.</li>
+            <li><span class="rule-number">2.</span>Comprometo-me a cumprir as normas de circulação, estacionamento e segurança em vigor na Unidade (NEP 09.01 - Circulação e Estacionamento de Viaturas no RTm).</li>
+            <li><span class="rule-number">3.</span>Reconheço que a autorização concedida constitui uma faculdade sujeita às necessidades de serviço, disponibilidade de espaço e imperativos de segurança militar, podendo ser suspensa ou cancelada por determinação do Comando.</li>
+            <li><span class="rule-number">4.</span>O extravio ou alteração da situação do seu titular/viatura deve ser prontamente comunicada à SOIS.</li>
+            <li><span class="rule-number">5.</span>O Exército não assume qualquer responsabilidade civil por danos causados a viaturas particulares estacionadas dentro de instalações militares (despacho de 30OUT01 da Sua Exa. o General CEME).</li>
+            <li><span class="rule-number">6.</span>O não cumprimento das regras enunciadas implica o cancelamento da autorização de estacionamento na Unidade.</li>
+        </ol>
+
+        <div class="signature-block">
+            <div class="request-date">Porto, {{ hoje|date:'d' }} de {{ hoje|date:'F' }} de {{ hoje|date:'Y' }}</div>
+            <div class="requester">
+                <div class="signature-title">O Requerente</div>
+                <div class="signature-line">__________________________________</div>
+                <div class="signature-caption">(Assinatura)</div>
+            </div>
+        </div>
+
+        <div class="dispatch">
+            <h2>DESPACHO</h2>
+            <p class="dispatch-options"><span class="checkbox">☐</span> Autorizado <span class="second-option"><span class="checkbox">☐</span> Não autorizado</span></p>
+            <div class="commander">
+                <p>Porto, ____ de __________________ de ______</p>
+                <p><strong>O COMANDANTE DO RTm</strong></p>
+                <p><strong>_______________</strong></p>
+                <p><strong>_______</strong></p>
+            </div>
+        </div>
+        <footer class="annex-footer">
+            ANEXO E (REQUERIMENTO DE ESTACIONAMENTO DE VIATURA PRÓPRIA) À NEP 09.01/E1
+        </footer>
+    </section>
+
+    <section class="print-page distico-page">
+        {% if vinculado %}
+            <article class="distico {% if viaturas_selecionadas|length > 2 %}distico--muitas-matriculas {% endif %}{% if viaturas_selecionadas|length == 3 %}distico--tres-matriculas {% endif %}{% if pedido.user_interno.pessoa_vinculada_identificacao.categoria_militar.extenso == 'Oficial' %}distico--oficial{% elif pedido.user_interno.pessoa_vinculada_identificacao.categoria_militar.extenso == 'Sargento' %}distico--sargento{% elif pedido.user_interno.pessoa_vinculada_identificacao.categoria_militar.extenso == 'Praça' %}distico--praca{% else %}distico--restante{% endif %}">
+        {% else %}
+            <article class="distico {% if viaturas_selecionadas|length > 2 %}distico--muitas-matriculas {% endif %}{% if viaturas_selecionadas|length == 3 %}distico--tres-matriculas {% endif %}{% if pedido.user_externo.categoria_militar.extenso == 'Oficial' %}distico--oficial{% elif pedido.user_externo.categoria_militar.extenso == 'Sargento' %}distico--sargento{% elif pedido.user_externo.categoria_militar.extenso == 'Praça' %}distico--praca{% else %}distico--restante{% endif %}">
+        {% endif %}
+            <div class="distico-top">
+                <img class="distico-logo" src="{% static 'img/logos/logo_exercito.png' %}" alt="Exército Português">
+                <div class="distico-matriculas">
+                    <div class="distico-label">Matrícula / <i>Plate</i></div>
+                    {% for viatura in viaturas_selecionadas %}<div>{{ viatura.matricula|upper }}</div>{% endfor %}
+                </div>
+            </div>
+            <div class="distico-label">NIM / <i>ID</i></div>
+            <div class="distico-value">{% if vinculado %}{{ pedido.user_interno.username }}{% else %}{{ pedido.user_externo.nim }}{% endif %}</div>
+            <div class="distico-label">Nome / <i>Name</i></div>
+            <div class="distico-value distico-name">{{ nome_distico|upper }}</div>
+            <div class="distico-personal">Pessoal e Intransmissível</div>
+            <p class="distico-warning">Solicita-se a quem encontrar este cartão que o entregue numa unidade militar ou força de segurança mais próxima ou comunicar para o telefone 214 988 901 ou 214 988 987.</p>
+            <p class="distico-warning distico-warning-en">Anyone who finds this card is requested to return it to the nearest military unit or police force, or to call 214 988 901 or 214 988 987.</p>
+        </article>
+    </section>
+</main>
+
+{% include 'js.html' %}
+</body>
+</html>
