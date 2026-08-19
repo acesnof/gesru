@@ -14919,3 +14919,74 @@ class PessoaVinculadaHorarioCivisPeriodo(models.Model):
 
 
 auditlog.register(PessoaVinculadaHorarioCivisPeriodo)
+
+
+class PessoaVinculadaPedidosAutorizacao(models.Model):
+    ESTADO_PENDENTE = 'pendente'
+    ESTADO_APROVADO = 'aprovado'
+    ESTADO_RECUSADO = 'recusado'
+    ESTADOS = (
+        (ESTADO_PENDENTE, 'Pendente'),
+        (ESTADO_APROVADO, 'Aprovado'),
+        (ESTADO_RECUSADO, 'Recusado'),
+    )
+
+    class Meta:
+        ordering = ['-data_hora_inicio']
+        verbose_name = 'Pessoa Vinculada - Pedido de Autorização'
+        verbose_name_plural = 'Dados Biográficos - Pedidos de Autorização'
+
+    quem_pede_autorizacao = models.ForeignKey(User, related_name='pessoa_vinculada_pedidos_autorizacao', on_delete=models.CASCADE)
+    tipo = models.ForeignKey(TiposPedidosAutorizacao, null=True, blank=False, verbose_name='Tipo de Autorização', on_delete=models.SET_NULL)
+    descricao = models.CharField(max_length=255, null=True, blank=False, verbose_name='Descrição')
+    data_hora_inicio = models.DateTimeField(null=True, blank=False, verbose_name='Data/Hora de Início')
+    data_hora_fim = models.DateTimeField(null=True, blank=False, verbose_name='Data/Hora de Fim')
+    quem_autoriza = models.ForeignKey(User, related_name='pessoa_vinculada_pedidos_autorizacao_quem_autoriza', on_delete=models.CASCADE)
+    criado_em = models.DateTimeField(default=timezone.now, editable=False, db_index=True,
+                                     verbose_name='Data/Hora do requerimento')
+    estado = models.CharField(max_length=12, choices=ESTADOS, default=ESTADO_PENDENTE, db_index=True,
+                              verbose_name='Estado')
+    decidido_por = models.ForeignKey(User, null=True, blank=True,
+                                     related_name='pessoa_vinculada_pedidos_autorizacao_decididos',
+                                     on_delete=models.PROTECT, verbose_name='Decidido por')
+    decidido_em = models.DateTimeField(null=True, blank=True, verbose_name='Data/Hora da decisão')
+    observacoes_decisao = models.CharField(max_length=500, null=True, blank=True,
+                                           verbose_name='Observações da decisão')
+
+    def clean(self):
+        super().clean()
+        if self.data_hora_inicio and self.data_hora_fim and self.data_hora_inicio >= self.data_hora_fim:
+            raise ValidationError('A data/hora de início tem de ser anterior à data/hora de fim.')
+
+    def save(self, *args, **kwargs):
+        # O conteúdo do pedido aprovado é imutável. Apenas a decisão pode ser revista
+        # explicitamente pelo fluxo próprio do aprovador.
+        alteracao_decisao = kwargs.pop('alteracao_decisao', False)
+        if self.pk:
+            anterior = type(self).objects.filter(pk=self.pk).first()
+            if anterior and anterior.estado == self.ESTADO_APROVADO and not alteracao_decisao:
+                raise ValidationError('Um pedido aprovado não pode ser alterado.')
+            if anterior and alteracao_decisao:
+                campos_pedido = (
+                    'quem_pede_autorizacao_id', 'tipo_id', 'descricao',
+                    'data_hora_inicio', 'data_hora_fim', 'quem_autoriza_id', 'criado_em',
+                )
+                if any(getattr(self, campo) != getattr(anterior, campo) for campo in campos_pedido):
+                    raise ValidationError('Ao rever uma decisão não é permitido alterar os dados do pedido.')
+        self.full_clean()
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if self.estado == self.ESTADO_APROVADO:
+            raise ValidationError('Um pedido aprovado não pode ser eliminado.')
+        return super().delete(*args, **kwargs)
+
+    @property
+    def pode_ser_alterado(self):
+        return self.estado == self.ESTADO_PENDENTE
+
+    def __str__(self):
+        return '{} - {} - {}'.format(self.quem_pede_autorizacao, self.tipo, self.descricao)
+
+
+auditlog.register(PessoaVinculadaPedidosAutorizacao)

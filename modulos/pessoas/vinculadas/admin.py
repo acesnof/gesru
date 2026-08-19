@@ -9,6 +9,7 @@ admin.site.register(PessoaVinculadaDescendentes)
 admin.site.register(PessoaVinculadaResidencia)
 admin.site.register(PessoaVinculadaContactos)
 admin.site.register(PessoaVinculadaFormacaoAcademica)
+admin.site.register(PessoaVinculadaPedidosAutorizacao)
 
 admin.site.register(PessoaVinculadaColocacaoGeral)
 admin.site.register(PessoaVinculadaImpedimentoFuncaoCargo)
@@ -81,7 +82,6 @@ admin.site.register(SOISRequisicaoMaterial)
 admin.site.register(SOISEntregaMaterial)
 admin.site.register(SOISCartoesMagneticos)
 
-
 # SECPESS
 
 admin.site.register(PessoaVinculadaCondecoracoesDescontosTempoMCE)
@@ -89,11 +89,9 @@ admin.site.register(PessoaVinculadaCondecoracoesMCE)
 admin.site.register(PessoaVinculadaCondecoracoesMedalhas)
 admin.site.register(PessoaVinculadaOferecimentoCursosFormacoes)
 
-
 # CADEIA COMANDO
 admin.site.register(CadeiaComando)
 admin.site.register(CadeiaComandoGestaoAusencias)
-
 
 admin.site.register(GuiasMarchaPedidoVAP)
 
@@ -102,7 +100,6 @@ admin.site.register(GuiasMarchaExternas)
 admin.site.register(GuiasMarchaExternasSinopses)
 admin.site.register(GuiasMarchaInternasSinopses)
 admin.site.register(SinopsesManuais)
-
 
 admin.site.register(PessoaVinculadaEscalasServico)
 admin.site.register(PessoaVinculadaEscalasServicoDispensas)
@@ -114,6 +111,3 @@ admin.site.register(PessoaVinculadaControloAtavioApresentacao)
 admin.site.register(PessoaVinculadaAlteracoesIndividuais)
 
 admin.site.register(PessoaVinculadaEscalasServicoPrevisao)
-
-
-

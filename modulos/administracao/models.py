@@ -1645,3 +1645,17 @@ class SeccaoGrupo(models.Model):
 
 
 auditlog.register(SeccaoGrupo)
+
+
+class TiposPedidosAutorizacao(models.Model):
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'Militar - Tipo de Pedido de Autorização'
+        verbose_name_plural = 'Militar - Tipos de Pedido de Autorização'
+
+    nome = models.CharField(max_length=255, null=True, blank=False, verbose_name='Nome')
+    ativa = models.BooleanField(default=True, verbose_name='Ativa')
+    controlo_saida_unidade = models.BooleanField(default=True, verbose_name='Controlo na Saída da Unidade')
+
+    def __str__(self):
+        return '{}'.format(self.nome)

@@ -8017,3 +8017,69 @@ PessoaVinculadaHorarioCivisPeriodoFormSet = inlineformset_factory(
     min_num=1,
     validate_min=True
 )
+
+
+class PessoaAutorizadoraChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return obj.nim_posto_forma_arma_nome
+
+
+class PessoaVinculadaPedidoAutorizacaoForm(forms.ModelForm):
+    quem_autoriza = PessoaAutorizadoraChoiceField(
+        queryset=PessoaVinculada.objects.none(),
+        label='Quem autoriza',
+        empty_label='Selecione a entidade responsável...',
+        widget=forms.Select(attrs={'class': 'form-control pa-autorizador-select-native'}),
+    )
+
+    class Meta:
+        model = PessoaVinculadaPedidosAutorizacao
+        fields = ['tipo', 'descricao', 'data_hora_inicio', 'data_hora_fim', 'quem_autoriza']
+        widgets = {
+            'tipo': forms.Select(attrs={'class': 'form-control'}),
+            'descricao': forms.Textarea(attrs={
+                'class': 'form-control',
+                'maxlength': 255,
+                'rows': 5,
+                'placeholder': 'Descreva de forma clara o motivo e o âmbito da autorização solicitada...',
+            }),
+            'data_hora_inicio': forms.DateTimeInput(
+                attrs={'class': 'form-control pa-datetimepicker', 'autocomplete': 'off'},
+                format='%d/%m/%Y %H:%M'),
+            'data_hora_fim': forms.DateTimeInput(
+                attrs={'class': 'form-control pa-datetimepicker', 'autocomplete': 'off'},
+                format='%d/%m/%Y %H:%M'),
+        }
+
+    def __init__(self, *args, **kwargs):
+        utilizador = kwargs.pop('utilizador', None)
+        super().__init__(*args, **kwargs)
+        self.fields['tipo'].queryset = TiposPedidosAutorizacao.objects.filter(ativa=True)
+        self.fields['quem_autoriza'].queryset = PessoaVinculada.objects.filter(
+            user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo',
+            user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+            conta_administrativa=False,
+        ).filter(
+            Q(user__pessoa_vinculada_identificacao__em_formacao__isnull=True) |
+            Q(user__pessoa_vinculada_identificacao__em_formacao=False)
+        ).select_related(
+            'user',
+            'user__pessoa_vinculada_identificacao',
+            'user__pessoa_vinculada_identificacao__posto_categoria_civil',
+            'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+            'user__pessoa_vinculada_colocacao',
+            'user__pessoa_vinculada_colocacao__subunidade',
+            'user__pessoa_vinculada_carreira_qualificacao',
+            'user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+        ).distinct().order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+        if self.instance and self.instance.pk and self.instance.quem_autoriza_id:
+            try:
+                self.initial['quem_autoriza'] = self.instance.quem_autoriza.pessoa_vinculada.pk
+            except PessoaVinculada.DoesNotExist:
+                pass
+        self.fields['data_hora_inicio'].input_formats = ['%d/%m/%Y %H:%M', '%Y-%m-%dT%H:%M']
+        self.fields['data_hora_fim'].input_formats = ['%d/%m/%Y %H:%M', '%Y-%m-%dT%H:%M']
+
+    def clean_quem_autoriza(self):
+        pessoa = self.cleaned_data['quem_autoriza']
+        return pessoa.user

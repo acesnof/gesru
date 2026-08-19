@@ -48,6 +48,13 @@ urlpatterns = [
     path('area_individual/gestao/guias_marcha/vap/<int:pkk>/imprimir/', views_ai.area_individual_gestao_guias_marcha_vap_imprimir, name='area_individual_gestao_guias_marcha_vap_imprimir'),
     path('area_individual/gestao/merito_dispensa/', views_ai.area_individual_gestao_merito_dispensa_individual, name='area_individual_gestao_merito_dispensa_individual'),
     path('area_individual/gestao/merito_dispensa/global/', views_ai.area_individual_gestao_merito_dispensa_individual_global, name='area_individual_gestao_merito_dispensa_individual_global'),
+
+    path('area_individual/gestao/pedidos_autorizacao/', views_ai.area_individual_gestao_pedidos_autorizacao, name='area_individual_gestao_pedidos_autorizacao'),
+    path('area_individual/gestao/pedidos_autorizacao/adicionar/', views_ai.area_individual_pedido_autorizacao_adicionar, name='area_individual_pedido_autorizacao_adicionar'),
+    path('area_individual/gestao/pedidos_autorizacao/<int:pk>/editar/', views_ai.area_individual_pedido_autorizacao_editar, name='area_individual_pedido_autorizacao_editar'),
+    path('area_individual/gestao/pedidos_autorizacao/<int:pk>/apagar/', views_ai.area_individual_pedido_autorizacao_apagar, name='area_individual_pedido_autorizacao_apagar'),
+    path('area_individual/gestao/pedidos_autorizacao/<int:pk>/decidir/', views_ai.area_individual_pedido_autorizacao_decidir, name='area_individual_pedido_autorizacao_decidir'),
+
     path('area_individual/perfil/', views_ai.area_individual_perfil, name='area_individual_perfil'),
     path('area_individual/perfil/alterar_password/', views_ai.area_individual_perfil_alterar_password, name='area_individual_perfil_alterar_password'),
 

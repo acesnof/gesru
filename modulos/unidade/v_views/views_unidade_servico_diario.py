@@ -1,11 +1,32 @@
+from io import BytesIO
+
+import openpyxl
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
 from django.contrib.auth.decorators import login_required
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
+from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 from modulos.administracao.models import EscalasServico, SeccaoGrupo
-from modulos.pessoas.vinculadas.models import PessoaVinculada
+from modulos.pessoas.vinculadas.models import PessoaVinculada, PessoaVinculadaPedidosAutorizacao
 from modulos.unidade.models import PASSARExpediente, ListaTelefonica
 from modulos.infoboard.v_views.visualizacao_views import get_infoboard_escalas_servico_context
+
+
+def _autorizacoes_saida_queryset(modo, agora):
+    autorizacoes = PessoaVinculadaPedidosAutorizacao.objects.filter(
+        estado=PessoaVinculadaPedidosAutorizacao.ESTADO_APROVADO,
+        tipo__controlo_saida_unidade=True,
+    ).select_related(
+        'tipo', 'quem_pede_autorizacao', 'quem_pede_autorizacao__pessoa_vinculada',
+        'decidido_por', 'decidido_por__pessoa_vinculada',
+    )
+    if modo == 'em_vigor':
+        autorizacoes = autorizacoes.filter(data_hora_inicio__lte=agora, data_hora_fim__gte=agora)
+    elif modo == 'futuras':
+        autorizacoes = autorizacoes.filter(data_hora_inicio__gt=agora)
+    return autorizacoes.order_by('data_hora_inicio')
 
 
 def _pessoa_vinculada_do_request(request):
@@ -153,6 +174,22 @@ def _contexto_dashboard_servico_diario(request):
 
     context.update(get_infoboard_escalas_servico_context())
 
+    agora = timezone.now()
+    modo_autorizacoes = request.GET.get('autorizacoes', 'em_vigor')
+    if modo_autorizacoes not in ('em_vigor', 'futuras', 'todas'):
+        modo_autorizacoes = 'em_vigor'
+    autorizacoes = _autorizacoes_saida_queryset(modo_autorizacoes, agora)
+    context.update({
+        'autorizacoes_saida': autorizacoes,
+        'modo_autorizacoes': modo_autorizacoes,
+        'total_autorizacoes_em_vigor': PessoaVinculadaPedidosAutorizacao.objects.filter(
+            estado=PessoaVinculadaPedidosAutorizacao.ESTADO_APROVADO,
+            tipo__controlo_saida_unidade=True,
+            data_hora_inicio__lte=agora,
+            data_hora_fim__gte=agora,
+        ).count(),
+    })
+
     return context
 
 
@@ -160,3 +197,81 @@ def _contexto_dashboard_servico_diario(request):
 def unidade_servico_diario_dashboard(request):
     context = _contexto_dashboard_servico_diario(request)
     return render(request, 'unidade/servico_diario/dashboard.html', context)
+
+
+@login_required(login_url="/login/")
+def unidade_servico_diario_autorizacoes_saida_excel(request):
+    agora = timezone.now()
+    modo = request.GET.get('autorizacoes', 'em_vigor')
+    if modo not in ('em_vigor', 'futuras', 'todas'):
+        modo = 'em_vigor'
+
+    autorizacoes = _autorizacoes_saida_queryset(modo, agora)
+    ids = [valor for valor in (request.GET.get('ids') or '').split(',') if valor.isdigit()]
+    pesquisa = (request.GET.get('pesquisa') or '').strip()
+    if 'ids' in request.GET:
+        autorizacoes = autorizacoes.filter(pk__in=ids)
+    elif pesquisa:
+        autorizacoes = autorizacoes.filter(
+            Q(tipo__nome__icontains=pesquisa)
+            | Q(descricao__icontains=pesquisa)
+            | Q(quem_pede_autorizacao__username__icontains=pesquisa)
+            | Q(quem_pede_autorizacao__first_name__icontains=pesquisa)
+            | Q(quem_pede_autorizacao__last_name__icontains=pesquisa)
+            | Q(decidido_por__username__icontains=pesquisa)
+            | Q(decidido_por__first_name__icontains=pesquisa)
+            | Q(decidido_por__last_name__icontains=pesquisa)
+        ).distinct()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = 'Autorizações Saída'
+    ws.sheet_view.showGridLines = False
+
+    titulo = f"Autorizações Saída no dia {timezone.localtime(agora).strftime('%d/%m/%Y às %Hh%M')}."
+    ws.merge_cells('A1:F1')
+    ws['A1'] = titulo
+    ws['A1'].font = Font(name='Arial', size=14, bold=True, color='FFFFFF')
+    ws['A1'].fill = PatternFill('solid', fgColor='2EB395')
+    ws['A1'].alignment = Alignment(horizontal='left', vertical='center')
+    ws.row_dimensions[1].height = 26
+
+    headers = ['Entidade', 'Tipo', 'Descrição', 'Início', 'Fim', 'Aprovado por']
+    for coluna, cabecalho in enumerate(headers, 1):
+        cell = ws.cell(row=3, column=coluna, value=cabecalho)
+        cell.font = Font(name='Arial', size=10, bold=True, color='FFFFFF')
+        cell.fill = PatternFill('solid', fgColor='2F4050')
+        cell.alignment = Alignment(horizontal='left', vertical='center')
+
+    for linha, autorizacao in enumerate(autorizacoes, 4):
+        requerente = getattr(autorizacao.quem_pede_autorizacao, 'pessoa_vinculada', None)
+        decisor = getattr(autorizacao.decidido_por, 'pessoa_vinculada', None)
+        valores = [
+            requerente.nim_posto_forma_arma_nome if requerente else str(autorizacao.quem_pede_autorizacao),
+            str(autorizacao.tipo),
+            autorizacao.descricao,
+            timezone.localtime(autorizacao.data_hora_inicio).strftime('%d/%m/%Y %H:%M'),
+            timezone.localtime(autorizacao.data_hora_fim).strftime('%d/%m/%Y %H:%M'),
+            decisor.nim_posto_forma_arma_nome if decisor else str(autorizacao.decidido_por or ''),
+        ]
+        for coluna, valor in enumerate(valores, 1):
+            cell = ws.cell(row=linha, column=coluna, value=valor)
+            cell.font = Font(name='Arial', size=10, color='2F4050')
+            cell.alignment = Alignment(horizontal='left', vertical='top', wrap_text=True)
+
+    larguras = [38, 25, 48, 19, 19, 38]
+    for coluna, largura in enumerate(larguras, 1):
+        ws.column_dimensions[get_column_letter(coluna)].width = largura
+    ws.freeze_panes = 'A4'
+    ws.auto_filter.ref = f'A3:F{max(ws.max_row, 3)}'
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+    nome = f"autorizacoes_saida_{timezone.localtime(agora).strftime('%Y%m%d_%H%M')}.xlsx"
+    response = HttpResponse(
+        output.getvalue(),
+        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    )
+    response['Content-Disposition'] = f'attachment; filename="{nome}"'
+    return response

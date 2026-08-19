@@ -1,5 +1,6 @@
 from django.contrib import messages
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, JsonResponse
+from django.db import transaction
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
 from django.contrib.auth import update_session_auth_hash
@@ -2048,3 +2049,111 @@ def area_individual_gestao_guias_marcha_vap_autorizacao_proprietario(request, pk
     }
 
     return render(request, 'gestao/ai/gestao/guias_marcha/vap/autorizacao_proprietario.html', context)
+
+
+@login_required(login_url="/login/")
+def area_individual_gestao_pedidos_autorizacao(request):
+    agora = timezone.now()
+    mostrar_todos = request.GET.get('todos') == '1'
+    meus = PessoaVinculadaPedidosAutorizacao.objects.filter(
+        quem_pede_autorizacao=request.user
+    ).select_related('tipo', 'quem_autoriza', 'quem_autoriza__pessoa_vinculada',
+                     'decidido_por', 'decidido_por__pessoa_vinculada')
+    if not mostrar_todos:
+        meus = meus.filter(data_hora_fim__gte=agora)
+
+    para_aprovacao = PessoaVinculadaPedidosAutorizacao.objects.filter(
+        quem_autoriza=request.user
+    ).select_related('tipo', 'quem_pede_autorizacao', 'quem_pede_autorizacao__pessoa_vinculada',
+                     'decidido_por', 'decidido_por__pessoa_vinculada')
+    if not mostrar_todos:
+        para_aprovacao = para_aprovacao.filter(data_hora_fim__gte=agora)
+
+    total_para_aprovacao = PessoaVinculadaPedidosAutorizacao.objects.filter(
+        quem_autoriza=request.user
+    ).count()
+    pendentes_aprovacao = PessoaVinculadaPedidosAutorizacao.objects.filter(
+        quem_autoriza=request.user,
+        estado=PessoaVinculadaPedidosAutorizacao.ESTADO_PENDENTE,
+    ).count()
+    context = {
+        'meus_pedidos': meus,
+        'total_meus_pedidos': meus.count(),
+        'pedidos_para_aprovacao': para_aprovacao,
+        'total_pedidos_para_aprovacao_visiveis': para_aprovacao.count(),
+        'mostrar_todos': mostrar_todos,
+        'tem_pedidos_para_aprovacao': total_para_aprovacao > 0,
+        'pendentes_aprovacao': pendentes_aprovacao,
+        'agora': agora,
+    }
+    return render(request, 'gestao/ai/gestao/pedidos_autorizacao/index.html', context)
+
+
+def _pedido_form_json(request, pedido=None):
+    form = PessoaVinculadaPedidoAutorizacaoForm(
+        request.POST or None, instance=pedido, utilizador=request.user)
+    if request.method == 'POST' and form.is_valid():
+        objeto = form.save(commit=False)
+        objeto.quem_pede_autorizacao = request.user
+        objeto.save()
+        return JsonResponse({'success': True})
+    html = render(request, 'gestao/ai/gestao/pedidos_autorizacao/_form.html', {
+        'form': form,
+        'pedido': pedido,
+    }).content.decode('utf-8')
+    return JsonResponse({
+        'success': request.method == 'GET',
+        'html': html,
+    })
+
+
+@login_required(login_url='/login/')
+def area_individual_pedido_autorizacao_adicionar(request):
+    return _pedido_form_json(request)
+
+
+@login_required(login_url='/login/')
+def area_individual_pedido_autorizacao_editar(request, pk):
+    pedido = get_object_or_404(PessoaVinculadaPedidosAutorizacao, pk=pk,
+                               quem_pede_autorizacao=request.user)
+    if not pedido.pode_ser_alterado:
+        return JsonResponse({'success': False, 'error': 'Este pedido já foi decidido e não pode ser alterado.'}, status=403)
+    return _pedido_form_json(request, pedido)
+
+
+@login_required(login_url='/login/')
+def area_individual_pedido_autorizacao_apagar(request, pk):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método inválido.'}, status=405)
+    pedido = get_object_or_404(PessoaVinculadaPedidosAutorizacao, pk=pk,
+                               quem_pede_autorizacao=request.user)
+    if not pedido.pode_ser_alterado:
+        return JsonResponse({'success': False, 'error': 'Este pedido já foi decidido e não pode ser eliminado.'}, status=403)
+    pedido.delete()
+    return JsonResponse({'success': True})
+
+
+@login_required(login_url='/login/')
+def area_individual_pedido_autorizacao_decidir(request, pk):
+    if request.method != 'POST':
+        return JsonResponse({'success': False, 'error': 'Método inválido.'}, status=405)
+    decisao = request.POST.get('decisao')
+    if decisao not in ('aprovado', 'recusado'):
+        return JsonResponse({'success': False, 'error': 'Decisão inválida.'}, status=400)
+    observacoes = request.POST.get('observacoes', '').strip()
+    if decisao == 'recusado' and not observacoes:
+        return JsonResponse({'success': False, 'error': 'As observações são obrigatórias quando o pedido não é aprovado.'}, status=400)
+    with transaction.atomic():
+        pedido = get_object_or_404(
+            PessoaVinculadaPedidosAutorizacao.objects.select_for_update(),
+            pk=pk, quem_autoriza=request.user,
+        )
+        pedido.estado = decisao
+        pedido.decidido_por = request.user
+        pedido.decidido_em = timezone.now()
+        pedido.observacoes_decisao = observacoes or None
+        pedido.save(
+            alteracao_decisao=True,
+            update_fields=('estado', 'decidido_por', 'decidido_em', 'observacoes_decisao'),
+        )
+    return JsonResponse({'success': True})

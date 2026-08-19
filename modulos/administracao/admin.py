@@ -19,6 +19,7 @@ admin.site.register(SituacoesAtuais)
 admin.site.register(ArtigosPassaportes)
 admin.site.register(ArtigosFaltasCivis)
 admin.site.register(SituacoesDiarias)
+admin.site.register(TiposPedidosAutorizacao)
 
 admin.site.register(SeccaoGrupo)
 

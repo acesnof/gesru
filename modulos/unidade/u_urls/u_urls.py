@@ -1230,5 +1230,10 @@ urlpatterns = [
         views_unidade_servico_diario.unidade_servico_diario_dashboard,
         name="unidade_servico_diario_dashboard"
     ),
+    path(
+        "servico_diario/autorizacoes_saida/exportar_excel/",
+        views_unidade_servico_diario.unidade_servico_diario_autorizacoes_saida_excel,
+        name="unidade_servico_diario_autorizacoes_saida_excel"
+    ),
 
 ]

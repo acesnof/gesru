@@ -274,7 +274,32 @@
             font-weight: 900;
             border: none;
             white-space: nowrap;
-            text-align: center;
+            text-align: left;
+        }
+
+        .passar-table th,
+        .passar-table td {
+            text-align: left !important;
+        }
+
+        .autorizacoes-search-actions {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .autorizacoes-search-actions .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+
+        .autorizacoes-search-actions .btn {
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11px;
+            font-weight: 900;
         }
 
         .passar-table thead tr.passar-filter-row {
@@ -804,6 +829,51 @@
         .btn-passar-toggle i {
             margin-right: 5px;
         }
+
+        .sd-tabs {
+            margin: 20px 0 14px;
+            border-bottom: 1px solid var(--theme-border);
+        }
+
+        .sd-tabs .nav-link {
+            min-width: 190px;
+            padding: 11px 15px;
+            color: var(--theme-muted);
+            background: transparent !important;
+            border: 0 !important;
+            border-bottom: 3px solid transparent !important;
+            font-size: 12px;
+            font-weight: 900;
+            text-align: center;
+            border-radius: 0 !important;
+        }
+
+        .sd-tabs li.active .nav-link {
+            color: var(--theme-dark) !important;
+            border-bottom-color: var(--theme-green) !important;
+        }
+
+        .sd-tabs li.sd-tab-autorizacoes.active .nav-link {
+            border-bottom-color: var(--theme-warning) !important;
+        }
+
+        .sd-tab-count {
+            display: inline-block;
+            min-width: 24px;
+            margin-left: 5px;
+            padding: 2px 6px;
+            color: #ffffff;
+            background: var(--theme-dark);
+            font-size: 9px;
+            text-align: center;
+            border-radius: 0 !important;
+        }
+
+        .sd-tab-panel .sd-tabs {
+            margin: 0;
+            padding: 0 16px;
+            background: #fbfcfd;
+        }
     </style>
 
     <div id="wrapper">
@@ -902,30 +972,13 @@
 
                 </div>
 
-                <div class="sd-panel">
-                    <div class="sd-panel-header">
-                        <div class="sd-panel-header">
-                            {% if mostrar_todas %}
-                                <h3>
-                                    <i class="fa-solid fa-table-list"></i>
-                                    Pontos Únicos de Contacto — Todos
-                                </h3>
-                                <small>
-                                    Estão a ser apresentados todos os PASSAR registados, incluindo os que já terminaram.
-                                    Total: {{ total_visiveis }} de {{ total_todas }}.
-                                </small>
-                            {% else %}
-                                <h3>
-                                    <i class="fa-solid fa-table-list"></i>
-                                   Expediente
-                                </h3>
-                                <small>
-                                    Documentação de serviço, informação e expediente da Unidade em vigor.
-                                    Total: {{ total_visiveis }} de {{ total_ativas }} ativos.
-                                </small>
-                            {% endif %}
-                        </div>
-
+                <div class="sd-panel sd-tab-panel">
+                <ul class="nav nav-tabs sd-tabs" role="tablist">
+                    <li class="nav-item {% if not request.GET.autorizacoes %}active{% endif %}"><a href="#expediente" class="nav-link {% if not request.GET.autorizacoes %}active{% endif %}" data-toggle="tab"><i class="fa-solid fa-inbox"></i> Expediente <span class="sd-tab-count">{{ total_visiveis }}</span></a></li>
+                    <li class="nav-item sd-tab-autorizacoes {% if request.GET.autorizacoes %}active{% endif %}"><a href="#autorizacoes-saida" class="nav-link {% if request.GET.autorizacoes %}active{% endif %}" data-toggle="tab"><i class="fa-solid fa-person-walking-arrow-right"></i> Autorizações Saída <span class="sd-tab-count">{{ total_autorizacoes_em_vigor }}</span></a></li>
+                </ul>
+                <div class="tab-content">
+                <div id="expediente" class="tab-pane {% if not request.GET.autorizacoes %}active{% endif %}">
                         <div class="sd-panel-body">
 
                             <div class="passar-search">
@@ -971,8 +1024,11 @@
                             </div>
 
                         </div>
-                    </div>
-
+                </div>
+                <div id="autorizacoes-saida" class="tab-pane {% if request.GET.autorizacoes %}active{% endif %}">
+                    {% include 'unidade/servico_diario/partials/_autorizacoes_saida.html' %}
+                </div>
+                </div>
                 </div>
 
                 <!-- MODAL ESCALAS -->
@@ -1059,8 +1115,41 @@
             aplicarPesquisaRapidaPASSAR();
         });
 
+        function aplicarPesquisaAutorizacoesSaida() {
+            let termo = ($('#autorizacoes-pesquisa-rapida').val() || '').toLowerCase().trim();
+            let total = 0;
+
+            $('.autorizacao-saida-row').each(function () {
+                let texto = ($(this).data('search') || '').toString().toLowerCase();
+                let visivel = !termo || texto.indexOf(termo) !== -1;
+                $(this).toggle(visivel);
+                if (visivel) total++;
+            });
+
+            $('#total-autorizacoes-filtrado').text(total);
+            let exportar = $('#btn-exportar-autorizacoes');
+            if (exportar.length) {
+                let url = exportar.data('url');
+                let ids = $('.autorizacao-saida-row:visible').map(function () { return $(this).data('id'); }).get().join(',');
+                exportar.attr('href', url + '&ids=' + encodeURIComponent(ids) + '&pesquisa=' + encodeURIComponent($('#autorizacoes-pesquisa-rapida').val() || ''));
+            }
+        }
+
+        $(document).on('input', '#autorizacoes-pesquisa-rapida', aplicarPesquisaAutorizacoesSaida);
+        $(document).on('click', '#btn-limpar-autorizacoes', function () {
+            $('#autorizacoes-pesquisa-rapida').val('').focus();
+            aplicarPesquisaAutorizacoesSaida();
+        });
+
         $(document).ready(function () {
             aplicarPesquisaRapidaPASSAR();
+            aplicarPesquisaAutorizacoesSaida();
+
+            $('.sd-tabs a[data-toggle="tab"]').on('click shown.bs.tab', function () {
+                var link = $(this);
+                link.closest('.sd-tabs').find('li').removeClass('active');
+                link.closest('li').addClass('active');
+            });
 
             $(document).off('click', '#escalas_servico .inicio-escala-tab').on('click', '#escalas_servico .inicio-escala-tab', function () {
                 var modal = $('#escalas_servico');
