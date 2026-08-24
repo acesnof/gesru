@@ -322,7 +322,8 @@ def em_secpes_pessoal_dashboard(request):
         situacoes = PessoaVinculadaSituacaoDiariaIndividual.objects.filter(
             Q(user=pessoa) &
             Q(data_hora_inicio__date__lte=dias[-1]['data']) &
-            Q(data_hora_fim__date__gte=dias[0]['data'])
+            Q(data_hora_fim__date__gte=dias[0]['data']) &
+            Q(anulado=False)
         )
 
         for dia in dias:
@@ -587,6 +588,7 @@ def em_secpes_pessoal_dashboard(request):
             user=pessoa.user,
             data_hora_inicio__lte=now(),  # Situação que já começou
             data_hora_fim__gte=now(),  # Situação que ainda não acabou
+            anulado=False,
         ).order_by('-data_hora_inicio').first()  # Garantir que pegue a situação mais recente
 
         # Adicionar a situação diária ao contexto
