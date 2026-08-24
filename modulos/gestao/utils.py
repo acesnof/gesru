@@ -1103,8 +1103,8 @@ def pauta_chamada_get_pessoas_base(
         - subunidade indicada;
         - situação atual Ativo;
         - não conta administrativa;
-        - não em formação;
-        - exclui quem está numa formação em curso na semana.
+        - não em formação, de acordo com
+          PessoaVinculadaIdentificacao.em_formacao.
     """
     filtros = (
             Q(pessoa_vinculada__conta_administrativa=False) &
@@ -1134,10 +1134,6 @@ def pauta_chamada_get_pessoas_base(
     pessoas = (
         User.objects
         .filter(filtros)
-        .exclude(
-            formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=data_fim_semana,
-            formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=data_inicio_semana,
-        )
         .select_related(
             "pessoa_vinculada",
             "pessoa_vinculada_identificacao",
