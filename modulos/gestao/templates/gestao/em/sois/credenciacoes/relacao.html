@@ -849,6 +849,7 @@
     }
 
     .print-toolbar-bottom {
+        position: relative !important;
         margin-top: 7px !important;
         padding-top: 7px !important;
         border-top: 1px solid rgba(255, 255, 255, .25) !important;
@@ -970,6 +971,25 @@
         align-items: center !important;
         justify-content: center !important;
         gap: 5px !important;
+    }
+
+    .comandante-suplencia-control {
+        position: absolute !important;
+        margin: 0 !important;
+        color: #ffffff !important;
+        font-size: 10px !important;
+        font-weight: 800 !important;
+        white-space: nowrap !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        cursor: pointer;
+    }
+
+    .comandante-suplencia-control input {
+        width: 15px !important;
+        height: 15px !important;
+        margin: 0 !important;
     }
 
     div.landscape,
@@ -1126,6 +1146,7 @@
             {% endif %}
 
             <button
+                id="atualizar-dados"
                 type="submit"
                 class="print-save"
                 onclick="this.disabled=true; this.form.submit();"
@@ -1134,6 +1155,11 @@
                 Atualizar
             </button>
         </form>
+
+        <label class="comandante-suplencia-control" for="comandante-suplencia">
+            <input type="checkbox" id="comandante-suplencia">
+            Comandante, em suplência
+        </label>
     </div>
 </div>
 
@@ -4018,6 +4044,50 @@
             });
         }
     );
+</script>
+
+<script>
+    (function () {
+        var checkbox = document.getElementById('comandante-suplencia');
+        var controlo = document.querySelector('.comandante-suplencia-control');
+        var atualizar = document.getElementById('atualizar-dados');
+        var barra = document.querySelector('.print-toolbar-bottom');
+        var textosComandante = [];
+        var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        var node;
+
+        while ((node = walker.nextNode())) {
+            if (node.nodeValue.trim() === 'O CMDT/DIR/CHEFE') {
+                textosComandante.push(node);
+            }
+        }
+
+        if (!checkbox || !controlo || !atualizar || !barra) {
+            return;
+        }
+
+        function atualizarSuplencia() {
+            textosComandante.forEach(function (texto) {
+                texto.nodeValue = checkbox.checked
+                    ? 'O CMDT/DIR/CHEFE, EM SUPLÊNCIA'
+                    : 'O CMDT/DIR/CHEFE';
+            });
+        }
+
+        function centrarControlo() {
+            var barraRect = barra.getBoundingClientRect();
+            var atualizarRect = atualizar.getBoundingClientRect();
+            var centroDoEspaco = (atualizarRect.right + barraRect.right) / 2;
+
+            controlo.style.left = (centroDoEspaco - barraRect.left - controlo.offsetWidth / 2) + 'px';
+            controlo.style.top = (atualizarRect.top - barraRect.top + atualizarRect.height / 2 - controlo.offsetHeight / 2) + 'px';
+        }
+
+        checkbox.addEventListener('change', atualizarSuplencia);
+        window.addEventListener('resize', centrarControlo);
+        atualizarSuplencia();
+        centrarControlo();
+    }());
 </script>
 
 </body>

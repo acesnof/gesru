@@ -695,6 +695,31 @@
 
 <style>
 @media screen {
+    .print-toolbar-inner {
+        position: relative !important;
+    }
+
+    .comandante-suplencia-control {
+        position: absolute !important;
+        top: 50% !important;
+        transform: translateY(-50%) !important;
+        margin: 0 !important;
+        color: #ffffff !important;
+        font-size: 10px !important;
+        font-weight: 800 !important;
+        white-space: nowrap !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 5px !important;
+        cursor: pointer;
+    }
+
+    .comandante-suplencia-control input {
+        width: 15px !important;
+        height: 15px !important;
+        margin: 0 !important;
+    }
+
     #id_nome_cmdt,
     #id_nome_of_seg {
         width: 300px !important;
@@ -905,7 +930,7 @@
                     </tr>
                     <tr>
                         <td>
-                            <button class="btn btn-primary btn-xs float-right" type="submit"
+                            <button id="atualizar-dados" class="btn btn-primary btn-xs float-right" type="submit"
                                     onclick="this.disabled=true,this.form.submit();"><i
                                     class="fa fa fa-save"></i>
                                 Atualizar dados
@@ -917,8 +942,14 @@
             </form>
         </div>
 
+        <label class="comandante-suplencia-control" for="comandante-suplencia">
+            <input type="checkbox" id="comandante-suplencia">
+            Comandante, em suplência
+        </label>
+
         <div class="print-toolbar-actions">
             <button
+                id="imprimir-documento"
                 type="button"
                 class="print-btn print-btn-print"
                 onclick="window.print();"
@@ -985,7 +1016,7 @@
         <tr>
             <td style="text-align: center; font-size: 22px;">
                 <br>
-                O Comandante
+                <span>O Comandante<span id="comandante-suplencia-texto"></span></span>
                 <br>
                 <br>
                 <br>
@@ -1082,6 +1113,43 @@
 <script src="{% static "templates/inspinia/js/plugins/sparkline/jquery.sparkline.min.js" %}"></script>
 
 <script src="{% static "assets/xdsoft-jquery-datetimepicker/build/jquery.datetimepicker.full.min.js" %}"></script>
+
+<script>
+    (function () {
+        var checkbox = document.getElementById('comandante-suplencia');
+        var texto = document.getElementById('comandante-suplencia-texto');
+        var controlo = document.querySelector('.comandante-suplencia-control');
+        var atualizar = document.getElementById('atualizar-dados');
+        var imprimir = document.getElementById('imprimir-documento');
+        var barra = document.querySelector('.print-toolbar-inner');
+
+        if (!checkbox || !texto) {
+            return;
+        }
+
+        function atualizarSuplencia() {
+            texto.textContent = checkbox.checked ? ', em suplência' : '';
+        }
+
+        function centrarControlo() {
+            if (!controlo || !atualizar || !imprimir || !barra) {
+                return;
+            }
+
+            var barraRect = barra.getBoundingClientRect();
+            var atualizarRect = atualizar.getBoundingClientRect();
+            var imprimirRect = imprimir.getBoundingClientRect();
+            var centroDoEspaco = (atualizarRect.right + imprimirRect.left) / 2;
+
+            controlo.style.left = (centroDoEspaco - barraRect.left - controlo.offsetWidth / 2) + 'px';
+        }
+
+        checkbox.addEventListener('change', atualizarSuplencia);
+        window.addEventListener('resize', centrarControlo);
+        atualizarSuplencia();
+        centrarControlo();
+    }());
+</script>
 
 </body>
 </html>
