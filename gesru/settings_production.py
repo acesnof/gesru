@@ -39,7 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     # Apps Instaladas
-    'modulos.autenticacao',
+    'modulos.autenticacao.apps.AutenticacaoConfig',
     'modulos.administracao',
     'modulos.pessoas.vinculadas',
     'modulos.pessoas.naovinculadas',

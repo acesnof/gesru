@@ -28,7 +28,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     # Apps internos (ajustados)
-    'modulos.autenticacao',
+    'modulos.autenticacao.apps.AutenticacaoConfig',
     'modulos.administracao',
     'modulos.alimentacao',
     'modulos.gestao',
