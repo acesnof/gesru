@@ -1155,6 +1155,8 @@ urlpatterns = [
         name="unidade_pgmun_execucao_relatorio_guardar"
     ),
 
+    path("passar/situacao/escalas_servico/", views_unidade_passar.unidade_passar_situacao_escalas_servico, name="unidade_passar_situacao_escalas_servico"),
+
     path("passar/limpezas/", views_unidade_passar_limpezas.unidade_passar_limpezas, name="unidade_passar_limpezas"),
 
     path("passar/limpezas/importar/", views_unidade_passar_limpezas.importar_json_limpezas, name="importar_json_limpezas"),
