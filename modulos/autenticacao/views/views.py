@@ -66,6 +66,7 @@ def _inicio_adicionar_contexto_base(context):
     """
     context = _inicio_adicionar_contexto_escalas(context)
     context.update(_inicio_lista_telefonica_context())
+    context["noticias_inicio"] = Noticias.objects.filter(atividade="1").order_by("-data", "-id")
     return context
 
 
@@ -158,6 +159,28 @@ def autenticacao_inicio(request):
     context = _inicio_adicionar_contexto_base(context)
 
     return render(request, "autenticacao/inicio.html", context)
+
+
+@login_required(login_url="/login/")
+def autenticacao_noticia_detalhe(request, pk):
+    noticias = list(Noticias.objects.filter(atividade="1").order_by("-id"))
+    noticia = get_object_or_404(Noticias, pk=pk, atividade="1")
+    indice_atual = next(indice for indice, item in enumerate(noticias) if item.pk == noticia.pk)
+
+    return render(request, "autenticacao/noticia_detalhe.html", {
+        "noticia": noticia,
+        "fotos": [foto for foto in (noticia.foto1, noticia.foto2, noticia.foto3) if foto],
+        "noticia_anterior": noticias[indice_atual - 1] if indice_atual else None,
+        "noticia_seguinte": noticias[indice_atual + 1] if indice_atual + 1 < len(noticias) else None,
+    })
+
+
+@login_required(login_url="/login/")
+def autenticacao_noticias(request):
+    noticia = Noticias.objects.filter(atividade="1").order_by("-id").first()
+    if not noticia:
+        raise Http404("Não existem notícias ativas.")
+    return HttpResponseRedirect(reverse("autenticacao_noticia_detalhe", args=[noticia.pk]))
 
 
 @login_required(login_url="/login/")

@@ -669,6 +669,106 @@
             overflow: hidden;
         }
 
+        .inicio-news-body {
+            padding: 0;
+        }
+
+        .inicio-news-all {
+            color: var(--theme-green);
+            font-size: 11px;
+            font-weight: 900;
+            text-decoration: none !important;
+        }
+
+        .inicio-news-all:hover {
+            color: var(--theme-green-dark);
+        }
+
+        .inicio-news-page {
+            display: none;
+        }
+
+        .inicio-news-page.is-active {
+            display: block;
+            animation: inicio-news-fade-in .35s ease both;
+        }
+
+        .inicio-news-page.is-active.is-leaving {
+            animation: inicio-news-fade-out .35s ease both;
+        }
+
+        @keyframes inicio-news-fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes inicio-news-fade-out {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        .inicio-news-item {
+            display: flex;
+            gap: 9px;
+            min-height: 94px;
+            padding: 9px 10px;
+            color: var(--theme-dark);
+            text-decoration: none !important;
+            border-bottom: 1px solid #edf1f4;
+            transition: background-color .2s ease;
+        }
+
+        .inicio-news-item:last-child {
+            border-bottom: 0;
+        }
+
+        .inicio-news-item:hover {
+            color: var(--theme-dark);
+            background: #f5faf9;
+        }
+
+        .inicio-news-image,
+        .inicio-news-image-placeholder {
+            flex: 0 0 72px;
+            width: 72px;
+            height: 72px;
+            border-radius: 4px;
+            object-fit: cover;
+        }
+
+        .inicio-news-image-placeholder {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--theme-soft);
+            color: var(--theme-green);
+            font-size: 25px;
+        }
+
+        .inicio-news-copy {
+            min-width: 0;
+        }
+
+        .inicio-news-title {
+            margin: 0 0 3px;
+            color: var(--theme-dark);
+            font-size: 11px;
+            font-weight: 900;
+            line-height: 1.25;
+        }
+
+        .inicio-news-excerpt {
+            display: -webkit-box;
+            overflow: hidden;
+            margin: 0;
+            color: var(--theme-muted);
+            font-size: 10px;
+            font-weight: 600;
+            line-height: 1.35;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 3;
+        }
+
         .inicio-ajax-message {
             display: none;
             margin-bottom: 9px;
@@ -2330,6 +2430,56 @@
                                     </div>
                                 </div>
 
+                                <div class="inicio-card">
+                                    <div class="inicio-card-header">
+                                        <div>
+                                            <h3 class="inicio-card-title">
+                                                <i class="fa fa-newspaper"></i> Notícias
+                                            </h3>
+                                        </div>
+                                        <a class="inicio-news-all"
+                                           href="{% url 'autenticacao_noticias' %}"
+                                           target="_blank"
+                                           rel="noopener">Ver +</a>
+                                    </div>
+
+                                    <div class="inicio-card-body inicio-news-body" id="inicioNewsFeed">
+                                        {% for noticia in noticias_inicio %}
+                                            <div class="inicio-news-page {% if forloop.first %}is-active{% endif %}">
+                                                <a class="inicio-news-item"
+                                                   href="{% url 'autenticacao_noticia_detalhe' noticia.id %}"
+                                                   target="_blank"
+                                                   rel="noopener">
+                                                    {% if noticia.foto1 %}
+                                                        <img class="inicio-news-image" src="{{ noticia.foto1.url }}" alt="">
+                                                    {% else %}
+                                                        <span class="inicio-news-image-placeholder"><i class="fa fa-newspaper"></i></span>
+                                                    {% endif %}
+
+                                                    <span class="inicio-news-copy">
+                                                        <span class="inicio-news-title">{{ noticia.noticia_titulo }}</span>
+                                                        <span class="inicio-news-excerpt">
+                                                            {% if noticia.noticia_texto|length > 300 %}
+                                                                {{ noticia.noticia_texto|slice:":297" }}... <strong>(ver +)</strong>
+                                                            {% else %}
+                                                                {{ noticia.noticia_texto }}
+                                                            {% endif %}
+                                                        </span>
+                                                    </span>
+                                                </a>
+                                            </div>
+                                        {% empty %}
+                                            <div class="inicio-news-item">
+                                                <span class="inicio-news-image-placeholder"><i class="fa fa-newspaper"></i></span>
+                                                <span class="inicio-news-copy">
+                                                    <span class="inicio-news-title">Sem notícias disponíveis</span>
+                                                    <span class="inicio-news-excerpt">Não existem notícias ativas para apresentar.</span>
+                                                </span>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+
                             </div>
 
                             <!-- COLUNA DIREITA -->
@@ -3101,6 +3251,25 @@
                 }
             }
         });
+
+        (function () {
+            const paginas = document.querySelectorAll('#inicioNewsFeed .inicio-news-page');
+            if (paginas.length < 2) {
+                return;
+            }
+
+            let paginaAtual = 0;
+            window.setInterval(function () {
+                const paginaAnterior = paginas[paginaAtual];
+                paginaAnterior.classList.add('is-leaving');
+
+                window.setTimeout(function () {
+                    paginaAnterior.classList.remove('is-active', 'is-leaving');
+                    paginaAtual = (paginaAtual + 1) % paginas.length;
+                    paginas[paginaAtual].classList.add('is-active');
+                }, 350);
+            }, 8000);
+        }());
 
     </script>
 

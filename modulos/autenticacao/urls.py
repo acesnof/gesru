@@ -7,6 +7,8 @@ urlpatterns = [
     path('acesso_negado/', views.autenticacao_acesso_negado, name='autenticacao_acesso_negado'),
     path('login/', views.autenticacao_login, name='autenticacao_login'),
     path('inicio/', views.autenticacao_inicio, name='autenticacao_inicio'),
+    path('noticias/', views.autenticacao_noticias, name='autenticacao_noticias'),
+    path('noticias/<int:pk>/', views.autenticacao_noticia_detalhe, name='autenticacao_noticia_detalhe'),
 
     # =========================================================
     # ROTAS ANTIGAS - mantidas para compatibilidade
