@@ -116,7 +116,7 @@ def autenticacao_inicio(request):
     )
 
     nr_aniversarios = aniversarios.count()
-    ementa_diaria = Ementa.objects.all()
+    ementa_diaria = Ementa.objects.filter(data=hoje)
 
     entidades_manual = CadeiaComando.objects.all()
 
@@ -168,7 +168,7 @@ def autenticacao_inicio_gestao_ausencias_lista(request):
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
 
-    ementa_diaria = Ementa.objects.all()
+    ementa_diaria = Ementa.objects.filter(data=hoje)
 
     estado_alerta = get_object_or_404(SOISEstadoAlerta, id=1)
     pameex = get_object_or_404(SOISEstadoPameex, id=1)
@@ -240,7 +240,7 @@ def autenticacao_inicio_gestao_ausencias_lista_global(request):
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
 
-    ementa_diaria = Ementa.objects.all()
+    ementa_diaria = Ementa.objects.filter(data=hoje)
 
     estado_alerta = get_object_or_404(SOISEstadoAlerta, id=1)
     pameex = get_object_or_404(SOISEstadoPameex, id=1)
@@ -325,7 +325,7 @@ def autenticacao_inicio_gestao_ausencias_adicionar(request):
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
 
-    ementa_diaria = Ementa.objects.all()
+    ementa_diaria = Ementa.objects.filter(data=hoje)
 
     entidades_manual = CadeiaComando.objects.all()
 
@@ -403,7 +403,7 @@ def autenticacao_inicio_gestao_ausencias_editar(request, pk=None):
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
 
-    ementa_diaria = Ementa.objects.all()
+    ementa_diaria = Ementa.objects.filter(data=hoje)
 
     entidades_manual = CadeiaComando.objects.all()
 
@@ -492,7 +492,7 @@ def autenticacao_inicio_cadeia_comando_editar(request, pk=None):
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
 
-    ementa_diaria = Ementa.objects.all()
+    ementa_diaria = Ementa.objects.filter(data=hoje)
 
     aniversarios = PessoaVinculadaNaturalidade.objects.filter(
         Q(data_nascimento__day=timezone.now().day) &
@@ -571,7 +571,7 @@ def autenticacao_inicio_estado_alerta_editar(request, pk=None):
 
     entidades_manual = CadeiaComando.objects.all()
 
-    ementa_diaria = Ementa.objects.all()
+    ementa_diaria = Ementa.objects.filter(data=hoje)
 
     aniversarios = PessoaVinculadaNaturalidade.objects.filter(
         Q(data_nascimento__day=timezone.now().day) &
@@ -644,7 +644,7 @@ def autenticacao_inicio_pameex_editar(request, pk=None):
     hoje = timezone.now().date()
     ementa = Ementa.objects.filter(data__gte=hoje).order_by("data")
 
-    ementa_diaria = Ementa.objects.all()
+    ementa_diaria = Ementa.objects.filter(data=hoje)
 
     aniversarios = PessoaVinculadaNaturalidade.objects.filter(
         Q(data_nascimento__day=timezone.now().day) &
