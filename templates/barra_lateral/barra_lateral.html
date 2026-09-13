@@ -16,6 +16,7 @@
             {% include "barra_lateral/pesquisas/index.html" %}
             {% include "barra_lateral/comando/index.html" %}
             {% include "barra_lateral/estado_maior/index.html" %}
+            {% include "barra_lateral/banda/index.html" %}
             {% include "barra_lateral/ccs/index.html" %}
             {% include "barra_lateral/compge/index.html" %}
             {% include "barra_lateral/btm/index.html" %}
@@ -24,3 +25,66 @@
         </ul>
     </div>
 </nav>
+
+<script>
+    (function () {
+        var menu = document.getElementById('side-menu');
+        if (!menu) {
+            return;
+        }
+
+        var currentUrl = new URL(window.location.href);
+        var currentPath = currentUrl.pathname.replace(/\/+$/, '/') || '/';
+        var activeLink = null;
+        var activeScore = -1;
+
+        menu.querySelectorAll('li.active').forEach(function (item) {
+            item.classList.remove('active');
+        });
+
+        menu.querySelectorAll('a[href]').forEach(function (link) {
+            var href = link.getAttribute('href');
+            if (!href || href === '#' || href.charAt(0) === '#') {
+                return;
+            }
+
+            var linkUrl;
+            try {
+                linkUrl = new URL(link.href, window.location.origin);
+            } catch (error) {
+                return;
+            }
+
+            if (linkUrl.origin !== window.location.origin) {
+                return;
+            }
+
+            var linkPath = linkUrl.pathname.replace(/\/+$/, '/') || '/';
+            var matchesPath = linkPath === currentPath ||
+                (linkPath !== '/' && currentPath.indexOf(linkPath) === 0);
+            if (!matchesPath) {
+                return;
+            }
+
+            var score = linkPath.length;
+            if (linkUrl.search && linkUrl.search === currentUrl.search) {
+                score += 100000;
+            }
+
+            if (score > activeScore) {
+                activeLink = link;
+                activeScore = score;
+            }
+        });
+
+        if (!activeLink) {
+            return;
+        }
+
+        var item = activeLink.closest('li');
+        while (item && menu.contains(item)) {
+            item.classList.add('active');
+            item = item.parentElement.closest('li');
+        }
+    }());
+</script>
