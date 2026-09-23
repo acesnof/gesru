@@ -87,4 +87,4 @@ def admin_unidade_pgmun(user):
 
 
 def admin_unidade_passar_expediente(user):
-    return user.groups.filter(name__in=['ADMIN Administradores', 'CMD Comando', 'EM Secção de Pessoal', 'EM SOIS', 'EM Secção Logística', 'EM Secção de Formação'])
+    return user.groups.filter(name__in=['ADMIN Administradores', 'CMD Comando', 'EM Secção de Pessoal', 'EM SOIS', 'EM Secção Logística', 'EM Secção de Formação', 'CCS Comando', 'CCS Adjunto do Comandante'])

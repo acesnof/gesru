@@ -1633,8 +1633,8 @@ class TiposAlteracaoIndividual(models.Model):
 class SeccaoGrupo(models.Model):
     class Meta:
         ordering = ['ordem']
-        verbose_name = 'Militar - Secção/Grupo da Unidade'
-        verbose_name_plural = 'Militar - Secções/Grupos da Unidade'
+        verbose_name = 'Militar - (PASSAR) Secção/Grupo da Unidade'
+        verbose_name_plural = 'Militar - (PASSAR) Secções/Grupos da Unidade'
 
     nome = models.CharField(max_length=255, null=True, blank=True, verbose_name='Nome')
     abreviatura = models.CharField(max_length=255, null=True, blank=False, verbose_name='Abreviatura')

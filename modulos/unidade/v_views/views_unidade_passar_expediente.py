@@ -36,6 +36,8 @@ def _utilizador_pode_gerir_passar(user):
     - EM SOIS
     - EM Secção Logística
     - EM Secção de Formação
+    - CCS Comando
+    - CCS Adjunto do Comandante
     """
 
     try:
