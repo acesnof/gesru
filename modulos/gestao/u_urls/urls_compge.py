@@ -16,6 +16,10 @@ from modulos.gestao.v_views import (
 )
 
 urlpatterns = [
+    path('compge/secretaria/gestao_efetivos/gestao_autorizacoes/', views_compge_gestao_efetivos.compge_secretaria_gestao_autorizacoes, name='compge_secretaria_gestao_autorizacoes'),
+    path('compge/secretaria/gestao_efetivos/gestao_autorizacoes/adicionar/', views_compge_gestao_efetivos.compge_secretaria_gestao_autorizacoes, {'acao': 'adicionar'}, name='compge_secretaria_autorizacao_adicionar'),
+    path('compge/secretaria/gestao_efetivos/gestao_autorizacoes/<int:pk>/editar/', views_compge_gestao_efetivos.compge_secretaria_gestao_autorizacoes, {'acao': 'editar'}, name='compge_secretaria_autorizacao_editar'),
+    path('compge/secretaria/gestao_efetivos/gestao_autorizacoes/<int:pk>/apagar/', views_compge_gestao_efetivos.compge_secretaria_gestao_autorizacoes, {'acao': 'apagar'}, name='compge_secretaria_autorizacao_apagar'),
     path('compge/', views_compge.compge, name='compge'),
     path('compge/secretaria/', views_compge_dashboard.compge_secretaria_dashboard, name='compge_secretaria_dashboard'),
     path('compge/secretaria/<int:pk>/situacoes_diarias/<int:pkk>/apagar/', views_compge.compge_situacoes_diarias_apagar, name='compge_situacoes_diarias_apagar'),

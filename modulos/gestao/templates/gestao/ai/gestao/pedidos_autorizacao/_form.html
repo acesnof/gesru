@@ -3,12 +3,12 @@
         <span class="pa-request-icon"><i class="fa-solid fa-file-signature" aria-hidden="true"></i></span>
         <h4 class="modal-title">
             {% if pedido %}Editar{% else %}Adicionar{% endif %} pedido de autorização
-            <small>O pedido e a respetiva decisão ficam associados ao seu utilizador.</small>
+            <small>{% if gestao_subunidade %}O pedido fica associado à Pessoa Vinculada selecionada.{% else %}O pedido e a respetiva decisão ficam associados ao seu utilizador.{% endif %}</small>
         </h4>
     </div>
 </div>
 
-<form id="pa-form" method="post" action="{% if pedido %}{% url 'area_individual_pedido_autorizacao_editar' pedido.pk %}{% else %}{% url 'area_individual_pedido_autorizacao_adicionar' %}{% endif %}">
+<form id="pa-form" method="post" action="{% if form_action %}{{ form_action }}{% elif pedido %}{% url 'area_individual_pedido_autorizacao_editar' pedido.pk %}{% else %}{% url 'area_individual_pedido_autorizacao_adicionar' %}{% endif %}">
     {% csrf_token %}
     <div class="modal-body">
         <div id="pa-modal-alertas">
@@ -16,6 +16,20 @@
         </div>
 
         <div class="pa-request-intro">Preencha os dados necessários para submeter o pedido de autorização.</div>
+        {% if gestao_subunidade %}
+        <div class="form-group {% if form.militar.errors %}has-error{% endif %}">
+            <label for="pa-pesquisa-pessoa">{{ form.militar.label }}</label>
+            <div class="pa-autorizador-search">
+                <div class="input-group">
+                    <span class="input-group-addon"><i class="fa fa-search"></i></span>
+                    <input type="text" id="pa-pesquisa-pessoa" class="form-control" autocomplete="off" placeholder="Pesquisar por NIM, posto, arma/serviço ou nome...">
+                </div>
+                <div id="pa-pessoa-resultados" class="pa-autorizador-resultados"></div>
+            </div>
+            {{ form.militar }}
+            {% for error in form.militar.errors %}<span class="help-block">{{ error }}</span>{% endfor %}
+        </div>
+        {% endif %}
 
         <div class="row">
             <div class="col-sm-12">
@@ -47,7 +61,7 @@
         <div class="row pa-equal-panels">
             <div class="col-sm-5">
                 <div class="panel panel-primary">
-                    <div class="panel-heading"><i class="fa-solid fa-calendar-clock"></i><b>PERÍODO DA AUTORIZAÇÃO</b></div>
+                    <div class="panel-heading"><i class="fa-solid fa-calendar-clock"></i><b>PERÍODO EM QUE VIGORA A AUTORIZAÇÃO</b></div>
                     <div class="panel-body">
                         <div class="form-group {% if form.data_hora_inicio.errors %}has-error{% endif %}"><label>{{ form.data_hora_inicio.label }}</label><div class="input-group"><span class="input-group-addon"><i class="fa fa-calendar"></i></span>{{ form.data_hora_inicio }}</div>{% for error in form.data_hora_inicio.errors %}<span class="help-block">{{ error }}</span>{% endfor %}</div>
                         <div class="form-group {% if form.data_hora_fim.errors %}has-error{% endif %}"><label>{{ form.data_hora_fim.label }}</label><div class="input-group"><span class="input-group-addon"><i class="fa fa-calendar"></i></span>{{ form.data_hora_fim }}</div>{% for error in form.data_hora_fim.errors %}<span class="help-block">{{ error }}</span>{% endfor %}</div>
@@ -64,7 +78,7 @@
     </div>
 
     <div class="modal-footer">
-        <span class="pa-modal-footer-note"><i class="fa-solid fa-lock"></i> Depois de aprovado, o pedido fica bloqueado para edição.</span>
+        <span class="pa-modal-footer-note"><i class="fa-solid fa-lock"></i> Depois de decidido, o pedido fica bloqueado para edição.</span>
         <div class="pa-request-actions">
             <button class="btn btn-default" type="button" data-dismiss="modal">Cancelar</button>
             <button class="btn btn-primary" type="submit"><i class="fa-solid fa-floppy-disk"></i> Guardar pedido</button>

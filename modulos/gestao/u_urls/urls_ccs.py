@@ -20,6 +20,10 @@ from modulos.gestao.v_views import (
 )
 
 urlpatterns = [
+    path('ccs/secretaria/gestao_efetivos/gestao_autorizacoes/', views_ccs_gestao_efetivos.ccs_secretaria_gestao_autorizacoes, name='ccs_secretaria_gestao_autorizacoes'),
+    path('ccs/secretaria/gestao_efetivos/gestao_autorizacoes/adicionar/', views_ccs_gestao_efetivos.ccs_secretaria_gestao_autorizacoes, {'acao': 'adicionar'}, name='ccs_secretaria_autorizacao_adicionar'),
+    path('ccs/secretaria/gestao_efetivos/gestao_autorizacoes/<int:pk>/editar/', views_ccs_gestao_efetivos.ccs_secretaria_gestao_autorizacoes, {'acao': 'editar'}, name='ccs_secretaria_autorizacao_editar'),
+    path('ccs/secretaria/gestao_efetivos/gestao_autorizacoes/<int:pk>/apagar/', views_ccs_gestao_efetivos.ccs_secretaria_gestao_autorizacoes, {'acao': 'apagar'}, name='ccs_secretaria_autorizacao_apagar'),
     path('ccs/', views_ccs.ccs, name='ccs'),
     path('ccs/secretaria/', views_ccs_dashboard.ccs_secretaria_dashboard, name='ccs_secretaria_dashboard'),
     path('ccs/secretaria/<int:pk>/situacoes_diarias/<int:pkk>/apagar/', views_ccs.ccs_situacoes_diarias_apagar, name='ccs_situacoes_diarias_apagar'),

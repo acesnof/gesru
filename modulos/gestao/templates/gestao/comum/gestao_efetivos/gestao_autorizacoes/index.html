@@ -1,0 +1,273 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+    {% include 'gestao/ai/gestao/pedidos_autorizacao/_estilos.html' %}
+    <style>
+        .pa-filtros label { margin-right: 10px; }
+        .pa-filtros select { margin-right: 18px; }
+        .pa-pesquisa-rapida { width: 420px; max-width: 100%; }
+        .pa-pesquisa-rapida input { width: 100%; }
+    </style>
+    <div id="wrapper">
+        {% include barra_lateral_template %}
+        <div id="page-wrapper" class="gray-bg dashbard-1">
+            <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+            <div class="row wrapper border-bottom white-bg page-heading">
+                <div class="col-lg-12">
+                    <h2>{{ titulo_topo }}</h2>
+                    <ol class="breadcrumb">
+                        {% for item in breadcrumbs_autorizacoes %}
+                            <li class="breadcrumb-item{% if not item.url %} active{% endif %}">
+                                {% if item.url %}<a href="{{ item.url }}">{{ item.label }}</a>{% else %}<strong>{{ item.label }}</strong>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ol>
+                </div>
+            </div>
+            <div class="wrapper wrapper-content animated fadeInRight pa-page">
+                <div class="pa-hero"><h2><i class="fa-solid fa-file-signature"></i> Gestão de Autorizações</h2>
+                    <p>Crie e acompanhe pedidos de ausência das pessoas vinculadas da subunidade.</p></div>
+                <div class="pa-card">
+                    <div class="pa-card-head">
+                        <strong>{% if mostrar_todos %}Todas as autorizações{% else %}Autorizações em vigor e futuras{% endif %}</strong>
+                        <div><a class="btn btn-default" href="{{ base_url_autorizacoes }}{% if not mostrar_todos %}?todos=1{% endif %}">{% if mostrar_todos %}Em vigor / futuras{% else %}Ver todas{% endif %}</a>
+                            <button class="btn btn-primary js-form" data-url="{{ base_url_autorizacoes }}adicionar/"><i class="fa fa-plus"></i> Novo pedido</button>
+                        </div>
+                    </div>
+                    <div class="pa-card-head">
+                        <form method="get" class="form-inline pa-filtros">
+                            {% if mostrar_todos %}<input type="hidden" name="todos" value="1"><label for="pa-ano">Ano</label>
+                                <select id="pa-ano" name="ano" class="form-control" onchange="this.form.submit()">
+                                    <option value="">Todos os anos</option>{% for item in anos %}
+                                    <option value="{{ item }}" {% if ano == item|stringformat:'s' %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>{% endif %}
+                            <label for="pa-tipo">Tipo de autorização:</label><select id="pa-tipo" name="tipo" class="form-control" onchange="this.form.submit()">
+                            <option value="">Todos os tipos</option>{% for item in tipos %}
+                            <option value="{{ item.pk }}" {% if tipo_selecionado == item.pk|stringformat:'s' %}selected{% endif %}>{{ item }}</option>{% endfor %}</select>
+                            <noscript>
+                                <button class="btn btn-default">Filtrar</button>
+                            </noscript>
+                        </form>
+                        <div class="pa-pesquisa-rapida"><label for="pa-pesquisa" class="sr-only">Filtro rápido</label><input id="pa-pesquisa" class="form-control" type="search" placeholder="Filtro rápido: NIM, nome, descrição..."><small><span id="pa-total-visivel">{{ pedidos|length }}</span> pedido(s)</small></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table pa-table">
+                            <thead>
+                            <tr>
+                                <th>Pessoa Vinculada</th>
+                                <th>Tipo</th>
+                                <th>Descrição</th>
+                                <th>Início</th>
+                                <th>Fim</th>
+                                <th>Entidade responsável</th>
+                                <th>Estado / Decisão</th>
+                                <th>Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for pedido in pedidos %}
+                                <tr class="pa-pedido-linha">
+                                    <td><strong>{{ pedido.quem_pede_autorizacao.pessoa_vinculada.nim_posto_forma_arma_nome }}</strong><br><small>{% include 'gestao/comum/gestao_efetivos/gestao_autorizacoes/_requerido_em.html' %}</small></td>
+                                    <td>{{ pedido.tipo|default:'—' }}</td>
+                                    <td>{{ pedido.descricao }}</td>
+                                    <td>{{ pedido.data_hora_inicio|date:'d/m/Y H:i' }}</td>
+                                    <td>{{ pedido.data_hora_fim|date:'d/m/Y H:i' }}</td>
+                                    <td>{{ pedido.quem_autoriza.pessoa_vinculada.nim_posto_forma_arma_nome }}</td>
+                                    <td><span class="pa-status pa-{{ pedido.estado }}">{{ pedido.get_estado_display }}</span>{% if pedido.decidido_em %}<br><small>{{ pedido.decidido_por.pessoa_vinculada.nim_posto_forma_arma_nome }}<br>{{ pedido.decidido_em|date:'d/m/Y H:i' }}</small>{% endif %}{% if pedido.observacoes_decisao %}<br>{{ pedido.observacoes_decisao }}{% endif %}</td>
+                                    <td class="pa-actions">{% if pedido.pode_ser_alterado %}
+                                        <button class="btn btn-xs btn-info js-form" title="Editar pedido" data-url="{{ base_url_autorizacoes }}{{ pedido.pk }}/editar/"><i class="fa fa-edit"></i></button>
+                                        <button class="btn btn-xs btn-danger js-delete" title="Apagar pedido" data-url="{{ base_url_autorizacoes }}{{ pedido.pk }}/apagar/"><i class="fa fa-trash"></i></button>{% else %}<span title="A entidade responsável tem de retirar a decisão para permitir alterações."><i class="fa fa-lock"></i> Bloqueado</span>{% endif %}</td>
+                                </tr>{% endfor %}
+                            <tr id="pa-sem-resultados" {% if pedidos %}style="display:none"{% endif %}>
+                                <td colspan="8" class="pa-empty">Não existem pedidos para apresentar.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% include 'footer.html' %}</div>
+    </div>
+    <div class="modal fade pa-modal qop-modal" id="pa-modal" tabindex="-1" role="dialog">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content" id="pa-modal-content"></div>
+        </div>
+    </div>
+    <div class="modal fade" id="pa-delete-modal" tabindex="-1" role="dialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header"><h4>Apagar pedido</h4></div>
+                <div class="modal-body">Confirma a eliminação deste pedido? Esta operação não pode ser anulada.</div>
+                <div class="modal-footer">
+                    <button class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button class="btn btn-danger" id="pa-delete-submit">Apagar pedido</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var modal = $('#pa-modal'), body = $('#pa-modal-content');
+
+            function erro(xhr) {
+                var r = xhr.responseJSON || {};
+                alert(r.error || 'Não foi possível concluir a operação.');
+            }
+
+            function inicializarCamposPedido() {
+                modal.find('.pa-autorizador-search').each(function () {
+                var container = $(this);
+                var pesquisa = container.find('input');
+                var select = container.closest('.form-group').find('select');
+                var resultados = container.find('.pa-autorizador-resultados');
+                if (select.length) {
+                    var opcoes = [];
+                    select.find('option').each(function () {
+                        if (this.value) {
+                            opcoes.push({valor: this.value, texto: $(this).text()});
+                        }
+                    });
+
+                    function normalizar(valor) {
+                        valor = (valor || '').toLowerCase();
+                        return valor.normalize ? valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : valor;
+                    }
+
+                    function mostrarResultados() {
+                        var termo = normalizar(pesquisa.val());
+                        var filtradas = $.grep(opcoes, function (opcao) {
+                            return !termo || normalizar(opcao.texto).indexOf(termo) !== -1;
+                        });
+                        resultados.empty();
+                        if (!filtradas.length) {
+                            resultados.append($('<div>', {'class': 'pa-autorizador-vazio', text: 'Nenhuma pessoa encontrada.'}));
+                        } else {
+                            $.each(filtradas, function (indice, opcao) {
+                                resultados.append($('<button>', {type: 'button', 'class': 'pa-autorizador-opcao', 'data-valor': opcao.valor, text: opcao.texto}));
+                            });
+                        }
+                        resultados.append($('<div>', {'class': 'pa-autorizador-total', text: filtradas.length + ' resultado' + (filtradas.length === 1 ? '' : 's')})).addClass('aberto');
+                    }
+
+                    var selecionada = select.find('option:selected');
+                    if (selecionada.val()) {
+                        pesquisa.val(selecionada.text());
+                    }
+                    pesquisa.off('.paAutorizador').on('focus.paAutorizador input.paAutorizador', mostrarResultados).on('keydown.paAutorizador', function (e) {
+                        var itens = resultados.find('.pa-autorizador-opcao');
+                        var ativa = itens.filter('.ativa');
+                        if ((e.keyCode === 40 || e.keyCode === 38) && itens.length) {
+                            e.preventDefault();
+                            var pos = itens.index(ativa);
+                            pos = e.keyCode === 40 ? Math.min(pos + 1, itens.length - 1) : Math.max(pos - 1, 0);
+                            itens.removeClass('ativa');
+                            itens.eq(pos).addClass('ativa')[0].scrollIntoView({block: 'nearest'});
+                        } else if (e.keyCode === 13 && ativa.length) {
+                            e.preventDefault();
+                            ativa.trigger('click');
+                        } else if (e.keyCode === 27) {
+                            resultados.removeClass('aberto');
+                        }
+                    });
+                    resultados.off('click.paAutorizador').on('click.paAutorizador', '.pa-autorizador-opcao', function () {
+                        var valor = $(this).data('valor').toString();
+                        select.val(valor).trigger('change');
+                        pesquisa.val($(this).text());
+                        resultados.removeClass('aberto');
+                    });
+                    var eventoExterior = 'mousedown.' + pesquisa.attr('id');
+                    $(document).off(eventoExterior).on(eventoExterior, function (e) {
+                        if (!container.is(e.target) && !container.has(e.target).length) {
+                            resultados.removeClass('aberto');
+                        }
+                    });
+                }
+                });
+                var datas = modal.find('.pa-datetimepicker');
+                if (datas.length) {
+                    jQuery.datetimepicker.setLocale('pt');
+                    datas.datetimepicker({format: 'd/m/Y H:i', formatDate: 'd/m/Y', formatTime: 'H:i', timepicker: true, step: 30, defaultSelect: false, scrollMonth: false, scrollInput: false, dayOfWeekStart: 1, lang: 'pt'});
+                }
+            }
+
+            $(document).on('click', '.js-form', function (e) {
+                e.preventDefault();
+                var url = $(this).data('url');
+                $.ajax({
+                    url: url,
+                    type: 'GET',
+                    beforeSend: function () {
+                        body.html('<div class="modal-body text-center" style="padding:40px"><i class="fa fa-spinner fa-spin fa-2x text-navy"></i><br><br>A carregar...</div>');
+                        modal.modal('show');
+                    },
+                    success: function (data) {
+                        if (data.success) {
+                            body.html(data.html);
+                            inicializarCamposPedido();
+                        } else {
+                            body.html('<div class="modal-body"><div class="alert alert-danger">Não foi possível carregar o formulário.</div></div>');
+                        }
+                    },
+                    error: erro
+                });
+            });
+            $(document).on('submit', '#pa-form', function (e) {
+                e.preventDefault();
+                var form = $(this);
+                var formData = new FormData(this);
+                $.ajax({
+                    url: form.attr('action'),
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    beforeSend: function () {
+                        form.find("button[type='submit']").prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> A guardar...');
+                    },
+                    success: function (data) {
+                        if (data.success) {
+                            location.reload();
+                        } else {
+                            body.html(data.html);
+                            inicializarCamposPedido();
+                        }
+                    },
+                    error: function (xhr) {
+                        form.find("button[type='submit']").prop('disabled', false).html('<i class="fa fa-save"></i> Guardar');
+                        erro(xhr);
+                    }
+                });
+            });
+
+            $(document).on('click', '.js-delete', function () {
+                $('#pa-delete-submit').data('url', $(this).data('url'));
+                $('#pa-delete-modal').modal('show');
+            });
+            $('#pa-delete-submit').on('click', function () {
+                var button = $(this).prop('disabled', true);
+                $.post(button.data('url'), {csrfmiddlewaretoken: '{{ csrf_token }}'})
+                    .done(function (data) {
+                        if (data.success) location.reload();
+                    })
+                    .fail(erro).always(function () {
+                    button.prop('disabled', false);
+                });
+            });
+
+            function normalizarPesquisa(valor) {
+                return valor.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            }
+
+            $('#pa-pesquisa').on('input', function () {
+                var termo = normalizarPesquisa(this.value), total = 0;
+                $('.pa-pedido-linha').each(function () {
+                    var visivel = normalizarPesquisa($(this).text()).indexOf(termo) !== -1;
+                    $(this).toggle(visivel);
+                    if (visivel) total++;
+                });
+                $('#pa-sem-resultados').toggle(total === 0);
+                $('#pa-total-visivel').text(total);
+            });
+        });
+    </script>
+
+{% endblock %}

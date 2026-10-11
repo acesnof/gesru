@@ -16,6 +16,10 @@ from modulos.gestao.v_views import (
 )
 
 urlpatterns = [
+    path('btm/ccs/secretaria/gestao_efetivos/gestao_autorizacoes/', views_btm_ccs_gestao_efetivos.btm_ccs_secretaria_gestao_autorizacoes, name='btm_ccs_secretaria_gestao_autorizacoes'),
+    path('btm/ccs/secretaria/gestao_efetivos/gestao_autorizacoes/adicionar/', views_btm_ccs_gestao_efetivos.btm_ccs_secretaria_gestao_autorizacoes, {'acao': 'adicionar'}, name='btm_ccs_secretaria_autorizacao_adicionar'),
+    path('btm/ccs/secretaria/gestao_efetivos/gestao_autorizacoes/<int:pk>/editar/', views_btm_ccs_gestao_efetivos.btm_ccs_secretaria_gestao_autorizacoes, {'acao': 'editar'}, name='btm_ccs_secretaria_autorizacao_editar'),
+    path('btm/ccs/secretaria/gestao_efetivos/gestao_autorizacoes/<int:pk>/apagar/', views_btm_ccs_gestao_efetivos.btm_ccs_secretaria_gestao_autorizacoes, {'acao': 'apagar'}, name='btm_ccs_secretaria_autorizacao_apagar'),
     path('btm/ccs/', views_btm_ccs.btm_ccs, name='btm'),
     path('btm/ccs/secretaria/', views_btm_ccs_dashboard.btm_ccs_secretaria_dashboard, name='btm_ccs_secretaria_dashboard'),
     path('btm/ccs/secretaria/<int:pk>/situacoes_diarias/<int:pkk>/apagar/', views_btm_ccs.btm_ccs_situacoes_diarias_apagar, name='btm_ccs_situacoes_diarias_apagar'),

@@ -8133,3 +8133,23 @@ class PessoaVinculadaPedidoAutorizacaoForm(forms.ModelForm):
     def clean_quem_autoriza(self):
         pessoa = self.cleaned_data['quem_autoriza']
         return pessoa.user
+
+
+class SubunidadePedidoAutorizacaoForm(PessoaVinculadaPedidoAutorizacaoForm):
+    militar = PessoaAutorizadoraChoiceField(
+        queryset=PessoaVinculada.objects.none(), label='Pessoa Vinculada',
+        empty_label='Selecione a Pessoa Vinculada...',
+        widget=forms.Select(attrs={'class': 'form-control pa-autorizador-select-native'}),
+    )
+
+    def __init__(self, *args, pessoas, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['militar'].queryset = pessoas
+        if self.instance.pk:
+            self.initial['militar'] = pessoas.filter(
+                user_id=self.instance.quem_pede_autorizacao_id
+            ).values_list('pk', flat=True).first()
+
+    def save(self, commit=True):
+        self.instance.quem_pede_autorizacao = self.cleaned_data['militar'].user
+        return super().save(commit=commit)

@@ -2095,6 +2095,8 @@ def _pedido_form_json(request, pedido=None):
     if request.method == 'POST' and form.is_valid():
         objeto = form.save(commit=False)
         objeto.quem_pede_autorizacao = request.user
+        if pedido is None:
+            objeto.criado_por = request.user
         objeto.save()
         return JsonResponse({'success': True})
     html = render(request, 'gestao/ai/gestao/pedidos_autorizacao/_form.html', {
@@ -2138,7 +2140,7 @@ def area_individual_pedido_autorizacao_decidir(request, pk):
     if request.method != 'POST':
         return JsonResponse({'success': False, 'error': 'Método inválido.'}, status=405)
     decisao = request.POST.get('decisao')
-    if decisao not in ('aprovado', 'recusado'):
+    if decisao not in ('aprovado', 'recusado', 'pendente'):
         return JsonResponse({'success': False, 'error': 'Decisão inválida.'}, status=400)
     observacoes = request.POST.get('observacoes', '').strip()
     if decisao == 'recusado' and not observacoes:
@@ -2149,9 +2151,9 @@ def area_individual_pedido_autorizacao_decidir(request, pk):
             pk=pk, quem_autoriza=request.user,
         )
         pedido.estado = decisao
-        pedido.decidido_por = request.user
-        pedido.decidido_em = timezone.now()
-        pedido.observacoes_decisao = observacoes or None
+        pedido.decidido_por = request.user if decisao != 'pendente' else None
+        pedido.decidido_em = timezone.now() if decisao != 'pendente' else None
+        pedido.observacoes_decisao = (observacoes or None) if decisao != 'pendente' else None
         pedido.save(
             alteracao_decisao=True,
             update_fields=('estado', 'decidido_por', 'decidido_em', 'observacoes_decisao'),

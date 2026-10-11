@@ -14946,6 +14946,10 @@ class PessoaVinculadaPedidosAutorizacao(models.Model):
     quem_autoriza = models.ForeignKey(User, related_name='pessoa_vinculada_pedidos_autorizacao_quem_autoriza', on_delete=models.CASCADE)
     criado_em = models.DateTimeField(default=timezone.now, editable=False, db_index=True,
                                      verbose_name='Data/Hora do requerimento')
+    criado_por = models.ForeignKey(
+        User, null=True, blank=True, editable=False, on_delete=models.PROTECT,
+        related_name='pedidos_autorizacao_submetidos', verbose_name='Requerido por',
+    )
     estado = models.CharField(max_length=12, choices=ESTADOS, default=ESTADO_PENDENTE, db_index=True,
                               verbose_name='Estado')
     decidido_por = models.ForeignKey(User, null=True, blank=True,
@@ -14961,17 +14965,17 @@ class PessoaVinculadaPedidosAutorizacao(models.Model):
             raise ValidationError('A data/hora de início tem de ser anterior à data/hora de fim.')
 
     def save(self, *args, **kwargs):
-        # O conteúdo do pedido aprovado é imutável. Apenas a decisão pode ser revista
+        # O conteúdo do pedido decidido é imutável. Apenas a decisão pode ser revista
         # explicitamente pelo fluxo próprio do aprovador.
         alteracao_decisao = kwargs.pop('alteracao_decisao', False)
         if self.pk:
             anterior = type(self).objects.filter(pk=self.pk).first()
-            if anterior and anterior.estado == self.ESTADO_APROVADO and not alteracao_decisao:
-                raise ValidationError('Um pedido aprovado não pode ser alterado.')
+            if anterior and not anterior.pode_ser_alterado and not alteracao_decisao:
+                raise ValidationError('Um pedido decidido não pode ser alterado.')
             if anterior and alteracao_decisao:
                 campos_pedido = (
                     'quem_pede_autorizacao_id', 'tipo_id', 'descricao',
-                    'data_hora_inicio', 'data_hora_fim', 'quem_autoriza_id', 'criado_em',
+                    'data_hora_inicio', 'data_hora_fim', 'quem_autoriza_id', 'criado_em', 'criado_por_id',
                 )
                 if any(getattr(self, campo) != getattr(anterior, campo) for campo in campos_pedido):
                     raise ValidationError('Ao rever uma decisão não é permitido alterar os dados do pedido.')
@@ -14979,8 +14983,8 @@ class PessoaVinculadaPedidosAutorizacao(models.Model):
         return super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        if self.estado == self.ESTADO_APROVADO:
-            raise ValidationError('Um pedido aprovado não pode ser eliminado.')
+        if not self.pode_ser_alterado:
+            raise ValidationError('Um pedido decidido não pode ser eliminado.')
         return super().delete(*args, **kwargs)
 
     @property

@@ -9,9 +9,11 @@ from barcode.writer import SVGWriter
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.models import User
-from django.db.models import Q, Value, Prefetch, F
+from django.db.models import Q, Value, Prefetch, F, Case, When
+from django.db.models import IntegerField as DBIntegerField
 from django.db.models import CharField as DBCharField
 from django.db.models.functions import Concat
+from django.db import transaction
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -30,6 +32,7 @@ from modulos.pessoas.vinculadas.models import (
     PessoaVinculadaSituacaoDiariaIndividual,
     Cursos,
     Generos,
+    PessoaVinculadaPedidosAutorizacao,
 )
 
 
@@ -1784,3 +1787,108 @@ def _material_atribuido_cartao_arma_common(request):
 @user_passes_test(admin_ccs_adj_cmdt, login_url="/acesso_negado/")
 def ccs_secretaria_material_atribuido_cartao_arma(request):
     return _material_atribuido_cartao_arma_common(request)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+def ccs_secretaria_gestao_autorizacoes(request, acao=None, pk=None):
+    return _gestao_autorizacoes_common(request, _get_config_modulo(), acao=acao, pk=pk)
+
+
+def _gestao_autorizacoes_common(request, config, acao=None, pk=None):
+    pessoas = PessoaVinculada.objects.filter(
+        conta_administrativa=False,
+        user__pessoa_vinculada_colocacao__subunidade__abreviatura__in=config['subunidades'],
+        user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso='Regimento de Transmissões',
+    ).select_related(
+        'user', 'user__pessoa_vinculada_identificacao',
+        'user__pessoa_vinculada_identificacao__posto_categoria_civil',
+        'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+        'user__pessoa_vinculada_carreira_qualificacao__arma_servico',
+    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+    pedidos = PessoaVinculadaPedidosAutorizacao.objects.filter(
+        quem_pede_autorizacao_id__in=pessoas.values('user_id')
+    )
+    base_url = config['base_url_gestao'] + '/gestao_efetivos/gestao_autorizacoes/'
+    pessoas_selecionaveis = pessoas.filter(
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=[
+            'Ativo', 'Adido', 'Adido Permanente',
+        ],
+        user__pessoa_vinculada_colocacao__subunidade__isnull=False,
+    ).annotate(
+        ordem_situacao=Case(
+            When(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo', then=Value(0)),
+            default=Value(1), output_field=DBIntegerField(),
+        ),
+        ordem_antiguidade=Case(
+            When(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo',
+                 then=F('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')),
+        ),
+        ordem_posto_adido=Case(
+            When(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=['Adido', 'Adido Permanente'],
+                 then=F('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')),
+        ),
+    ).order_by(
+        'ordem_situacao', F('ordem_antiguidade').asc(nulls_last=True),
+        F('ordem_posto_adido').asc(nulls_last=True), 'pk',
+    )
+    if acao:
+        if request.method not in ('GET', 'POST') or (acao == 'apagar' and request.method != 'POST'):
+            return JsonResponse({'success': False, 'error': 'Método inválido.'}, status=405)
+        with transaction.atomic():
+            pedido = get_object_or_404(pedidos.select_for_update(), pk=pk) if pk else None
+            if pedido and not pedido.pode_ser_alterado:
+                return JsonResponse({'success': False, 'error': 'Este pedido já foi decidido. A entidade responsável tem de retirar a decisão primeiro.'}, status=403)
+            if acao == 'apagar':
+                pedido.delete()
+                return JsonResponse({'success': True})
+            form = SubunidadePedidoAutorizacaoForm(
+                request.POST if request.method == 'POST' else None,
+                instance=pedido, pessoas=pessoas_selecionaveis, utilizador=request.user,
+            )
+            if request.method == 'POST' and form.is_valid():
+                objeto = form.save(commit=False)
+                if pedido is None:
+                    objeto.criado_por = request.user
+                objeto.save()
+                return JsonResponse({'success': True})
+            html = render(request, 'gestao/ai/gestao/pedidos_autorizacao/_form.html', {
+                'form': form, 'pedido': pedido, 'gestao_subunidade': True,
+                'form_action': base_url + (f'{pk}/editar/' if pk else 'adicionar/'),
+            }).content.decode('utf-8')
+            return JsonResponse({'success': request.method == 'GET', 'html': html})
+    mostrar_todos = request.GET.get('todos') == '1'
+    anos = sorted({data.year for campo in ('data_hora_inicio', 'data_hora_fim')
+                   for data in pedidos.dates(campo, 'year')}, reverse=True)
+    ano = request.GET.get('ano', '')
+    if mostrar_todos and ano.isdigit() and int(ano) in anos:
+        inicio = timezone.make_aware(datetime(int(ano), 1, 1))
+        fim = timezone.make_aware(datetime(int(ano) + 1, 1, 1))
+        pedidos = pedidos.filter(data_hora_inicio__lt=fim, data_hora_fim__gte=inicio)
+    else:
+        ano = ''
+    if not mostrar_todos:
+        pedidos = pedidos.filter(data_hora_fim__gte=timezone.now())
+    tipo = request.GET.get('tipo', '')
+    if tipo.isdigit():
+        pedidos = pedidos.filter(tipo_id=int(tipo))
+    pedidos = pedidos.select_related(
+        'tipo', 'quem_pede_autorizacao__pessoa_vinculada',
+        'quem_autoriza__pessoa_vinculada', 'decidido_por__pessoa_vinculada',
+        'criado_por__pessoa_vinculada',
+    )
+    context = {
+        'pedidos': pedidos, 'mostrar_todos': mostrar_todos, 'anos': anos,
+        'ano': ano, 'tipo_selecionado': tipo,
+        'tipos': TiposPedidosAutorizacao.objects.all(), 'base_url_autorizacoes': base_url,
+        'titulo_topo': config['titulo_topo'], 'base_url_gestao': config['base_url_gestao'],
+        'barra_lateral_template': config['barra_lateral_template'],
+        'breadcrumbs_autorizacoes': config['breadcrumbs'][:-1] + [
+            {'label': 'Gestão de Autorizações', 'url': None},
+        ],
+    }
+    return render(
+        request,
+        "gestao/comum/gestao_efetivos/gestao_autorizacoes/index.html",
+        context
+    )

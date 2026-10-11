@@ -1,3 +1,5 @@
+from modulos.gestao.v_views.views_ccs_gestao_efetivos import _gestao_autorizacoes_common
+
 from datetime import datetime
 import base64
 from html import escape as html_escape
@@ -1784,3 +1786,9 @@ def _material_atribuido_cartao_arma_common(request):
 @user_passes_test(admin_btm_ctmap_adj_cmdt, login_url="/acesso_negado/")
 def btm_ctmap_secretaria_material_atribuido_cartao_arma(request):
     return _material_atribuido_cartao_arma_common(request)
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_btm_ctmap_secretaria, login_url='/acesso_negado/')
+def btm_ctmap_secretaria_gestao_autorizacoes(request, acao=None, pk=None):
+    return _gestao_autorizacoes_common(request, _get_config_modulo(), acao=acao, pk=pk)
