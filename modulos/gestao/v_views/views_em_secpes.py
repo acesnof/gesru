@@ -26,6 +26,10 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.decorators import user_passes_test
 from django.views.decorators.http import require_POST
 from modulos.administracao.models import Cursos
+from modulos.administracao.models import ArtigosPassaportes
+from modulos.gestao.models import SeparadorLicencasSIG
+from django.db import transaction
+from django.views.decorators.http import require_http_methods
 
 
 # INÍCIO
@@ -6066,6 +6070,48 @@ def em_secpes_administracao_controlo_licencas_ferias(request):
 
 # CONTROLO DE LICENÇAS EM SIG #
 
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal_sarg_pessoal, login_url="/acesso_negado/")
+@require_http_methods(["GET", "POST"])
+def em_secpes_licencas_sig_separadores(request):
+    separador = None
+    pk = request.POST.get("id") if request.method == "POST" else request.GET.get("id")
+    if pk:
+        if not pk.isdecimal():
+            return JsonResponse({"ok": False, "message": "Separador inválido."}, status=400)
+        separador = get_object_or_404(SeparadorLicencasSIG, pk=pk)
+    if request.method == "POST":
+        if request.POST.get("acao") == "apagar":
+            if separador is None:
+                return JsonResponse({"ok": False, "message": "Escolha um separador."}, status=400)
+            separador.delete()
+            return JsonResponse({"ok": True})
+        nome = request.POST.get("nome", "").strip()
+        ids = request.POST.getlist("artigos")
+        if not nome or len(nome) > 50:
+            return JsonResponse({"ok": False, "message": "O nome é obrigatório e pode ter no máximo 50 caracteres."}, status=400)
+        if not ids or any(not value.isdecimal() for value in ids):
+            return JsonResponse({"ok": False, "message": "Selecione pelo menos um artigo."}, status=400)
+        artigos = list(ArtigosPassaportes.objects.filter(pk__in=ids))
+        if len(artigos) != len(set(int(value) for value in ids)):
+            return JsonResponse({"ok": False, "message": "Existem artigos inválidos. Atualize a configuração."}, status=400)
+        with transaction.atomic():
+            separador = separador or SeparadorLicencasSIG()
+            separador.nome = nome
+            separador.indicacao = request.POST.get("indicacao", "").strip()
+            separador.save()
+            separador.artigos.set(artigos)
+        return JsonResponse({"ok": True, "id": separador.pk})
+    html = render_to_string(
+        "gestao/em/secpes/pessoal/controlo/licencas/modals/_modal_sig_separadores.html",
+        {"separador": separador, "separadores": SeparadorLicencasSIG.objects.all(),
+         "artigos": ArtigosPassaportes.objects.order_by("aplicavel_a", "codigo_artigo", "id"),
+         "selecionados": set(separador.artigos.values_list("id", flat=True)) if separador else set()},
+        request=request,
+    )
+    return JsonResponse({"ok": True, "html": html})
+
+
 def _is_ajax_sig(request):
     return request.headers.get("x-requested-with") == "XMLHttpRequest"
 
@@ -6082,7 +6128,7 @@ def _get_ano_sig(request):
     return int(timezone.now().year)
 
 
-def _query_base_licencas_sig(ano_escolhido):
+def _query_base_licencas_sig(ano_escolhido, artigos_ids=()):
     """
     Query base do controlo de licenças em SIG.
 
@@ -6090,7 +6136,7 @@ def _query_base_licencas_sig(ano_escolhido):
     - não anuladas;
     - verificadas;
     - já gozadas;
-    - dos artigos de férias;
+    - dos artigos selecionados no separador;
     - do ano escolhido;
     - da U/E/O Regimento de Transmissões.
     """
@@ -6119,15 +6165,7 @@ def _query_base_licencas_sig(ano_escolhido):
             Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
             Q(anulado=False) &
             Q(verificacao=True) &
-            (
-                    Q(artigo__codigo_artigo="FAAM") |
-                    Q(artigo__codigo_artigo="ACTM") |
-                    Q(artigo__codigo_artigo="FACM") |
-                    Q(artigo__codigo_artigo="FTSM") |
-                    Q(artigo__codigo_artigo="FAAC") |
-                    Q(artigo__codigo_artigo="FACC") |
-                    Q(artigo__codigo_artigo="FTSC")
-            ) &
+            Q(artigo_id__in=artigos_ids) &
             Q(data_hora_inicio__year=ano_escolhido) &
             Q(data_hora_fim__year=ano_escolhido) &
             Q(data_hora_fim__lte=timezone.now())
@@ -6267,12 +6305,16 @@ def _preparar_lista_licencas_sig(queryset):
 
 
 def _contexto_licencas_sig(request, apenas_por_lancar=False):
-    licenca_para_ferias = 1
+    separadores = list(SeparadorLicencasSIG.objects.all())
+    separador_id = request.GET.get("separador")
+    separador = next((s for s in separadores if str(s.pk) == separador_id), None)
+    if separador is None and separadores:
+        separador = separadores[0]
     por_lancar = 1 if apenas_por_lancar else 0
     ano_escolhido = _get_ano_sig(request)
 
     licencas_ferias_qs = (
-        _query_base_licencas_sig(ano_escolhido)
+        _query_base_licencas_sig(ano_escolhido, separador.artigos.values_list("id", flat=True) if separador else ())
         .order_by(
             "user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa",
             "data_hora_inicio",
@@ -6300,7 +6342,8 @@ def _contexto_licencas_sig(request, apenas_por_lancar=False):
     anos = list(range(2019, ano_atual + 11))
 
     return {
-        "licenca_para_ferias": licenca_para_ferias,
+        "separadores_sig": separadores,
+        "separador_sig": separador,
         "por_lancar": por_lancar,
         "licencas_sig": licencas_sig,
         "ano_escolhido": ano_escolhido,

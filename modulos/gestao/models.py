@@ -8,6 +8,20 @@ from modulos.pessoas.vinculadas.models import PessoaVinculada
 from modulos.pessoas.vinculadas.models import *
 
 
+class SeparadorLicencasSIG(models.Model):
+    nome = models.CharField(max_length=50)
+    indicacao = models.TextField(blank=True)
+    artigos = models.ManyToManyField(ArtigosPassaportes, related_name='separadores_sig')
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = 'Separador de licenças SIG'
+        verbose_name_plural = 'Separadores de licenças SIG'
+
+    def __str__(self):
+        return self.nome
+
+
 class EntidadeRequisitante(models.Model):
     class Meta:
         ordering = ['abreviatura']

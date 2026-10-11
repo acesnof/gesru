@@ -17,6 +17,7 @@ from modulos.gestao.v_views import (
     views_em_secpes_alteracoes_individuais)
 
 urlpatterns = [
+    path('em/secpes/pessoal/controlo_licencas/sig/separadores/', views_em_secpes.em_secpes_licencas_sig_separadores, name='em_secpes_licencas_sig_separadores'),
 
     path('ajax/estatuto/atribuir/', views_em_secpes.ajax_atribuir_estatuto, name='ajax_atribuir_estatuto'),
     path('ajax/estatuto/dia/<int:pk>/delete/', views_em_secpes.ajax_delete_dia, name='ajax_delete_dia'),
