@@ -1,4 +1,5 @@
 from django import forms
+from datetime import timedelta
 from modulos.pessoas.vinculadas.models import *
 from modulos.alimentacao.models import *
 from django.contrib.auth.models import User, Group
@@ -7783,6 +7784,7 @@ class ContratoMilitarForm(forms.ModelForm):
     class Meta:
         model = ContratoMilitar
         fields = [
+            'data_inicio_manual',
             'declaracao_ok',
             'fav_ok',
             'publicacao_os_ok',
@@ -7791,6 +7793,7 @@ class ContratoMilitarForm(forms.ModelForm):
             'observacoes',
         ]
         widgets = {
+            'data_inicio_manual': forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date', 'class': 'form-control form-control-sm'}),
             'declaracao_ok': forms.CheckboxInput(attrs={'class': 'form-check-input gc-check-input'}),
             'fav_ok': forms.CheckboxInput(attrs={'class': 'form-check-input gc-check-input'}),
             'publicacao_os_ok': forms.CheckboxInput(attrs={'class': 'form-check-input gc-check-input'}),
@@ -7798,6 +7801,53 @@ class ContratoMilitarForm(forms.ModelForm):
             'data_interrupcao': forms.DateInput(attrs={'type': 'date', 'class': 'form-control form-control-sm'}),
             'observacoes': forms.TextInput(attrs={'class': 'form-control form-control-sm'}),
         }
+
+    def clean(self):
+        cleaned = super().clean()
+        contrato = self.instance
+        inicio = cleaned.get('data_inicio_manual')
+        if not contrato.pk:
+            return cleaned
+        gestao = contrato.gestao_contratual
+        anteriores = gestao.contratos.filter(ordem_visualizacao__lt=contrato.ordem_visualizacao)
+        anterior = anteriores.order_by('ordem_visualizacao', 'id').last()
+        minimo = (anterior.fim_visual + timedelta(days=1)) if anterior else gestao._inicio_primeiro_regime()
+        if contrato.regime == 'RCE' and contrato.numero_contrato == 1 and gestao.data_inicio_rce:
+            minimo = max(minimo, gestao.data_inicio_rce) if minimo else gestao.data_inicio_rce
+        inicio = inicio or minimo
+        if not inicio:
+            return cleaned
+        if minimo and inicio < minimo:
+            self.add_error('data_inicio_manual', 'O início não pode ser anterior ao início previsto nem sobrepor o contrato anterior.')
+        fim = gestao._calcular_fim_contrato(inicio, contrato.duracao_anos, contrato.duracao_meses, contrato.duracao_dias)
+        fim += timedelta(days=contrato.total_dias_intervalos)
+        interrupcao = cleaned.get('data_interrupcao')
+        if interrupcao:
+            if not inicio <= interrupcao <= fim:
+                self.add_error('data_interrupcao', 'A interrupção tem de estar dentro das datas do contrato.')
+            fim = min(fim, interrupcao)
+        # Verifica também os contratos seguintes, cujas datas automáticas vão mudar.
+        seguintes = gestao.contratos.filter(ordem_visualizacao__gt=contrato.ordem_visualizacao).prefetch_related('intervalos')
+        cadeia = [(contrato, inicio, fim)]
+        for seguinte in seguintes:
+            inicio_seguinte = seguinte.data_inicio_manual or (fim + timedelta(days=1))
+            if seguinte.regime == 'RCE' and seguinte.numero_contrato == 1 and gestao.data_inicio_rce:
+                inicio_seguinte = seguinte.data_inicio_manual or gestao.data_inicio_rce
+            if inicio_seguinte <= fim:
+                self.add_error('data_inicio_manual', f'A alteração sobrepõe o início do {seguinte.designacao_curta}.')
+                break
+            fim = gestao._calcular_fim_contrato(inicio_seguinte, seguinte.duracao_anos, seguinte.duracao_meses, seguinte.duracao_dias)
+            fim += timedelta(days=seguinte.total_dias_intervalos)
+            if seguinte.data_interrupcao:
+                if not inicio_seguinte <= seguinte.data_interrupcao <= fim:
+                    self.add_error('data_inicio_manual', f'A alteração invalida a interrupção do {seguinte.designacao_curta}.')
+                fim = min(fim, seguinte.data_interrupcao)
+            cadeia.append((seguinte, inicio_seguinte, fim))
+        for item, inicio_item, fim_item in cadeia:
+            for intervalo in item.intervalos.all():
+                if intervalo.data_inicio < inicio_item or intervalo.data_inicio > fim_item:
+                    self.add_error('data_inicio_manual', f'A alteração invalida um intervalo do {item.designacao_curta}.')
+        return cleaned
 
 
 class ContratoMilitarIntervaloForm(forms.ModelForm):

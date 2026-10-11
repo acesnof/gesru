@@ -851,12 +851,16 @@ def btm_ctmap_secretaria_dashboard(request):
 
         ultimo_contrato = contratos[-1]
 
+        contratos_terminados = [c for c in contratos if c.fim_visual and c.fim_visual < hoje]
+        contratos_futuros = [c for c in contratos if c.data_inicio and c.data_inicio > hoje]
+        if contratos_terminados and contratos_futuros:
+            ultimo_contrato = contratos_terminados[-1]
         if ultimo_contrato.fim_visual and ultimo_contrato.fim_visual < hoje:
             situacoes_verificar_contratos.append({
                 "pessoa": gestao.user.pessoa_vinculada,
                 "gestao": gestao,
                 "contrato": ultimo_contrato,
-                "motivo": "Terminou o último contrato",
+                "motivo": "Intervalo entre contratos: sem contrato em vigor" if contratos_futuros else "Terminou o último contrato",
                 "data": ultimo_contrato.fim_visual,
                 "url": f"/gestao/btm/ctmap/secretaria/gestao_efetivos/gestao_contratual/individual/?pk={gestao.user.pessoa_vinculada.pk}",
             })

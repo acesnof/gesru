@@ -13693,7 +13693,7 @@ class GestaoContratualMilitar(models.Model):
         """
         atual = self.contrato_atual
         if not atual:
-            return None
+            return self.proximo_contrato
 
         contratos = list(self.contratos.order_by('ordem_visualizacao', 'id'))
 
@@ -13744,9 +13744,6 @@ class GestaoContratualMilitar(models.Model):
         - faltam entre 0 e 90 dias para o início do contrato seguinte
         - e o processo de renovação ainda não está concluído
         """
-        if not self.contrato_atual:
-            return False
-
         proximo = self.contrato_seguinte_ao_atual
         if not proximo:
             return False
@@ -13976,15 +13973,21 @@ class GestaoContratualMilitar(models.Model):
             return None
 
         fim_natural = None
+        inicios_manuais = {
+            (c.regime, c.numero_contrato): c.data_inicio_manual
+            for c in self.contratos.all()
+            if c.data_inicio_manual
+        }
 
         if self.regime_inicial == 'RV':
-            fim_rv = self._calcular_fim_contrato(data_inicio=inicio, anos=1)
+            fim_rv = self._calcular_fim_contrato(data_inicio=inicios_manuais.get(('RV', 1), inicio), anos=1)
             fim_natural = fim_rv
             proximo_inicio = fim_rv + timedelta(days=1)
         else:
             proximo_inicio = inicio
 
         for item in self._duracoes_rc():
+            proximo_inicio = inicios_manuais.get(('RC', item['numero']), proximo_inicio)
             fim_rc = self._calcular_fim_contrato(
                 data_inicio=proximo_inicio,
                 anos=item['anos'],
@@ -14240,7 +14243,7 @@ class GestaoContratualMilitar(models.Model):
             if not contrato:
                 contrato = ContratoMilitar(gestao_contratual=self, regime='RV', numero_contrato=1)
 
-            contrato.data_inicio = proximo_inicio
+            contrato.data_inicio = contrato.data_inicio_manual or proximo_inicio
             contrato.duracao_anos = 1
             contrato.duracao_meses = 0
             contrato.duracao_dias = 0
@@ -14266,7 +14269,8 @@ class GestaoContratualMilitar(models.Model):
 
         if usar_rc and not parar_tudo and not houve_transicao_para_rce:
             for item in self._duracoes_rc():
-                inicio_este_contrato = proximo_inicio
+                existente = contratos_existentes.get(('RC', item['numero']))
+                inicio_este_contrato = (existente.data_inicio_manual if existente else None) or proximo_inicio
 
                 if self.transita_para_rce and self.data_inicio_rce and inicio_este_contrato >= self.data_inicio_rce:
                     break
@@ -14307,7 +14311,7 @@ class GestaoContratualMilitar(models.Model):
                 if not contrato:
                     contrato = ContratoMilitar(gestao_contratual=self, regime='RCE', numero_contrato=item['numero'])
 
-                contrato.data_inicio = proximo_inicio
+                contrato.data_inicio = contrato.data_inicio_manual or proximo_inicio
                 contrato.duracao_anos = item['anos']
                 contrato.duracao_meses = item['meses']
                 contrato.duracao_dias = item['dias']
@@ -14343,7 +14347,7 @@ class GestaoContratualMilitar(models.Model):
                 if not contrato:
                     contrato = ContratoMilitar(gestao_contratual=self, regime='RCE', numero_contrato=item['numero'])
 
-                contrato.data_inicio = proximo_inicio
+                contrato.data_inicio = contrato.data_inicio_manual or proximo_inicio
                 contrato.duracao_anos = item['anos']
                 contrato.duracao_meses = item['meses']
                 contrato.duracao_dias = item['dias']
@@ -14506,9 +14510,6 @@ class GestaoContratualMilitar(models.Model):
         proximo = self.contrato_seguinte_ao_atual
         dias = self.dias_ate_inicio_proximo_contrato
 
-        if not self.contrato_atual:
-            return False
-
         if not proximo:
             return False
 
@@ -14567,6 +14568,7 @@ class ContratoMilitar(models.Model):
     ordem_visualizacao = models.PositiveIntegerField(default=0, verbose_name='Ordem de visualização')
 
     data_inicio = models.DateField(null=True, blank=True, verbose_name='Data de início')
+    data_inicio_manual = models.DateField(null=True, blank=True, verbose_name='Data de início manual')
     data_fim = models.DateField(null=True, blank=True, verbose_name='Data de fim')
     data_fim_ajustada = models.DateField(null=True, blank=True, verbose_name='Data de fim ajustada')
 

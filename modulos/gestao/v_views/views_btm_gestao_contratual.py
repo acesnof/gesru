@@ -412,6 +412,9 @@ def btm_gestao_contratual_individual(request, pk=None):
                 return redirect(f'{gestao_contratual_base_url}individual/?pk={pessoa.pk}')
 
             messages.error(request, f'Existem erros no contrato {contrato.designacao_curta}.')
+            for campo, erros in form_contrato.errors.items():
+                for erro in erros:
+                    messages.error(request, f'{campo}: {erro}')
 
 
         elif action == 'adicionar_intervalo':
@@ -496,7 +499,10 @@ def btm_gestao_contratual_individual(request, pk=None):
 
     forms_contratos = {}
     for contrato in contratos:
-        forms_contratos[contrato.id] = ContratoMilitarForm(instance=contrato)
+        if request.method == 'POST' and request.POST.get('action') == 'atualizar_contrato' and request.POST.get('contrato_id') == str(contrato.id):
+            forms_contratos[contrato.id] = form_contrato
+        else:
+            forms_contratos[contrato.id] = ContratoMilitarForm(instance=contrato)
 
     context = {
         'subun_btm': subun_btm,
