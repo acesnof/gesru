@@ -1048,12 +1048,13 @@ auditlog.register(ReuniaoComandoParticipante)
 
 class ReuniaoComandoAgenda(models.Model):
     class Meta:
-        ordering = ['reuniao_comando__numero']
+        ordering = ['ordem', 'id']
         verbose_name = 'Reunião do Comando - Ata - Agenda'
         verbose_name_plural = 'Reuniões do Comando - Ata - Agenda'
 
     reuniao_comando = models.ForeignKey(ReuniaoComando, null=True, on_delete=models.SET_NULL, verbose_name="Reunião do Comando")
     item = models.CharField(max_length=255, verbose_name="Item")
+    ordem = models.PositiveIntegerField(default=0, verbose_name="Ordem")
 
 
 auditlog.register(ReuniaoComandoAgenda)

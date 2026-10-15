@@ -41,15 +41,16 @@ Adicionar
     <hr>
 
 
-    <ul class="list-group">
+    <div id="agenda_ordem_estado" role="status" aria-live="polite"></div>
+    <ul class="list-group" id="agenda_ordenavel">
 
         {% for a in agenda %}
 
-            <li class="list-group-item">
+            <li class="list-group-item" data-item-id="{{ a.id }}" draggable="true" style="cursor: grab;">
 
                 <div class="row">
 
-                    <div class="col-md-8">
+                    <div class="col-md-7">
 
 <span id="texto_{{ a.id }}">
 
@@ -66,7 +67,10 @@ Adicionar
                     </div>
 
 
-                    <div class="col-md-4 text-right">
+                    <div class="col-md-5 text-right">
+
+                        <button type="button" class="btn btn-xs btn-default agenda-mover" onclick="moverAgenda(this, -1)" aria-label="Mover item para cima" title="Mover para cima"><i class="fa fa-arrow-up"></i></button>
+                        <button type="button" class="btn btn-xs btn-default agenda-mover" onclick="moverAgenda(this, 1)" aria-label="Mover item para baixo" title="Mover para baixo"><i class="fa fa-arrow-down"></i></button>
 
                         <button class="btn btn-xs btn-primary"
                                 onclick="editarAgenda({{ a.id }})">
@@ -101,11 +105,86 @@ Adicionar
 
     </ul>
 
+    <p class="text-muted mt-3"><i class="fa fa-info-circle mr-1" style="color: #007bff;" aria-hidden="true"></i> Arraste a linha ou use as setas para ordenar os itens. No fim, clique em Guardar ordem.</p>
+
+    <button type="button" class="btn btn-primary mt-3" id="agenda_guardar_ordem" onclick="guardarOrdemAgenda()" disabled>Guardar ordem</button>
+
 
 </div>
 
 
 <script>
+    (function () {
+        const lista = document.getElementById('agenda_ordenavel');
+        let arrastado = null;
+        lista.addEventListener('pointerdown', function (event) {
+            const linha = event.target.closest('[data-item-id]');
+            if (!linha) return;
+            // Permite usar os botões e selecionar texto no campo de edição.
+            linha.draggable = lista.getAttribute('aria-busy') !== 'true' &&
+                !event.target.closest('button, input, textarea, select, a');
+        });
+        lista.addEventListener('dragstart', function (event) {
+            const linha = event.target.closest('[data-item-id]');
+            if (!linha || !linha.draggable || lista.getAttribute('aria-busy') === 'true') {
+                event.preventDefault();
+                return;
+            }
+            arrastado = linha;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', arrastado.dataset.itemId);
+            event.dataTransfer.setDragImage(arrastado, 20, 20);
+            arrastado.style.opacity = '0.5';
+        });
+        lista.addEventListener('dragover', function (event) {
+            if (!arrastado) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            const destino = event.target.closest('[data-item-id]');
+            if (!destino || destino === arrastado) return;
+            const caixa = destino.getBoundingClientRect();
+            lista.insertBefore(arrastado, event.clientY < caixa.top + caixa.height / 2 ? destino : destino.nextSibling);
+            marcarOrdemAgenda();
+        });
+        lista.addEventListener('drop', function (event) { event.preventDefault(); });
+        lista.addEventListener('dragend', function () {
+            if (arrastado) arrastado.style.opacity = '';
+            arrastado = null;
+        });
+    })();
+
+    function marcarOrdemAgenda() {
+        $('#agenda_guardar_ordem').prop('disabled', false);
+        $('#agenda_ordem_estado').removeClass('text-danger').addClass('text-muted').text('Ordem alterada. Clique em Guardar ordem para aplicar.');
+    }
+
+    function moverAgenda(botao, direcao) {
+        const linha = botao.closest('[data-item-id]');
+        const vizinho = direcao < 0 ? linha.previousElementSibling : linha.nextElementSibling;
+        if (!vizinho) return;
+        linha.parentNode.insertBefore(direcao < 0 ? linha : vizinho, direcao < 0 ? vizinho : linha);
+        marcarOrdemAgenda();
+    }
+
+    function guardarOrdemAgenda() {
+        const itens = $('#agenda_ordenavel > li').map(function () { return this.dataset.itemId; }).get();
+        $('#modalAgenda button, #modalAgenda input').prop('disabled', true);
+        $('#agenda_ordenavel').attr('aria-busy', 'true').children('li').attr('draggable', 'false');
+        $('#agenda_ordem_estado').text('A guardar a ordem...');
+        $.post("{% url 'unidade_reuniao_comando_agenda_ordenar' %}", {
+            reuniao_id: $('#reuniao_id').val(),
+            'itens[]': itens,
+            csrfmiddlewaretoken: '{{ csrf_token }}'
+        }).done(function () {
+            location.reload();
+        }).fail(function (xhr) {
+            $('#modalAgenda button, #modalAgenda input').prop('disabled', false);
+            $('#agenda_ordenavel').removeAttr('aria-busy').children('li').attr('draggable', 'true');
+            $('#agenda_ordem_estado').removeClass('text-muted').addClass('text-danger').text(
+                (xhr.responseJSON && xhr.responseJSON.erro) || 'Não foi possível guardar a ordem. Tente novamente.'
+            );
+        });
+    }
 
 
     function guardarAgenda() {

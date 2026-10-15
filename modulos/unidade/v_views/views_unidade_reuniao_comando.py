@@ -13,9 +13,27 @@ from modulos.unidade.filters import *
 from modulos.unidade.models import *
 from datetime import timedelta
 from django.utils import timezone
+from django.db import transaction
+from django.db.models import Max
+from django.views.decorators.http import require_POST
 from django.db.models import Prefetch
 from django.http import JsonResponse
 from datetime import datetime, date, timedelta
+
+
+def _data_hora_local(valor):
+    """Converte datas com fuso para a hora local da aplicação."""
+    if isinstance(valor, datetime) and timezone.is_aware(valor):
+        return timezone.localtime(valor)
+    return valor
+
+
+def _ler_data_hora_reuniao(valor):
+    """Os campos datetime-local enviam a hora local sem informação de fuso."""
+    valor = datetime.fromisoformat(valor)
+    if timezone.is_naive(valor):
+        valor = timezone.make_aware(valor, timezone.get_current_timezone())
+    return _data_hora_local(valor)
 
 
 def _formatar_numero_atividade(atividade):
@@ -193,7 +211,10 @@ def unidade_reuniao_comando(request):
     ).prefetch_related(
         "atividades_pendentes_reuniao",
         "planos_manutencao_reuniao",
-        "reuniaocomandoagenda_set",
+        Prefetch(
+            "reuniaocomandoagenda_set",
+            queryset=ReuniaoComandoAgenda.objects.order_by("ordem", "id"),
+        ),
     ).order_by("-data_hora_inicio", "-id")
 
     botoes_grupo = {}
@@ -291,8 +312,8 @@ def unidade_reuniao_comando_adicionar(request):
 
         # validar formato
         try:
-            data_hora_inicio = datetime.fromisoformat(data_hora_inicio)
-            data_hora_fim = datetime.fromisoformat(data_hora_fim)
+            data_hora_inicio = _ler_data_hora_reuniao(data_hora_inicio)
+            data_hora_fim = _ler_data_hora_reuniao(data_hora_fim)
         except ValueError:
             messages.error(request, "O formato da Data/Hora não é válido.")
             return redirect(request.path)
@@ -370,8 +391,8 @@ def unidade_reuniao_comando_editar(request, reuniao_id):
             return redirect(request.path)
 
         try:
-            data_hora_inicio = datetime.fromisoformat(data_hora_inicio)
-            data_hora_fim = datetime.fromisoformat(data_hora_fim)
+            data_hora_inicio = _ler_data_hora_reuniao(data_hora_inicio)
+            data_hora_fim = _ler_data_hora_reuniao(data_hora_fim)
         except ValueError:
             messages.error(request, "O formato da Data/Hora não é válido.")
             return redirect(request.path)
@@ -441,7 +462,7 @@ def unidade_reuniao_comando_agenda_modal(request, reuniao_id):
 
     agenda = ReuniaoComandoAgenda.objects.filter(
         reuniao_comando=reuniao
-    )
+    ).order_by("ordem", "id")
 
     context = {
         "reuniao": reuniao,
@@ -462,12 +483,45 @@ def unidade_reuniao_comando_agenda_guardar(request):
         reuniao_id = request.POST.get("reuniao_id")
         item = request.POST.get("item")
 
-        ReuniaoComandoAgenda.objects.create(
-            reuniao_comando_id=reuniao_id,
-            item=item
-        )
+        with transaction.atomic():
+            reuniao = get_object_or_404(ReuniaoComando.objects.select_for_update(), id=reuniao_id)
+            ultima_ordem = ReuniaoComandoAgenda.objects.filter(
+                reuniao_comando=reuniao
+            ).aggregate(ultima=Max("ordem"))["ultima"]
+            ReuniaoComandoAgenda.objects.create(
+                reuniao_comando=reuniao,
+                item=item,
+                ordem=(ultima_ordem or 0) + 1,
+            )
 
         return JsonResponse({"success": True})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_reuniao_comando_ata_administracao)
+@require_POST
+def unidade_reuniao_comando_agenda_ordenar(request):
+    try:
+        ids = [int(valor) for valor in request.POST.getlist("itens[]")]
+    except (TypeError, ValueError):
+        return JsonResponse({"success": False, "erro": "Ordem inválida."}, status=400)
+
+    with transaction.atomic():
+        reuniao = get_object_or_404(
+            ReuniaoComando.objects.select_for_update(), id=request.POST.get("reuniao_id")
+        )
+        itens = list(ReuniaoComandoAgenda.objects.select_for_update().filter(reuniao_comando=reuniao))
+        if len(ids) != len(itens) or set(ids) != {item.id for item in itens}:
+            return JsonResponse({
+                "success": False,
+                "erro": "A agenda foi alterada. Feche e volte a abrir o modal antes de ordenar.",
+            }, status=400)
+        posicoes = {item_id: posicao for posicao, item_id in enumerate(ids, start=1)}
+        for item in itens:
+            item.ordem = posicoes[item.id]
+        ReuniaoComandoAgenda.objects.bulk_update(itens, ["ordem"])
+
+    return JsonResponse({"success": True})
 
 
 @login_required(login_url="/login/")
@@ -1302,6 +1356,7 @@ def _data_extenso_pt(dt, cidade="Porto") -> str:
     """
     if not dt:
         return ""
+    dt = _data_hora_local(dt)
     data = dt.date() if hasattr(dt, "date") else dt
     return f"{cidade}, {data.day:02d} de {_mes_extenso_pt(data.month)} de {data.year}."
 
@@ -1340,6 +1395,7 @@ def _custom_date_format_pt(dt):
     """
     if not dt:
         return ""
+    dt = _data_hora_local(dt)
     return f"{dt.day:02d}{_mes_abrev_pt(dt.month)}{str(dt.year)[-2:]}"
 
 
@@ -1349,6 +1405,7 @@ def _grupo_data_hora_pt(dt):
     """
     if not dt:
         return ""
+    dt = _data_hora_local(dt)
     return f"{dt.day:02d}{dt.hour:02d}{dt.minute:02d}{_mes_abrev_pt(dt.month)}{str(dt.year)[-2:]}"
 
 
@@ -1489,7 +1546,7 @@ def _obter_contexto_ata_reuniao(reuniao):
 
     agenda = ReuniaoComandoAgenda.objects.filter(
         reuniao_comando=reuniao
-    ).order_by("id")
+    ).order_by("ordem", "id")
 
     grupos = ReuniaoComandoGrupos.objects.filter(
         reuniaocomandoparticipante__reuniao=reuniao
@@ -1519,7 +1576,7 @@ def _obter_contexto_ata_reuniao(reuniao):
         elif item.tipo == "cmdt_cf":
             itens_cmdt_cf.append(item)
 
-    data_inicio = reuniao.data_hora_inicio.date()
+    data_inicio = _data_hora_local(reuniao.data_hora_inicio).date()
     data_limite = data_inicio + timedelta(days=90)
 
     datas_relevantes = DatasRelevantes.objects.filter(
@@ -1929,7 +1986,7 @@ def unidade_reuniao_comando_ata_exportar_word(request, reuniao_id):
     doc.save(output)
     output.seek(0)
 
-    nome_ficheiro = f"Ata_{reuniao.numero:02d}_{reuniao.data_hora_inicio.year}.docx"
+    nome_ficheiro = f"Ata_{reuniao.numero:02d}_{_data_hora_local(reuniao.data_hora_inicio).year}.docx"
 
     response = HttpResponse(
         output.getvalue(),
