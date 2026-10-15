@@ -9,7 +9,8 @@ from modulos.gestao.forms import *
 from modulos.gestao.filters import *
 from modulos.gestao.decorators import *
 from modulos.qop.models import *
-from modulos.administracao.models import PostosCategoriasCivisFiltros
+from modulos.administracao.models import PostosCategoriasCivisFiltros, CategoriasMilitares
+from modulos.gestao.cartas_conducao import designacao_carta
 
 
 # ==========================================================
@@ -477,32 +478,19 @@ def _impedimentos(pessoa):
 
 
 def _categorias_cartas(pessoa):
-    """
-    Mantém os códigos que já usavas no template antigo.
-    """
-    mapa = {
-        "AD93": "A",
-        "AG03": "B",
-        "AD91": "C",
-        "D92": "C+E",
-        "AD94": "D",
-        "27K": "C+E FND",
-        "14T": "D+E",
-        "C26": "VBR PANDUR",
-        "A10": "ADR",
+    """Mostra os cursos assinalados como cartas/habilitações de viaturas."""
+    cursos = {
+        rel.curso.pk: rel.curso
+        for rel in pessoa.user.pessoa_vinculada_cursos.all()
+        if rel.curso and rel.curso.carta_curso_viaturas
     }
-
-    categorias = []
-
-    try:
-        for curso in pessoa.user.pessoa_vinculada_cursos.all():
-            codigo = _txt(_get_attr(curso, "curso.codigo"))
-            if codigo in mapa:
-                categorias.append(mapa[codigo])
-    except Exception:
-        pass
-
-    return " | ".join(sorted(set(categorias)))
+    ordenados = sorted(cursos.values(), key=lambda curso: (
+        curso.ordenacao_carta_curso_viaturas is None,
+        curso.ordenacao_carta_curso_viaturas or 0,
+        curso.nome or "",
+        curso.pk,
+    ))
+    return " | ".join(dict.fromkeys(designacao_carta(curso) for curso in ordenados))
 
 
 def _estatuto_trab_estudante(pessoa):
@@ -768,7 +756,7 @@ def _query_base_pessoas(config):
         "user__pessoa_vinculada_foto",
     ).prefetch_related(
         "user__pessoa_vinculada_impedimento_funcao_cargo",
-        "user__pessoa_vinculada_cursos",
+        "user__pessoa_vinculada_cursos__curso",
     )
 
     return qs
@@ -836,6 +824,28 @@ def _aplicar_postos_visiveis_no_filter(pessoas_vinculadas_filter):
 
     return pessoas_vinculadas_filter
 
+def _agrupar_botoes_postos(filtro, flags):
+    if flags.get("rtm") == 1 or flags.get("ccs") == 1:
+        campo = "postos_categorias_civis"
+    elif flags.get("btm") == 1 or flags.get("btm_ccs") == 1:
+        campo = "postos_categorias_civis_so_militares_btm"
+    else:
+        campo = "postos_categorias_civis_sub_sem_civis"
+
+    categorias = {"Oficial": 0, "Sargento": 1, "Praça": 2}
+    categoria_por_posto = {
+        posto_id: categorias[nome]
+        for posto_id, nome in CategoriasMilitares.objects.filter(
+            extenso__in=categorias
+        ).values_list("postos_categorias_civis__id", "extenso")
+    }
+    grupos = [[] for _ in range(4)]
+    for choice in filtro.form[campo]:
+        posto_id = int(str(choice.data["value"]))
+        grupos[categoria_por_posto.get(posto_id, 3)].append(choice)
+    return [grupo for grupo in grupos if grupo]
+
+
 def _pesquisas_geral_render(request, config_key):
     config = PESQUISAS_GERAIS_CONFIGS[config_key]
 
@@ -883,6 +893,7 @@ def _pesquisas_geral_render(request, config_key):
         "subtitulo": config["subtitulo"],
 
         "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
+        "grupos_postos_filtro": _agrupar_botoes_postos(pessoas_vinculadas_filter, config["flags"]),
         "funcoes_organicas": funcoes_organicas,
 
         "colunas_por_grupo": _colunas_por_grupo(request),

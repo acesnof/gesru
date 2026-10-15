@@ -4,6 +4,16 @@ import django_filters
 from django.forms import *
 from gesru import settings
 from django_filters import DateRangeFilter, DateFilter, DateTimeFilter
+from modulos.gestao.cartas_conducao import cursos_cartas_conducao, designacao_carta
+
+
+class CampoCartasConducao(ModelMultipleChoiceField):
+    def label_from_instance(self, obj):
+        return designacao_carta(obj)
+
+
+class FiltroCartasConducao(django_filters.ModelMultipleChoiceFilter):
+    field_class = CampoCartasConducao
 
 
 class UserFilter(django_filters.FilterSet):
@@ -241,17 +251,6 @@ class PessoaVinculadaSituacaoDiariaIndividualFilter(django_filters.FilterSet):
         ("CTm/BTm", "CTm"),
         ("CTmAp/BTm", "CTmAp"),
     )
-    CATEGORIAS_CARTA_CONDUCAO = (
-        ("A", "A"),
-        ("B", "B"),
-        ("C", "C"),
-        ("C+E", "C+E"),
-        ("D", "D"),
-        ("C+E FND", "C+E FND"),
-        ("D+E", "D+E"),
-        ("VBR PANDUR", "VBR PANDUR"),
-        ("ADR", "ADR"),
-    )
     MES_ANIVERSARIO = (
         ("1", "Jan"),
         ("2", "Fev"),
@@ -303,9 +302,9 @@ class PessoaVinculadaSituacaoDiariaIndividualFilter(django_filters.FilterSet):
                                                           field_name='user__pessoa_vinculada_colocacao__subunidade__abreviatura',
                                                           widget=CheckboxSelectMultiple)
 
-    categoria_carta_conducao = django_filters.MultipleChoiceFilter(
-        choices=CATEGORIAS_CARTA_CONDUCAO,
-        field_name='user__pessoa_vinculada_cursos__curso__abreviatura_interna',
+    categoria_carta_conducao = FiltroCartasConducao(
+        queryset=cursos_cartas_conducao(),
+        field_name='user__pessoa_vinculada_cursos__curso',
         widget=CheckboxSelectMultiple)
 
     mes_aniversario = django_filters.MultipleChoiceFilter(
