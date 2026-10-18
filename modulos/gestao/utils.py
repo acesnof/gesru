@@ -40,20 +40,16 @@ def get_dashboard_prefixo(
 def obter_ultimo_numero_sinopse():
     ano_atual = datetime.now().year
 
-    # Buscar o último número das SinopsesManuais
-    ultima_sinopse_manual = SinopsesManuais.objects.filter(data__year=ano_atual).order_by('-numero').first()
-    ultimo_numero_manual = int(ultima_sinopse_manual.numero.split('/')[0]) if ultima_sinopse_manual else 0
-
-    # Buscar o último número das GuiasMarchaInternasSinopses
-    ultima_sinopse_interna = GuiasMarchaInternasSinopses.objects.filter(data__year=ano_atual).order_by('-numero').first()
-    ultimo_numero_interno = int(ultima_sinopse_interna.numero.split('/')[0]) if ultima_sinopse_interna else 0
-
-    # Buscar o último número das GuiasMarchaExternasSinopses
-    ultima_sinopse_externa = GuiasMarchaExternasSinopses.objects.filter(data__year=ano_atual).order_by('-numero').first()
-    ultimo_numero_externo = int(ultima_sinopse_externa.numero.split('/')[0]) if ultima_sinopse_externa else 0
-
-    # Determinar o número mais alto entre todas as sinopses
-    ultimo_numero_geral = max(ultimo_numero_manual, ultimo_numero_interno, ultimo_numero_externo)
+    # Comparar a parte sequencial como inteiro, incluindo números acima de 99.
+    ultimo_numero_geral = 0
+    for model in (SinopsesManuais, GuiasMarchaInternasSinopses, GuiasMarchaExternasSinopses):
+        numeros = model.objects.filter(data__year=ano_atual).values_list('numero', flat=True)
+        for numero in numeros:
+            try:
+                sequencial = int(str(numero or '').split('/', 1)[0].strip())
+            except ValueError:
+                continue
+            ultimo_numero_geral = max(ultimo_numero_geral, sequencial)
 
     # Gerar o próximo número
     novo_numero = f"{ultimo_numero_geral + 1:02d}/{ano_atual}"

@@ -23,9 +23,6 @@
             line-height: 1.5;
         }
 
-        .buttons-html5 {
-            height: 31px;
-        }
     </style>
 
     <div id="wrapper">
@@ -114,11 +111,15 @@
                             </div>
                         </div>
                         <hr>
+                        <div class="form-group">
+                            <label for="pesquisa-sinopses">Pesquisa rápida</label>
+                            <input type="search" id="pesquisa-sinopses" class="form-control form-control-sm"
+                                   placeholder="Pesquisar sinopses..." aria-controls="lista-sinopses" autocomplete="off">
+                        </div>
                         <div class="table-responsive">
-                            <table id="lista_guias_marcha_exerna_sinopses_externas" class="table table-hover table-condensed" style="width:100%; font-size: 11px;">
+                            <table id="lista-sinopses" class="table table-hover table-condensed" style="width:100%; font-size: 11px;">
                                 <thead style="background-color: rgba(26,179,148,1); color: white; font-weight: bold; text-transform: uppercase;">
                                 <tr style=" border-radius: 15px;">
-                                    <th></th>
                                     <th style="vertical-align: middle; width: 1%; white-space: nowrap; padding-left: 10px;">Tipo</th>
                                     <th style="vertical-align: middle; width: 1%; white-space: nowrap; padding-left: 20px;">Número</th>
                                     <th style="vertical-align: middle; width: 1%; white-space: nowrap; padding-left: 20px;">Data</th>
@@ -133,8 +134,7 @@
                                 </thead>
                                 <tbody>
                                 {% for sinopse in sinopses %}
-                                    <tr>
-                                        <td style="vertical-align: middle;">{{ sinopse.numero }}</td>
+                                    <tr data-sinopse>
 
                                         <td style="vertical-align: middle; width: 1%; white-space: nowrap; padding-left: 10px;">
                                             {% if sinopse.tipo == "Manual" %}<span class="label label-warning">Manual</span>
@@ -256,6 +256,9 @@
                                         </td>
                                     </tr>
                                 {% endfor %}
+                                    <tr id="sinopses-sem-resultados"{% if sinopses %} hidden{% endif %}>
+                                        <td colspan="10" class="text-center" role="status">Sem registos para mostrar.</td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -267,50 +270,31 @@
     </div>
 
     <script>
-        $(document).ready(function () {
-            $('#lista_guias_marcha_exerna_sinopses_externas').dataTable({
-                pageLength: 100,
-                responsive: true,
-                dom: 'Tfgiptp',
-                "order": [[0, 'desc']],
-                "language": {
-                    "decimal": "",
-                    "emptyTable": "Sem registos para mostrar",
-                    "info": "Total: _TOTAL_",
-                    "infoEmpty": "A mostrar de 0 até 0 de 0 registos",
-                    "infoFiltered": "(filtrado de _MAX_ registos no total)",
-                    "infoPostFix": "",
-                    "thousands": ",",
-                    "lengthMenu": "Mostrar _MENU_ registos",
-                    "loadingRecords": "A carregar...",
-                    "processing": "A processar...",
-                    "search": "Procurar:",
-                    "zeroRecords": "Não foram encontrados registos",
-                    "paginate": {
-                        "first": "Primeiro",
-                        "last": "Último",
-                        "next": "Seguinte",
-                        "previous": "Anterior"
-                    },
-                    "aria": {
-                        "sortAscending": ": Ordenar colunas de forma ascendente",
-                        "sortDescending": ": Ordenar colunas de forma descendente"
-                    }
-                },
-                "searching": true,
-                "info": true,
-                columnDefs: [
-                    {
-                        targets: [0, 1, 2, 4, 5, 6, 7, 8, 9],
-                        orderable: false,
-                    },
-                    {
-                        targets: [0],
-                        visible: false,
-                    },
-                    {type: 'de_date', targets: [3]},
-                ],
-            });
+        document.addEventListener('DOMContentLoaded', function () {
+            const pesquisa = document.getElementById('pesquisa-sinopses');
+            const normalizar = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-PT').replace(/\s+/g, ' ').trim();
+            const linhas = Array.from(document.querySelectorAll('#lista-sinopses tbody tr[data-sinopse]'), linha => ({
+                elemento: linha,
+                texto: normalizar(linha.textContent)
+            }));
+            const semResultados = document.getElementById('sinopses-sem-resultados');
+
+            function filtrar() {
+                const termos = normalizar(pesquisa.value).split(' ').filter(Boolean);
+                let visiveis = 0;
+                linhas.forEach(function (linha) {
+                    const corresponde = termos.every(termo => linha.texto.includes(termo));
+                    linha.elemento.hidden = !corresponde;
+                    if (corresponde) visiveis++;
+                });
+                semResultados.hidden = visiveis > 0;
+                semResultados.firstElementChild.textContent = linhas.length
+                    ? 'Não foram encontrados registos.'
+                    : 'Sem registos para mostrar.';
+            }
+
+            pesquisa.addEventListener('input', filtrar);
+            filtrar();
         });
     </script>
 

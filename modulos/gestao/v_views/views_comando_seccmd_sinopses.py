@@ -32,10 +32,17 @@ def comando_secr_cmd_gestao_sinopses(request):
     sinopses_externa = GuiasMarchaExternasSinopses.objects.filter(data__year=ano_escolhido)
     sinopses_manual = SinopsesManuais.objects.filter(data__year=ano_escolhido)
 
-    # Unir os resultados numa única lista e ordenar pelo número, descendente
+    def numero_sequencial(sinopse):
+        numero = str(sinopse.numero or '').split('/', 1)[0].strip()
+        try:
+            return int(numero)
+        except ValueError:
+            return -1
+
+    # Ordenar numericamente a parte anterior à barra (ex.: 100/2026).
     sinopses = sorted(
         chain(sinopses_interna, sinopses_externa, sinopses_manual),
-        key=lambda obj: obj.numero, reverse=True
+        key=numero_sequencial, reverse=True
     )
 
     # Ajustar os nomes de destino e verificar se o ano coincide com o ano atual
