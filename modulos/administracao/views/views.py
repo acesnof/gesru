@@ -1,3 +1,4 @@
+from modulos.pessoas.vinculadas.ordenacao import ordenar_pessoas_por_situacao
 from modulos.administracao.forms import *
 from modulos.administracao.filters import *
 from modulos.administracao.decorators import *
@@ -21,6 +22,13 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from django.utils.dateparse import parse_date
 from django.db.models import Exists, OuterRef, Prefetch
 from modulos.pessoas.vinculadas.models import FormandosFormacaoEmCurso
+import json
+import unicodedata
+from datetime import datetime as DateTime
+from django.db.models import CharField
+from django.db.models.functions import Cast, Concat, Lower, Replace
+from modulos.administracao.forms_lista_global import IdentificacaoListaGlobalForm, ColocacaoListaGlobalForm, AntiguidadeRelativaMassaForm
+from django.middleware.csrf import get_token
 
 from modulos.administracao.catalogos import (
     catalogos_para_template,
@@ -238,70 +246,40 @@ def _ordenar_pessoas_vinculadas_por_antiguidade(queryset):
 @login_required(login_url="/login/")
 @user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
 def admin_pessoas_vinculadas_lista(request):
-    pessoas_vinculadas_base = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)
-        ) &
-        (
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
-                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True)
-        )
-    ).select_related(
-        "user",
-        "user__pessoa_vinculada_identificacao",
-        "user__pessoa_vinculada_identificacao__posto_categoria_civil",
-        "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
-        "user__pessoa_vinculada_identificacao__situacao_atual",
-        "user__pessoa_vinculada_identificacao__situacao_geral",
-        "user__pessoa_vinculada_identificacao__categoria_militar",
-        "user__pessoa_vinculada_identificacao__subcategoria_militar",
-        "user__pessoa_vinculada_colocacao",
-        "user__pessoa_vinculada_colocacao__subunidade",
-        "user__pessoa_vinculada_carreira_qualificacao",
-        "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
-    )
-
-    pessoas_vinculadas_base = _ordenar_pessoas_vinculadas_por_antiguidade(pessoas_vinculadas_base)
-
-    pessoas_vinculadas_filter = PessoasVinculadasFilter(
-        request.GET,
-        queryset=pessoas_vinculadas_base
-    )
-
-    pessoas_vinculadas = _ordenar_pessoas_vinculadas_por_antiguidade(
-        pessoas_vinculadas_filter.qs
-    )
-
-    context = {
-        "pessoas_vinculadas": pessoas_vinculadas,
-        "pessoas_vinculadas_filter": pessoas_vinculadas_filter,
-        "total_pessoas_vinculadas": pessoas_vinculadas_base.count(),
-        "total_filtrado": pessoas_vinculadas.count(),
-    }
-
-    return render(request, "administracao/pessoas_vinculadas/lista.html", context)
-
-
-# Administração - Pessoas - Lista corrida
-@login_required(login_url="/login/")
-@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
-def admin_pessoas_vinculadas_lista_corrida(request):
     hoje = timezone.localdate()
+    base = _lista_global_queryset(hoje).filter(
+        user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__in=('Ativo', 'Adido', 'Colaborador'),
+    )
+    parametros = request.GET.copy()
+    parametros.clear()
+    parametros['q'] = request.GET.get('q', '')
+    pessoas = _filtrar_lista_global(base, parametros)
+    pessoas = ordenar_pessoas_por_situacao(pessoas)
+    return _resposta_lista_pessoas(request, pessoas, base, hoje)
+
+
+def _resposta_lista_pessoas(request, pessoas, base, hoje, ca=False):
+    context = {
+        'lista_normal': True, 'ca': ca, 'pessoas_vinculadas': pessoas,
+        'total_pessoas_vinculadas': base.count(), 'total_filtrado': pessoas.count(),
+        'hoje': hoje,
+        'limite_atraso_subunidade': hoje - timedelta(days=30),
+    }
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({
+            'html': render_to_string('administracao/pessoas_vinculadas/_lista_global_linhas.html', context),
+            'total': context['total_pessoas_vinculadas'], 'total_filtrado': context['total_filtrado'],
+        })
+    return render(request, 'administracao/pessoas_vinculadas/lista.html', context)
+
+# Administração - Pessoas - Lista global
+def _lista_global_queryset(hoje, conta_administrativa=False):
     inscricoes_validas = FormandosFormacaoEmCurso.objects.filter(
         Q(aumento_abate='Aumento') | Q(aumento_abate__isnull=True) | Q(aumento_abate=''),
     )
     inscricoes = inscricoes_validas.filter(user_id=OuterRef('user_id'))
     pessoas_vinculadas = PessoaVinculada.objects.filter(
-        conta_administrativa=False,
+        conta_administrativa=conta_administrativa,
     ).select_related(
         "user",
         "user__pessoa_vinculada_foto",
@@ -318,7 +296,7 @@ def admin_pessoas_vinculadas_lista_corrida(request):
             Q(formacao_em_curso__pfa__data_inicio__gt=hoje) |
             Q(formacao_em_curso__pfa__data_inicio__lte=hoje, formacao_em_curso__pfa__data_fim__gte=hoje),
         ).select_related('formacao_em_curso__pfa__oferta_formativa').order_by('formacao_em_curso__pfa__data_inicio', 'pk'),
-        to_attr='cursos_lista_corrida',
+        to_attr='cursos_lista_global',
     )).annotate(
         curso_a_decorrer=Exists(inscricoes.filter(
             formacao_em_curso__pfa__data_inicio__lte=hoje,
@@ -332,15 +310,170 @@ def admin_pessoas_vinculadas_lista_corrida(request):
         "nome",
         "pk",
     )
-    return render(request, "administracao/pessoas_vinculadas/lista_corrida.html", {
-        "lista_corrida": True,
-        "pessoas_vinculadas": pessoas_vinculadas,
-        "total_pessoas_vinculadas": pessoas_vinculadas.count(),
+    return pessoas_vinculadas
+
+
+def _filtrar_lista_global(queryset, parametros):
+    situacoes = parametros.getlist('situacoes')
+    if situacoes:
+        filtro = Q(user__pessoa_vinculada_identificacao__situacao_atual_id__in=[
+            int(valor) for valor in situacoes if valor.isdecimal()
+        ])
+        if 'sem-situacao' in situacoes:
+            filtro |= Q(user__pessoa_vinculada_identificacao__situacao_atual__isnull=True)
+        queryset = queryset.filter(filtro)
+    for com, sem, campo in [
+        ('com_subunidade', 'sem_subunidade', 'user__pessoa_vinculada_colocacao__subunidade'),
+        ('com_data_subunidade', 'sem_data_subunidade', 'user__pessoa_vinculada_colocacao__data_colocacao_subunidade'),
+    ]:
+        quer_com = parametros.get(com) == '1'
+        quer_sem = parametros.get(sem) == '1'
+        if quer_com != quer_sem:
+            queryset = queryset.filter(**{campo + '__isnull': quer_sem})
+    com_curso = parametros.get('com_curso') == '1'
+    sem_curso = parametros.get('sem_curso') == '1'
+    if com_curso != sem_curso:
+        filtro = Q(curso_a_decorrer=True) | Q(curso_futuro=True)
+        queryset = queryset.filter(filtro if com_curso else ~filtro)
+    pesquisa = parametros.get('q', '').strip()
+    if pesquisa:
+        campos = [
+            'user__username', 'nome',
+            'user__pessoa_vinculada_identificacao__posto_categoria_civil__abreviatura',
+            'user__pessoa_vinculada_identificacao__forma_prestacao_servico__abreviatura',
+            'user__pessoa_vinculada_carreira_qualificacao__arma_servico__abreviatura',
+            'user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual',
+            'user__pessoa_vinculada_colocacao__subunidade__abreviatura_interna',
+        ]
+        partes = []
+        for campo in campos:
+            partes.extend([F(campo), Value(' ')])
+        partes.extend([Cast('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', CharField()), Value(' ')])
+        texto = Lower(Concat(*partes, output_field=CharField()))
+        for letra, simples in zip('áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc'):
+            texto = Replace(texto, Value(letra), Value(simples))
+        queryset = queryset.annotate(texto_pesquisa_global=texto)
+        datas = [
+            'user__pessoa_vinculada_identificacao__data_inicio_situacao',
+            'user__pessoa_vinculada_colocacao__data_colocacao_unidade_estabelecimento_orgao',
+            'user__pessoa_vinculada_colocacao__data_colocacao_btm',
+            'user__pessoa_vinculada_colocacao__data_colocacao_subunidade',
+        ]
+        for termo in pesquisa.split():
+            normalizado = ''.join(c for c in unicodedata.normalize('NFD', termo.lower()) if not unicodedata.combining(c))
+            normalizado = normalizado.replace(',', '.')
+            filtro = Q(texto_pesquisa_global__contains=normalizado)
+            try:
+                data = DateTime.strptime(termo, '%d/%m/%Y').date()
+            except ValueError:
+                data = None
+            if data:
+                for campo in datas:
+                    filtro |= Q(**{campo: data})
+            queryset = queryset.filter(filtro)
+    return queryset
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+@require_GET
+def admin_pessoas_vinculadas_lista_global(request):
+    hoje = timezone.localdate()
+    base = _lista_global_queryset(hoje)
+    queryset = _filtrar_lista_global(base, request.GET)
+    ordem_antiguidade = request.GET.get('ordem_antiguidade', '')
+    if ordem_antiguidade in ('asc', 'desc'):
+        campo = F('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+        queryset = queryset.order_by(
+            campo.asc(nulls_last=True) if ordem_antiguidade == 'asc' else campo.desc(nulls_last=True),
+            'nome', 'pk',
+        )
+    else:
+        ordem_antiguidade = ''
+    if request.GET.get('selecionar_todos') == '1':
+        return JsonResponse({'ids': list(queryset.order_by('pk').values_list('pk', flat=True))})
+    pagina = Paginator(queryset, 100).get_page(request.GET.get('page', 1))
+    total = base.count()
+    metadados = {
+        'pagina': pagina.number, 'paginas': pagina.paginator.num_pages,
+        'total_filtrado': pagina.paginator.count, 'total': total,
+        'inicio': pagina.start_index(), 'fim': pagina.end_index(),
+        'ordem_antiguidade': ordem_antiguidade,
+    }
+    context = {
+        "lista_global": True,
+        "pessoas_vinculadas": pagina.object_list,
+        "total_pessoas_vinculadas": total,
+        "total_filtrado": pagina.paginator.count,
+        "paginacao_global": metadados,
         "hoje": hoje,
         "limite_atraso_subunidade": hoje - timedelta(days=30),
+    }
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        metadados['html'] = render_to_string('administracao/pessoas_vinculadas/_lista_global_linhas.html', context)
+        return JsonResponse(metadados)
+    context.update({
         "subunidades": Subunidades.objects.all(),
         "situacoes_atuais": SituacoesAtuais.objects.all(),
+        "situacoes_filtro": SituacoesAtuais.objects.filter(
+            pk__in=PessoaVinculada.objects.filter(conta_administrativa=False).values('user__pessoa_vinculada_identificacao__situacao_atual_id'),
+        ).order_by('situacao_atual'),
+        "tem_sem_situacao": base.filter(user__pessoa_vinculada_identificacao__situacao_atual__isnull=True).exists(),
     })
+    return render(request, 'administracao/pessoas_vinculadas/lista_global.html', context)
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+@require_http_methods(['GET', 'POST'])
+def admin_pessoas_vinculadas_editar_modal(request, pk, tipo):
+    configuracao = {
+        'identificacao': (PessoaVinculadaIdentificacao, IdentificacaoListaGlobalForm, 'Dados Gerais'),
+        'colocacao': (PessoaVinculadaColocacaoGeral, ColocacaoListaGlobalForm, 'Colocação'),
+    }.get(tipo)
+    if configuracao is None:
+        raise Http404('Tipo de edição inválido.')
+    model, form_class, titulo = configuracao
+    with transaction.atomic():
+        pessoas = PessoaVinculada.objects.order_by('pk')
+        if request.method == 'POST':
+            pessoas = pessoas.select_for_update()
+        pessoa = get_object_or_404(pessoas, pk=pk)
+        if pessoa.conta_administrativa and not admin(request.user):
+            raise Http404('Conta indisponível.')
+        instance = model.objects.filter(user_id=pessoa.user_id).order_by('pk').first()
+        if instance is None:
+            instance = model(user_id=pessoa.user_id)
+        dependencias = request.method == 'GET' and request.GET.get('dependencias') == '1'
+        dados = request.POST if request.method == 'POST' else request.GET if dependencias else None
+        form = form_class(dados, instance=instance, prefix='pv-edicao', opcoes_dependentes=dependencias)
+        if dependencias:
+            return JsonResponse({'campos': form.opcoes_dependentes})
+        if request.method == 'POST' and form.is_valid():
+            form.save()
+            identificacao = PessoaVinculadaIdentificacao.objects.filter(user_id=pessoa.user_id).select_related('situacao_atual').first()
+            situacao = identificacao.situacao_atual if identificacao else None
+            return JsonResponse({
+                'sucesso': True, 'mensagem': f'{titulo} guardados com sucesso.',
+                'situacao_id': situacao.pk if situacao else None,
+                'situacao': str(situacao) if situacao else 'Sem situação',
+            })
+        html = render_to_string('administracao/pessoas_vinculadas/_edicao_modal_form.html', {
+            'form': form, 'secoes': form.secoes(), 'titulo': titulo,
+            'pessoa': pessoa, 'action': request.path, 'tipo': tipo,
+            'csrf_token': get_token(request),
+        })
+        return JsonResponse({'sucesso': False, 'html': html}, status=422 if request.method == 'POST' else 200)
+
+
+def _ids_pessoas_massa(request):
+    if 'pessoas_json' in request.POST:
+        valores = json.loads(request.POST['pessoas_json'])
+        if not isinstance(valores, list):
+            raise ValueError('Seleção inválida')
+    else:
+        valores = request.POST.getlist('pessoas')
+    return {int(valor) for valor in valores}
 
 
 @login_required(login_url="/login/")
@@ -349,7 +482,7 @@ def admin_pessoas_vinculadas_lista_corrida(request):
 def admin_pessoas_vinculadas_subunidade_massa(request):
     limpar_subunidade = request.POST.get('subunidade') == 'sem-subunidade'
     try:
-        pessoas_ids = {int(valor) for valor in request.POST.getlist('pessoas')}
+        pessoas_ids = _ids_pessoas_massa(request)
         subunidade_id = None if limpar_subunidade else int(request.POST.get('subunidade', ''))
     except (TypeError, ValueError):
         return JsonResponse({'erro': 'Seleção de pessoas ou subunidade inválida.'}, status=400)
@@ -385,7 +518,7 @@ def admin_pessoas_vinculadas_data_subunidade_massa(request):
     }
     alteracoes = {}
     try:
-        pessoas_ids = {int(valor) for valor in request.POST.getlist('pessoas')}
+        pessoas_ids = _ids_pessoas_massa(request)
         for chave, campo in campos.items():
             acao = request.POST.get('acao_' + chave, 'manter')
             if acao == 'manter':
@@ -437,7 +570,7 @@ def admin_pessoas_vinculadas_data_subunidade_massa(request):
 @require_POST
 def admin_pessoas_vinculadas_situacao_massa(request):
     try:
-        pessoas_ids = {int(valor) for valor in request.POST.getlist('pessoas')}
+        pessoas_ids = _ids_pessoas_massa(request)
         situacao_id = int(request.POST.get('situacao_atual', ''))
     except (TypeError, ValueError):
         return JsonResponse({'erro': 'Seleção de pessoas ou situação inválida.'}, status=400)
@@ -457,127 +590,46 @@ def admin_pessoas_vinculadas_situacao_massa(request):
     return JsonResponse({'total': len(pessoas), 'situacao_id': situacao.pk, 'situacao': str(situacao)})
 
 
-# Administração - Pessoas - Lista Global
-@login_required(login_url="/login/")
+@login_required(login_url='/login/')
 @user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
-def admin_pessoas_vinculadas_lista_global(request):
-    lista_global = 1
-
-    pesquisa_nim = request.GET.get("get_nim") or None
-    pesquisa_nome = request.GET.get("get_nome") or None
-
-    pessoas_vinculadas_base = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        (
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CCS") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="CompGE") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CCS") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTm") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BTm/CTmAp") |
-                Q(user__pessoa_vinculada_colocacao__subunidade__isnull=True)
-        )
-    ).select_related(
-        "user",
-        "user__pessoa_vinculada_identificacao",
-        "user__pessoa_vinculada_identificacao__posto_categoria_civil",
-        "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
-        "user__pessoa_vinculada_identificacao__situacao_atual",
-        "user__pessoa_vinculada_identificacao__situacao_geral",
-        "user__pessoa_vinculada_identificacao__categoria_militar",
-        "user__pessoa_vinculada_identificacao__subcategoria_militar",
-        "user__pessoa_vinculada_colocacao",
-        "user__pessoa_vinculada_colocacao__subunidade",
-        "user__pessoa_vinculada_carreira_qualificacao",
-        "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
-    )
-
-    pessoas_vinculadas = pessoas_vinculadas_base
-
-    if pesquisa_nim:
-        pessoas_vinculadas = pessoas_vinculadas.filter(
-            user__username__icontains=pesquisa_nim
-        )
-
-    if pesquisa_nome:
-        pessoas_vinculadas = pessoas_vinculadas.filter(
-            nome__icontains=pesquisa_nome
-        )
-
-    pessoas_vinculadas = _ordenar_pessoas_vinculadas_por_antiguidade(pessoas_vinculadas)
-
-    total_pessoas_vinculadas = pessoas_vinculadas_base.count()
-    nr_pessoas_vinculadas = pessoas_vinculadas.count()
-
-    page = request.GET.get("page", 1)
-    paginator = Paginator(pessoas_vinculadas, 200)
-
+@require_POST
+def admin_pessoas_vinculadas_antiguidade_massa(request):
     try:
-        pessoas = paginator.page(page)
-    except PageNotAnInteger:
-        pessoas = paginator.page(1)
-    except EmptyPage:
-        pessoas = paginator.page(paginator.num_pages)
-
-    querystring_sem_page = request.GET.copy()
-
-    if "page" in querystring_sem_page:
-        querystring_sem_page.pop("page")
-
-    context = {
-        "lista_global": lista_global,
-        "pessoas": pessoas,
-        "nr_pessoas_vinculadas": nr_pessoas_vinculadas,
-        "total_pessoas_vinculadas": total_pessoas_vinculadas,
-        "pesquisa_nim": pesquisa_nim,
-        "pesquisa_nome": pesquisa_nome,
-        "querystring_sem_page": querystring_sem_page.urlencode(),
-    }
-
-    return render(request, "administracao/pessoas_vinculadas/lista_global.html", context)
-
-
-# Administração - Pessoas - Lista Global
-@login_required(login_url="/login/")
-@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
-def admin_pessoas_vinculadas_lista_be(request):
-    be = 1
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__subunidade__abreviatura="BE")
-    )
-
-    pessoas_vinculadas_base = _ordenar_pessoas_vinculadas_por_antiguidade(pessoas_vinculadas_base)
-
-    pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
-
-    context = {
-        'be': be,
-        'pessoas_vinculadas': pessoas_vinculadas,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter
-    }
-    return render(request, 'administracao/pessoas_vinculadas/lista.html', context)
+        pessoas_ids = _ids_pessoas_massa(request)
+    except (TypeError, ValueError):
+        return JsonResponse({'erro': 'Seleção de pessoas inválida.'}, status=400)
+    form = AntiguidadeRelativaMassaForm(request.POST)
+    if not form.is_valid():
+        return JsonResponse({'erro': ' '.join(form.errors['codigo_antiguidade_relativa'])}, status=400)
+    if not pessoas_ids:
+        return JsonResponse({'erro': 'Selecione pelo menos uma pessoa.'}, status=400)
+    codigo = form.cleaned_data['codigo_antiguidade_relativa']
+    with transaction.atomic():
+        pessoas = list(PessoaVinculada.objects.select_for_update().filter(
+            pk__in=pessoas_ids, conta_administrativa=False,
+        ).order_by('pk'))
+        if len(pessoas) != len(pessoas_ids):
+            return JsonResponse({'erro': 'A seleção inclui pessoas inválidas ou contas administrativas.'}, status=400)
+        for pessoa in pessoas:
+            PessoaVinculadaIdentificacao.objects.update_or_create(
+                user_id=pessoa.user_id, defaults={'codigo_antiguidade_relativa': codigo},
+            )
+    return JsonResponse({'total': len(pessoas)})
 
 
 # Administração - Contas Administrativas
 @login_required(login_url="/login/")
 @user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
 def admin_pessoas_vinculadas_lista_ca(request):
-    ca = 1
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(conta_administrativa=True)
-    )
-
-    pessoas_vinculadas_base = _ordenar_pessoas_vinculadas_por_antiguidade(pessoas_vinculadas_base)
-
-    pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
-
-    context = {
-        'ca': ca,
-        'pessoas_vinculadas': pessoas_vinculadas,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter
-    }
-    return render(request, 'administracao/pessoas_vinculadas/lista.html', context)
-
+    if not admin(request.user):
+        return HttpResponseRedirect('/acesso_negado/')
+    hoje = timezone.localdate()
+    base = _lista_global_queryset(hoje, conta_administrativa=True)
+    parametros = request.GET.copy()
+    parametros.clear()
+    parametros['q'] = request.GET.get('q', '')
+    pessoas = _filtrar_lista_global(base, parametros).order_by(Lower('nome'), 'user__username', 'pk')
+    return _resposta_lista_pessoas(request, pessoas, base, hoje, ca=True)
 
 # Administração - Pessoas - Adicionar
 

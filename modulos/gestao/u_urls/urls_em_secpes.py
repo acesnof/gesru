@@ -1,4 +1,5 @@
 from django.urls import path
+from modulos.gestao.v_views.views_em_secpes_ficha import em_secpes_pessoal_ficha_individual
 from modulos.gestao.v_views import (
     views_em_secpes,
     views_em_secpes_gestao_ferias,
@@ -17,6 +18,7 @@ from modulos.gestao.v_views import (
     views_em_secpes_alteracoes_individuais)
 
 urlpatterns = [
+    path('em/secpes/pessoal/administracao/utilizadores/<int:pk>/ficha/', em_secpes_pessoal_ficha_individual, name='em_secpes_pessoal_ficha_individual'),
     path('em/secpes/pessoal/controlo_licencas/sig/separadores/', views_em_secpes.em_secpes_licencas_sig_separadores, name='em_secpes_licencas_sig_separadores'),
 
     path('ajax/estatuto/atribuir/', views_em_secpes.ajax_atribuir_estatuto, name='ajax_atribuir_estatuto'),

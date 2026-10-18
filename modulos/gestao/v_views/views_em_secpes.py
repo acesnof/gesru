@@ -1,4 +1,6 @@
 from django.contrib import messages
+from modulos.gestao.listas_utilizadores import pesquisar_utilizadores, resposta_lista_ajax
+from modulos.pessoas.vinculadas.ordenacao import ordenar_pessoas_por_situacao
 from django.http import HttpResponseRedirect
 from modulos.gestao.forms import *
 from modulos.gestao.filters import *
@@ -105,6 +107,7 @@ def em_secpes_pessoal_administracao_utilizadores_lista(request):
         (
                 Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo") |
                 Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido") |
+                Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Colaborador") |
                 Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Adido Permanente") |
                 Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Soldado Recruta") |
                 Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual__isnull=True)
@@ -124,15 +127,18 @@ def em_secpes_pessoal_administracao_utilizadores_lista(request):
         'user__pessoa_vinculada_carreira_qualificacao__arma_servico',
     )
 
-    pessoas_vinculadas_filter = PessoasVinculadasFilter(request.GET, queryset=pessoas_vinculadas)
+    pesquisa = request.GET.get('q', '').strip()
+    pessoas_vinculadas = ordenar_pessoas_por_situacao(pesquisar_utilizadores(pessoas_vinculadas, pesquisa))
 
     context = {
         'pessoas_vinculadas': pessoas_vinculadas,
-        'pessoas_vinculadas_filter': pessoas_vinculadas_filter,
+        'pesquisa_rapida': pesquisa, 'total_filtrado': pessoas_vinculadas.count(),
         'nr_militares_civis_ativos': nr_militares_civis_ativos,
         'nr_militares_civis_adidos': nr_militares_civis_adidos,
         'nr_militares_civis_adidos_futuros': nr_militares_civis_adidos_futuros,
     }
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return resposta_lista_ajax(request, context)
     return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/lista.html', context)
 
 
@@ -409,7 +415,8 @@ def em_secpes_pessoal_administracao_utilizadores_lista_global(request):
     get_nim = request.GET.get('get_nim', '').strip()
 
     # 🔹 Base QuerySet: todas as pessoas exceto contas administrativas
-    base_queryset = PessoaVinculada.objects.filter(conta_administrativa=False)
+    pesquisa = request.GET.get('q', '').strip()
+    base_queryset = pesquisar_utilizadores(PessoaVinculada.objects.filter(conta_administrativa=False), pesquisa)
 
     # 🔹 Filtros de pesquisa
     if get_nim:
@@ -420,7 +427,7 @@ def em_secpes_pessoal_administracao_utilizadores_lista_global(request):
     # 🔹 Ordenação hierárquica: Posto/Categoria Civil (ordem) → Data de antiguidade
     pessoas_vinculadas = base_queryset.order_by(
         F('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem').asc(nulls_last=True),
-        F('user__pessoa_vinculada_identificacao__data_posto_categoria_civil').asc(nulls_last=True)
+        'nome', 'pk',
     )
 
     # 🔹 Contagens e paginação
@@ -437,11 +444,15 @@ def em_secpes_pessoal_administracao_utilizadores_lista_global(request):
     context = {
         'lista_global': lista_global,
         'pessoas': pessoas,
+        'pessoas_vinculadas': pessoas.object_list,
+        'pesquisa_rapida': pesquisa, 'total_filtrado': nr_pessoas_vinculadas,
         'nr_pessoas_vinculadas': nr_pessoas_vinculadas,
         'total_pessoas_vinculadas': total_pessoas_vinculadas,
         'pesquisa_nim': get_nim or None,
         'pesquisa_nome': get_nome or None,
     }
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return resposta_lista_ajax(request, context)
     return render(request, 'gestao/em/secpes/pessoal/administracao/utilizadores/lista_global.html', context)
 
 

@@ -1,0 +1,51 @@
+<form class="pv-ed-form" action="{{ action }}" method="post" data-pv-edicao-form data-pv-conta-tipo="{{ tipo }}">
+    {% csrf_token %}
+    <header class="pv-ed-header">
+        <div class="pv-ed-heading">
+            <span class="pv-ed-icon"><i class="fa {% if tipo == 'password' %}fa-key{% else %}fa-user-shield{% endif %}" aria-hidden="true"></i></span>
+            <div><div class="pv-ed-eyebrow">PESSOAS VINCULADAS · CONTA</div><h2 id="pvEdicaoTitulo">{{ titulo }}</h2><p>{{ pessoa.nim_posto_forma_arma_nome_completo }}</p></div>
+        </div>
+        <button class="pv-ed-close" type="button" data-pv-edicao-fechar aria-label="Fechar">×</button>
+    </header>
+    <div class="pv-ed-body">
+        <div class="pv-ed-alert" data-pv-edicao-erro role="alert"{% if not form.errors %} hidden{% endif %}>Verifique os campos assinalados.{% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}</div>
+        <section class="pv-ed-section">
+            <div class="pv-ed-section-heading"><span class="pv-ed-step">01</span><h3>{% if tipo == 'apagar' %}Confirmar eliminação{% elif tipo == 'password' %}Nova password{% else %}Identificação da conta{% endif %}</h3></div>
+            {% if tipo == 'apagar' %}
+                <p>Pretende apagar a conta de <strong>{{ pessoa.nim_posto_forma_arma_nome_completo }}</strong>? Esta operação é definitiva.</p>
+                <p>Assinale as três confirmações para disponibilizar o botão Apagar.</p>
+                {% for campo in form %}<div class="pv-ed-field{% if campo.errors %} pv-ed-invalid{% endif %}"><label class="pv-ed-check-label">{{ campo }} <span>{{ campo.label }}</span></label>{% for error in campo.errors %}<div class="pv-ed-field-error">{{ error }}</div>{% endfor %}</div>{% endfor %}
+            {% elif tipo == 'password' %}
+                <div class="pv-ed-field{% if form.password.errors %} pv-ed-invalid{% endif %}"><label for="{{ form.password.id_for_label }}">Password *</label>{{ form.password }}{% for error in form.password.errors %}<div class="pv-ed-field-error">{{ error }}</div>{% endfor %}</div>
+                <div class="pv-ed-field{% if form.confirmar_password.errors %} pv-ed-invalid{% endif %}"><label for="{{ form.confirmar_password.id_for_label }}">Confirmar password *</label>{{ form.confirmar_password }}{% for error in form.confirmar_password.errors %}<div class="pv-ed-field-error">{{ error }}</div>{% endfor %}</div>
+            {% else %}
+                <div class="pv-ed-field{% if form.username.errors %} pv-ed-invalid{% endif %}"><label for="{{ form.username.id_for_label }}">NIM *</label>{{ form.username }}{% for error in form.username.errors %}<div class="pv-ed-field-error">{{ error }}</div>{% endfor %}</div>
+            {% endif %}
+        </section>
+        {% if tipo == 'permissoes' %}
+            {% if pode_grupos %}
+                <section class="pv-ed-section">
+                    <div class="pv-ed-section-heading"><span class="pv-ed-step">02</span><h3>Grupos de segurança</h3><span data-pv-perm-count role="status"></span></div>
+                    {% for error in form.role.errors %}<div class="pv-ed-field-error">{{ error }}</div>{% endfor %}
+                    <div class="pv-perm-toolbar">
+                        <input class="pv-ed-input" type="search" placeholder="Pesquisar grupos…" aria-label="Pesquisar grupos" data-pv-perm-search>
+                        <button type="button" data-pv-perm-action="visible-select">Selecionar visíveis</button><button type="button" data-pv-perm-action="visible-clear">Limpar visíveis</button>
+                        <button type="button" class="pv-perm-all" data-pv-perm-action="all-select">Selecionar todos</button><button type="button" class="pv-perm-clear" data-pv-perm-action="all-clear">Limpar todos</button>
+                    </div>
+                    <div class="pv-perm-layout">
+                        <nav class="pv-perm-nav" aria-label="Módulos de permissões">{% for secao in secoes_grupos %}<button type="button" data-pv-perm-nav="pvPermSecao{{ forloop.counter }}">{{ secao.titulo }}</button>{% endfor %}</nav>
+                        <div class="pv-perm-sections">
+                            {% for secao in secoes_grupos %}
+                                <section class="pv-perm-section" id="pvPermSecao{{ forloop.counter }}" data-pv-perm-section>
+                                    <div class="pv-perm-section-title"><h4>{{ secao.titulo }}</h4><button type="button" data-pv-perm-action="section-select">Selecionar</button><button type="button" data-pv-perm-action="section-clear">Limpar</button></div>
+                                    <div class="pv-perm-grid">{% for grupo in secao.grupos %}<label class="pv-perm-item" data-pv-perm-item data-search="{{ secao.titulo }} {{ grupo.nome }}"><input type="checkbox" name="{{ form.role.html_name }}" value="{{ grupo.id }}"{% if grupo.selecionado %} checked{% endif %}><span>{{ grupo.nome }}</span></label>{% endfor %}</div>
+                                </section>
+                            {% empty %}<p>Não existem grupos de segurança.</p>{% endfor %}
+                        </div>
+                    </div>
+                </section>
+            {% else %}<p class="pv-ed-help">Os grupos de segurança apenas podem ser alterados por administradores. Os grupos atuais serão mantidos.</p>{% endif %}
+        {% endif %}
+    </div>
+    <footer class="pv-ed-footer"><span class="pv-ed-status" data-pv-edicao-estado role="status">{% if tipo == 'apagar' %}São necessárias as três confirmações.{% else %}Os campos com * são obrigatórios.{% endif %}</span><div><button type="button" class="pv-ed-cancel" data-pv-edicao-fechar>Cancelar</button><button type="submit" class="pv-ed-save{% if tipo == 'apagar' %} pv-delete-action{% endif %}"{% if tipo == 'apagar' %} data-pv-apagar-submit hidden disabled{% endif %}><i class="fa {% if tipo == 'apagar' %}fa-trash{% else %}fa-check{% endif %}" aria-hidden="true"></i> {% if tipo == 'apagar' %}Apagar{% else %}Guardar alterações{% endif %}</button></div></footer>
+</form>

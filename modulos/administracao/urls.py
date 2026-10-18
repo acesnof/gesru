@@ -1,4 +1,6 @@
 from modulos.administracao.views import views
+from modulos.administracao.views.views_ficha_individual import admin_pessoa_ficha_individual
+from modulos.administracao.views.views_conta_modal import admin_pessoa_conta_modal
 from django.urls import path
 
 urlpatterns = [
@@ -27,11 +29,13 @@ urlpatterns = [
     path('pessoas_vinculadas/grupos_utilizadores/', views.auditoria_grupos_utilizadores, name='auditoria_grupos_utilizadores'),
     path('pessoas_vinculadas/lista/', views.admin_pessoas_vinculadas_lista, name='admin_pessoas_vinculadas_lista'),
     path('pessoas_vinculadas/lista/global/', views.admin_pessoas_vinculadas_lista_global, name='admin_pessoas_vinculadas_lista_global'),
-    path('pessoas_vinculadas/lista/corrida/', views.admin_pessoas_vinculadas_lista_corrida, name='admin_pessoas_vinculadas_lista_corrida'),
+    path('pessoas_vinculadas/<int:pk>/ficha_individual/', admin_pessoa_ficha_individual, name='admin_pessoa_ficha_individual'),
+    path('pessoas_vinculadas/<int:pk>/modal/<str:tipo>/', views.admin_pessoas_vinculadas_editar_modal, name='admin_pessoas_vinculadas_editar_modal'),
+    path('pessoas_vinculadas/<int:pk>/conta/modal/<str:tipo>/', admin_pessoa_conta_modal, name='admin_pessoa_conta_modal'),
     path('pessoas_vinculadas/subunidade/massa/', views.admin_pessoas_vinculadas_subunidade_massa, name='admin_pessoas_vinculadas_subunidade_massa'),
     path('pessoas_vinculadas/situacao/massa/', views.admin_pessoas_vinculadas_situacao_massa, name='admin_pessoas_vinculadas_situacao_massa'),
+    path('pessoas_vinculadas/antiguidade/massa/', views.admin_pessoas_vinculadas_antiguidade_massa, name='admin_pessoas_vinculadas_antiguidade_massa'),
     path('pessoas_vinculadas/data_subunidade/massa/', views.admin_pessoas_vinculadas_data_subunidade_massa, name='admin_pessoas_vinculadas_data_subunidade_massa'),
-    path('pessoas_vinculadas/lista/be/', views.admin_pessoas_vinculadas_lista_be, name='admin_pessoas_vinculadas_lista_be'),
     path('pessoas_vinculadas/lista/ca/', views.admin_pessoas_vinculadas_lista_ca, name='admin_pessoas_vinculadas_lista_ca'),
     path('pessoas_vinculadas/adicionar/', views.admin_pessoas_vinculadas_adicionar, name='admin_pessoas_vinculadas_adicionar'),
     path('pessoas_vinculadas/<int:pk>/editar/', views.admin_pessoas_vinculadas_editar, name='admin_pessoas_vinculadas_editar'),

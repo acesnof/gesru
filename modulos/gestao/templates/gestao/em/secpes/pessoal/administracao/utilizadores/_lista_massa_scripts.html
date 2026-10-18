@@ -1,0 +1,231 @@
+    <script>
+        
+
+        function getCookie(name) {
+            let cookieValue = null;
+
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+
+            return cookieValue;
+        }
+
+        function abrirModalEditarSituacaoAtual() {
+            if (pessoasSelecionadas.length === 0) {
+                swal("Atenção", "Tem de selecionar pelo menos um utilizador.", "warning");
+                return;
+            }
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_administracao_utilizadores_editar_situacao_atual_modal' %}",
+                type: "POST",
+                data: {
+                    ids: pessoasSelecionadas,
+                    csrfmiddlewaretoken: getCookie('csrftoken')
+                },
+                success: function (response) {
+                    if (response.success) {
+                        $("#modal-edicao-em-massa-conteudo").html(response.html);
+                        $("#modal-edicao-em-massa").modal("show");
+                    } else {
+                        swal("Erro", response.erro || "Não foi possível abrir o formulário.", "error");
+                    }
+                },
+                error: function () {
+                    swal("Erro", "Ocorreu um erro ao abrir o formulário.", "error");
+                }
+            });
+        }
+
+        function abrirModalEditarColocacao() {
+            if (pessoasSelecionadas.length === 0) {
+                swal("Atenção", "Tem de selecionar pelo menos um utilizador.", "warning");
+                return;
+            }
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_administracao_utilizadores_editar_colocacao_modal' %}",
+                type: "POST",
+                traditional: true,
+                data: {
+                    ids: pessoasSelecionadas,
+                    csrfmiddlewaretoken: getCookie('csrftoken')
+                },
+                success: function (response) {
+                    if (response.success) {
+                        $("#modal-edicao-em-massa-conteudo").html(response.html);
+                        $("#modal-edicao-em-massa").modal("show");
+                    } else {
+                        swal("Erro", response.erro || "Não foi possível abrir o formulário.", "error");
+                    }
+                }
+            });
+        }
+
+        function guardarSituacaoAtualEmMassa() {
+            const $form = $("#form-editar-situacao-atual");
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_administracao_utilizadores_editar_situacao_atual_guardar' %}",
+                type: "POST",
+                data: $form.serialize(),
+                success: function (response) {
+                    if (response.success) {
+                        $("#modal-edicao-em-massa").modal("hide");
+                        swal({
+                            title: "Sucesso",
+                            text: response.mensagem,
+                            type: "success"
+                        }, function () {
+                            location.reload();
+                        });
+                    } else if (response.html) {
+                        $("#modal-edicao-em-massa-conteudo").html(response.html);
+                    } else {
+                        swal("Erro", response.erro || "Não foi possível guardar.", "error");
+                    }
+                },
+                error: function () {
+                    swal("Erro", "Ocorreu um erro ao guardar.", "error");
+                }
+            });
+        }
+
+        function guardarColocacao() {
+            const $form = $("#form-editar-colocacao");
+
+            $.ajax({
+                url: "{% url 'em_secpes_pessoal_administracao_utilizadores_editar_colocacao_guardar' %}",
+                type: "POST",
+                data: $form.serialize(),
+                success: function (response) {
+                    if (response.success) {
+                        $("#modal-edicao-em-massa").modal("hide");
+                        swal({
+                            title: "Sucesso",
+                            text: response.mensagem,
+                            type: "success"
+                        }, function () {
+                            location.reload();
+                        });
+                    } else if (response.html) {
+                        $("#modal-edicao-em-massa-conteudo").html(response.html);
+                    } else {
+                        swal("Erro", response.erro || "Não foi possível guardar.", "error");
+                    }
+                },
+                error: function (xhr) {
+                    swal("Erro", "Ocorreu um erro ao guardar.", "error");
+                    console.log(xhr.responseText);
+                }
+            });
+        }
+
+        function apagarUtilizadoresSelecionados() {
+            if (pessoasSelecionadas.length === 0) {
+                swal("Atenção", "Tem de selecionar pelo menos um utilizador.", "warning");
+                return;
+            }
+
+            swal({
+                title: "Confirmação 1 de 3",
+                text: "Vai iniciar a eliminação de utilizadores selecionados. Pretende continuar?",
+                type: "warning",
+                showCancelButton: true,
+                confirmButtonText: "OK",
+                cancelButtonText: "Cancelar",
+                closeOnConfirm: false
+            }, function (confirmado1) {
+                if (!confirmado1) {
+                    return;
+                }
+
+                swal({
+                    title: "Confirmação 2 de 3",
+                    text: "Esta ação pode apagar definitivamente os utilizadores selecionados. Deseja continuar?",
+                    type: "warning",
+                    showCancelButton: true,
+                    confirmButtonText: "OK",
+                    cancelButtonText: "Cancelar",
+                    closeOnConfirm: false
+                }, function (confirmado2) {
+                    if (!confirmado2) {
+                        return;
+                    }
+
+                    swal({
+                        title: "Confirmação 3 de 3",
+                        text: "Última confirmação. Só serão apagados utilizadores cuja Situação Atual não seja 'Ativo'. Confirmar?",
+                        type: "error",
+                        showCancelButton: true,
+                        confirmButtonText: "OK",
+                        cancelButtonText: "Cancelar",
+                        closeOnConfirm: false
+                    }, function (confirmado3) {
+                        if (!confirmado3) {
+                            return;
+                        }
+
+                        $.ajax({
+                            url: "{% url 'em_secpes_pessoal_administracao_utilizadores_apagar_em_massa' %}",
+                            type: "POST",
+                            traditional: true,
+                            data: {
+                                ids: pessoasSelecionadas,
+                                csrfmiddlewaretoken: getCookie('csrftoken')
+                            },
+                            success: function (response) {
+                                if (response.success) {
+                                    swal({
+                                        title: "Sucesso",
+                                        text: response.mensagem,
+                                        type: "success"
+                                    }, function () {
+                                        location.reload();
+                                    });
+                                } else {
+                                    let texto = response.erro || "Não foi possível apagar os utilizadores.";
+
+                                    if (response.bloqueados && response.bloqueados.length > 0) {
+                                        texto += "\n\nBloqueados:\n- " + response.bloqueados.join("\n- ");
+                                    }
+
+                                    swal("Operação não permitida", texto, "error");
+                                }
+                            },
+                            error: function (xhr) {
+                                swal("Erro", "Ocorreu um erro ao apagar os utilizadores.", "error");
+                                console.log(xhr.responseText);
+                            }
+                        });
+                    });
+                });
+            });
+        }
+
+        $(document).ready(function () {
+            $("#btn-editar-situacao-atual").on("click", function () {
+                abrirModalEditarSituacaoAtual();
+            });
+
+            $("#btn-editar-colocacao").off("click").on("click", function () {
+                abrirModalEditarColocacao();
+            });
+
+            $("#btn-apagar-utilizadores").on("click", function () {
+                apagarUtilizadoresSelecionados();
+            });
+
+
+        });
+    </script>

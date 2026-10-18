@@ -1,0 +1,201 @@
+{% load static %}
+
+    <link rel="stylesheet" href="{% static 'administracao/css/lista-global-modais.css' %}">
+    <style>
+        #pvTabelaPessoasVinculadasRapida tr.pv-selecionada > td {
+            background: rgba(241, 245, 165, 0.5) !important;
+        }
+
+        #pvTabelaPessoasVinculadasRapida:not(.pv-lista-normal) tr[data-pv-row] {
+            cursor: pointer;
+        }
+
+        #pvModalSubunidade {
+            border: 1px solid var(--pv-border);
+            width: min(520px, 95vw);
+            padding: 24px;
+        }
+
+        #pvModalSubunidade::backdrop {
+            background: rgba(0, 0, 0, 0.45);
+        }
+
+        .pv-curso-bola {
+            display: inline-block;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            vertical-align: middle;
+        }
+
+        .pv-curso-verde {
+            background: #28a745;
+        }
+
+        .pv-curso-amarela {
+            background: #ffc107;
+        }
+    </style>
+    {% if not lista_normal %}
+    <fieldset class="pv-quick-search" id="pvFiltrosSituacao" style="border: 1px solid var(--pv-border);">
+        <legend class="pv-quick-search-label" style="width: auto; margin-bottom: 0;">Situação Atual</legend>
+        <div data-pv-opcoes-situacao style="display: flex; flex-wrap: wrap; gap: 10px 18px;">
+            {% for situacao in situacoes_filtro %}
+                <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                    <input type="checkbox" name="situacoes" value="{{ situacao.pk }}"> {{ situacao }}
+                </label>
+            {% endfor %}
+            {% if tem_sem_situacao %}
+                <label><input type="checkbox" name="situacoes" value="sem-situacao"> Sem situação</label>
+            {% endif %}
+        </div>
+        <div class="pv-quick-search-count">Sem opções selecionadas, são apresentadas todas as situações.</div>
+    </fieldset>
+    <fieldset class="pv-quick-search" style="border: 1px solid var(--pv-border);">
+        <legend class="pv-quick-search-label" style="width: auto; margin-bottom: 0;">Colocações</legend>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px 18px;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroComSubunidade" type="checkbox" name="com_subunidade"> Com Subunidade atribuída
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroSemSubunidade" type="checkbox" name="sem_subunidade"> Sem Subunidade atribuída
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroComDataSubunidade" type="checkbox" name="com_data_subunidade"> Com data Subunidade
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroSemDataSubunidade" type="checkbox" name="sem_data_subunidade"> Sem data Subunidade
+            </label>
+        </div>
+    </fieldset>
+    <fieldset class="pv-quick-search" style="border: 1px solid var(--pv-border);">
+        <legend class="pv-quick-search-label" style="width: auto; margin-bottom: 0;">Outros</legend>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px 18px;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroComCurso" type="checkbox" name="com_curso"> Inscrito em Curso/Formação
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroSemCurso" type="checkbox" name="sem_curso"> Não inscrito em Curso/Formação
+            </label>
+        </div>
+    </fieldset>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px;">
+        <button id="pvAlterarSubunidade" type="button" class="pv-btn pv-btn-green" disabled>Alterar subunidade</button>
+        <button id="pvAlterarDataSubunidade" type="button" class="pv-btn pv-btn-green" disabled>Alterar datas de colocação</button>
+        <button id="pvAlterarSituacao" type="button" class="pv-btn pv-btn-green" disabled>Alterar Situação Atual</button>
+        <button id="pvAlterarAntiguidade" type="button" class="pv-btn pv-btn-green" disabled>Alterar Antiguidade Relativa</button>
+        <button id="pvSelecionarResultados" type="button" class="pv-btn pv-btn-light">Selecionar todos os resultados filtrados</button>
+        <button id="pvLimparSelecao" type="button" class="pv-btn pv-btn-light">Limpar seleção</button>
+        <span id="pvTotalSelecionadas" aria-live="polite">0 pessoas selecionadas</span>
+    </div>
+    <div id="pvResultadoMassa" role="status"></div>
+    {% else %}<div id="pvResultadoLista" role="status"></div>{% endif %}
+    <div class="pv-table-wrap pv-lista-global-wrap">
+        <table data-pv-servidor="1" id="pvTabelaPessoasVinculadasRapida" class="pv-table table-hover{% if lista_normal %} pv-lista-normal{% endif %}" data-ordem-antiguidade="{{ ordem_antiguidade }}">
+            <colgroup>
+                {% if not lista_normal %}<col class="pv-lc-selecao">{% endif %}
+                <col class="pv-lc-antiguidade">
+                <col class="pv-lc-foto">
+                <col class="pv-lc-identificacao">
+                <col class="pv-lc-arma">
+                <col class="pv-lc-situacao">
+                <col class="pv-lc-data-situacao">
+                <col class="pv-lc-formacao">
+                <col class="pv-lc-colocacao">
+                <col class="pv-lc-data">
+                <col class="pv-lc-data">
+                <col class="pv-lc-data">
+                <col class="pv-lc-curso">
+                <col class="pv-lc-acoes">
+            </colgroup>
+            <thead>
+            <tr>
+                {% if not lista_normal %}<th><input id="pvSelecionarTodas" type="checkbox" aria-label="Selecionar todas as linhas visíveis"></th>{% endif %}
+                <th id="pvAntiguidadeCabecalho" aria-sort="none">
+                    Antiguidade
+                    {% if not lista_normal %}
+                    <span class="pv-sort-controls">
+                            <button id="pvOrdenarAntiguidadeAsc" class="pv-sort-button" type="button" title="Ordenar antiguidade relativa por ordem crescente" aria-label="Antiguidade relativa crescente" aria-pressed="false">▲</button>
+                            <button id="pvOrdenarAntiguidadeDesc" class="pv-sort-button" type="button" title="Ordenar antiguidade relativa por ordem decrescente" aria-label="Antiguidade relativa decrescente" aria-pressed="false">▼</button>
+                        </span>
+                    {% endif %}
+                </th>
+                <th aria-label="Fotografia"></th>
+                <th class="pv-celula-identificacao">Identificação</th>
+                <th>Arma Serviço</th>
+                <th>Situação Atual</th>
+                <th>Data Situação Atual</th>
+                <th>Formação</th>
+                <th>Colocação</th>
+                <th>Data Unidade</th>
+                <th>Data Batalhão</th>
+                <th>Data Subunidade</th>
+                <th>Curso/Formação</th>
+                <th aria-label="Ações"></th>
+            </tr>
+            </thead>
+            <tbody>
+            {% include 'administracao/pessoas_vinculadas/_lista_global_linhas.html' %}
+            </tbody>
+        </table>
+    </div>
+    {% if not lista_normal %}
+    <nav aria-label="Paginação da Lista Global" style="display: flex; align-items: center; gap: 12px; margin: 14px 0;">
+        <button id="pvPaginaAnterior" type="button" class="pv-btn pv-btn-light">Anterior</button>
+        <span id="pvPaginaInfo" aria-live="polite"></span>
+        <button id="pvPaginaSeguinte" type="button" class="pv-btn pv-btn-light">Seguinte</button>
+    </nav>
+    {{ paginacao_global|json_script:'pvPaginacaoInicial' }}
+    <dialog id="pvModalSubunidade" aria-labelledby="pvModalSubunidadeTitulo">
+        <form data-url-subunidade="{% url 'admin_pessoas_vinculadas_subunidade_massa' %}"
+              data-url-antiguidade="{% url 'admin_pessoas_vinculadas_antiguidade_massa' %}"
+              data-url-datas="{% url 'admin_pessoas_vinculadas_data_subunidade_massa' %}"
+              data-url-situacao="{% url 'admin_pessoas_vinculadas_situacao_massa' %}" id="pvFormSubunidade" action="{% url 'admin_pessoas_vinculadas_subunidade_massa' %}" method="post">
+            {% csrf_token %}
+            <h3 id="pvModalSubunidadeTitulo">Alterar subunidade</h3>
+            <p id="pvResumoSelecao"></p>
+            <div id="pvCamposSubunidade">
+                <label for="pvNovaSubunidade">Nova subunidade</label>
+                <select id="pvNovaSubunidade" name="subunidade" class="form-control" required>
+                    <option value="">Selecione uma subunidade</option>
+                    <option value="sem-subunidade">Sem subunidade (limpar)</option>
+                    {% for subunidade in subunidades %}
+                        <option value="{{ subunidade.pk }}">{{ subunidade }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div id="pvCamposDataSubunidade" hidden>
+                <p>Escolha as datas a alterar. Os campos em “Manter” conservam o valor de cada pessoa.</p>
+                <div id="pvOpcoesDatas"></div>
+            </div>
+            <div id="pvCamposSituacao" hidden>
+                <label for="pvNovaSituacao">Nova Situação Atual</label>
+                <select id="pvNovaSituacao" name="situacao_atual" class="form-control" required disabled>
+                    <option value="">Selecione uma situação</option>
+                    {% for situacao in situacoes_atuais %}
+                        <option value="{{ situacao.pk }}">{{ situacao }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div id="pvCamposAntiguidade" hidden>
+                <label for="pvNovaAntiguidade">Código de antiguidade relativa</label>
+                <input id="pvNovaAntiguidade" type="text" name="codigo_antiguidade_relativa" class="form-control" inputmode="decimal" placeholder="Ex.: 123,456" autocomplete="off" required disabled>
+                <p class="pv-muted">O mesmo código será aplicado a todas as pessoas selecionadas. Máximo: 3 algarismos antes e 3 depois da vírgula.</p>
+            </div>
+            <p id="pvErroMassa" class="text-danger" role="alert"></p>
+            <div style="display: flex; gap: 8px; margin-top: 18px;">
+                <button id="pvGuardarMassa" class="pv-btn pv-btn-green" type="submit">Guardar</button>
+                <button id="pvCancelarMassa" class="pv-btn pv-btn-light" type="button">Cancelar</button>
+            </div>
+        </form>
+    </dialog>
+    {% endif %}
+    <dialog id="pvModalEdicao" class="pv-ed-modal" aria-labelledby="pvEdicaoTitulo">
+        <div class="pv-ed-loading" role="status">A carregar o formulário…</div>
+    </dialog>
+    {% if lista_normal %}
+    <script src="{% static 'administracao/js/lista-pessoas.js' %}"></script>
+    {% else %}
+    <script src="{% static 'administracao/js/lista-global.js' %}"></script>
+    {% endif %}
+    <script src="{% static 'administracao/js/lista-global-edicao.js' %}"></script>

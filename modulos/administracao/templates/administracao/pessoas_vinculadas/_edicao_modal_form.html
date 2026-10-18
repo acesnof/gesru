@@ -1,0 +1,49 @@
+<form class="pv-ed-form" action="{{ action }}" method="post" data-pv-edicao-form>
+    {% csrf_token %}
+    <header class="pv-ed-header">
+        <div class="pv-ed-heading">
+            <span class="pv-ed-icon"><i class="fa {% if tipo == 'identificacao' %}fa-id-card{% else %}fa-map-marker-alt{% endif %}" aria-hidden="true"></i></span>
+            <div>
+                <div class="pv-ed-eyebrow">PESSOAS VINCULADAS · EDIÇÃO</div>
+                <h2 id="pvEdicaoTitulo">{{ titulo }}</h2>
+                <p>{{ pessoa.nim_posto_forma_arma_nome_completo }}</p>
+            </div>
+        </div>
+        <button class="pv-ed-close" type="button" data-pv-edicao-fechar aria-label="Fechar">×</button>
+    </header>
+    <div class="pv-ed-body">
+        <div class="pv-ed-alert" data-pv-edicao-erro role="alert"{% if not form.errors %} hidden{% endif %}>
+            {% if form.errors %}Verifique os campos assinalados antes de guardar.{% endif %}
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+        {% for secao in secoes %}
+            <section class="pv-ed-section" aria-labelledby="pvEdicaoSecao{{ forloop.counter }}"{% if secao.condicao %} data-pv-colocacao-secao="{{ secao.condicao }}"{% endif %}{% if secao.oculta %} hidden{% endif %}>
+                <div class="pv-ed-section-heading">
+                    <span class="pv-ed-step">{{ forloop.counter|stringformat:'02d' }}</span>
+                    <div><h3 id="pvEdicaoSecao{{ forloop.counter }}">{{ secao.titulo }}</h3><p>{{ secao.descricao }}</p></div>
+                </div>
+                <div class="pv-ed-grid">
+                    {% for campo in secao.campos %}
+                        <div class="pv-ed-field{% if campo.name == 'observacoes' %} pv-ed-wide{% endif %}{% if campo.errors %} pv-ed-invalid{% endif %}">
+                            {% if campo.field.widget.input_type == 'checkbox' %}
+                                <label class="pv-ed-check-label" for="{{ campo.id_for_label }}">{{ campo }} <span>{{ campo.label }}</span></label>
+                            {% else %}
+                                <label for="{{ campo.id_for_label }}">{{ campo.label }}{% if campo.field.required %}<span class="pv-ed-required" aria-hidden="true"> *</span>{% endif %}</label>
+                                {{ campo }}
+                            {% endif %}
+                            {% if campo.help_text %}<small class="pv-ed-help">{{ campo.help_text }}</small>{% endif %}
+                            {% for error in campo.errors %}<div class="pv-ed-field-error">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endfor %}
+    </div>
+    <footer class="pv-ed-footer">
+        <span class="pv-ed-status" data-pv-edicao-estado role="status">Os campos com * são obrigatórios.</span>
+        <div>
+            <button type="button" class="pv-ed-cancel" data-pv-edicao-fechar>Cancelar</button>
+            <button type="submit" class="pv-ed-save"><i class="fa fa-check" aria-hidden="true"></i> Guardar alterações</button>
+        </div>
+    </footer>
+</form>

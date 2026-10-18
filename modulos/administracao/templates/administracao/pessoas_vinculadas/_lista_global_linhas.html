@@ -1,0 +1,93 @@
+{% load static %}
+                {% for pessoa_vinculada in pessoas_vinculadas %}
+                    <tr data-pv-row="1" data-pv-situacao="{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual_id|default:'sem-situacao' }}" data-pv-situacao-nome="{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual|default:'Sem situação' }}"
+                        data-pv-com-subunidade="{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade_id|yesno:'1,0' }}"
+                        data-pv-com-data-subunidade="{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_subunidade|yesno:'1,0' }}"
+                        data-pv-com-curso="{% if pessoa_vinculada.curso_a_decorrer or pessoa_vinculada.curso_futuro %}1{% else %}0{% endif %}">
+                        {% if not lista_normal %}<td><input class="pv-selecionar-pessoa" type="checkbox" value="{{ pessoa_vinculada.pk }}" aria-label="Selecionar {{ pessoa_vinculada.nome }}"></td>{% endif %}
+                        <td style="color: #dc3545; font-weight: 700;">{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa|floatformat:3|default:'—' }}</td>
+                        <td>
+                            {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                                <img src="{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto.url }}" width="48" height="60" style="object-fit: cover;" loading="lazy">
+                            {% else %}
+                                <img src="{% static 'img/fotos/user.png' %}" alt="Sem foto" width="48" height="60" style="object-fit: cover;" loading="lazy">
+                            {% endif %}
+                        </td>
+                        <td class="pv-celula-identificacao">{{ pessoa_vinculada.nim_posto_forma_arma_nome_completo }}</td>
+                        <td>
+                            {% with forma=pessoa_vinculada.user.pessoa_vinculada_identificacao.forma_prestacao_servico arma=pessoa_vinculada.user.pessoa_vinculada_carreira_qualificacao.arma_servico %}
+                                {% if forma.abreviatura == 'RV' or forma.abreviatura == 'RC' %}
+                                    <span class="pv-badge pv-badge-warning">{{ forma.abreviatura }}</span>
+                                {% elif forma.abreviatura == 'RCE' %}
+                                    <span class="pv-badge pv-badge-warning2">RCE</span>
+                                {% elif forma.abreviatura == 'QP' %}
+                                    {% if arma %}
+                                        <span class="pv-badge pv-badge-green">{{ arma.abreviatura }}</span>
+                                    {% endif %}
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td data-pv-situacao-atual>
+                            {% with situacao=pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual %}
+                                {% if situacao %}
+                                    <span class="pv-badge {% if situacao.situacao_atual == 'Ativo' %}pv-badge-green{% elif situacao.situacao_atual == 'Colaborador' %}pv-badge-colaborador{% else %}pv-badge-warning{% endif %}">{{ situacao }}</span>
+                                {% else %}
+                                    <span class="pv-muted">—</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.data_inicio_situacao|date:'d/m/Y'|default:'—' }}</td>
+                        <td style="text-align: center;">
+                            {% with identificacao=pessoa_vinculada.user.pessoa_vinculada_identificacao %}
+                                {% if identificacao.em_formacao %}
+                                    <span class="fa fa-check" style="color: #28a745;" role="img" aria-label="Em formação"{% if identificacao.observacoes %} title="{{ identificacao.observacoes }}"{% endif %}></span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td data-pv-colocacao>
+                            {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</span>
+                            {% else %}
+                                <span class="pv-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td data-pv-data-unidade>{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_unidade_estabelecimento_orgao|date:'d/m/Y'|default:'—' }}</td>
+                        <td data-pv-data-batalhao>{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_btm|date:'d/m/Y'|default:'—' }}</td>
+                        <td data-pv-data-subunidade>
+                            {% with data=pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_subunidade %}
+                                {% if data and data < limite_atraso_subunidade %}
+                                    <span class="pv-missing">{{ data|date:'d/m/Y' }}</span>
+                                {% elif data and data < hoje %}
+                                    <span class="pv-badge pv-badge-warning">{{ data|date:'d/m/Y' }}</span>
+                                {% else %}
+                                    {{ data|date:'d/m/Y'|default:'—' }}
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td style="text-align: center;">
+                            {% if pessoa_vinculada.curso_a_decorrer %}
+                                <span class="pv-curso-bola pv-curso-verde" role="img" aria-label="Curso a decorrer" title="{% for inscricao in pessoa_vinculada.user.cursos_lista_global %}{% with curso=inscricao.formacao_em_curso.pfa %}{{ curso.oferta_formativa.designacao|default:'Curso sem designação' }} — Início: {{ curso.data_inicio|date:'d/m/Y' }} | Fim: {{ curso.data_fim|date:'d/m/Y'|default:'Por definir' }}{% if not forloop.last %}&#10;{% endif %}{% endwith %}{% endfor %}"></span>
+                            {% elif pessoa_vinculada.curso_futuro %}
+                                <span class="pv-curso-bola pv-curso-amarela" role="img" aria-label="Curso futuro" title="{% for inscricao in pessoa_vinculada.user.cursos_lista_global %}{% with curso=inscricao.formacao_em_curso.pfa %}{{ curso.oferta_formativa.designacao|default:'Curso sem designação' }} — Início: {{ curso.data_inicio|date:'d/m/Y' }} | Fim: {{ curso.data_fim|date:'d/m/Y'|default:'Por definir' }}{% if not forloop.last %}&#10;{% endif %}{% endwith %}{% endfor %}"></span>
+                            {% else %}
+                                <span class="pv-muted" title="Sem inscrição em curso atual ou futuro">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="pv-individual-actions">
+                                <button type="button" class="pv-individual-action" data-pv-editar-url="{% url 'admin_pessoas_vinculadas_editar_modal' pessoa_vinculada.pk 'identificacao' %}" data-pv-editar-titulo="Dados Gerais">
+                                    <i class="fa fa-id-card" aria-hidden="true"></i> Dados
+                                </button>
+                                <button type="button" class="pv-individual-action" data-pv-editar-url="{% url 'admin_pessoas_vinculadas_editar_modal' pessoa_vinculada.pk 'colocacao' %}" data-pv-editar-titulo="Colocação">
+                                    <i class="fa fa-map-marker-alt" aria-hidden="true"></i> Colocação
+                                </button>
+                                <button type="button" class="pv-individual-action" data-pv-editar-url="{% url 'admin_pessoa_conta_modal' pessoa_vinculada.pk 'permissoes' %}" data-pv-editar-titulo="Permissões"><i class="fa fa-user-shield" aria-hidden="true"></i> Permissões</button>
+                                <button type="button" class="pv-individual-action pv-password-action" data-pv-editar-url="{% url 'admin_pessoa_conta_modal' pessoa_vinculada.pk 'password' %}" data-pv-editar-titulo="Alterar password"><i class="fa fa-key" aria-hidden="true"></i> Password</button>
+                                <button type="button" class="pv-individual-action pv-delete-action" data-pv-editar-url="{% url 'admin_pessoa_conta_modal' pessoa_vinculada.pk 'apagar' %}" data-pv-editar-titulo="Apagar conta"><i class="fa fa-trash" aria-hidden="true"></i> Apagar</button>
+                                <a class="pv-individual-action pv-ficha-action" href="{% url 'admin_pessoa_ficha_individual' pessoa_vinculada.pk %}" target="_blank" rel="noopener noreferrer"><i class="fa fa-file-alt" aria-hidden="true"></i> Ficha</a>
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="{% if lista_normal %}13{% else %}14{% endif %}"><div class="pv-empty">Não existem pessoas para apresentar.</div></td></tr>
+                {% endfor %}

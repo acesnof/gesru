@@ -1,0 +1,348 @@
+"""One personnel snapshot shared by the print preview and the Word export."""
+from datetime import date, datetime
+from decimal import Decimal
+from io import BytesIO
+from pathlib import PurePosixPath
+
+from django.contrib.staticfiles import finders
+from django.db import models
+from django.utils import timezone
+
+from modulos.pessoas.vinculadas import models as pessoas
+
+
+# Deliberately restricted to the three personnel tabs. In particular, there
+# is no discovery of other reverse relations (accounts, justice, payroll...).
+SECOES = (
+    ('Dados Biográficos', (
+        ('Dados gerais', pessoas.PessoaVinculada),
+        ('Identificação', pessoas.PessoaVinculadaIdentificacao),
+        ('Filiação', pessoas.PessoaVinculadaFiliacao),
+        ('Naturalidade', pessoas.PessoaVinculadaNaturalidade),
+        ('Estado civil', pessoas.PessoaVinculadaEstadoCivil),
+        ('Descendentes', pessoas.PessoaVinculadaDescendentes),
+        ('Residência', pessoas.PessoaVinculadaResidencia),
+        ('Contactos', pessoas.PessoaVinculadaContactos),
+        ('Formação académica', pessoas.PessoaVinculadaFormacaoAcademica),
+        ('Documentos e outros dados', pessoas.PessoaVinculadaOutrosDados),
+    )),
+    ('Colocação', (
+        ('Colocação geral e GMP/AGPS', pessoas.PessoaVinculadaColocacaoGeral),
+        ('Funções, cargos e impedimentos', pessoas.PessoaVinculadaImpedimentoFuncaoCargo),
+    )),
+    ('Carreira', (
+        ('Incorporação', pessoas.PessoaVinculadaCarreiraGeral),
+        ('Qualificação', pessoas.PessoaVinculadaCarreiraQualificacao),
+        ('Cursos', pessoas.PessoaVinculadaCarreiraCursos),
+        ('Certificações', pessoas.PessoaVinculadaCarreiraCertificacoes),
+    )),
+)
+
+LABELS = {
+    'unidade_estabelecimento_orgao': 'U/E/O',
+    'data_nascimento_pai': 'Data de nascimento do pai',
+    'data_nascimento_mae': 'Data de nascimento da mãe',
+    'emergencia_nome_contatar': 'Nome',
+    'emergencia_numero_telefone': 'Telefone',
+    'emergencia_numero_telemovel': 'Telemóvel',
+    'emergencia_morada': 'Morada',
+    'emergencia_codigo_postal': 'Código postal de emergência',
+    'emergencia_localidade': 'Localidade do contacto de emergência',
+    'data_validade_cartao_cidadao': 'Validade do Cartão de Cidadão',
+    'data_validade_bim': 'Validade do BIM',
+    'data_validade_cim': 'Validade do CIM',
+    'data_validade_cartao_adm': 'Validade do cartão ADM',
+    'data_validade_carta_conducao_civil': 'Validade da carta de condução civil',
+    'data_validade_carta_conducao_militar': 'Validade da carta de condução militar',
+    'qualificacao_oficial_qp': 'Qualificação de oficiais QP',
+    'qualificacao_sargento_qp': 'Qualificação de sargentos QP',
+    'qualificacao_praca_qp': 'Qualificação de praças QP',
+    'qualificacao_oficial_rc_rv': 'Qualificação de oficiais RC/RV',
+    'qualificacao_sargento_rc_rv': 'Qualificação de sargentos RC/RV',
+    'qualificacao_praca_rc_rv': 'Qualificação de praças RC/RV',
+    'classificacao': 'Classificação (nota do curso de ingresso/promoção)',
+}
+
+CAMPOS_OMITIDOS = {
+    'user', 'conta_administrativa', 'codigo_antiguidade_relativa', 'em_formacao',
+    'cenge', 'compge_cmd_seccmd', 'compge_pel1', 'compge_pel2', 'compge_pel3',
+}
+
+
+def _morada_completa(morada, codigo_postal, localidade):
+    codigo = str(codigo_postal or '').strip()
+    if len(codigo) == 7 and codigo.isdecimal():
+        codigo = f'{codigo[:4]}-{codigo[4:]}'
+    destino = ' '.join(parte for parte in (codigo, str(localidade).strip() if localidade else '') if parte)
+    return ', '.join(parte for parte in (str(morada or '').strip(), destino) if parte)
+
+
+def _texto(valor):
+    if isinstance(valor, bool):
+        return 'Sim' if valor else 'Não'
+    if isinstance(valor, datetime):
+        if timezone.is_aware(valor):
+            valor = timezone.localtime(valor)
+        return valor.strftime('%d/%m/%Y %H:%M')
+    if isinstance(valor, date):
+        return valor.strftime('%d/%m/%Y')
+    if isinstance(valor, Decimal):
+        return format(valor, 'f').replace('.', ',')
+    return str(valor).strip()
+
+
+def _campos_registo(registo):
+    campos = []
+    for field in (*registo._meta.fields, *registo._meta.many_to_many):
+        if field.primary_key or field.name in CAMPOS_OMITIDOS:
+            continue
+        valor = getattr(registo, field.name)
+        if isinstance(registo, pessoas.PessoaVinculadaResidencia):
+            if field.name == 'codigo_postal':
+                continue
+            if field.name == 'morada':
+                valor = _morada_completa(registo.morada, registo.codigo_postal, registo.freguesia)
+        if isinstance(registo, pessoas.PessoaVinculadaContactos):
+            if field.name in ('emergencia_codigo_postal', 'emergencia_localidade'):
+                continue
+            if field.name == 'emergencia_morada':
+                valor = _morada_completa(registo.emergencia_morada, registo.emergencia_codigo_postal, registo.emergencia_localidade)
+        if field.many_to_many:
+            valor = '; '.join(str(obj) for obj in valor.all())
+        if valor is None or valor == '':
+            continue
+        url = ''
+        if isinstance(field, models.FileField):
+            if not valor:
+                continue
+            url = valor.url
+            valor = PurePosixPath(valor.name).name
+        elif field.choices:
+            valor = getattr(registo, f'get_{field.name}_display')()
+        if field.name in ('codigo_postal', 'emergencia_codigo_postal') and len(str(valor)) == 7:
+            valor = f'{str(valor)[:4]}-{str(valor)[4:]}'
+        campos.append({'label': LABELS.get(field.name, str(field.verbose_name)), 'valor': _texto(valor), 'url': url, 'emergencia': field.name.startswith('emergencia_')})
+    return campos
+
+
+def _registos(model, user_id):
+    fks = [f.name for f in model._meta.fields if f.is_relation and f.name != 'user']
+    m2ms = [f.name for f in model._meta.many_to_many]
+    return model.objects.filter(user_id=user_id).select_related(*fks).prefetch_related(*m2ms).order_by('pk')
+
+
+def identidade_exportador(user):
+    pessoa = getattr(user, 'pessoa_vinculada', None)
+    if pessoa:
+        return pessoa.nim_posto_forma_arma_nome_completo
+    return ' · '.join(valor for valor in (user.get_full_name().strip(), user.username) if valor)
+
+
+def contexto_ficha(pessoa, exportador):
+    secoes = []
+    for titulo, blocos in SECOES:
+        partes = []
+        for subtitulo, model in blocos:
+            registos = [pessoa] if model is pessoas.PessoaVinculada else _registos(model, pessoa.user_id)
+            fichas = []
+            for registo in registos:
+                campos = _campos_registo(registo)
+                grupos = [('Contactos pessoais', [c for c in campos if not c['emergencia']]),
+                          ('Contacto em caso de emergência', [c for c in campos if c['emergencia']])
+                         ] if model is pessoas.PessoaVinculadaContactos else [('', campos)]
+                for titulo_registo, valores in grupos:
+                    if valores:
+                        if model is pessoas.PessoaVinculadaResidencia:
+                            por_label = {campo['label']: campo for campo in valores}
+                            linhas = [
+                                [por_label[label] for label in labels if label in por_label]
+                                for labels in [('Distrito',), ('Concelho', 'Freguesia'), ('Morada',)]
+                            ]
+                            linhas = [linha for linha in linhas if linha]
+                        else:
+                            linhas = [valores[i:i + 2] for i in range(0, len(valores), 2)]
+                        fichas.append({'titulo': titulo_registo, 'linhas': linhas})
+            partes.append({'titulo': subtitulo, 'registos': fichas})
+        secoes.append({'titulo': titulo, 'blocos': partes})
+    foto = pessoas.PessoaVinculadaFoto.objects.filter(user_id=pessoa.user_id).first()
+    fotos = []
+    if foto and foto.foto:
+        fotos.append({'titulo': 'Fotografia', 'url': foto.foto.url, 'ficheiro': foto.foto})
+    colocacao = pessoas.PessoaVinculadaColocacaoGeral.objects.filter(user_id=pessoa.user_id).select_related('unidade_estabelecimento_orgao', 'subunidade').first()
+    return {
+        'pessoa': pessoa, 'identificacao': pessoa.nim_posto_forma_arma_nome_completo,
+        'secoes': secoes, 'fotos': fotos, 'colocacao': colocacao,
+        'emitido_em': timezone.localtime(), 'exportador': identidade_exportador(exportador),
+        'timezone_impressao': timezone.get_current_timezone_name(),
+    }
+
+
+def documento_word(contexto):
+    from docx import Document
+    from docx.enum.table import WD_TABLE_ALIGNMENT, WD_CELL_VERTICAL_ALIGNMENT
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Mm, Pt, RGBColor
+    from PIL import Image, ImageOps
+
+    doc = Document()
+    sec = doc.sections[0]
+    sec.page_width, sec.page_height = Mm(210), Mm(297)
+    sec.top_margin = sec.left_margin = sec.right_margin = Mm(15)
+    sec.bottom_margin = Mm(24)
+    sec.footer_distance = Mm(8)
+    for nome in ('Normal', 'Title', 'Heading 1', 'Heading 2', 'Heading 3'):
+        style = doc.styles[nome]
+        style.font.name = 'Arial'
+        style.font.color.rgb = RGBColor.from_string('172A35')
+    normal = doc.styles['Normal']
+    normal.font.size = Pt(9)
+    normal.paragraph_format.space_after = Pt(3)
+    normal.paragraph_format.line_spacing = 1.05
+    for nome, size in [('Title', 18), ('Heading 1', 13), ('Heading 2', 10)]:
+        style = doc.styles[nome]
+        style.font.size = Pt(size)
+        style.font.bold = True
+        style.paragraph_format.space_before = Pt(10)
+        style.paragraph_format.space_after = Pt(5)
+        style.paragraph_format.keep_with_next = True
+    doc.core_properties.title = f'Ficha Individual {contexto["pessoa"].nome or contexto["pessoa"].user.username}'
+    doc.core_properties.author = contexto['exportador']
+    update_fields = OxmlElement('w:updateFields')
+    update_fields.set(qn('w:val'), 'true')
+    doc.settings.element.append(update_fields)
+
+    def imagem(paragrafo, ficheiro, largura, altura=31):
+        try:
+            with ficheiro.open('rb') as stream:
+                img = ImageOps.exif_transpose(Image.open(stream)).convert('RGBA')
+                fundo = Image.new('RGBA', img.size, 'white')
+                fundo.alpha_composite(img)
+                img = fundo.convert('RGB')
+                img.thumbnail((900, 1100))
+                fator = min(largura / img.width, altura / img.height)
+                tamanho = (Mm(img.width * fator), Mm(img.height * fator))
+                output = BytesIO()
+                img.save(output, format='PNG')
+            output.seek(0)
+            paragrafo.add_run().add_picture(output, width=tamanho[0], height=tamanho[1])
+        except (OSError, ValueError):
+            paragrafo.add_run('Fotografia indisponível')
+
+    def tabela_cabecalho(larguras):
+        tabela = doc.add_table(rows=1, cols=2)
+        tabela.autofit = False
+        tabela.alignment = WD_TABLE_ALIGNMENT.CENTER
+        for col, cell, largura in zip(tabela.columns, tabela.rows[0].cells, larguras):
+            col.width = cell.width = Mm(largura)
+            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.CENTER
+        borders = OxmlElement('w:tblBorders')
+        for lado in ('top', 'left', 'bottom', 'right', 'insideH', 'insideV'):
+            border = OxmlElement('w:' + lado)
+            border.set(qn('w:val'), 'nil')
+            borders.append(border)
+        tabela._tbl.tblPr.append(borders)
+        tabela.rows[0]._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+        return tabela.rows[0].cells
+
+    # Same two bands as the preview: institutional header first, then the
+    # person's identity with the frontal photo against the right page margin.
+    logo_cell, title_cell = tabela_cabecalho((26, 154))
+    logo = finders.find('img/logos/brasao_rtm.png')
+    if logo:
+        logo_cell.paragraphs[0].add_run().add_picture(logo, width=Mm(18))
+    p = title_cell.paragraphs[0]
+    p.add_run('REGIMENTO DE TRANSMISSÕES').bold = True
+    p = title_cell.add_paragraph('FICHA INDIVIDUAL', style='Title')
+    p.paragraph_format.space_before = Pt(3)
+    p.paragraph_format.space_after = Pt(4)
+    ppr = p._p.get_or_add_pPr()
+    borders = OxmlElement('w:pBdr')
+    for lado in ('top', 'left', 'bottom', 'right'):
+        border = OxmlElement('w:' + lado)
+        border.set(qn('w:val'), 'nil')
+        borders.append(border)
+    ppr.append(borders)
+    title_cell.add_paragraph('Dados Biográficos · Colocação · Carreira')
+    separador = doc.add_paragraph()
+    separador.paragraph_format.space_after = Pt(2)
+    separador.paragraph_format.space_before = Pt(0)
+    separador.paragraph_format.line_spacing = Pt(3)
+    left, right = tabela_cabecalho((150, 30))
+    p = left.paragraphs[0]
+    run = p.add_run(contexto['pessoa'].nome or contexto['pessoa'].user.username)
+    run.bold = True
+    run.font.size = Pt(12)
+    p = left.add_paragraph(contexto['identificacao'])
+    p.runs[0].bold = True
+    colocacao = contexto['colocacao']
+    if colocacao:
+        for valor in (colocacao.unidade_estabelecimento_orgao,
+                      (colocacao.subunidade.extenso or str(colocacao.subunidade)) if colocacao.subunidade else None):
+            if valor:
+                left.add_paragraph(str(valor))
+    for foto in contexto['fotos']:
+        p = right.paragraphs[0]
+        p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        p.paragraph_format.space_after = Pt(0)
+        imagem(p, foto['ficheiro'], 24, 31)
+
+    for numero, grupo in enumerate(contexto['secoes'], 1):
+        doc.add_heading(f'{numero}  {grupo["titulo"]}', level=1)
+        for indice, bloco in enumerate(grupo['blocos'], 1):
+            doc.add_heading(f'{numero}.{indice}  {bloco["titulo"]}', level=2)
+            if not bloco['registos']:
+                doc.add_paragraph('Sem informação registada.').runs[0].italic = True
+                continue
+            for idx, registo in enumerate(bloco['registos'], 1):
+                if registo.get('titulo') or len(bloco['registos']) > 1:
+                    p = doc.add_paragraph(registo.get('titulo') or f'Registo {idx}')
+                    p.paragraph_format.keep_with_next = True
+                    p.runs[0].bold = True
+                tabela = doc.add_table(rows=0, cols=4)
+                tabela.style = 'Table Grid'
+                tabela.alignment = WD_TABLE_ALIGNMENT.CENTER
+                tabela.autofit = False
+                for col, width in zip(tabela.columns, (35, 55, 35, 55)):
+                    col.width = Mm(width)
+                for linha in registo['linhas']:
+                    row = tabela.add_row()
+                    row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+                    for i, campo in enumerate(linha):
+                        label, value = row.cells[i * 2], row.cells[i * 2 + 1]
+                        label.text, value.text = campo['label'], campo['valor']
+                        shade = OxmlElement('w:shd')
+                        shade.set(qn('w:fill'), 'EFF3F5')
+                        label._tc.get_or_add_tcPr().append(shade)
+                        for run in label.paragraphs[0].runs:
+                            run.bold = True
+                    if len(linha) == 1:
+                        row.cells[1].merge(row.cells[3])
+                    for cell in row.cells:
+                        cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+                        for p in cell.paragraphs:
+                            p.paragraph_format.space_after = Pt(3)
+                            p.paragraph_format.space_before = Pt(3)
+                            for run in p.runs:
+                                run.font.size = Pt(8)
+                doc.add_paragraph().paragraph_format.space_after = Pt(0)
+
+    footer = sec.footer.paragraphs[0]
+    footer.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    footer.add_run('Emitido em ' + contexto['emitido_em'].strftime('%d/%m/%Y %H:%M') + ' · Por ' + contexto['exportador'])
+    p = sec.footer.add_paragraph('Ficha Individual · ' + contexto['pessoa'].user.username + ' · Página ')
+    for instr in ('PAGE', 'NUMPAGES'):
+        if instr == 'NUMPAGES':
+            p.add_run(' de ')
+        fld = OxmlElement('w:fldSimple')
+        fld.set(qn('w:instr'), instr)
+        p._p.append(fld)
+    for p in sec.footer.paragraphs:
+        p.paragraph_format.space_after = Pt(1)
+        for run in p.runs:
+            run.font.size = Pt(7)
+            run.font.color.rgb = RGBColor.from_string('5B6670')
+    output = BytesIO()
+    doc.save(output)
+    return output.getvalue()

@@ -1,0 +1,83 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ficha Individual · {{ pessoa.nome|default:pessoa.user.username }}</title>
+    <link rel="stylesheet" href="{% static 'administracao/css/ficha-individual.css' %}">
+</head>
+<body>
+    <div class="top-bar">
+        <div><strong>Ficha Individual</strong><span class="toolbar-person">{{ pessoa.user.username }} · {{ pessoa.nome|default:'' }}</span></div>
+        <div class="toolbar-actions">
+            <button type="button" class="btn btn-close" onclick="window.close()">Fechar</button>
+            <a class="btn btn-word" href="?formato=word">Exportar Word</a>
+            <button type="button" class="btn btn-print" onclick="window.print()">Imprimir</button>
+        </div>
+    </div>
+    <main class="preview-wrapper">
+        <article class="page">
+            <header class="document-header">
+                <img class="unit-logo" src="{% static 'img/logos/brasao_rtm.png' %}" alt="Brasão do Regimento de Transmissões">
+                <div class="document-heading">
+                    <p class="unit-name">REGIMENTO DE TRANSMISSÕES</p>
+                    <h1>FICHA INDIVIDUAL</h1>
+                    <p class="document-subtitle">Dados Biográficos · Colocação · Carreira</p>
+                </div>
+            </header>
+            <section class="identity" aria-label="Identificação da pessoa">
+                <div>
+                    <h2>{{ pessoa.nome|default:'Nome não registado' }}</h2>
+                    <p class="identity-line">{{ identificacao }}</p>
+                    {% if colocacao.unidade_estabelecimento_orgao %}<p>{{ colocacao.unidade_estabelecimento_orgao }}</p>{% endif %}
+                    {% if colocacao.subunidade %}<p>{{ colocacao.subunidade.extenso|default:colocacao.subunidade }}</p>{% endif %}
+                </div>
+                {% if fotos %}<div class="photos">
+                    {% for foto in fotos %}<figure><img src="{{ foto.url }}" alt="{{ foto.titulo }}"><figcaption>{{ foto.titulo }}</figcaption></figure>{% endfor %}
+                </div>{% endif %}
+            </section>
+            {% for secao in secoes %}
+                <section class="chapter">
+                    <h2 class="chapter-title">{{ forloop.counter }} <span>{{ secao.titulo }}</span></h2>
+                    {% for bloco in secao.blocos %}
+                        <div class="data-block">
+                            <h3>{{ forloop.parentloop.counter }}.{{ forloop.counter }} {{ bloco.titulo }}</h3>
+                            {% for registo in bloco.registos %}
+                                {% if registo.titulo %}<h4 class="record-title">{{ registo.titulo }}</h4>{% elif bloco.registos|length > 1 %}<h4 class="record-title">Registo {{ forloop.counter }}</h4>{% endif %}
+                                <table class="data-table" aria-label="{{ bloco.titulo }}{% if bloco.registos|length > 1 %} · Registo {{ forloop.counter }}{% endif %}">
+                                    <colgroup><col class="label-col"><col class="value-col"><col class="label-col"><col class="value-col"></colgroup>
+                                    <tbody>
+                                        {% for linha in registo.linhas %}
+                                            <tr>
+                                                {% for campo in linha %}
+                                                    <th scope="row">{{ campo.label }}</th>
+                                                    <td{% if linha|length == 1 %} colspan="3"{% endif %}>{% if campo.url %}<a href="{{ campo.url }}" target="_blank" rel="noopener noreferrer">{{ campo.valor }}</a>{% else %}{{ campo.valor|linebreaksbr }}{% endif %}</td>
+                                                {% endfor %}
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            {% empty %}
+                                <p class="empty">Sem informação registada.</p>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </section>
+            {% endfor %}
+            <footer class="document-footer">
+                <div>Impresso/emitido em <time data-ficha-data>{{ emitido_em|date:'d/m/Y H:i' }}</time> · Por {{ exportador }}</div>
+                <div>Ficha Individual · {{ pessoa.user.username }}</div>
+            </footer>
+        </article>
+    </main>
+    {{ timezone_impressao|json_script:'fichaTimezone' }}
+    <script>
+        window.addEventListener('beforeprint', function () {
+            var timezone = JSON.parse(document.getElementById('fichaTimezone').textContent);
+            var data = new Intl.DateTimeFormat('pt-PT', {dateStyle: 'short', timeStyle: 'short', timeZone: timezone}).format(new Date());
+            document.querySelectorAll('[data-ficha-data]').forEach(function (elemento) { elemento.textContent = data; });
+        });
+    </script>
+</body>
+</html>
