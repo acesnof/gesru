@@ -539,7 +539,9 @@
                     <ol class="breadcrumb">
                         <li class="breadcrumb-item"><a href="/inicio/">Início</a></li>
                         <li class="breadcrumb-item"><a href="/administracao/">Administração</a></li>
-                        {% if lista_global == 1 %}
+                        {% if lista_corrida %}
+                            <li class="breadcrumb-item active"><strong>Pessoas Vinculadas — Lista corrida</strong></li>
+                        {% elif lista_global == 1 %}
                             <li class="breadcrumb-item active"><strong>Pessoas Vinculadas Global</strong></li>
                         {% else %}
                             <li class="breadcrumb-item active"><strong>Pessoas Vinculadas</strong></li>
@@ -579,7 +581,7 @@
                 <div class="pv-card">
                     <div class="pv-card-header">
                         <div>
-                            <h3 class="pv-card-title"><i class="fa fa-list"></i> Lista atual</h3>
+                            <h3 class="pv-card-title"><i class="fa fa-list"></i> {% if lista_corrida %}Lista corrida{% else %}Lista atual{% endif %}</h3>
                             <div class="pv-card-subtitle">Consulta rápida dos dados essenciais e acessos de administração.</div>
                         </div>
 
@@ -591,6 +593,10 @@
                             <button class="pv-btn pv-btn-green" type="button" onclick="location.href = '/administracao/pessoas_vinculadas/lista/global/';">
                                 <i class="fa fa-globe"></i> Lista Global
                             </button>
+
+                            <a class="pv-btn pv-btn-green" href="{% url 'admin_pessoas_vinculadas_lista_corrida' %}">
+                                <i class="fa fa-list"></i> Lista corrida
+                            </a>
 
                             {% if be == 1 or ca == 1 %}
                                 <button class="pv-btn pv-btn-light" type="button" onclick="location.href = '/administracao/pessoas_vinculadas/lista/';">
@@ -617,10 +623,12 @@
                     </div>
 
                     <div class="pv-card-body">
+                        {% if not lista_corrida %}
                         <div class="pv-note">
                             <i class="fa fa-info-circle"></i>
                             Caso seja necessário apagar uma conta, confirma previamente se não existem dados associados ao utilizador.
                         </div>
+                        {% endif %}
 
                         <div class="pv-quick-search">
                             <div class="pv-quick-search-label">Pesquisa rápida</div>
@@ -632,6 +640,7 @@
                             <div id="pvPesquisaRapidaContador" class="pv-quick-search-count"></div>
                         </div>
 
+                        {% block pessoas_tabela %}
                         <div class="pv-table-wrap">
                             <table id="pvTabelaPessoasVinculadasRapida" class="pv-table table-hover">
 
@@ -811,6 +820,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        {% endblock pessoas_tabela %}
                     </div>
                 </div>
             </div>
@@ -849,6 +859,52 @@
 
             var linhas = Array.prototype.slice.call(tabela.querySelectorAll('tbody tr[data-pv-row="1"]'));
             var total = linhas.length;
+            var filtrosSituacao = document.getElementById('pvFiltrosSituacao');
+            var checkboxesSituacao = [];
+            var filtroComSubunidade = document.getElementById('pvFiltroComSubunidade');
+            var filtroComDataSubunidade = document.getElementById('pvFiltroComDataSubunidade');
+            var filtroSemSubunidade = document.getElementById('pvFiltroSemSubunidade');
+            var filtroSemDataSubunidade = document.getElementById('pvFiltroSemDataSubunidade');
+            var filtroComCurso = document.getElementById('pvFiltroComCurso');
+            var filtroSemCurso = document.getElementById('pvFiltroSemCurso');
+
+            [filtroComSubunidade, filtroSemSubunidade, filtroComDataSubunidade, filtroSemDataSubunidade, filtroComCurso, filtroSemCurso].forEach(function (checkbox) {
+                if (checkbox) {
+                    checkbox.addEventListener('change', filtrarTabela);
+                }
+            });
+
+            function atualizarOpcoesSituacao() {
+                if (!filtrosSituacao) return;
+                var selecionadas = checkboxesSituacao.filter(function (checkbox) {
+                    return checkbox.checked;
+                }).map(function (checkbox) { return checkbox.value; });
+                var opcoesSituacao = filtrosSituacao.querySelector('[data-pv-opcoes-situacao]');
+                opcoesSituacao.replaceChildren();
+                checkboxesSituacao = [];
+                var situacoes = new Map();
+                linhas.forEach(function (linha) {
+                    situacoes.set(linha.dataset.pvSituacao, linha.dataset.pvSituacaoNome);
+                });
+                Array.from(situacoes.entries()).sort(function (a, b) {
+                    return a[1].localeCompare(b[1], 'pt');
+                }).forEach(function (situacao) {
+                    var label = document.createElement('label');
+                    label.style.cssText = 'display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;';
+                    var checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = situacao[0];
+                    checkbox.checked = selecionadas.indexOf(situacao[0]) !== -1;
+                    checkbox.name = 'situacao_atual';
+                    checkbox.addEventListener('change', filtrarTabela);
+                    label.appendChild(checkbox);
+                    label.appendChild(document.createTextNode(situacao[1]));
+                    opcoesSituacao.appendChild(label);
+                    checkboxesSituacao.push(checkbox);
+                });
+            }
+            atualizarOpcoesSituacao();
+            tabela.addEventListener('pv:situacoes-atualizadas', atualizarOpcoesSituacao);
 
             function atualizarContador(visiveis) {
                 if (!contador) {
@@ -863,13 +919,33 @@
                 contador.innerHTML = visiveis + ' de ' + total + ' registo(s) visível(eis).';
             }
 
+            function correspondePresenca(com, sem, valor) {
+                var querCom = !!(com && com.checked);
+                var querSem = !!(sem && sem.checked);
+                return querCom === querSem || (querCom && valor === '1') || (querSem && valor === '0');
+            }
+
             function filtrarTabela() {
                 var termo = normalizarTexto(pesquisa.value);
                 var visiveis = 0;
+                var situacoesSelecionadas = checkboxesSituacao.filter(function (checkbox) {
+                    return checkbox.checked;
+                }).map(function (checkbox) {
+                    return checkbox.value;
+                });
 
                 linhas.forEach(function (linha) {
                     var textoLinha = normalizarTexto(linha.innerText || linha.textContent);
-                    var mostrar = textoLinha.indexOf(termo) !== -1;
+                    var correspondeSituacao = situacoesSelecionadas.length === 0 ||
+                        situacoesSelecionadas.indexOf(linha.dataset.pvSituacao) !== -1;
+                    var correspondeSubunidade = correspondePresenca(
+                        filtroComSubunidade, filtroSemSubunidade, linha.dataset.pvComSubunidade);
+                    var correspondeDataSubunidade = correspondePresenca(
+                        filtroComDataSubunidade, filtroSemDataSubunidade, linha.dataset.pvComDataSubunidade);
+                    var correspondeCurso = correspondePresenca(
+                        filtroComCurso, filtroSemCurso, linha.dataset.pvComCurso);
+                    var mostrar = textoLinha.indexOf(termo) !== -1 && correspondeSituacao &&
+                        correspondeSubunidade && correspondeDataSubunidade && correspondeCurso;
 
                     linha.style.display = mostrar ? '' : 'none';
 
@@ -879,9 +955,10 @@
                 });
 
                 atualizarContador(visiveis);
+                tabela.dispatchEvent(new CustomEvent('pv:filtrada'));
             }
 
-            pesquisa.addEventListener('keyup', filtrarTabela);
+            pesquisa.addEventListener('input', filtrarTabela);
             pesquisa.addEventListener('search', filtrarTabela);
 
             if (limpar) {

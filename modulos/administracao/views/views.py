@@ -18,6 +18,9 @@ from django.http import Http404, JsonResponse
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
+from django.utils.dateparse import parse_date
+from django.db.models import Exists, OuterRef, Prefetch
+from modulos.pessoas.vinculadas.models import FormandosFormacaoEmCurso
 
 from modulos.administracao.catalogos import (
     catalogos_para_template,
@@ -286,6 +289,172 @@ def admin_pessoas_vinculadas_lista(request):
     }
 
     return render(request, "administracao/pessoas_vinculadas/lista.html", context)
+
+
+# Administração - Pessoas - Lista corrida
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+def admin_pessoas_vinculadas_lista_corrida(request):
+    hoje = timezone.localdate()
+    inscricoes_validas = FormandosFormacaoEmCurso.objects.filter(
+        Q(aumento_abate='Aumento') | Q(aumento_abate__isnull=True) | Q(aumento_abate=''),
+    )
+    inscricoes = inscricoes_validas.filter(user_id=OuterRef('user_id'))
+    pessoas_vinculadas = PessoaVinculada.objects.filter(
+        conta_administrativa=False,
+    ).select_related(
+        "user",
+        "user__pessoa_vinculada_foto",
+        "user__pessoa_vinculada_identificacao",
+        "user__pessoa_vinculada_identificacao__situacao_geral",
+        "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+        "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+        "user__pessoa_vinculada_identificacao__situacao_atual",
+        "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+        "user__pessoa_vinculada_colocacao__subunidade",
+    ).prefetch_related(Prefetch(
+        'user__formando_formacao_em_curso',
+        queryset=inscricoes_validas.filter(
+            Q(formacao_em_curso__pfa__data_inicio__gt=hoje) |
+            Q(formacao_em_curso__pfa__data_inicio__lte=hoje, formacao_em_curso__pfa__data_fim__gte=hoje),
+        ).select_related('formacao_em_curso__pfa__oferta_formativa').order_by('formacao_em_curso__pfa__data_inicio', 'pk'),
+        to_attr='cursos_lista_corrida',
+    )).annotate(
+        curso_a_decorrer=Exists(inscricoes.filter(
+            formacao_em_curso__pfa__data_inicio__lte=hoje,
+            formacao_em_curso__pfa__data_fim__gte=hoje,
+        )),
+        curso_futuro=Exists(inscricoes.filter(
+            formacao_em_curso__pfa__data_inicio__gt=hoje,
+        )),
+    ).order_by(
+        F("user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem").asc(nulls_last=True),
+        "nome",
+        "pk",
+    )
+    return render(request, "administracao/pessoas_vinculadas/lista_corrida.html", {
+        "lista_corrida": True,
+        "pessoas_vinculadas": pessoas_vinculadas,
+        "total_pessoas_vinculadas": pessoas_vinculadas.count(),
+        "hoje": hoje,
+        "limite_atraso_subunidade": hoje - timedelta(days=30),
+        "subunidades": Subunidades.objects.all(),
+        "situacoes_atuais": SituacoesAtuais.objects.all(),
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+@require_POST
+def admin_pessoas_vinculadas_subunidade_massa(request):
+    limpar_subunidade = request.POST.get('subunidade') == 'sem-subunidade'
+    try:
+        pessoas_ids = {int(valor) for valor in request.POST.getlist('pessoas')}
+        subunidade_id = None if limpar_subunidade else int(request.POST.get('subunidade', ''))
+    except (TypeError, ValueError):
+        return JsonResponse({'erro': 'Seleção de pessoas ou subunidade inválida.'}, status=400)
+    if not pessoas_ids:
+        return JsonResponse({'erro': 'Selecione pelo menos uma pessoa.'}, status=400)
+    subunidade = None if limpar_subunidade else Subunidades.objects.filter(pk=subunidade_id).first()
+    if subunidade is None and not limpar_subunidade:
+        return JsonResponse({'erro': 'A subunidade selecionada não existe.'}, status=400)
+    with transaction.atomic():
+        pessoas = list(PessoaVinculada.objects.select_for_update().filter(
+            pk__in=pessoas_ids, conta_administrativa=False,
+        ).order_by('pk'))
+        if len(pessoas) != len(pessoas_ids):
+            return JsonResponse({'erro': 'A seleção inclui pessoas inválidas ou contas administrativas.'}, status=400)
+        for pessoa in pessoas:
+            PessoaVinculadaColocacaoGeral.objects.update_or_create(
+                user_id=pessoa.user_id, defaults={'subunidade': subunidade},
+            )
+    return JsonResponse({
+        'total': len(pessoas),
+        'subunidade': (subunidade.abreviatura_interna or str(subunidade)) if subunidade else None,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+@require_POST
+def admin_pessoas_vinculadas_data_subunidade_massa(request):
+    campos = {
+        'unidade': 'data_colocacao_unidade_estabelecimento_orgao',
+        'batalhao': 'data_colocacao_btm',
+        'subunidade': 'data_colocacao_subunidade',
+    }
+    alteracoes = {}
+    try:
+        pessoas_ids = {int(valor) for valor in request.POST.getlist('pessoas')}
+        for chave, campo in campos.items():
+            acao = request.POST.get('acao_' + chave, 'manter')
+            if acao == 'manter':
+                continue
+            if acao == 'limpar':
+                alteracoes[campo] = None
+            elif acao == 'definir':
+                data = parse_date(request.POST.get('data_' + chave, ''))
+                if data is None:
+                    raise ValueError('Data em falta')
+                alteracoes[campo] = data
+            else:
+                raise ValueError('Ação inválida')
+    except (TypeError, ValueError):
+        return JsonResponse({'erro': 'Seleção ou data inválida.'}, status=400)
+    if not pessoas_ids or not alteracoes:
+        return JsonResponse({'erro': 'Selecione pessoas e escolha pelo menos uma data para definir ou limpar.'}, status=400)
+    with transaction.atomic():
+        pessoas = list(PessoaVinculada.objects.select_for_update().filter(
+            pk__in=pessoas_ids, conta_administrativa=False,
+        ).order_by('pk'))
+        if len(pessoas) != len(pessoas_ids):
+            return JsonResponse({'erro': 'A seleção inclui pessoas inválidas ou contas administrativas.'}, status=400)
+        for pessoa in pessoas:
+            PessoaVinculadaColocacaoGeral.objects.update_or_create(
+                user_id=pessoa.user_id, defaults=alteracoes,
+            )
+    hoje = timezone.localdate()
+    datas = {}
+    for chave, campo in campos.items():
+        if campo not in alteracoes:
+            continue
+        data = alteracoes[campo]
+        classe = ''
+        if chave == 'subunidade' and data:
+            if data < hoje - timedelta(days=30):
+                classe = 'pv-missing'
+            elif data < hoje:
+                classe = 'pv-badge pv-badge-warning'
+        datas[chave] = {'data': data.strftime('%d/%m/%Y') if data else None, 'classe': classe}
+    return JsonResponse({
+        'total': len(pessoas),
+        'datas': datas,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_adicionar_utilizadores, login_url='/acesso_negado/')
+@require_POST
+def admin_pessoas_vinculadas_situacao_massa(request):
+    try:
+        pessoas_ids = {int(valor) for valor in request.POST.getlist('pessoas')}
+        situacao_id = int(request.POST.get('situacao_atual', ''))
+    except (TypeError, ValueError):
+        return JsonResponse({'erro': 'Seleção de pessoas ou situação inválida.'}, status=400)
+    situacao = SituacoesAtuais.objects.filter(pk=situacao_id).first()
+    if not pessoas_ids or situacao is None:
+        return JsonResponse({'erro': 'Selecione pessoas e uma situação atual válida.'}, status=400)
+    with transaction.atomic():
+        pessoas = list(PessoaVinculada.objects.select_for_update().filter(
+            pk__in=pessoas_ids, conta_administrativa=False,
+        ).order_by('pk'))
+        if len(pessoas) != len(pessoas_ids):
+            return JsonResponse({'erro': 'A seleção inclui pessoas inválidas ou contas administrativas.'}, status=400)
+        for pessoa in pessoas:
+            PessoaVinculadaIdentificacao.objects.update_or_create(
+                user_id=pessoa.user_id, defaults={'situacao_atual': situacao},
+            )
+    return JsonResponse({'total': len(pessoas), 'situacao_id': situacao.pk, 'situacao': str(situacao)})
 
 
 # Administração - Pessoas - Lista Global

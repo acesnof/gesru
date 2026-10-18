@@ -1,0 +1,351 @@
+{% extends 'administracao/pessoas_vinculadas/lista.html' %}
+{% load static %}
+
+{% block pessoas_tabela %}
+    <style>
+        #pvTabelaPessoasVinculadasRapida tr.pv-selecionada > td {
+            background: rgba(241, 245, 165, 0.5) !important;
+        }
+        #pvTabelaPessoasVinculadasRapida tr[data-pv-row] { cursor: pointer; }
+        #pvModalSubunidade { border: 1px solid var(--pv-border); width: min(520px, 95vw); padding: 24px; }
+        #pvModalSubunidade::backdrop { background: rgba(0, 0, 0, 0.45); }
+        .pv-curso-bola { display: inline-block; width: 13px; height: 13px; border-radius: 50%; vertical-align: middle; }
+        .pv-curso-verde { background: #28a745; }
+        .pv-curso-amarela { background: #ffc107; }
+    </style>
+    <fieldset class="pv-quick-search" id="pvFiltrosSituacao" style="border: 1px solid var(--pv-border);">
+        <legend class="pv-quick-search-label" style="width: auto; margin-bottom: 0;">Situação Atual</legend>
+        <div data-pv-opcoes-situacao style="display: flex; flex-wrap: wrap; gap: 10px 18px;"></div>
+        <div class="pv-quick-search-count">Sem opções selecionadas, são apresentadas todas as situações.</div>
+    </fieldset>
+    <fieldset class="pv-quick-search" style="border: 1px solid var(--pv-border);">
+        <legend class="pv-quick-search-label" style="width: auto; margin-bottom: 0;">Colocações</legend>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px 18px;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroComSubunidade" type="checkbox" name="com_subunidade"> Com Subunidade atribuída
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroSemSubunidade" type="checkbox" name="sem_subunidade"> Sem Subunidade atribuída
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroComDataSubunidade" type="checkbox" name="com_data_subunidade"> Com data Subunidade
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroSemDataSubunidade" type="checkbox" name="sem_data_subunidade"> Sem data Subunidade
+            </label>
+        </div>
+    </fieldset>
+    <fieldset class="pv-quick-search" style="border: 1px solid var(--pv-border);">
+        <legend class="pv-quick-search-label" style="width: auto; margin-bottom: 0;">Outros</legend>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px 18px;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroComCurso" type="checkbox" name="com_curso"> Inscrito em Curso/Formação
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer;">
+                <input id="pvFiltroSemCurso" type="checkbox" name="sem_curso"> Não inscrito em Curso/Formação
+            </label>
+        </div>
+    </fieldset>
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
+        <button id="pvAlterarSubunidade" type="button" class="pv-btn pv-btn-green" disabled>Alterar subunidade</button>
+        <button id="pvAlterarDataSubunidade" type="button" class="pv-btn pv-btn-green" disabled>Alterar datas de colocação</button>
+        <button id="pvAlterarSituacao" type="button" class="pv-btn pv-btn-green" disabled>Alterar Situação Atual</button>
+        <span id="pvTotalSelecionadas" aria-live="polite">0 pessoas selecionadas</span>
+    </div>
+    <div id="pvResultadoMassa" role="status"></div>
+    <div class="pv-table-wrap">
+        <table id="pvTabelaPessoasVinculadasRapida" class="pv-table table-hover">
+            <thead>
+                <tr>
+                    <th><input id="pvSelecionarTodas" type="checkbox" aria-label="Selecionar todas as linhas visíveis"></th>
+                    <th>Foto</th>
+                    <th>Identificação</th>
+                    <th>Situação Atual</th>
+                    <th>Data Situação Atual</th>
+                    <th>Formação</th>
+                    <th>Colocação</th>
+                    <th>Data Unidade</th>
+                    <th>Data Batalhão</th>
+                    <th>Data Subunidade</th>
+                    <th>Curso/Formação</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pessoa_vinculada in pessoas_vinculadas %}
+                    <tr data-pv-row="1" data-pv-situacao="{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual_id|default:'sem-situacao' }}" data-pv-situacao-nome="{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual|default:'Sem situação' }}"
+                        data-pv-com-subunidade="{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade_id|yesno:'1,0' }}"
+                        data-pv-com-data-subunidade="{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_subunidade|yesno:'1,0' }}"
+                        data-pv-com-curso="{% if pessoa_vinculada.curso_a_decorrer or pessoa_vinculada.curso_futuro %}1{% else %}0{% endif %}">
+                        <td><input class="pv-selecionar-pessoa" type="checkbox" value="{{ pessoa_vinculada.pk }}" aria-label="Selecionar {{ pessoa_vinculada.nome }}"></td>
+                        <td>
+                            {% if pessoa_vinculada.user.pessoa_vinculada_foto.foto %}
+                                <img src="{{ pessoa_vinculada.user.pessoa_vinculada_foto.foto.url }}" width="48" height="60" style="object-fit: cover;" loading="lazy">
+                            {% else %}
+                                <img src="{% static 'img/fotos/user.png' %}" alt="Sem foto" width="48" height="60" style="object-fit: cover;" loading="lazy">
+                            {% endif %}
+                        </td>
+                        <td>{{ pessoa_vinculada.nim_posto_forma_arma_nome_completo }}</td>
+                        <td data-pv-situacao-atual>
+                            {% with situacao=pessoa_vinculada.user.pessoa_vinculada_identificacao.situacao_atual %}
+                                {% if situacao %}
+                                    <span class="pv-badge {% if situacao.situacao_atual == 'Ativo' %}pv-badge-green{% else %}pv-badge-warning{% endif %}">{{ situacao }}</span>
+                                {% else %}
+                                    <span class="pv-muted">—</span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td>{{ pessoa_vinculada.user.pessoa_vinculada_identificacao.data_inicio_situacao|date:'d/m/Y'|default:'—' }}</td>
+                        <td style="text-align: center;">
+                            {% with identificacao=pessoa_vinculada.user.pessoa_vinculada_identificacao %}
+                                {% if identificacao.em_formacao %}
+                                    <span class="fa fa-check" style="color: #28a745;" role="img" aria-label="Em formação"{% if identificacao.observacoes %} title="{{ identificacao.observacoes }}"{% endif %}></span>
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td data-pv-colocacao>
+                            {% if pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade %}
+                                <span class="pv-badge pv-badge-green">{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna }}</span>
+                            {% else %}
+                                <span class="pv-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td data-pv-data-unidade>{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_unidade_estabelecimento_orgao|date:'d/m/Y'|default:'—' }}</td>
+                        <td data-pv-data-batalhao>{{ pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_btm|date:'d/m/Y'|default:'—' }}</td>
+                        <td data-pv-data-subunidade>
+                            {% with data=pessoa_vinculada.user.pessoa_vinculada_colocacao.data_colocacao_subunidade %}
+                                {% if data and data < limite_atraso_subunidade %}
+                                    <span class="pv-missing">{{ data|date:'d/m/Y' }}</span>
+                                {% elif data and data < hoje %}
+                                    <span class="pv-badge pv-badge-warning">{{ data|date:'d/m/Y' }}</span>
+                                {% else %}
+                                    {{ data|date:'d/m/Y'|default:'—' }}
+                                {% endif %}
+                            {% endwith %}
+                        </td>
+                        <td style="text-align: center;">
+                            {% if pessoa_vinculada.curso_a_decorrer %}
+                                <span class="pv-curso-bola pv-curso-verde" role="img" aria-label="Curso a decorrer" title="{% for inscricao in pessoa_vinculada.user.cursos_lista_corrida %}{% with curso=inscricao.formacao_em_curso.pfa %}{{ curso.oferta_formativa.designacao|default:'Curso sem designação' }} — Início: {{ curso.data_inicio|date:'d/m/Y' }} | Fim: {{ curso.data_fim|date:'d/m/Y'|default:'Por definir' }}{% if not forloop.last %}&#10;{% endif %}{% endwith %}{% endfor %}"></span>
+                            {% elif pessoa_vinculada.curso_futuro %}
+                                <span class="pv-curso-bola pv-curso-amarela" role="img" aria-label="Curso futuro" title="{% for inscricao in pessoa_vinculada.user.cursos_lista_corrida %}{% with curso=inscricao.formacao_em_curso.pfa %}{{ curso.oferta_formativa.designacao|default:'Curso sem designação' }} — Início: {{ curso.data_inicio|date:'d/m/Y' }} | Fim: {{ curso.data_fim|date:'d/m/Y'|default:'Por definir' }}{% if not forloop.last %}&#10;{% endif %}{% endwith %}{% endfor %}"></span>
+                            {% else %}
+                                <span class="pv-muted" title="Sem inscrição em curso atual ou futuro">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="11"><div class="pv-empty">Não existem pessoas para apresentar.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <dialog id="pvModalSubunidade" aria-labelledby="pvModalSubunidadeTitulo">
+        <form id="pvFormSubunidade" action="{% url 'admin_pessoas_vinculadas_subunidade_massa' %}" method="post">
+            {% csrf_token %}
+            <h3 id="pvModalSubunidadeTitulo">Alterar subunidade</h3>
+            <p id="pvResumoSelecao"></p>
+            <div id="pvCamposSubunidade">
+            <label for="pvNovaSubunidade">Nova subunidade</label>
+            <select id="pvNovaSubunidade" name="subunidade" class="form-control" required>
+                <option value="">Selecione uma subunidade</option>
+                <option value="sem-subunidade">Sem subunidade (limpar)</option>
+                {% for subunidade in subunidades %}
+                    <option value="{{ subunidade.pk }}">{{ subunidade }}</option>
+                {% endfor %}
+            </select>
+            </div>
+            <div id="pvCamposDataSubunidade" hidden>
+                <p>Escolha as datas a alterar. Os campos em “Manter” conservam o valor de cada pessoa.</p>
+                <div id="pvOpcoesDatas"></div>
+            </div>
+            <div id="pvCamposSituacao" hidden>
+                <label for="pvNovaSituacao">Nova Situação Atual</label>
+                <select id="pvNovaSituacao" name="situacao_atual" class="form-control" required disabled>
+                    <option value="">Selecione uma situação</option>
+                    {% for situacao in situacoes_atuais %}
+                        <option value="{{ situacao.pk }}">{{ situacao }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <p id="pvErroMassa" class="text-danger" role="alert"></p>
+            <div style="display: flex; gap: 8px; margin-top: 18px;">
+                <button id="pvGuardarMassa" class="pv-btn pv-btn-green" type="submit">Guardar</button>
+                <button id="pvCancelarMassa" class="pv-btn pv-btn-light" type="button">Cancelar</button>
+            </div>
+        </form>
+    </dialog>
+    <script>
+        (function () {
+            var tabela = document.getElementById('pvTabelaPessoasVinculadasRapida');
+            var linhas = Array.from(tabela.querySelectorAll('tr[data-pv-row]'));
+            var todas = document.getElementById('pvSelecionarTodas');
+            var abrir = document.getElementById('pvAlterarSubunidade');
+            var abrirData = document.getElementById('pvAlterarDataSubunidade');
+            var modoData = false;
+            var modoSituacao = false;
+            var abrirSituacao = document.getElementById('pvAlterarSituacao');
+            var novaSituacao = document.getElementById('pvNovaSituacao');
+            var novaSubunidade = document.getElementById('pvNovaSubunidade');
+            var camposDatas = [];
+            [['unidade', 'Data Unidade'], ['batalhao', 'Data Batalhão'], ['subunidade', 'Data Subunidade']].forEach(function (campo) {
+                var grupo = document.createElement('div');
+                grupo.style.marginBottom = '12px';
+                var label = document.createElement('label');
+                label.htmlFor = 'pvAcaoData_' + campo[0];
+                label.textContent = campo[1];
+                var acao = document.createElement('select');
+                acao.id = label.htmlFor;
+                acao.name = 'acao_' + campo[0];
+                acao.className = 'form-control';
+                [['manter', 'Manter'], ['definir', 'Definir data'], ['limpar', 'Limpar']].forEach(function (opcao) {
+                    acao.add(new Option(opcao[1], opcao[0]));
+                });
+                var input = document.createElement('input');
+                input.type = 'date';
+                input.name = 'data_' + campo[0];
+                input.className = 'form-control';
+                input.setAttribute('aria-label', campo[1]);
+                function atualizarCampo() {
+                    acao.disabled = !modoData;
+                    input.hidden = acao.value !== 'definir';
+                    input.disabled = !modoData || acao.value !== 'definir';
+                    input.required = modoData && acao.value === 'definir';
+                }
+                acao.addEventListener('change', atualizarCampo);
+                camposDatas.push(atualizarCampo);
+                grupo.append(label, acao, input);
+                document.getElementById('pvOpcoesDatas').appendChild(grupo);
+                atualizarCampo();
+            });
+            var modal = document.getElementById('pvModalSubunidade');
+            var form = document.getElementById('pvFormSubunidade');
+            var guardar = document.getElementById('pvGuardarMassa');
+            var cancelar = document.getElementById('pvCancelarMassa');
+            var erro = document.getElementById('pvErroMassa');
+            var ocupada = false;
+            var selecaoModal = [];
+
+            function selecionadas() {
+                return linhas.filter(function (linha) { return linha.querySelector('.pv-selecionar-pessoa').checked; });
+            }
+            function atualizar() {
+                var visiveis = linhas.filter(function (linha) { return linha.style.display !== 'none'; });
+                var marcadas = visiveis.filter(function (linha) { return linha.querySelector('.pv-selecionar-pessoa').checked; }).length;
+                linhas.forEach(function (linha) {
+                    linha.classList.toggle('pv-selecionada', linha.querySelector('.pv-selecionar-pessoa').checked);
+                });
+                todas.checked = visiveis.length > 0 && marcadas === visiveis.length;
+                todas.indeterminate = marcadas > 0 && marcadas < visiveis.length;
+                todas.disabled = visiveis.length === 0;
+                var total = selecionadas().length;
+                abrir.disabled = total === 0;
+                abrirData.disabled = total === 0;
+                abrirSituacao.disabled = total === 0;
+                document.getElementById('pvTotalSelecionadas').textContent = total + ' pessoas selecionadas';
+            }
+            linhas.forEach(function (linha) {
+                linha.addEventListener('click', function (event) {
+                    if (event.target.closest('input, a, button, select, textarea, label')) return;
+                    var checkbox = linha.querySelector('.pv-selecionar-pessoa');
+                    checkbox.checked = !checkbox.checked;
+                    atualizar();
+                });
+                linha.querySelector('.pv-selecionar-pessoa').addEventListener('change', atualizar);
+            });
+            todas.addEventListener('change', function () {
+                linhas.forEach(function (linha) {
+                    if (linha.style.display !== 'none') linha.querySelector('.pv-selecionar-pessoa').checked = todas.checked;
+                });
+                atualizar();
+            });
+            tabela.addEventListener('pv:filtrada', atualizar);
+            function abrirModal(data, situacao) {
+                modoData = data;
+                modoSituacao = !!situacao;
+                selecaoModal = selecionadas();
+                form.reset();
+                form.action = data ? "{% url 'admin_pessoas_vinculadas_data_subunidade_massa' %}" : "{% url 'admin_pessoas_vinculadas_subunidade_massa' %}";
+                if (modoSituacao) form.action = "{% url 'admin_pessoas_vinculadas_situacao_massa' %}";
+                document.getElementById('pvCamposSituacao').hidden = !modoSituacao;
+                novaSituacao.disabled = !modoSituacao;
+                document.getElementById('pvCamposSubunidade').hidden = data || modoSituacao;
+                document.getElementById('pvCamposDataSubunidade').hidden = !data;
+                novaSubunidade.disabled = data || modoSituacao;
+                camposDatas.forEach(function (atualizarCampo) { atualizarCampo(); });
+                document.getElementById('pvModalSubunidadeTitulo').textContent = data ? 'Alterar datas de colocação' : 'Alterar subunidade';
+                erro.textContent = '';
+                document.getElementById('pvResumoSelecao').textContent = (data ? 'Alterar as datas escolhidas de ' : 'Alterar a subunidade de ') + selecaoModal.length + ' pessoas selecionadas.';
+                if (modoSituacao) {
+                    document.getElementById('pvModalSubunidadeTitulo').textContent = 'Alterar Situação Atual';
+                    document.getElementById('pvResumoSelecao').textContent = 'Alterar a situação atual de ' + selecaoModal.length + ' pessoas selecionadas.';
+                }
+                modal.showModal();
+            }
+            abrir.addEventListener('click', function () { abrirModal(false); });
+            abrirData.addEventListener('click', function () { abrirModal(true); });
+            abrirSituacao.addEventListener('click', function () { abrirModal(false, true); });
+            cancelar.addEventListener('click', function () { if (!ocupada) modal.close(); });
+            modal.addEventListener('cancel', function (event) { if (ocupada) event.preventDefault(); });
+            form.addEventListener('submit', async function (event) {
+                event.preventDefault();
+                if (ocupada || !selecaoModal.length) return;
+                var dados = new FormData(form);
+                selecaoModal.forEach(function (linha) { dados.append('pessoas', linha.querySelector('.pv-selecionar-pessoa').value); });
+                ocupada = true;
+                guardar.disabled = cancelar.disabled = true;
+                erro.textContent = '';
+                try {
+                    var resposta = await fetch(form.action, { method: 'POST', body: dados, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'} });
+                    if (resposta.redirected) throw new Error('A sessão expirou ou não tem permissão. Atualize a página.');
+                    if (!(resposta.headers.get('Content-Type') || '').includes('application/json')) {
+                        throw new Error(resposta.status === 403
+                            ? 'O pedido foi recusado. Atualize a página e tente novamente.'
+                            : 'O servidor não conseguiu concluir o pedido (HTTP ' + resposta.status + '). Tente novamente.');
+                    }
+                    var resultado = await resposta.json();
+                    if (!resposta.ok) throw new Error(resultado.erro || 'Não foi possível guardar as alterações.');
+                    selecaoModal.forEach(function (linha) {
+                        if (modoSituacao) {
+                            var badgeSituacao = document.createElement('span');
+                            badgeSituacao.className = 'pv-badge ' + (resultado.situacao === 'Ativo' ? 'pv-badge-green' : 'pv-badge-warning');
+                            badgeSituacao.textContent = resultado.situacao;
+                            linha.querySelector('[data-pv-situacao-atual]').replaceChildren(badgeSituacao);
+                            linha.dataset.pvSituacao = String(resultado.situacao_id);
+                            linha.dataset.pvSituacaoNome = resultado.situacao;
+                        } else if (modoData) {
+                            Object.keys(resultado.datas).forEach(function (chave) {
+                                var valor = resultado.datas[chave];
+                                var badge = document.createElement('span');
+                                badge.className = valor.classe;
+                                badge.textContent = valor.data === null ? '—' : valor.data;
+                                linha.querySelector('[data-pv-data-' + chave + ']').replaceChildren(badge);
+                                if (chave === 'subunidade') linha.dataset.pvComDataSubunidade = valor.data === null ? '0' : '1';
+                            });
+                        } else {
+                        var celula = linha.querySelector('[data-pv-colocacao]');
+                        var badge = document.createElement('span');
+                        badge.className = resultado.subunidade === null ? 'pv-muted' : 'pv-badge pv-badge-green';
+                        badge.textContent = resultado.subunidade === null ? '—' : resultado.subunidade;
+                        linha.dataset.pvComSubunidade = resultado.subunidade === null ? '0' : '1';
+                        celula.replaceChildren(badge);
+                        }
+                        linha.querySelector('.pv-selecionar-pessoa').checked = false;
+                    });
+                    document.getElementById('pvResultadoMassa').textContent = (modoData ? 'Datas de colocação alteradas em ' : 'Subunidade alterada em ') + resultado.total + ' pessoas.';
+                    if (modoSituacao) {
+                        document.getElementById('pvResultadoMassa').textContent = 'Situação atual alterada em ' + resultado.total + ' pessoas.';
+                        tabela.dispatchEvent(new CustomEvent('pv:situacoes-atualizadas'));
+                    }
+                    modal.close();
+                    document.getElementById('pvPesquisaRapida').dispatchEvent(new Event('input'));
+                    atualizar();
+                } catch (falha) {
+                    erro.textContent = falha.message || 'Erro de ligação. Tente novamente.';
+                } finally {
+                    ocupada = false;
+                    guardar.disabled = cancelar.disabled = false;
+                }
+            });
+            atualizar();
+        })();
+    </script>
+{% endblock pessoas_tabela %}
