@@ -13,6 +13,7 @@ from django.db.models import Q
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from datetime import datetime, timedelta
+from modulos.gestao.services.relatorio_semanal import preparar_contagens, preparar_ferias
 
 
 @login_required(login_url="/login/")
@@ -255,270 +256,42 @@ def em_secform_relatorio_semanal(request):
     else:
         sf_data_convertida = timezone.now().date()
 
-    formandos = FormandosFormacaoEmCurso.objects.all()
-    perfis = FormandosPerfil.objects.all()
+    # Segunda a sexta da semana selecionada e da semana seguinte.
+    data_seg = sf_data_convertida - timedelta(days=sf_data_convertida.weekday())
+    dias_semana = [data_seg + timedelta(days=dia) for dia in range(5)]
+    dias_semana_seguinte = [dia + timedelta(days=7) for dia in dias_semana]
+    data_sex = dias_semana[-1]
+    data_seg_ps, data_sex_ps = dias_semana_seguinte[0], dias_semana_seguinte[-1]
 
-    if sf_data_convertida.weekday() == 0:
-        data_seg = sf_data_convertida
-        data_ter = sf_data_convertida + timedelta(days=1)
-        data_qua = sf_data_convertida + timedelta(days=2)
-        data_qui = sf_data_convertida + timedelta(days=3)
-        data_sex = sf_data_convertida + timedelta(days=4)
-        data_seg_ps = sf_data_convertida + timedelta(days=7)
-        data_ter_ps = sf_data_convertida + timedelta(days=8)
-        data_qua_ps = sf_data_convertida + timedelta(days=9)
-        data_qui_ps = sf_data_convertida + timedelta(days=10)
-        data_sex_ps = sf_data_convertida + timedelta(days=11)
+    def formacoes_na_semana(dias):
+        # Preserva o limite exclusivo do fim e os cinco dias úteis originais.
+        periodo = Q()
+        for dia in dias:
+            periodo |= Q(pfa__data_inicio__lte=dia, pfa__data_fim__gt=dia)
+        return FormacaoEmCurso.objects.filter(
+            periodo, pfa__estado="Confirmado"
+        ).select_related('pfa__oferta_formativa').order_by('pfa__data_inicio')
 
-        formacoes_a_decorrer = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg) & Q(pfa__data_fim__gt=data_seg) |
-             Q(pfa__data_inicio__lte=data_ter) & Q(pfa__data_fim__gt=data_ter) |
-             Q(pfa__data_inicio__lte=data_qua) & Q(pfa__data_fim__gt=data_qua) |
-             Q(pfa__data_inicio__lte=data_qui) & Q(pfa__data_fim__gt=data_qui) |
-             Q(pfa__data_inicio__lte=data_sex) & Q(pfa__data_fim__gt=data_sex)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-        formacoes_previstas = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg_ps) & Q(pfa__data_fim__gt=data_seg_ps) |
-             Q(pfa__data_inicio__lte=data_ter_ps) & Q(pfa__data_fim__gt=data_ter_ps) |
-             Q(pfa__data_inicio__lte=data_qua_ps) & Q(pfa__data_fim__gt=data_qua_ps) |
-             Q(pfa__data_inicio__lte=data_qui_ps) & Q(pfa__data_fim__gt=data_qui_ps) |
-             Q(pfa__data_inicio__lte=data_sex_ps) & Q(pfa__data_fim__gt=data_sex_ps)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-    elif sf_data_convertida.weekday() == 1:
-        data_seg = sf_data_convertida - timedelta(days=1)
-        data_ter = sf_data_convertida
-        data_qua = sf_data_convertida + timedelta(days=1)
-        data_qui = sf_data_convertida + timedelta(days=2)
-        data_sex = sf_data_convertida + timedelta(days=3)
-        data_seg_ps = sf_data_convertida + timedelta(days=6)
-        data_ter_ps = sf_data_convertida + timedelta(days=7)
-        data_qua_ps = sf_data_convertida + timedelta(days=8)
-        data_qui_ps = sf_data_convertida + timedelta(days=9)
-        data_sex_ps = sf_data_convertida + timedelta(days=10)
-
-        formacoes_a_decorrer = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg) & Q(pfa__data_fim__gt=data_seg) |
-             Q(pfa__data_inicio__lte=data_ter) & Q(pfa__data_fim__gt=data_ter) |
-             Q(pfa__data_inicio__lte=data_qua) & Q(pfa__data_fim__gt=data_qua) |
-             Q(pfa__data_inicio__lte=data_qui) & Q(pfa__data_fim__gt=data_qui) |
-             Q(pfa__data_inicio__lte=data_sex) & Q(pfa__data_fim__gt=data_sex)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-        formacoes_previstas = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg_ps) & Q(pfa__data_fim__gt=data_seg_ps) |
-             Q(pfa__data_inicio__lte=data_ter_ps) & Q(pfa__data_fim__gt=data_ter_ps) |
-             Q(pfa__data_inicio__lte=data_qua_ps) & Q(pfa__data_fim__gt=data_qua_ps) |
-             Q(pfa__data_inicio__lte=data_qui_ps) & Q(pfa__data_fim__gt=data_qui_ps) |
-             Q(pfa__data_inicio__lte=data_sex_ps) & Q(pfa__data_fim__gt=data_sex_ps)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-    elif sf_data_convertida.weekday() == 2:
-        data_seg = sf_data_convertida - timedelta(days=2)
-        data_ter = sf_data_convertida - timedelta(days=1)
-        data_qua = sf_data_convertida
-        data_qui = sf_data_convertida + timedelta(days=1)
-        data_sex = sf_data_convertida + timedelta(days=2)
-        data_seg_ps = sf_data_convertida + timedelta(days=5)
-        data_ter_ps = sf_data_convertida + timedelta(days=6)
-        data_qua_ps = sf_data_convertida + timedelta(days=8)
-        data_qui_ps = sf_data_convertida + timedelta(days=8)
-        data_sex_ps = sf_data_convertida + timedelta(days=9)
-
-        formacoes_a_decorrer = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg) & Q(pfa__data_fim__gt=data_seg) |
-             Q(pfa__data_inicio__lte=data_ter) & Q(pfa__data_fim__gt=data_ter) |
-             Q(pfa__data_inicio__lte=data_qua) & Q(pfa__data_fim__gt=data_qua) |
-             Q(pfa__data_inicio__lte=data_qui) & Q(pfa__data_fim__gt=data_qui) |
-             Q(pfa__data_inicio__lte=data_sex) & Q(pfa__data_fim__gt=data_sex)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-        formacoes_previstas = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg_ps) & Q(pfa__data_fim__gt=data_seg_ps) |
-             Q(pfa__data_inicio__lte=data_ter_ps) & Q(pfa__data_fim__gt=data_ter_ps) |
-             Q(pfa__data_inicio__lte=data_qua_ps) & Q(pfa__data_fim__gt=data_qua_ps) |
-             Q(pfa__data_inicio__lte=data_qui_ps) & Q(pfa__data_fim__gt=data_qui_ps) |
-             Q(pfa__data_inicio__lte=data_sex_ps) & Q(pfa__data_fim__gt=data_sex_ps)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-    elif sf_data_convertida.weekday() == 3:
-        data_seg = sf_data_convertida - timedelta(days=3)
-        data_ter = sf_data_convertida - timedelta(days=2)
-        data_qua = sf_data_convertida - timedelta(days=1)
-        data_qui = sf_data_convertida
-        data_sex = sf_data_convertida + timedelta(days=1)
-        data_seg_ps = sf_data_convertida + timedelta(days=4)
-        data_ter_ps = sf_data_convertida + timedelta(days=5)
-        data_qua_ps = sf_data_convertida + timedelta(days=6)
-        data_qui_ps = sf_data_convertida + timedelta(days=7)
-        data_sex_ps = sf_data_convertida + timedelta(days=8)
-
-        formacoes_a_decorrer = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg) & Q(pfa__data_fim__gt=data_seg) |
-             Q(pfa__data_inicio__lte=data_ter) & Q(pfa__data_fim__gt=data_ter) |
-             Q(pfa__data_inicio__lte=data_qua) & Q(pfa__data_fim__gt=data_qua) |
-             Q(pfa__data_inicio__lte=data_qui) & Q(pfa__data_fim__gt=data_qui) |
-             Q(pfa__data_inicio__lte=data_sex) & Q(pfa__data_fim__gt=data_sex)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-        formacoes_previstas = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg_ps) & Q(pfa__data_fim__gt=data_seg_ps) |
-             Q(pfa__data_inicio__lte=data_ter_ps) & Q(pfa__data_fim__gt=data_ter_ps) |
-             Q(pfa__data_inicio__lte=data_qua_ps) & Q(pfa__data_fim__gt=data_qua_ps) |
-             Q(pfa__data_inicio__lte=data_qui_ps) & Q(pfa__data_fim__gt=data_qui_ps) |
-             Q(pfa__data_inicio__lte=data_sex_ps) & Q(pfa__data_fim__gt=data_sex_ps)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-    elif sf_data_convertida.weekday() == 4:
-        data_seg = sf_data_convertida - timedelta(days=4)
-        data_ter = sf_data_convertida - timedelta(days=3)
-        data_qua = sf_data_convertida - timedelta(days=2)
-        data_qui = sf_data_convertida - timedelta(days=1)
-        data_sex = sf_data_convertida
-        data_seg_ps = sf_data_convertida + timedelta(days=3)
-        data_ter_ps = sf_data_convertida + timedelta(days=4)
-        data_qua_ps = sf_data_convertida + timedelta(days=5)
-        data_qui_ps = sf_data_convertida + timedelta(days=6)
-        data_sex_ps = sf_data_convertida + timedelta(days=7)
-
-        formacoes_a_decorrer = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg) & Q(pfa__data_fim__gt=data_seg) |
-             Q(pfa__data_inicio__lte=data_ter) & Q(pfa__data_fim__gt=data_ter) |
-             Q(pfa__data_inicio__lte=data_qua) & Q(pfa__data_fim__gt=data_qua) |
-             Q(pfa__data_inicio__lte=data_qui) & Q(pfa__data_fim__gt=data_qui) |
-             Q(pfa__data_inicio__lte=data_sex) & Q(pfa__data_fim__gt=data_sex)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-        formacoes_previstas = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg_ps) & Q(pfa__data_fim__gt=data_seg_ps) |
-             Q(pfa__data_inicio__lte=data_ter_ps) & Q(pfa__data_fim__gt=data_ter_ps) |
-             Q(pfa__data_inicio__lte=data_qua_ps) & Q(pfa__data_fim__gt=data_qua_ps) |
-             Q(pfa__data_inicio__lte=data_qui_ps) & Q(pfa__data_fim__gt=data_qui_ps) |
-             Q(pfa__data_inicio__lte=data_sex_ps) & Q(pfa__data_fim__gt=data_sex_ps)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-    elif sf_data_convertida.weekday() == 5:
-        data_seg = sf_data_convertida - timedelta(days=5)
-        data_ter = sf_data_convertida - timedelta(days=4)
-        data_qua = sf_data_convertida - timedelta(days=3)
-        data_qui = sf_data_convertida - timedelta(days=2)
-        data_sex = sf_data_convertida - timedelta(days=1)
-        data_seg_ps = sf_data_convertida + timedelta(days=2)
-        data_ter_ps = sf_data_convertida + timedelta(days=3)
-        data_qua_ps = sf_data_convertida + timedelta(days=4)
-        data_qui_ps = sf_data_convertida + timedelta(days=5)
-        data_sex_ps = sf_data_convertida + timedelta(days=6)
-
-        formacoes_a_decorrer = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg) & Q(pfa__data_fim__gt=data_seg) |
-             Q(pfa__data_inicio__lte=data_ter) & Q(pfa__data_fim__gt=data_ter) |
-             Q(pfa__data_inicio__lte=data_qua) & Q(pfa__data_fim__gt=data_qua) |
-             Q(pfa__data_inicio__lte=data_qui) & Q(pfa__data_fim__gt=data_qui) |
-             Q(pfa__data_inicio__lte=data_sex) & Q(pfa__data_fim__gt=data_sex)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-        formacoes_previstas = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg_ps) & Q(pfa__data_fim__gt=data_seg_ps) |
-             Q(pfa__data_inicio__lte=data_ter_ps) & Q(pfa__data_fim__gt=data_ter_ps) |
-             Q(pfa__data_inicio__lte=data_qua_ps) & Q(pfa__data_fim__gt=data_qua_ps) |
-             Q(pfa__data_inicio__lte=data_qui_ps) & Q(pfa__data_fim__gt=data_qui_ps) |
-             Q(pfa__data_inicio__lte=data_sex_ps) & Q(pfa__data_fim__gt=data_sex_ps)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-    elif sf_data_convertida.weekday() == 6:
-        data_seg = sf_data_convertida - timedelta(days=6)
-        data_ter = sf_data_convertida - timedelta(days=5)
-        data_qua = sf_data_convertida - timedelta(days=4)
-        data_qui = sf_data_convertida - timedelta(days=3)
-        data_sex = sf_data_convertida - timedelta(days=2)
-        data_seg_ps = sf_data_convertida + timedelta(days=1)
-        data_ter_ps = sf_data_convertida + timedelta(days=2)
-        data_qua_ps = sf_data_convertida + timedelta(days=3)
-        data_qui_ps = sf_data_convertida + timedelta(days=4)
-        data_sex_ps = sf_data_convertida + timedelta(days=5)
-
-        formacoes_a_decorrer = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg) & Q(pfa__data_fim__gt=data_seg) |
-             Q(pfa__data_inicio__lte=data_ter) & Q(pfa__data_fim__gt=data_ter) |
-             Q(pfa__data_inicio__lte=data_qua) & Q(pfa__data_fim__gt=data_qua) |
-             Q(pfa__data_inicio__lte=data_qui) & Q(pfa__data_fim__gt=data_qui) |
-             Q(pfa__data_inicio__lte=data_sex) & Q(pfa__data_fim__gt=data_sex)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-        formacoes_previstas = FormacaoEmCurso.objects.filter(
-            (Q(pfa__data_inicio__lte=data_seg_ps) & Q(pfa__data_fim__gt=data_seg_ps) |
-             Q(pfa__data_inicio__lte=data_ter_ps) & Q(pfa__data_fim__gt=data_ter_ps) |
-             Q(pfa__data_inicio__lte=data_qua_ps) & Q(pfa__data_fim__gt=data_qua_ps) |
-             Q(pfa__data_inicio__lte=data_qui_ps) & Q(pfa__data_fim__gt=data_qui_ps) |
-             Q(pfa__data_inicio__lte=data_sex_ps) & Q(pfa__data_fim__gt=data_sex_ps)) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-    else:
-
-        data_seg = sf_data_convertida
-        data_sex = sf_data_convertida
-        data_seg_ps = sf_data_convertida
-        data_sex_ps = sf_data_convertida
-
-        formacoes_a_decorrer = FormacaoEmCurso.objects.filter(
-            Q(pfa__data_inicio__lte=sf_data_convertida) &
-            Q(pfa__data_fim__gt=sf_data_convertida) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
-
-        formacoes_previstas = FormacaoEmCurso.objects.filter(
-            Q(pfa__data_inicio__lte=sf_data_convertida) &
-            Q(pfa__data_fim__gt=sf_data_convertida) &
-            Q(pfa__estado="Confirmado")
-        ).order_by('pfa__data_inicio')
+    formacoes_a_decorrer = list(formacoes_na_semana(dias_semana))
+    formacoes_previstas = list(formacoes_na_semana(dias_semana_seguinte))
 
     hoje = timezone.now().date()
 
-    formacao = FormacaoEmCurso.objects.all()
-    ferias_escolares = FeriasEscolares.objects.all()
-
-    data_seg_dezembro = data_seg.month == 12
-    data_sex_dezembro = data_sex.month == 12
-
-    data_seg_ps_dezembro = data_seg_ps.month == 12
-    data_sex_ps_dezembro = data_sex_ps.month == 12
-
-    pessoas_vinculadas = PessoaVinculada.objects.filter(
-        Q(user__pessoa_vinculada__conta_administrativa=False) &
-        Q(user__pessoa_vinculada_colocacao__unidade_estabelecimento_orgao__extenso="Regimento de Transmissões") &
-        Q(user__pessoa_vinculada_impedimento_funcao_cargo__funcao__dependencia__nome="SecForm") &
-        (Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual="Ativo"))
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa')
+    ferias_escolares = list(FeriasEscolares.objects.all())
+    resumo = preparar_contagens(formacoes_a_decorrer, formacoes_previstas, hoje)
+    ferias_semana, semana_completa = preparar_ferias(ferias_escolares, data_seg, data_sex)
+    ferias_semana_ps, semana_completa_ps = preparar_ferias(ferias_escolares, data_seg_ps, data_sex_ps)
 
     context = {
-        "data_seg_dezembro": data_seg_dezembro,
-        "data_sex_dezembro": data_sex_dezembro,
-        "data_seg_ps_dezembro": data_seg_ps_dezembro,
-        "data_sex_ps_dezembro": data_sex_ps_dezembro,
+        "resumo": resumo,
         "feriados_anuais": feriados_anuais,
         "hoje": hoje,
-        "ferias_escolares": ferias_escolares,
-        "formacao": formacao,
-        "formandos": formandos,
-        "perfis": perfis,
+        "ferias_semana": ferias_semana,
+        "ferias_semana_ps": ferias_semana_ps,
+        "semana_completa": semana_completa,
+        "semana_completa_ps": semana_completa_ps,
         "formacoes_a_decorrer": formacoes_a_decorrer,
         "formacoes_previstas": formacoes_previstas,
-        "pessoas_vinculadas": pessoas_vinculadas,
         "sf_data_convertida": sf_data_convertida,
 
         "data_seg": data_seg,

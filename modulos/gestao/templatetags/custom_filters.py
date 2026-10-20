@@ -2,8 +2,21 @@ from modulos.pessoas.vinculadas.models import *
 import locale
 from django import template
 from datetime import datetime, date
+from django.template.defaultfilters import date as django_date
 
 register = template.Library()
+MESES_MILITARES = ("JAN", "FEV", "MAR", "ABR", "MAI", "JUN",
+                   "JUL", "AGO", "SET", "OUT", "NOV", "DEC")
+
+
+@register.filter
+def data_curta_militar(value):
+    """Formato dMy do relatório, com Dec em dezembro e sem alterar o locale."""
+    if not isinstance(value, (datetime, date)):
+        return ""
+    if value.month == 12:
+        return f"{value.day:02d}{MESES_MILITARES[11].capitalize()}{value.year % 100:02d}"
+    return django_date(value, 'dMy')
 
 
 @register.filter
@@ -289,8 +302,7 @@ def grupo_hora_militar(value):
 
     try:
         # Abreviaturas padrão OTAN (podes trocar por português se quiseres)
-        meses = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN",
-                 "JUL", "AGO", "SET", "OUT", "NOV", "DEC"]
+        meses = MESES_MILITARES
 
         dia = value.day
         hora = value.hour
