@@ -29,6 +29,17 @@ class ContaModalTests(TestCase):
     def url(self, tipo='permissoes', pessoa=None):
         return reverse('admin_pessoa_conta_modal', args=[(pessoa or self.pessoa).pk, tipo])
 
+    def test_locked_nim_ignores_submitted_value_and_saves_groups(self):
+        html = self.client.get(self.url()).json()['html']
+        self.assertIn('data-pv-nim-lock', html)
+        self.assertIn('aria-pressed="false"', html)
+        for data in ({'pv-conta-username': 'Silva'}, {}):
+            response = self.client.post(self.url(), data)
+            self.assertTrue(response.json()['sucesso'])
+            self.target.refresh_from_db()
+            self.assertEqual(self.target.username, '12345678')
+            self.assertFalse(self.target.groups.exists())
+
     def test_modal_and_all_groups(self):
         response = self.client.get(self.url())
         self.assertEqual(response.status_code, 200)
@@ -37,13 +48,13 @@ class ContaModalTests(TestCase):
         self.assertIn('Grupo de teste', html)
         self.assertNotIn(self.target.password, html)
         groups = list(Group.objects.values_list('pk', flat=True))
-        response = self.client.post(self.url(), {'pv-conta-username': '87654321', 'pv-conta-role': groups})
+        response = self.client.post(self.url(), {'pv-conta-desbloquear_nim': '1', 'pv-conta-username': '87654321', 'pv-conta-role': groups})
         self.assertTrue(response.json()['sucesso'])
         self.target.refresh_from_db()
         self.assertEqual(self.target.username, '87654321')
         self.assertEqual(set(self.target.groups.values_list('pk', flat=True)), set(groups))
         self.assertTrue(self.target.check_password('Before!932'))
-        self.client.post(self.url(), {'pv-conta-username': '87654321'})
+        self.client.post(self.url(), {'pv-conta-desbloquear_nim': '1', 'pv-conta-username': '87654321'})
         self.assertFalse(self.target.groups.exists())
 
     def test_unorganized_groups_are_hidden_and_preserved_when_saving(self):
@@ -53,10 +64,10 @@ class ContaModalTests(TestCase):
         self.assertNotIn('Outros grupos', html)
         self.assertNotIn(oculto.name, html)
         self.assertIn(self.grupo.name, html)
-        response = self.client.post(self.url(), {'pv-conta-username': '87654321'})
+        response = self.client.post(self.url(), {'pv-conta-desbloquear_nim': '1', 'pv-conta-username': '87654321'})
         self.assertTrue(response.json()['sucesso'])
         self.assertEqual(set(self.target.groups.values_list('pk', flat=True)), {oculto.pk})
-        response = self.client.post(self.url(), {'pv-conta-username': '87654321', 'pv-conta-role': oculto.pk})
+        response = self.client.post(self.url(), {'pv-conta-desbloquear_nim': '1', 'pv-conta-username': '87654321', 'pv-conta-role': oculto.pk})
         self.assertEqual(response.status_code, 422)
         self.assertTrue(Group.objects.filter(pk=oculto.pk).exists())
 
@@ -74,7 +85,7 @@ class ContaModalTests(TestCase):
 
     def test_editor_cannot_change_groups(self):
         self.client.force_login(self.editor)
-        response = self.client.post(self.url(), {'pv-conta-username': '87654321', 'pv-conta-role': self.admin.groups.first().pk})
+        response = self.client.post(self.url(), {'pv-conta-desbloquear_nim': '1', 'pv-conta-username': '87654321', 'pv-conta-role': self.admin.groups.first().pk})
         self.assertTrue(response.json()['sucesso'])
         self.assertEqual(list(self.target.groups.values_list('pk', flat=True)), [self.grupo.pk])
 
@@ -96,8 +107,8 @@ class ContaModalTests(TestCase):
 
     def test_invalid_nim_and_group_leave_account_unchanged(self):
         for data in [
-            {'pv-conta-username': self.admin.username},
-            {'pv-conta-username': '87654321', 'pv-conta-role': '9999999'},
+            {'pv-conta-desbloquear_nim': '1', 'pv-conta-username': self.admin.username},
+            {'pv-conta-desbloquear_nim': '1', 'pv-conta-username': '87654321', 'pv-conta-role': '9999999'},
         ]:
             response = self.client.post(self.url(), data)
             self.assertEqual(response.status_code, 422)
@@ -185,7 +196,7 @@ class ContaModalTests(TestCase):
         for tipo in ('permissoes', 'password', 'apagar'):
             self.assertEqual(self.client.get(self.url(tipo)).status_code, 200)
         self.assertEqual(self.client.get(reverse('admin_pessoa_ficha_individual', args=[self.pessoa.pk])).status_code, 200)
-        self.assertTrue(self.client.post(self.url(), {'pv-conta-username': '87654321'}).json()['sucesso'])
+        self.assertTrue(self.client.post(self.url(), {'pv-conta-desbloquear_nim': '1', 'pv-conta-username': '87654321'}).json()['sucesso'])
         self.assertTrue(self.client.post(self.url('password'), {'pv-conta-password': 'New!secure927', 'pv-conta-confirmar_password': 'New!secure927'}).json()['sucesso'])
         self.client.force_login(self.editor)
         self.assertEqual(self.client.get(url).status_code, 302)

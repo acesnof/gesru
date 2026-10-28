@@ -161,3 +161,32 @@ test('delete button is visible only while all three confirmations are checked', 
     assert.equal(submit.hidden, true);
     assert.equal(submit.disabled, true);
 });
+
+test('NIM lock requires explicit unlocking and restores the original value when relocked', async () => {
+    const listeners = {};
+    const nim = {disabled: true, value: '18233297', getAttribute: () => '18233297', focus() { this.focused = true; }};
+    const unlock = {value: ''};
+    const icon = {};
+    const lock = {attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, querySelector: () => icon};
+    const modal = {
+        addEventListener(name, fn) { listeners[name] = fn; },
+        querySelector(selector) { return selector === '[name="pv-conta-username"]' ? nim : unlock; }
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../static/administracao/js/lista-global-edicao.js'), 'utf8'), {
+        document: {getElementById: id => id === 'pvModalEdicao' ? modal : {addEventListener() {}}}
+    });
+    const click = () => listeners.click({target: {closest: selector => selector === '[data-pv-nim-lock]' ? lock : null}});
+    click();
+    assert.equal(nim.disabled, false);
+    assert.equal(unlock.value, '1');
+    assert.equal(lock.attrs['aria-pressed'], 'true');
+    assert.equal(icon.className, 'fa fa-lock-open');
+    assert.equal(nim.focused, true);
+    nim.value = 'Silva';
+    click();
+    assert.equal(nim.disabled, true);
+    assert.equal(nim.value, '18233297');
+    assert.equal(unlock.value, '');
+    assert.equal(lock.attrs['aria-pressed'], 'false');
+    assert.equal(icon.className, 'fa fa-lock');
+});

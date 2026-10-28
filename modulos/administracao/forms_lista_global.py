@@ -18,9 +18,14 @@ class AntiguidadeRelativaMassaForm(forms.Form):
 
 
 class PermissoesListaGlobalForm(ContaEditForm):
+    desbloquear_nim = forms.CharField(required=False, widget=forms.HiddenInput)
+
     def __init__(self, *args, pode_grupos=False, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields.pop('password', None)
+        desbloqueado = self.is_bound and self.data.get(self.add_prefix('desbloquear_nim')) == '1'
+        self.fields['username'].disabled = not desbloqueado
+        self.fields['username'].widget.attrs['data-pv-nim-original'] = self.instance.username
         self.fields['username'].widget.attrs.update({'class': 'pv-ed-input', 'autocomplete': 'off'})
         self.fields['role'].disabled = not pode_grupos
         if pode_grupos:

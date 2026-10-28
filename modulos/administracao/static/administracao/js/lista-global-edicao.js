@@ -127,6 +127,22 @@
     modal.addEventListener('click', function (event) {
         if (event.target.closest('[data-pv-edicao-fechar]')) fechar();
         if (guardando) return;
+        var cadeado = event.target.closest('[data-pv-nim-lock]');
+        if (cadeado) {
+            var nim = modal.querySelector('[name="pv-conta-username"]');
+            var desbloquear = modal.querySelector('[name="pv-conta-desbloquear_nim"]');
+            var abrir = nim.disabled;
+            if (!abrir) nim.value = nim.getAttribute('data-pv-nim-original');
+            nim.disabled = !abrir;
+            desbloquear.value = abrir ? '1' : '';
+            cadeado.setAttribute('aria-pressed', String(abrir));
+            var descricao = abrir ? 'Bloquear NIM e repor o valor original' : 'Desbloquear NIM';
+            cadeado.setAttribute('aria-label', descricao);
+            cadeado.title = descricao;
+            cadeado.querySelector('i').className = 'fa ' + (abrir ? 'fa-lock-open' : 'fa-lock');
+            if (abrir) nim.focus();
+            return;
+        }
         var navegar = event.target.closest('[data-pv-perm-nav]');
         if (navegar) modal.querySelector('#' + navegar.dataset.pvPermNav).scrollIntoView({behavior: 'smooth', block: 'start'});
         var botao = event.target.closest('[data-pv-perm-action]');
