@@ -897,6 +897,7 @@ def em_secpes_pessoas_vinculadas_ativas(request):
         )
         .select_related(
             'user',
+            'genero',
             'user__pessoa_vinculada_foto',
             'user__pessoa_vinculada_identificacao',
             'user__pessoa_vinculada_identificacao__posto_categoria_civil',
@@ -1029,6 +1030,8 @@ def em_secpes_pessoas_vinculadas_ativas(request):
             'posto': posto_abrev,
             'posto_ordem': posto_ordem,
             'nome': pessoa.nome,
+            'genero': {'masculino': 'M', 'feminino': 'F', 'femenino': 'F'}.get(
+                (getattr(pessoa.genero, 'extenso', '') or '').strip().casefold(), ''),
             'fps': fps_abrev,
             'fps_ordem': fps_ordem,
             'subun': subun_abrev,
@@ -1047,7 +1050,7 @@ def em_secpes_pessoas_vinculadas_ativas(request):
     return render(request, 'gestao/comum/pessoas_vinculadas/lista.html', {
         'pessoas_info': pessoas_info,
         'em_secpes_pessoal': em_secpes_pessoal,
-        'colunas_filtro': range(10),
+        'colunas_filtro': range(11),
     })
 
 

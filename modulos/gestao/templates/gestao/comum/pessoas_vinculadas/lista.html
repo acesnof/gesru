@@ -143,7 +143,7 @@
                                     vertical-align: middle;
                                 }
 
-                                table#tabela-pessoas tbody td:nth-child(10) {
+                                table#tabela-pessoas tbody td:nth-child({% if em_secpes_pessoal %}11{% else %}10{% endif %}) {
                                     text-align: left;
                                     vertical-align: middle;
                                 }
@@ -225,6 +225,7 @@
                                         <th class="ident_b">Arma<br>Serviço</th>
                                         <th class="ident_b">Qualificação</th>
                                         <th class="ident_b">Nome</th>
+                                        {% if em_secpes_pessoal %}<th class="ident_b">Género</th>{% endif %}
                                         <th class="ident_b">FPS</th>
                                         <th class="ident_b">SubUn</th>
                                         <th class="ident_b">Situação Atual</th>
@@ -255,6 +256,7 @@
                                             <td data-ordem="{{ p.arma_servico_ordem|default_if_none:9999|floatformat:'3' }}">{{ p.arma_servico }}</td>
                                             <td>{{ p.qualificacao }}</td>
                                             <td>{{ p.nome }}</td>
+                                            {% if em_secpes_pessoal %}<td>{{ p.genero }}</td>{% endif %}
                                             <td data-ordem="{{ p.fps_ordem|default_if_none:9999|floatformat:'3' }}">{{ p.fps }}</td>
                                             <td data-ordem="{{ p.subun_ordem|default_if_none:9999|floatformat:'3' }}">{{ p.subun }}</td>
                                             <td>{{ p.situacao_atual }}</td>
@@ -293,7 +295,7 @@
                                         </tr>
                                     {% empty %}
                                         <tr>
-                                            <td colspan="10">Nenhum resultado encontrado.</td>
+                                            <td colspan="{% if em_secpes_pessoal %}13{% else %}12{% endif %}">Nenhum resultado encontrado.</td>
                                         </tr>
                                     {% endfor %}
                                     </tbody>
@@ -321,18 +323,7 @@
                                                 const tds = Array.from(row.querySelectorAll("td"));
                                                 const valores = tds.map(td => limparTexto(td.textContent));
 
-                                                const dadosFiltraveis = [
-                                                    valores[1], // NIM
-                                                    valores[2], // Posto
-                                                    valores[3], // Arma/Serviço
-                                                    valores[4], // Qualificação
-                                                    valores[5], // Nome
-                                                    valores[6], // FPS
-                                                    valores[7], // SubUn
-                                                    valores[8], // Situação Atual
-                                                    valores[9], // Função/Cargo/Impedimento
-                                                    valores[10] // Situação Diária
-                                                ];
+                                                const dadosFiltraveis = valores.slice(1, 1 + filtros.length);
 
                                                 const passaColunas = filtros.every((filtro, i) =>
                                                     filtro.length === 0 || filtro.includes(dadosFiltraveis[i])
@@ -351,74 +342,29 @@
                                             const linhas = document.querySelectorAll("#tabela-pessoas tbody tr");
                                             const filtros = document.querySelectorAll(".filtro-select2");
 
-                                            const filtrosData = {
-                                                1: new Set(), // NIM
-                                                2: {},        // Posto
-                                                3: {},        // Arma/Serviço
-                                                4: new Set(), // Qualificação
-                                                5: new Set(), // Nome
-                                                6: {},        // FPS
-                                                7: {},        // SubUn
-                                                8: new Set(), // Situação Atual
-                                                9: new Set(), // Função/Cargo/Impedimento
-                                                10: new Set() // Situação Diária
-                                            };
-
-                                            linhas.forEach(tr => {
-                                                const tds = tr.querySelectorAll("td");
-                                                if (tds.length < 11) return;
-
-                                                filtrosData[1].add(tds[1].textContent.trim());
-
-                                                const posto = tds[2].textContent.trim();
-                                                const postoOrdem = parseFloat((tds[2].dataset.ordem || '9999').replace(',', '.'));
-                                                if (posto) filtrosData[2][posto] = postoOrdem;
-
-                                                const arma = tds[3].textContent.trim();
-                                                const armaOrdem = parseFloat((tds[3].dataset.ordem || '9999').replace(',', '.'));
-                                                if (arma) filtrosData[3][arma] = armaOrdem;
-
-                                                const qual = tds[4].textContent.trim();
-                                                if (qual) filtrosData[4].add(qual);
-
-                                                filtrosData[5].add(tds[5].textContent.trim());
-
-                                                const fps = tds[6].textContent.trim();
-                                                const fpsOrdem = parseFloat((tds[6].dataset.ordem || '9999').replace(',', '.'));
-                                                if (fps) filtrosData[6][fps] = fpsOrdem;
-
-                                                const subun = tds[7].textContent.trim();
-                                                const subunOrdem = parseFloat((tds[7].dataset.ordem || '9999').replace(',', '.'));
-                                                if (subun) filtrosData[7][subun] = subunOrdem;
-
-                                                filtrosData[8].add(tds[8].textContent.trim());
-                                                filtrosData[9].add(tds[9].textContent.trim());
-                                                filtrosData[10].add(tds[10].textContent.trim());
-                                            });
-
-                                            for (let col = 1; col <= 10; col++) {
-                                                const select = filtros[col - 1];
-                                                select.innerHTML = ""; // limpa antes de popular
-
-                                                if ([2, 3, 6, 7].includes(col)) {
-                                                    Object.entries(filtrosData[col])
-                                                        .sort((a, b) => a[1] - b[1])
-                                                        .forEach(([valor]) => {
-                                                            const opt = document.createElement("option");
-                                                            opt.value = valor;
-                                                            opt.textContent = valor;
-                                                            select.appendChild(opt);
-                                                        });
-                                                } else {
-                                                    Array.from(filtrosData[col]).sort().forEach(valor => {
+                                            filtros.forEach((select, indice) => {
+                                                const coluna = indice + 1; // ignora a fotografia
+                                                const opcoes = new Map();
+                                                let ordenarPorOrdem = false;
+                                                linhas.forEach(tr => {
+                                                    const tds = tr.querySelectorAll("td");
+                                                    if (tds.length < filtros.length + 2) return;
+                                                    const td = tds[coluna];
+                                                    const valor = limparTexto(td.textContent);
+                                                    const ordem = td.dataset.ordem;
+                                                    if (ordem !== undefined) ordenarPorOrdem = true;
+                                                    if (valor) opcoes.set(valor, parseFloat((ordem || '9999').replace(',', '.')));
+                                                });
+                                                select.innerHTML = "";
+                                                Array.from(opcoes.entries())
+                                                    .sort((a, b) => ordenarPorOrdem ? a[1] - b[1] : a[0].localeCompare(b[0], 'pt'))
+                                                    .forEach(([valor]) => {
                                                         const opt = document.createElement("option");
                                                         opt.value = valor;
                                                         opt.textContent = valor;
                                                         select.appendChild(opt);
                                                     });
-                                                }
-                                            }
-
+                                            });
                                             filtrarTabela();
                                         }
 
