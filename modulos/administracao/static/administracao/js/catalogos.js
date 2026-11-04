@@ -107,7 +107,7 @@
         if (state.query) {
             params.set("q", state.query);
         }
-        return baseUrl + "?" + params.toString();
+        return baseUrl + (baseUrl.indexOf("?") === -1 ? "?" : "&") + params.toString();
     }
 
     function setHeaderFromNav(item) {
@@ -433,7 +433,7 @@
         loadCatalog();
     });
 
-    filterInput.addEventListener("input", function () {
+    if (filterInput) filterInput.addEventListener("input", function () {
         var term = filterInput.value.toLowerCase().trim();
         root.querySelectorAll(".catalogos-group").forEach(function (group) {
             var visible = 0;
@@ -480,5 +480,7 @@
 
     if (navItems.length) {
         activateCatalog(navItems[0]);
+    } else if (root.dataset.listUrl) {
+        activateCatalog(root);
     }
 })();

@@ -32,6 +32,10 @@ from modulos.administracao.models import ArtigosPassaportes
 from modulos.gestao.models import SeparadorLicencasSIG
 from django.db import transaction
 from django.views.decorators.http import require_http_methods
+from django.core.paginator import Paginator
+from django.db import IntegrityError
+from django.db.models.deletion import Collector, ProtectedError
+from modulos.administracao.catalogos import CATALOGOS, obter_catalogo, criar_formulario_catalogo, valor_catalogo
 
 
 # INÍCIO
@@ -39,6 +43,93 @@ from django.views.decorators.http import require_http_methods
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes(request):
     return render(request, 'gestao/em/secpes/index.html')
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+@require_http_methods(["GET"])
+def em_secpes_administracao_dados_aplicacao_cursos(request):
+    if request.GET.get('ajax') == '1':
+        config = obter_catalogo('cursos')
+        cursos = Cursos.objects.order_by('nome', 'pk')
+        pesquisa = request.GET.get('q', '').strip()
+        if pesquisa:
+            filtro = Q()
+            for campo in config.campos_pesquisa:
+                filtro |= Q(**{f'{campo}__icontains': pesquisa})
+            cursos = cursos.filter(filtro)
+        pagina = Paginator(cursos, 25).get_page(request.GET.get('pagina'))
+        prefixo = 'em_secpes_administracao_dados_aplicacao_cursos'
+        return JsonResponse({
+            'slug': 'cursos', 'colunas': [label for _, label in config.colunas],
+            'itens': [{
+                'id': curso.pk, 'identificacao': str(curso),
+                'celulas': [valor_catalogo(curso, campo) for campo, _ in config.colunas],
+                'editar_url': reverse(prefixo + '_editar', kwargs={'pk': curso.pk}),
+                'eliminar_url': reverse(prefixo + '_eliminar', kwargs={'pk': curso.pk}),
+            } for curso in pagina],
+            'criar_url': reverse(prefixo + '_criar'),
+            'total': pagina.paginator.count, 'pagina': pagina.number,
+            'total_paginas': pagina.paginator.num_pages,
+            'tem_anterior': pagina.has_previous(), 'tem_seguinte': pagina.has_next(),
+            'pagina_anterior': pagina.previous_page_number() if pagina.has_previous() else None,
+            'pagina_seguinte': pagina.next_page_number() if pagina.has_next() else None,
+            'inicio': pagina.start_index(), 'fim': pagina.end_index(),
+        })
+    catalogos = [{
+        'slug': config.slug, 'grupo': config.grupo, 'titulo': config.titulo,
+        'descricao': config.descricao, 'icone': config.icone, 'cor': config.cor,
+        'total': config.model.objects.count(),
+    } for config in CATALOGOS.values() if config.grupo != 'Geral']
+    return render(request, 'gestao/em/secpes/pessoal/administracao/dados_aplicacao/cursos.html', {
+        'catalogos_administracao': catalogos,
+    })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+@require_http_methods(["GET", "POST"])
+def em_secpes_administracao_dados_aplicacao_cursos_formulario(request, pk=None):
+    config = obter_catalogo('cursos')
+    curso = get_object_or_404(Cursos, pk=pk) if pk is not None else None
+    formulario = criar_formulario_catalogo(
+        config, request.POST if request.method == 'POST' else None, instance=curso,
+    )
+    formulario.fields['nome'].required = True
+    if request.method == 'POST' and formulario.is_valid():
+        with transaction.atomic():
+            curso = formulario.save()
+        return JsonResponse({'success': True, 'id': curso.pk, 'message':
+            'Curso atualizado com sucesso.' if pk is not None else 'Curso criado com sucesso.'})
+    return JsonResponse({
+        'success': False,
+        'html': render_to_string('administracao/catalogos/_formulario.html', {
+            'formulario': formulario, 'config': config, 'objeto': curso,
+        }, request=request),
+        'titulo': 'Editar curso' if pk is not None else 'Novo curso',
+        'submit_label': 'Guardar alterações' if pk is not None else 'Criar curso',
+    }, status=422 if request.method == 'POST' else 200)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
+@require_POST
+def em_secpes_administracao_dados_aplicacao_cursos_eliminar(request, pk):
+    try:
+        with transaction.atomic():
+            curso = get_object_or_404(Cursos.objects.select_for_update(), pk=pk)
+            collector = Collector(using=curso._state.db)
+            collector.collect([curso])
+            if (any(model is not Cursos and objetos for model, objetos in collector.data.items())
+                    or any(queryset.exists() for queryset in collector.fast_deletes)
+                    or collector.field_updates):
+                return JsonResponse({'success': False, 'message':
+                    'Este curso está em utilização e não pode ser eliminado.'}, status=409)
+            curso.delete()
+    except (ProtectedError, IntegrityError):
+        return JsonResponse({'success': False, 'message':
+            'Este curso está em utilização e não pode ser eliminado.'}, status=409)
+    return JsonResponse({'success': True, 'message': 'Curso eliminado com sucesso.'})
 
 
 # SECRETARIA

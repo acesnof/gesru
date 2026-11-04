@@ -1,4 +1,5 @@
 from django.urls import path
+from modulos.gestao.v_views import views_em_secpes_catalogos
 from modulos.gestao.v_views.views_em_secpes_ficha import em_secpes_pessoal_ficha_individual
 from modulos.gestao.v_views import (
     views_em_secpes,
@@ -18,6 +19,15 @@ from modulos.gestao.v_views import (
     views_em_secpes_alteracoes_individuais)
 
 urlpatterns = [
+    path('em/secpes/pessoal/administracao/dados_aplicacao/', views_em_secpes.em_secpes_administracao_dados_aplicacao_cursos, name='em_secpes_administracao_dados_aplicacao'),
+    path('em/secpes/pessoal/administracao/catalogos/<slug:slug>/', views_em_secpes_catalogos.em_secpes_administracao_catalogo_lista, name='em_secpes_administracao_catalogo_lista'),
+    path('em/secpes/pessoal/administracao/catalogos/<slug:slug>/criar/', views_em_secpes_catalogos.em_secpes_administracao_catalogo_formulario, name='em_secpes_administracao_catalogo_criar'),
+    path('em/secpes/pessoal/administracao/catalogos/<slug:slug>/<int:pk>/editar/', views_em_secpes_catalogos.em_secpes_administracao_catalogo_formulario, name='em_secpes_administracao_catalogo_editar'),
+    path('em/secpes/pessoal/administracao/catalogos/<slug:slug>/<int:pk>/eliminar/', views_em_secpes_catalogos.em_secpes_administracao_catalogo_eliminar, name='em_secpes_administracao_catalogo_eliminar'),
+    path('em/secpes/pessoal/administracao/dados_aplicacao/cursos/criar/', views_em_secpes.em_secpes_administracao_dados_aplicacao_cursos_formulario, name='em_secpes_administracao_dados_aplicacao_cursos_criar'),
+    path('em/secpes/pessoal/administracao/dados_aplicacao/cursos/<int:pk>/editar/', views_em_secpes.em_secpes_administracao_dados_aplicacao_cursos_formulario, name='em_secpes_administracao_dados_aplicacao_cursos_editar'),
+    path('em/secpes/pessoal/administracao/dados_aplicacao/cursos/<int:pk>/eliminar/', views_em_secpes.em_secpes_administracao_dados_aplicacao_cursos_eliminar, name='em_secpes_administracao_dados_aplicacao_cursos_eliminar'),
+
     path('em/secpes/pessoal/administracao/utilizadores/<int:pk>/ficha/', em_secpes_pessoal_ficha_individual, name='em_secpes_pessoal_ficha_individual'),
     path('em/secpes/pessoal/controlo_licencas/sig/separadores/', views_em_secpes.em_secpes_licencas_sig_separadores, name='em_secpes_licencas_sig_separadores'),
 
