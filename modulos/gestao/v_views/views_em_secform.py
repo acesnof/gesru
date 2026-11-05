@@ -14,6 +14,8 @@ from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
 from datetime import datetime, timedelta
 from modulos.gestao.services.relatorio_semanal import preparar_contagens, preparar_ferias
+from django.db import transaction, IntegrityError
+from django.core.exceptions import ValidationError
 
 
 @login_required(login_url="/login/")
@@ -3854,6 +3856,19 @@ def em_secform_formandos_guias_marcha(request, pk=None):
 # FORMANDOS - FORMANDO
 
 
+@transaction.atomic
+def _guardar_inscricao_perfil(form, user_id):
+    User.objects.select_for_update().get(pk=user_id)
+    instance = form.save(commit=False)
+    instance.user_id = user_id
+    if not instance.formacao_em_curso_id:
+        raise ValidationError('Escolha a formação em curso.')
+    if FormandosFormacaoEmCurso.objects.filter(user_id=user_id, formacao_em_curso_id=instance.formacao_em_curso_id).exclude(pk=instance.pk).exists():
+        raise ValidationError('Este militar já está inscrito neste curso.')
+    instance.save()
+    return instance
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formandos_formando_perfil(request, pk=None):
@@ -3861,13 +3876,22 @@ def em_secform_formandos_formando_perfil(request, pk=None):
     formacoes = FormandosFormacaoEmCurso.objects.filter(user=pk).order_by('formacao_em_curso__pfa__data_inicio')
     formando = get_object_or_404(PessoaVinculada, user=pk)
     form = FormandosFormacaoEmCursoForm(request.POST or None, request.FILES or None, initial={'user': pk})
+    form.fields['user'].disabled = True
+    form.instance.user_id = formando.user_id
     perfil_get = FormandosPerfil.objects.filter(user_id=pk)
 
     if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Adicionado com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formandos_formando_perfil", kwargs={'pk': pk}))
+        try:
+            _guardar_inscricao_perfil(form, formando.user_id)
+        except (ValidationError, IntegrityError) as exc:
+            erro = ' '.join(exc.messages) if isinstance(exc, ValidationError) else 'Este militar já está inscrito neste curso.'
+            form.add_error('formacao_em_curso', erro)
+            messages.error(request, erro)
+        else:
+            messages.success(request, 'Adicionado com sucesso!')
+            return HttpResponseRedirect(reverse("em_secform_formandos_formando_perfil", kwargs={'pk': pk}))
+    elif request.method == 'POST' and form.errors:
+        messages.error(request, 'Não foi possível adicionar a formação. ' + ' '.join(form.errors.get('formacao_em_curso', [])))
 
     perfil = FormandosPerfil.objects.filter(user_id=pk)
     check_perfil = perfil.count()
@@ -3894,12 +3918,20 @@ def em_secform_formandos_formando_perfil_formacao_editar(request, pk=None, pkk=N
     formando = get_object_or_404(PessoaVinculada, user=pk)
     formacao = get_object_or_404(FormandosFormacaoEmCurso, user=pk, id=pkk)
     form = FormandosFormacaoEmCursoForm(request.POST or None, request.FILES or None, instance=formacao)
+    form.fields['user'].disabled = True
 
     if form.is_valid():
-        instance = form.save(commit=False)
-        instance.save()
-        messages.success(request, 'Formação editada com sucesso!')
-        return HttpResponseRedirect(reverse("em_secform_formandos_formando_perfil", kwargs={'pk': pk}))
+        try:
+            _guardar_inscricao_perfil(form, formando.user_id)
+        except (ValidationError, IntegrityError) as exc:
+            erro = ' '.join(exc.messages) if isinstance(exc, ValidationError) else 'Este militar já está inscrito neste curso.'
+            form.add_error('formacao_em_curso', erro)
+            messages.error(request, erro)
+        else:
+            messages.success(request, 'Formação editada com sucesso!')
+            return HttpResponseRedirect(reverse("em_secform_formandos_formando_perfil", kwargs={'pk': pk}))
+    elif request.method == 'POST' and form.errors:
+        messages.error(request, 'Não foi possível editar a formação. ' + ' '.join(form.errors.get('formacao_em_curso', [])))
 
     perfil = FormandosPerfil.objects.filter(user_id=pk)
     check_perfil = perfil.count()

@@ -31,7 +31,7 @@ class CatalogoCursosSecpesTests(SimpleTestCase):
         for sufixo in ('_editar', '_eliminar'):
             self.assertIn('/7/', reverse(self.prefixo + sufixo, kwargs={'pk': 7}))
         self.assertTrue(reverse(self.prefixo + '_criar').endswith('/criar/'))
-        get_template('gestao/em/secpes/pessoal/administracao/dados_aplicacao/cursos.html')
+        get_template('gestao/em/secpes/pessoal/administracao/dados_aplicacao/index.html')
 
     def test_feriados_excluidos_em_todas_as_operacoes(self):
         for view, method, kwargs in (

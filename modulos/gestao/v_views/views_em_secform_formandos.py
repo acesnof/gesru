@@ -1,0 +1,226 @@
+import json
+from django.http import JsonResponse
+from django.shortcuts import render, get_object_or_404
+from django.contrib.auth.decorators import login_required, user_passes_test
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import F
+from modulos.pessoas.vinculadas.models import FormacaoEmCurso, FormandosFormacaoEmCurso
+from django.template.loader import render_to_string
+from django.views.decorators.http import require_http_methods
+from modulos.gestao.decorators import admin_em_secform_formacao
+from modulos.gestao.services.importacao_formandos import (
+    User, Generos, PostosCategoriasCivis, FormasPrestacaoServico, SituacoesAtuais,
+    UnidadesEstabelecimentosOrgaos, FormandoImportacaoForm, ler_fonte,
+    extrair_candidatos, dados_existentes, guardar_formando, identificacao_ativa,
+)
+
+
+def _registo(user, request, candidato=None):
+    dados = dados_existentes(user)
+    identificacao = getattr(user, 'pessoa_vinculada_identificacao', None)
+    ativo = identificacao_ativa(identificacao)
+    if candidato and not ativo:
+        if candidato.get('posto_categoria_civil'):
+            dados['posto_categoria_civil'] = candidato['posto_categoria_civil']
+            dados['situacao_geral'] = candidato['situacao_geral']
+        dados['forma_prestacao_servico'] = candidato.get('forma_prestacao_servico', '')
+        if request.POST.get('data_comum'):
+            dados['data_colocacao_subunidade'] = request.POST['data_comum']
+    form = _formulario(request, initial=dados, existente=True)
+    if ativo:
+        for field in form.fields.values():
+            field.disabled = True
+            field.widget.attrs['disabled'] = True
+    return render_to_string('gestao/em/secform/formandos/gestao/_existente.html',
+                            {'form': form, 'registo': {'id': user.pk, 'dados': dados, 'ativo': ativo}}, request=request)
+
+
+def _formulario(request, **kwargs):
+    form = FormandoImportacaoForm(**kwargs)
+    if not hasattr(request, '_formandos_choices'):
+        request._formandos_choices = {name: list(form.fields[name].choices) for name in (
+            'genero', 'situacao_geral', 'posto_categoria_civil', 'forma_prestacao_servico')}
+    for name, choices in request._formandos_choices.items():
+        form.fields[name].choices = choices
+    return form
+
+
+def _cursos_disponiveis():
+    return FormacaoEmCurso.objects.filter(pfa__pfa__ativo=True).select_related(
+        'pfa__pfa', 'pfa__oferta_formativa').order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')
+
+
+def _titulo_curso(curso):
+    pfa = curso.pfa
+    if not pfa:
+        return f'{curso.codigo_curso or ""} · {getattr(curso.oferta_formativa, "designacao", "") or "Formação"}'
+    oferta = pfa.oferta_formativa
+    inicio = pfa.data_inicio.strftime('%d/%m/%Y') if pfa.data_inicio else 'Sem data'
+    return f'{inicio} · {curso.codigo_curso or pfa.numero or ""} · {getattr(oferta, "designacao", "") or "Curso"} · PFA {pfa.pfa.ano}'
+
+
+@transaction.atomic
+def _associar_curso(request):
+    acao = request.POST['acao']
+    raw_ids = request.POST.getlist('user_ids')
+    if not raw_ids or len(raw_ids) > 500 or any(not value.isdecimal() for value in raw_ids):
+        raise ValidationError('Selecione uma lista válida de formandos já registados.')
+    ids = sorted({int(value) for value in raw_ids})
+    users = list(User.objects.select_for_update().filter(pk__in=ids).order_by('pk'))
+    if len(users) != len(ids):
+        raise ValidationError('Todos os formandos têm de estar registados antes de associar o curso.')
+    curso_id = request.POST.get('formacao_em_curso', '')
+    if not curso_id.isdecimal():
+        raise ValidationError('Escolha uma formação válida.')
+    # Remover continua possível mesmo quando o PFA entretanto ficou inativo.
+    cursos = FormacaoEmCurso.objects.all() if acao in ('curso_apagar', 'curso_retirar') else _cursos_disponiveis()
+    curso = cursos.filter(pk=curso_id).first()
+    if not curso:
+        raise ValidationError('Escolha uma formação de um PFA ativo.')
+    inscricoes = FormandosFormacaoEmCurso.objects.filter(user_id__in=ids, formacao_em_curso=curso)
+    if acao in ('curso_apagar', 'curso_retirar'):
+        inscricoes.delete()
+        return JsonResponse({'ok': True})
+    diploma = request.POST.get('diploma_certificado')
+    if diploma not in dict(FormandosFormacaoEmCurso.DIPLOMA_CERTIFICADO):
+        raise ValidationError('Escolha o diploma/certificado.')
+    excluidos = request.POST.getlist('excluded_ids')
+    if any(not value.isdecimal() or int(value) not in ids for value in excluidos):
+        raise ValidationError('Lista de formandos retirados inválida.')
+    ids = [pk for pk in ids if pk not in {int(value) for value in excluidos}]
+    users = [user for user in users if user.pk in ids]
+    anterior = request.POST.get('curso_anterior', '')
+    if anterior and not anterior.isdecimal():
+        raise ValidationError('Curso anterior inválido.')
+    editar_mesmo_curso = acao == 'curso_guardar' and anterior and int(anterior) == curso.pk
+    duplicados = list(FormandosFormacaoEmCurso.objects.filter(user_id__in=ids, formacao_em_curso=curso)
+                      .order_by('user__username').values_list('user__username', flat=True))
+    if duplicados and not editar_mesmo_curso:
+        raise ValidationError('Já existe inscrição neste curso para o(s) NIM: ' + ', '.join(duplicados) + '. Nenhuma associação foi alterada.')
+    if anterior and int(anterior) != curso.pk:
+        FormandosFormacaoEmCurso.objects.filter(user_id__in=ids, formacao_em_curso_id=anterior).delete()
+    for user in users:
+        existentes = FormandosFormacaoEmCurso.objects.filter(user=user, formacao_em_curso=curso)
+        if existentes.exists():
+            existentes.update(diploma_certificado=diploma)
+        else:
+            FormandosFormacaoEmCurso.objects.create(user=user, formacao_em_curso=curso, diploma_certificado=diploma)
+    return JsonResponse({'ok': True, 'curso': {'id': curso.pk, 'titulo': _titulo_curso(curso), 'diploma': diploma}})
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@require_http_methods(['GET', 'POST'])
+def em_secform_formandos_adicionar(request):
+    if request.method == 'GET':
+        postos = list(PostosCategoriasCivis.objects.all())
+        formas = list(FormasPrestacaoServico.objects.prefetch_related('postos_categorias_civis'))
+        return render(request, 'gestao/em/secform/formandos/gestao/index.html', {
+            'cursos_associacao': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in _cursos_disponiveis()],
+            'diplomas_associacao': FormandosFormacaoEmCurso.DIPLOMA_CERTIFICADO,
+            'form_manual': _formulario(request, initial={
+                'situacao_atual': SituacoesAtuais.objects.filter(situacao_atual__iexact='Adido').first(),
+                'unidade_estabelecimento_orgao': UnidadesEstabelecimentosOrgaos.objects.filter(extenso__iexact='Regimento de Transmissões').first(),
+            }),
+            'config_importacao': {
+                'postos': [{'id': p.pk, 'situacao': p.situacao_geral_id} for p in postos],
+                'formas': [{'id': f.pk, 'postos': [p.pk for p in f.postos_categorias_civis.all()]} for f in formas],
+            },
+        })
+    acao = request.POST.get('acao')
+    try:
+        if acao in ('curso_guardar', 'curso_apagar', 'curso_retirar', 'curso_adicionar'):
+            return _associar_curso(request)
+        if acao == 'analisar':
+            candidatos, avisos = extrair_candidatos(
+                ler_fonte(request.FILES.get('ficheiro'), request.POST.get('texto', '')),
+                list(PostosCategoriasCivis.objects.all()), list(FormasPrestacaoServico.objects.prefetch_related('postos_categorias_civis')))
+            users = {u.username: u for u in User.objects.filter(username__in=[c['nim'] for c in candidatos]).select_related(
+                'pessoa_vinculada__genero', 'pessoa_vinculada_identificacao__posto_categoria_civil',
+                'pessoa_vinculada_identificacao__forma_prestacao_servico',
+                'pessoa_vinculada_identificacao__situacao_atual', 'pessoa_vinculada_colocacao__subunidade')}
+            adido = SituacoesAtuais.objects.filter(situacao_atual__iexact='Adido').first()
+            rtm = UnidadesEstabelecimentosOrgaos.objects.filter(extenso__iexact='Regimento de Transmissões').first()
+            masculino = Generos.objects.filter(extenso__iexact='Masculino').first()
+            if not adido or not rtm:
+                avisos.append('Configure a situação Adido e a U/E/O Regimento de Transmissões antes de inserir novos formandos.')
+            registos = []
+            for candidato in candidatos:
+                user = users.get(candidato['nim'])
+                if user:
+                    registos.append(_registo(user, request, candidato))
+                else:
+                    candidato.update(genero=masculino.pk if masculino else '',
+                                     situacao_atual=adido.pk if adido else '',
+                                     unidade_estabelecimento_orgao=rtm.pk if rtm else '',
+                                     data_colocacao_subunidade=request.POST.get('data_comum', ''))
+                    form = _formulario(request, initial=candidato)
+                    registos.append(render_to_string('gestao/em/secform/formandos/gestao/_novo.html',
+                                                     {'form': form, 'candidato': candidato}, request=request))
+            return JsonResponse({'ok': True, 'registos': ''.join(registos),
+                                 'total': len(candidatos), 'avisos': avisos})
+        if acao == 'editar':
+            user = get_object_or_404(User, pk=request.POST.get('user_id'))
+            if identificacao_ativa(getattr(user, 'pessoa_vinculada_identificacao', None)):
+                raise PermissionDenied('Os militares Ativos são apenas de consulta nesta página.')
+            form = _formulario(request, initial=dados_existentes(user), existente=True)
+            return JsonResponse({'ok': True, 'html': render_to_string(
+                'gestao/em/secform/formandos/gestao/_campos.html', {'form': form}, request=request)})
+        if acao == 'guardar':
+            user_id = request.POST.get('user_id')
+            if user_id:
+                user = get_object_or_404(User, pk=user_id)
+                if identificacao_ativa(getattr(user, 'pessoa_vinculada_identificacao', None)):
+                    raise PermissionDenied('Os militares Ativos são apenas de consulta nesta página.')
+                if user.username != request.POST.get('nim'):
+                    raise ValidationError('Não é permitido alterar o NIM de um utilizador existente.')
+            form = FormandoImportacaoForm(request.POST, existente=bool(user_id))
+            if not form.is_valid():
+                return JsonResponse({'ok': False, 'errors': form.errors}, status=400)
+            user = guardar_formando(form, user_id=user_id)
+            return JsonResponse({'ok': True, 'html': _registo(user, request), 'id': user.pk})
+        raise ValidationError('Operação inválida.')
+    except PermissionDenied as exc:
+        return JsonResponse({'ok': False, 'message': str(exc)}, status=403)
+    except ValidationError as exc:
+        return JsonResponse({'ok': False, 'message': ' '.join(exc.messages)}, status=400)
+    except IntegrityError:
+        if acao in ('curso_guardar', 'curso_adicionar'):
+            return JsonResponse({'ok': False, 'message': 'Um dos militares já está inscrito neste curso. Não é possível duplicar a inscrição.'}, status=409)
+        return JsonResponse({'ok': False, 'message': 'O NIM já foi registado por outro pedido. Volte a analisar a lista.'}, status=409)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@require_http_methods(['GET', 'POST'])
+def em_secform_formandos_curso_formacao(request):
+    from modulos.gestao.services.curso_formacao import InscricaoCursoForm, inscricoes_curso, guardar_inscricoes
+    if request.method == 'POST':
+        try:
+            payload = json.loads(request.body)
+            if not isinstance(payload, dict) or not str(payload.get('curso', '')).isdecimal():
+                raise ValidationError('Escolha um curso válido.')
+            curso = get_object_or_404(FormacaoEmCurso, pk=payload['curso'])
+            ids, erros = guardar_inscricoes(curso.pk, payload.get('linhas'))
+            if erros:
+                return JsonResponse({'ok': False, 'errors': erros, 'message': 'Corrija os campos assinalados. Nenhuma alteração foi guardada.'}, status=400)
+            return JsonResponse({'ok': True, 'ids': ids, 'message': f'{len(ids)} inscrição(ões) guardada(s).'})
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse({'ok': False, 'message': 'Pedido inválido.'}, status=400)
+        except ValidationError as exc:
+            return JsonResponse({'ok': False, 'message': ' '.join(exc.messages)}, status=400)
+        except IntegrityError:
+            return JsonResponse({'ok': False, 'message': 'Não foi possível guardar as inscrições. Atualize a lista e tente novamente.'}, status=409)
+    curso_id = request.GET.get('curso', '')
+    if request.GET.get('formato') == 'json':
+        if not curso_id.isdecimal():
+            return JsonResponse({'ok': False, 'message': 'Escolha um curso válido.'}, status=400)
+        curso = get_object_or_404(FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa'), pk=curso_id)
+        linhas = [{'inscricao': r, 'form': InscricaoCursoForm(instance=r)} for r in inscricoes_curso(curso.pk)]
+        html = render_to_string('gestao/em/secform/formandos/curso_formacao/_linhas.html', {'linhas': linhas}, request=request)
+        return JsonResponse({'ok': True, 'html': html, 'total': len(linhas), 'titulo': _titulo_curso(curso)})
+    cursos = FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa').order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')
+    return render(request, 'gestao/em/secform/formandos/curso_formacao/index.html', {
+        'cursos': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in cursos], 'campos': InscricaoCursoForm(),
+    })

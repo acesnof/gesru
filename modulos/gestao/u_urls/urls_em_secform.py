@@ -1,6 +1,6 @@
 from django.urls import path
 from modulos.gestao.v_views import (
-    views_em_secform)
+    views_em_secform, views_em_secform_formandos)
 
 urlpatterns = [
 
@@ -102,5 +102,8 @@ urlpatterns = [
     path('em/secform/instalacoes/', views_em_secform.em_secform_instalacoes, name='em_secform_instalacoes'),
     path('em/secform/instalacoes/salas_aulas/', views_em_secform.em_secform_instalacoes_salas_aulas, name='em_secform_instalacoes_salas_aulas'),
     path('em/secform/relatorio_semanal/', views_em_secform.em_secform_relatorio_semanal, name='em_secform_relatorio_semanal'),
+
+    path('em/secform/formandos/adicionar/', views_em_secform_formandos.em_secform_formandos_adicionar, name='em_secform_formandos_adicionar'),
+    path('em/secform/formandos/curso_formacao/', views_em_secform_formandos.em_secform_formandos_curso_formacao, name='em_secform_formandos_curso_formacao'),
 
 ]

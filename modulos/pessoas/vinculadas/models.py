@@ -1832,6 +1832,10 @@ class FormandosFormacaoEmCurso(models.Model):
         ordering = ['formacao_em_curso__pfa__data_inicio']
         verbose_name = 'Secção de Formação - Formando - Formação em Curso'
         verbose_name_plural = 'Secção de Formação - Formandos - Formações em Curso'
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'formacao_em_curso'],
+                                    name='unique_formando_user_curso'),
+        ]
 
     user = models.ForeignKey(User, null=True, blank=True, related_name='formando_formacao_em_curso', on_delete=models.CASCADE)
     user_nao_vinculado = models.ForeignKey(PessoaNaoVinculada, null=True, blank=True, related_name='formando_nao_vinculado_formacao_em_curso', on_delete=models.CASCADE)
@@ -1855,6 +1859,12 @@ class FormandosFormacaoEmCurso(models.Model):
 
     def __str__(self):
         return '{} - {}'.format(self.user, self.classificacao)
+
+    def clean(self):
+        super().clean()
+        if self.user_id and self.formacao_em_curso_id:
+            if type(self).objects.filter(user_id=self.user_id, formacao_em_curso_id=self.formacao_em_curso_id).exclude(pk=self.pk).exists():
+                raise ValidationError({'formacao_em_curso': 'Este militar já está inscrito neste curso.'})
 
     @property
     def cassificaco_extenso_valores(self):

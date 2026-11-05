@@ -3,7 +3,7 @@ from modulos.gestao.decorators import *
 from datetime import datetime, timedelta, date
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required, user_passes_test
-from django.db.models import Q
+from django.db.models import Q, Prefetch
 from django.db.models import Value, CharField
 from django.db.models.functions import Concat
 from django.utils.timezone import now
@@ -696,6 +696,18 @@ def em_secpes_pessoal_dashboard(request):
         'user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem',
         'user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa'
     ).distinct()
+
+    adidos_sem_formacao = adidos_sem_formacao.prefetch_related(
+        Prefetch(
+            'user__formando_formacao_em_curso',
+            queryset=FormandosFormacaoEmCurso.objects.filter(
+                formacao_em_curso__pfa__data_inicio__gt=hoje,
+            ).exclude(aumento_abate="Abate").select_related(
+                'formacao_em_curso__pfa__oferta_formativa',
+            ).order_by('formacao_em_curso__pfa__data_inicio', 'pk'),
+            to_attr='formacoes_futuras_dashboard',
+        )
+    )
 
     situacoes_verificar_contratos = []
 

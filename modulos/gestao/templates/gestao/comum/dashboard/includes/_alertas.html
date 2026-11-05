@@ -243,7 +243,7 @@
 
                     <table id="tabelaVerificacoesDashboard" style="width: 100%; font-size: 10px;">
                         <tr>
-                            <td colspan="5" style="background-color: #feedda; color: #9f5604; text-align: center; font-size: 12px;">
+                            <td colspan="{% if em_secpes_pessoal %}6{% else %}5{% endif %}" style="background-color: #feedda; color: #9f5604; text-align: center; font-size: 12px;">
                                 <i class="fa-solid fa-triangle-exclamation"></i> SITUAÇÕES A VERIFICAR
                             </td>
                         </tr>
@@ -251,6 +251,7 @@
                             <th>IDENTIFICAÇÃO</th>
                             <th>SITUAÇÃO ATUAL</th>
                             <th>SUBUNIDADE</th>
+                            {% if em_secpes_pessoal %}<th>ADICIONAR À SUBUNIDADE</th>{% endif %}
                             <th>OBSERVAÇÕES</th>
                             <th style="text-align: center;">
                                 <input type="checkbox" id="checkTodosVerificacoes">
@@ -287,8 +288,15 @@
                                     {% endif %}
                                 </td>
 
+                                {% if em_secpes_pessoal %}
+                                    <td style="color: #343a40 !important;">{{ pessoa.user.pessoa_vinculada_colocacao.data_colocacao_subunidade|date:'d/m/Y'|default:'—' }}</td>
+                                {% endif %}
                                 <td style="color: #343a40 !important;">
-                                    {% if pessoa.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
+                                    {% if pessoa.user.formacoes_futuras_dashboard %}
+                                        {% with formando=pessoa.user.formacoes_futuras_dashboard.0 %}
+                                            {{ formando.formacao_em_curso.pfa.oferta_formativa.designacao_abreviada }} (Inicio: {{ formando.formacao_em_curso.pfa.data_inicio|date:'d/m/Y' }})
+                                        {% endwith %}
+                                    {% elif pessoa.user.pessoa_vinculada_identificacao.situacao_atual.situacao_atual == "Ativo" %}
                                         Tem o visto <b>Em Formação</b> mas sem formação atribuída!
                                     {% else %}
                                         Sem formação atribuída!
@@ -330,6 +338,9 @@
                                     {% endif %}
                                 </td>
 
+                                {% if em_secpes_pessoal %}
+                                    <td style="color: #343a40 !important;">{{ alerta.pessoa.user.pessoa_vinculada_colocacao.data_colocacao_subunidade|date:'d/m/Y'|default:'—' }}</td>
+                                {% endif %}
                                 <td style="color: #343a40 !important;">
                                     {{ alerta.motivo }}
                                     <b>{{ alerta.contrato.designacao_curta }}</b>
