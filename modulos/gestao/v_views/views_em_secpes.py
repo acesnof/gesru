@@ -1019,7 +1019,7 @@ def em_secpes_pessoas_vinculadas_ativas(request):
 
         # Posto
         posto_obj = getattr(identificacao, 'posto_categoria_civil', None)
-        posto_abrev = getattr(posto_obj, 'abreviatura', '') or ''
+        posto_abrev = getattr(identificacao, 'posto_abreviatura', '') or ''
         posto_ordem = getattr(posto_obj, 'ordem', None)
 
         # FPS
@@ -5300,7 +5300,7 @@ def em_secpes_pessoal_gestao_efetivos_requerimentos(request):
         qual = getattr(user, 'pessoa_vinculada_carreira_qualificacao', None)
 
         # Posto
-        posto = getattr(ident.posto_categoria_civil, 'abreviatura', '') if ident and ident.posto_categoria_civil else ''
+        posto = ident.posto_abreviatura if ident else ''
         posto_ordem = getattr(ident.posto_categoria_civil, 'ordem', 9999) if ident and ident.posto_categoria_civil else 9999
 
         # FPS
@@ -6313,7 +6313,7 @@ def _identificacao_licenca_sig(licenca):
     nome = ""
 
     if identificacao and identificacao.posto_categoria_civil:
-        posto = identificacao.posto_categoria_civil.abreviatura or ""
+        posto = identificacao.posto_abreviatura or ""
 
     if identificacao and identificacao.forma_prestacao_servico:
         fps = identificacao.forma_prestacao_servico.abreviatura or ""

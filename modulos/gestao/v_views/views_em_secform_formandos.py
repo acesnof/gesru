@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import F
-from modulos.pessoas.vinculadas.models import FormacaoEmCurso, FormandosFormacaoEmCurso
+from modulos.pessoas.vinculadas.models import FormacaoEmCurso, FormandosFormacaoEmCurso, PessoaVinculadaIdentificacao
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
 from modulos.gestao.decorators import admin_em_secform_formacao
@@ -40,9 +40,15 @@ def _formulario(request, **kwargs):
     form = FormandoImportacaoForm(**kwargs)
     if not hasattr(request, '_formandos_choices'):
         request._formandos_choices = {name: list(form.fields[name].choices) for name in (
-            'genero', 'situacao_geral', 'posto_categoria_civil', 'forma_prestacao_servico')}
+            'genero', 'situacao_geral', 'forma_prestacao_servico')}
     for name, choices in request._formandos_choices.items():
         form.fields[name].choices = choices
+    if not hasattr(request, '_formandos_postos'):
+        request._formandos_postos = {}
+    ramo = form.fields['posto_categoria_civil'].ramo
+    if ramo not in request._formandos_postos:
+        request._formandos_postos[ramo] = list(form.fields['posto_categoria_civil'].choices)
+    form.fields['posto_categoria_civil'].choices = request._formandos_postos[ramo]
     return form
 
 
@@ -124,7 +130,11 @@ def em_secform_formandos_adicionar(request):
                 'unidade_estabelecimento_orgao': UnidadesEstabelecimentosOrgaos.objects.filter(extenso__iexact='Regimento de Transmissões').first(),
             }),
             'config_importacao': {
-                'postos': [{'id': p.pk, 'situacao': p.situacao_geral_id} for p in postos],
+                'postos': [{'id': p.pk, 'situacao': p.situacao_geral_id,
+                            'designacoes': {ramo: ((p.equiv_marinha_abreviatura or '').strip() if ramo == 'Marinha'
+                                                   else p.designacao_para_ramo(ramo))
+                                            for ramo, _ in PessoaVinculadaIdentificacao.RAMO_CHOICES}}
+                           for p in postos],
                 'formas': [{'id': f.pk, 'postos': [p.pk for p in f.postos_categorias_civis.all()]} for f in formas],
             },
         })
@@ -196,6 +206,7 @@ def em_secform_formandos_adicionar(request):
 @require_http_methods(['GET', 'POST'])
 def em_secform_formandos_curso_formacao(request):
     from modulos.gestao.services.curso_formacao import InscricaoCursoForm, inscricoes_curso, guardar_inscricoes
+    from modulos.gestao.services.certificados import estados_certificados
     if request.method == 'POST':
         try:
             payload = json.loads(request.body)
@@ -205,7 +216,8 @@ def em_secform_formandos_curso_formacao(request):
             ids, erros = guardar_inscricoes(curso.pk, payload.get('linhas'))
             if erros:
                 return JsonResponse({'ok': False, 'errors': erros, 'message': 'Corrija os campos assinalados. Nenhuma alteração foi guardada.'}, status=400)
-            return JsonResponse({'ok': True, 'ids': ids, 'message': f'{len(ids)} inscrição(ões) guardada(s).'})
+            certificados = estados_certificados(inscricoes_curso(curso.pk))
+            return JsonResponse({'ok': True, 'ids': ids, 'certificados': certificados, 'message': f'{len(ids)} inscrição(ões) guardada(s).'})
         except (json.JSONDecodeError, UnicodeDecodeError):
             return JsonResponse({'ok': False, 'message': 'Pedido inválido.'}, status=400)
         except ValidationError as exc:
@@ -217,7 +229,9 @@ def em_secform_formandos_curso_formacao(request):
         if not curso_id.isdecimal():
             return JsonResponse({'ok': False, 'message': 'Escolha um curso válido.'}, status=400)
         curso = get_object_or_404(FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa'), pk=curso_id)
-        linhas = [{'inscricao': r, 'form': InscricaoCursoForm(instance=r)} for r in inscricoes_curso(curso.pk)]
+        registos = list(inscricoes_curso(curso.pk))
+        certificados = estados_certificados(registos)
+        linhas = [{'inscricao': r, 'form': InscricaoCursoForm(instance=r), 'certificado': certificados[str(r.pk)]} for r in registos]
         html = render_to_string('gestao/em/secform/formandos/curso_formacao/_linhas.html', {'linhas': linhas}, request=request)
         return JsonResponse({'ok': True, 'html': html, 'total': len(linhas), 'titulo': _titulo_curso(curso)})
     cursos = FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa').order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')

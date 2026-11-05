@@ -33,9 +33,19 @@ from .models import PostosCategoriasCivis, PostosCategoriasCivisFiltros
 
 @admin.register(PostosCategoriasCivis)
 class PostosCategoriasCivisAdmin(admin.ModelAdmin):
+    fieldsets = (
+        (None, {'fields': ('situacao_geral', 'extenso', 'abreviatura', 'ordem', 'icone')}),
+        ('Equivalência na Marinha', {
+            'fields': ('equiv_marinha_extenso', 'equiv_marinha_abreviatura'),
+            'description': 'Preenchimento opcional. Sem equivalente, é usada a designação geral do posto.',
+        }),
+    )
+
     list_display = (
         'abreviatura',
         'extenso',
+        'equiv_marinha_abreviatura',
+        'equiv_marinha_extenso',
         'situacao_geral',
         'ordem',
     )
@@ -43,6 +53,8 @@ class PostosCategoriasCivisAdmin(admin.ModelAdmin):
     search_fields = (
         'abreviatura',
         'extenso',
+        'equiv_marinha_abreviatura',
+        'equiv_marinha_extenso',
     )
 
     list_filter = (

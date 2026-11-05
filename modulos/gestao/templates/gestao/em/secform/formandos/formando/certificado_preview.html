@@ -1,0 +1,127 @@
+{% load static %}
+<!doctype html>
+<html lang="pt">
+<head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Certificado{% if diploma_certificado.numero_diploma_certificado %} {{ diploma_certificado.numero_diploma_certificado }}{% endif %} — {{ formando.nome }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body { margin: 0; padding: 0; background: #d8d8d8; color: #000; font-family: Arial, sans-serif; }
+        .top-bar { position: fixed; top: 0; left: 0; right: 0; min-height: 45px; padding: 8px 15px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: #f5f5f5; border-bottom: 1px solid #ccc; box-shadow: 0 2px 6px #0002; z-index: 10; font-size: 12px; }
+        .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
+        .btn { padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; font: 12px Arial, sans-serif; color: #fff; }
+        .btn-print { background: #1c84c6; } .btn-close { background: #ed5565; }
+        .btn:disabled { opacity: .5; cursor: default; }
+        :root { --sheet-width: {% if melhor_classificado %}297mm{% else %}210mm{% endif %}; --sheet-height: {% if melhor_classificado %}210mm{% else %}297mm{% endif %}; }
+        .preview-wrapper { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; align-items: flex-start; padding: 24px; margin: 55px auto 0; max-width: 1800px; }
+        .sheet { position: relative; width: var(--sheet-width); height: var(--sheet-height); flex: 0 0 var(--sheet-width); overflow: hidden; background-color: #fff; box-shadow: 0 0 10px #0005; background-size: 100% 100%; background-repeat: no-repeat; }
+        .front { background-image: url('{% if melhor_classificado %}{% static "img/secform/bg_horizontal.png" %}{% else %}{% static "img/secform/bg.png" %}{% endif %}'); }
+        .back { background-image: url('{% static "img/secform/bg_verso.png" %}'); }
+        .fit-slot { position: absolute; top: 21mm; left: 23mm; right: 23mm; bottom: 25mm; }
+        .fit-content { transform-origin: top left; display: flow-root; }
+        .national { text-align: center; font-size: 13px; }
+        .national img { width: 72px; vertical-align: middle; margin: 0 8px; }
+        .institution { margin-top: 8px; text-align: center; font-size: 13px; line-height: 1.7; }
+        .institution strong { font-size: 19px; }
+        .front h1 { margin: 16mm 0 10mm; text-align: center; color: #c00; font-size: 37px; letter-spacing: 1px; }
+        .certificate-text { font-size: 18px; line-height: 1.7; text-align: justify; text-indent: 12mm; overflow-wrap: anywhere; }
+        .signature { margin-top: 16mm; text-align: center; font-size: 15px; line-height: 1.55; }
+        .signature .signer { margin-top: 19mm; }
+        .back h2 { margin: 0 0 6px; font-size: 20px; text-align: center; }
+        .back h3 { font-size: 13px; margin: 15px 0 6px; }
+        .back p { margin: 0; font-size: 11px; line-height: 1.45; text-align: justify; white-space: pre-line; overflow-wrap: anywhere; }
+        .audience { text-align: center !important; margin-bottom: 14px !important; }
+        table { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: 9px; }
+        th, td { border: 1px solid #333; padding: 5px 3px; vertical-align: middle; overflow-wrap: anywhere; }
+        th { background: #eee; text-align: center; } td.hours { text-align: center; }
+        .totals { background: #e9f1ed; font-weight: bold; }
+        .legend { font-size: 9px !important; margin-top: 6px !important; }
+        .notice { max-width: 1050px; margin: 75px auto 0; padding: 20px; background: #fff8dd; border: 1px solid #e5c86c; font-size: 14px; }
+        #fit-notice { display: none; margin: 65px auto 0; max-width: 1100px; background: #fff8dd; padding: 10px; font-size: 12px; }
+        {% if melhor_classificado %}
+        .front h1 { margin: 5mm 0 6mm; }
+        .certificate-text { text-align: center; text-indent: 0; }
+        .signature { margin-top: 8mm; }
+        .signature .signer { margin-top: 12mm; }
+        {% endif %}
+        @page { size: A4 {% if melhor_classificado %}landscape{% else %}portrait{% endif %}; margin: 0; }
+        @media print {
+            html, body { margin: 0 !important; padding: 0 !important; background: #fff; }
+            .top-bar, #fit-notice, .notice { display: none !important; }
+            .preview-wrapper { display: block; margin: 0; padding: 0; max-width: none; }
+            .sheet { margin: 0; width: var(--sheet-width); height: var(--sheet-height); box-shadow: none; break-inside: avoid; page-break-inside: avoid; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .sheet + .sheet { break-before: page; page-break-before: always; }
+        }
+    </style>
+</head>
+<body>
+<div class="top-bar"><strong>Certificado{% if melhor_classificado %} de melhor classificado{% endif %}{% if diploma_certificado.numero_diploma_certificado %} {{ diploma_certificado.numero_diploma_certificado }}{% endif %} — {{ formando.nome }}</strong><div class="top-actions"><button class="btn btn-close" type="button" onclick="window.close()">Fechar</button><button class="btn btn-print" id="print-certificate" type="button" {% if erros_certificado %}disabled{% endif %}>Imprimir</button></div></div>
+{% if erros_certificado %}
+<div class="notice"><strong>O certificado ainda não está pronto para emissão.</strong><ul>{% for erro in erros_certificado %}<li>{{ erro }}</li>{% endfor %}</ul>Corrija os dados e volte a abrir o certificado.</div>
+{% else %}
+<div id="fit-notice">O conteúdo foi reduzido para caber {% if melhor_classificado %}na página{% else %}nas duas páginas{% endif %}. Confirme a legibilidade antes de imprimir.</div>
+<main class="preview-wrapper">
+    <section class="sheet front" aria-label="Certificado — frente"><div class="fit-slot"><div class="fit-content">
+        <div class="national">S. <img src="{% static 'img/secform/sr.png' %}" alt="Armas de Portugal"> R.</div>
+        <div class="institution">MINISTÉRIO DA DEFESA NACIONAL<br><b>EXÉRCITO PORTUGUÊS</b><br>COMANDO DAS FORÇAS TERRESTRES<br><strong>REGIMENTO DE TRANSMISSÕES</strong></div>
+        <h1>CERTIFICADO</h1>
+        <div class="certificate-text">
+            O Comandante do Regimento de Transmissões certifica que {% if formando.genero.abreviatura == 'F' %}a{% else %}o{% endif %}
+            <b><i>{{ formando.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura|default:'' }}
+            {% if formando.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura == 'QP' %}{{ formando.user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura|default:'' }}{% else %}{{ formando.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura|default:'' }}{% endif %}
+            {{ formando.user.username }} {{ formando.nome|upper }}</i></b>{% if perfil_formando.ueo %}, {{ perfil_formando.ueo.preposicao_contraida|default:'da' }} <b>{{ perfil_formando.ueo.abreviatura }}</b>{% endif %},
+            {% if melhor_classificado %}foi {% if formando.genero.abreviatura == 'F' %}a melhor classificada{% else %}o melhor classificado{% endif %} do{% else %}{% if diploma_certificado.diploma_certificado == 'Frequência' %}frequentou{% elif diploma_certificado.diploma_certificado == 'Nota Classificativa' %}concluiu com a classificação de <b>{{ diploma_certificado.classificacao|floatformat:2 }}{% if oferta.tipo_valor == '%' %}%{% else %} valores{% endif %}</b>{% else %}concluiu com aproveitamento{% endif %} o{% endif %}
+            <b><i>{% if plano.numero %}{{ plano.so_numero }}º {% endif %}{{ oferta.designacao|upper }}</i></b>, que decorreu no período de <b>{{ data_inicio|date:'j' }} de {{ data_inicio|date:'F'|lower }} de {{ data_inicio|date:'Y' }}</b> a <b>{{ data_fim|date:'j' }} de {{ data_fim|date:'F'|lower }} de {{ data_fim|date:'Y' }}</b>{% if melhor_classificado %}, com a classificação de <b>{{ diploma_certificado.classificacao|floatformat:2 }}{% if oferta.tipo_valor == '%' %}%{% else %} valores{% endif %}</b>{% endif %}.
+        </div>
+        <div class="signature">Quartel no Porto, {{ data_fim|date:'j' }} de {{ data_fim|date:'F'|lower }} de {{ data_fim|date:'Y' }}<p>{{ entidade_que_assina.entidade_que_assina }}</p><div class="signer"><i>{{ assinatura_nome }}</i><br>{{ assinatura_posto }}</div></div>
+    </div></div></section>
+    {% if not melhor_classificado %}<section class="sheet back" aria-label="Certificado — verso"><div class="fit-slot"><div class="fit-content">
+        <h2>{{ oferta.designacao }}</h2><p class="audience">{% for publico in oferta.publico_alvo.all %}{{ publico }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+        <h3>1. Finalidade</h3><p>{{ oferta.finalidade|default:'—' }}</p>
+        <h3>2. Objetivos Gerais</h3><p>{{ oferta.objetivos_gerais|default:'—' }}</p>
+        <h3>3. Estrutura Modular</h3>
+        <table><colgroup><col style="width:16%"><col style="width:10%"><col style="width:32%"><col span="6" style="width:7%"></colgroup>
+            <thead><tr><th rowspan="3">Áreas Curriculares de Formação</th><th colspan="2">Módulo / UFCD</th><th colspan="6">Tempos de Formação (H)</th></tr><tr><th rowspan="2">Código</th><th rowspan="2">Designação</th><th colspan="2">Diurno</th><th colspan="2">Noturno</th><th rowspan="2">NP</th><th rowspan="2">Total</th></tr><tr><th>T</th><th>P</th><th>T</th><th>P</th></tr></thead>
+            <tbody>{% for modulo in modulos %}<tr><td>{{ modulo.area_curricular_formacao|default:'' }}</td><td>{{ modulo.codigo|default:'' }}</td><td>{{ modulo.designacao|default:'' }}</td><td class="hours">{{ modulo.tempo_formacao_diurno_teoria|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_diurno_pratica|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_noturno_teoria|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_noturno_pratica|default_if_none:'—' }}</td><td class="hours">{{ modulo.tempo_formacao_nao_presencial|default_if_none:'—' }}</td><td class="hours">{{ modulo.total_horas }}</td></tr>{% empty %}<tr><td colspan="9">Sem módulos configurados.</td></tr>{% endfor %}
+            <tr class="totals"><td colspan="3">TOTAL</td>{% for valor in totais %}<td class="hours">{{ valor }}</td>{% endfor %}<td class="hours">{{ total }}</td></tr></tbody>
+        </table><p class="legend">T — Teoria · P — Prática · NP — Não presencial</p>
+    </div></div></section>{% endif %}
+</main>
+{% endif %}
+<script>
+    function fitPages() {
+        let small = false;
+        document.querySelectorAll('.fit-slot').forEach(slot => {
+            const content = slot.querySelector('.fit-content');
+            const applyScale = scale => {
+                // Manter toda a largura útil mesmo quando o verso precisa de redução.
+                content.style.width = (100 / scale) + '%';
+                content.style.transform = 'scale(' + scale + ')';
+                return content.scrollHeight * scale <= slot.clientHeight - 2;
+            };
+            let scale = 1;
+            if (!applyScale(1)) {
+                let low = .05, high = 1;
+                for (let i = 0; i < 16; i++) {
+                    const candidate = (low + high) / 2;
+                    if (applyScale(candidate)) low = candidate; else high = candidate;
+                }
+                scale = low;
+                applyScale(scale);
+            }
+            if (scale < .75) small = true;
+        });
+        const notice = document.getElementById('fit-notice');
+        if (notice) notice.style.display = small ? 'block' : 'none';
+    }
+    window.addEventListener('load', fitPages);
+    window.addEventListener('beforeprint', fitPages);
+    if (document.fonts) document.fonts.ready.then(fitPages);
+    document.getElementById('print-certificate').addEventListener('click', async () => {
+        if (document.fonts) await document.fonts.ready;
+        await Promise.all(Array.from(document.images).map(img => img.decode().catch(() => {})));
+        fitPages(); window.print();
+    });
+</script>
+</body>
+</html>

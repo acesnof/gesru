@@ -2,6 +2,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import F
 from modulos.pessoas.vinculadas.models import FormandosFormacaoEmCurso
 
 CAMPOS_CURSO = ('aproveitamento', 'classificacao', 'diploma_certificado',
@@ -42,7 +43,12 @@ def inscricoes_curso(curso_id):
         'user__pessoa_vinculada', 'user__pessoa_vinculada_identificacao__posto_categoria_civil',
         'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
         'user__pessoa_vinculada_carreira_qualificacao__arma_servico', 'user_nao_vinculado',
-    ).order_by('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa', 'user__username', 'pk')
+        'formacao_em_curso__pfa__oferta_formativa', 'formacao_em_curso__oferta_formativa',
+    ).order_by(
+        F('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem').asc(nulls_last=True),
+        F('user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa').asc(nulls_last=True),
+        'user__username', 'pk',
+    )
 
 
 @transaction.atomic

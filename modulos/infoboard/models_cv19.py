@@ -986,7 +986,7 @@ class CV19_Relatos(models.Model):
     observacoes = models.CharField(max_length=5000, null=True, blank=True, verbose_name='Observações')
 
     def __str__(self):
-        return '{} {} - {}'.format(self.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura,
+        return '{} {} - {}'.format(self.user.pessoa_vinculada_identificacao.posto_abreviatura,
                                    self.user.pessoa_vinculada.nome, self.data_suspeita)
 
     def dezembro(self):

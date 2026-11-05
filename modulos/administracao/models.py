@@ -376,11 +376,20 @@ class PostosCategoriasCivis(models.Model):
         verbose_name_plural = 'Militar - Postos/Categorias Civis'
 
     situacao_geral = models.ForeignKey(SituacoesGerais, null=True, blank=True, related_name='situacao_geral_3', verbose_name='Situação Geral', on_delete=models.SET_NULL)
-    extenso = models.CharField(max_length=255, null=True, verbose_name='Posto(s)/Categoria(s) Civil(is)')
-    abreviatura = models.CharField(max_length=255, null=True, verbose_name='Abreviatura')
+    extenso = models.CharField(max_length=255, null=True, verbose_name='Posto/Categoria Civil (extenso)')
+    abreviatura = models.CharField(max_length=255, null=True, verbose_name='Posto/Categoria Civil (abreviatura)')
     ordem = models.DecimalField(max_digits=8, decimal_places=0, null=True, blank=True, verbose_name='Ordenação')
-    icone = models.ImageField(upload_to='img_postos_categorias_civis_icones/', blank=True, null=True,
-                              verbose_name='Icone')
+    icone = models.ImageField(upload_to='img_postos_categorias_civis_icones/', blank=True, null=True, verbose_name='Icone')
+    equiv_marinha_extenso = models.CharField(max_length=255, null=True, blank=True, verbose_name='Posto Equivalente Marinha (extenso)')
+    equiv_marinha_abreviatura = models.CharField(max_length=255, null=True, blank=True, verbose_name='Posto Equivalente Marinha (abreviatura)')
+
+    def designacao_para_ramo(self, ramo, extenso=False):
+        campo = 'extenso' if extenso else 'abreviatura'
+        if ramo == 'Marinha':
+            equivalente = getattr(self, f'equiv_marinha_{campo}')
+            if equivalente and equivalente.strip():
+                return equivalente.strip()
+        return getattr(self, campo) or ''
 
     def __str__(self):
         return '{} '.format(self.abreviatura)

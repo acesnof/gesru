@@ -36,7 +36,7 @@ class PessoaVinculadaChoiceField(ModelChoiceField):
         carreira = obj.user.pessoa_vinculada_carreira_qualificacao
 
         username = obj.user.username
-        posto = identificacao.posto_categoria_civil
+        posto = identificacao.posto_abreviatura
         nome = obj.nome
         subunidade = colocacao.subunidade.abreviatura_interna if colocacao and colocacao.subunidade else ""
         forma_servico = identificacao.forma_prestacao_servico.abreviatura if identificacao.forma_prestacao_servico and identificacao.forma_prestacao_servico.abreviatura != "QP" else ""
@@ -65,7 +65,7 @@ class PessoaVinculada(models.Model):
         carreira = self.user.pessoa_vinculada_carreira_qualificacao
 
         username = self.user.username
-        posto = identificacao.posto_categoria_civil
+        posto = identificacao.posto_abreviatura
         nome = self.nome
         subunidade = colocacao.subunidade.abreviatura_interna if colocacao and colocacao.subunidade else ""
         forma_servico = identificacao.forma_prestacao_servico.abreviatura if identificacao.forma_prestacao_servico and identificacao.forma_prestacao_servico.abreviatura != "QP" else ""
@@ -90,21 +90,21 @@ class PessoaVinculada(models.Model):
     def nim_posto_nome_apelido_em_uso(self):
         if self.nome and self.apelido_em_uso and self.user.pessoa_vinculada_identificacao.posto_categoria_civil:
             n = self.nome.split()
-            return '{} {}{} {}'.format(self.user.username, self.user.pessoa_vinculada_identificacao.posto_categoria_civil, n[0], self.apelido_em_uso)
+            return '{} {}{} {}'.format(self.user.username, self.user.pessoa_vinculada_identificacao.posto_abreviatura, n[0], self.apelido_em_uso)
         else:
             return '{}'.format(self.nome)
 
     def nim_posto_nome(self):
         if self.nome and self.apelido_em_uso and self.user.pessoa_vinculada_identificacao.posto_categoria_civil:
             n = self.nome.split()
-            return '{} {} {}'.format(self.user.username, self.user.pessoa_vinculada_identificacao.posto_categoria_civil, self.nome)
+            return '{} {} {}'.format(self.user.username, self.user.pessoa_vinculada_identificacao.posto_abreviatura, self.nome)
         else:
             return '{}'.format(self.nome)
 
     def posto_nome_apelido_em_uso(self):
         if self.nome and self.apelido_em_uso and self.user.pessoa_vinculada_identificacao.posto_categoria_civil:
             n = self.nome.split()
-            return '{} {} {}'.format(self.user.pessoa_vinculada_identificacao.posto_categoria_civil, n[0], self.apelido_em_uso)
+            return '{} {} {}'.format(self.user.pessoa_vinculada_identificacao.posto_abreviatura, n[0], self.apelido_em_uso)
         else:
             return '{}'.format(self.nome)
 
@@ -121,7 +121,7 @@ class PessoaVinculada(models.Model):
 
         # Pega o posto ou categoria civil
         posto_categoria_civil = (
-            self.user.pessoa_vinculada_identificacao.posto_categoria_civil
+            self.user.pessoa_vinculada_identificacao.posto_abreviatura
             if hasattr(self.user, 'pessoa_vinculada_identificacao') and
                hasattr(self.user.pessoa_vinculada_identificacao, 'posto_categoria_civil')
             else ""
@@ -180,7 +180,7 @@ class PessoaVinculada(models.Model):
                 return default
 
         nim = get(self, "user.username")
-        posto = get(self, "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura")
+        posto = get(self, "user.pessoa_vinculada_identificacao.posto_abreviatura")
         forma = get(self, "user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura")
         arma = get(self, "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura")
 
@@ -226,7 +226,7 @@ class PessoaVinculada(models.Model):
                 return default
 
         nim = get(self, "user.username")
-        posto = get(self, "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura")
+        posto = get(self, "user.pessoa_vinculada_identificacao.posto_abreviatura")
         forma = get(self, "user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura")
         arma = get(self, "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura")
 
@@ -266,7 +266,7 @@ class PessoaVinculada(models.Model):
             except Exception:
                 return default
 
-        posto = get(self, "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura")
+        posto = get(self, "user.pessoa_vinculada_identificacao.posto_abreviatura")
         forma = get(self, "user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura")
         arma = get(self, "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura")
 
@@ -297,7 +297,7 @@ class PessoaVinculada(models.Model):
                 return default
 
         # Campos base
-        posto = get(self, "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura")
+        posto = get(self, "user.pessoa_vinculada_identificacao.posto_abreviatura")
         forma = get(self, "user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura")
         arma = get(self, "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura")
         situacao_geral = get(self, "user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral")
@@ -340,7 +340,7 @@ class PessoaVinculada(models.Model):
                 return default
 
         # Campos base
-        posto = get(self, "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura")
+        posto = get(self, "user.pessoa_vinculada_identificacao.posto_abreviatura")
         forma = get(self, "user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura")
         arma = get(self, "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura")
         situacao_geral = get(self, "user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral")
@@ -377,7 +377,7 @@ class PessoaVinculada(models.Model):
 
         # Campos base
         nim = get(self, "user.username")
-        posto = get(self, "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura")
+        posto = get(self, "user.pessoa_vinculada_identificacao.posto_abreviatura")
         forma = get(self, "user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura")
         arma = get(self, "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura")
         situacao_geral = get(self, "user.pessoa_vinculada_identificacao.situacao_geral.situacao_geral")
@@ -421,7 +421,7 @@ class PessoaVinculada(models.Model):
 
         # Campos base
         nim = get(self, "user.username")
-        posto = get(self, "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura")
+        posto = get(self, "user.pessoa_vinculada_identificacao.posto_abreviatura")
         forma = get(self, "user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura")
         arma = get(self, "user.pessoa_vinculada_carreira_qualificacao.arma_servico.abreviatura")
         nome = get(self, "nome")
@@ -465,7 +465,7 @@ class PessoaVinculada(models.Model):
             return f"{nim} - {self.nome} / {subunidade}"
 
         situacao_geral = ident.situacao_geral.situacao_geral if ident.situacao_geral else None
-        posto = ident.posto_categoria_civil.abreviatura if ident.posto_categoria_civil else ""
+        posto = ident.posto_abreviatura if ident.posto_categoria_civil else ""
         forma = ident.forma_prestacao_servico.abreviatura if ident.forma_prestacao_servico else ""
         arma_servico = carreira.arma_servico.abreviatura if carreira and carreira.arma_servico else ""
 
@@ -500,6 +500,14 @@ auditlog.register(PessoaVinculada)
 # Identificação
 
 class PessoaVinculadaIdentificacao(models.Model):
+    RAMO_CHOICES = (
+        ('Marinha', 'Marinha'),
+        ('Exército', 'Exército'),
+        ('Força Aérea', 'Força Aérea'),
+    )
+
+    ramo = models.CharField(max_length=11, choices=RAMO_CHOICES, default='Exército', verbose_name='Ramo')
+
     class Meta:
         ordering = ['user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa']
         verbose_name = 'Dados Biográficos - Elemento de Identificação'
@@ -534,7 +542,19 @@ class PessoaVinculadaIdentificacao(models.Model):
             raise ValidationError("Já existe este número de ordem!")
 
     def posto_categoria_civil_nome(self):
-        return '{} {}'.format(self.posto_categoria_civil, self.user.pessoa_vinculada.nome)
+        return '{} {}'.format(self.posto_abreviatura, self.user.pessoa_vinculada.nome)
+
+    @property
+    def posto_abreviatura(self):
+        if not self.posto_categoria_civil:
+            return ''
+        return self.posto_categoria_civil.designacao_para_ramo(self.ramo)
+
+    @property
+    def posto_extenso(self):
+        if not self.posto_categoria_civil:
+            return ''
+        return self.posto_categoria_civil.designacao_para_ramo(self.ramo, extenso=True)
 
     def acesso_a_aplicacao(self):
         return '{}'.format(self.user.pessoa_vinculada.acesso_a_aplicacao)

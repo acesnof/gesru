@@ -97,6 +97,8 @@ def _campos_registo(registo):
         if field.primary_key or field.name in CAMPOS_OMITIDOS:
             continue
         valor = getattr(registo, field.name)
+        if isinstance(registo, pessoas.PessoaVinculadaIdentificacao) and field.name == 'posto_categoria_civil':
+            valor = registo.posto_abreviatura
         if isinstance(registo, pessoas.PessoaVinculadaResidencia):
             if field.name == 'codigo_postal':
                 continue

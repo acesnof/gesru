@@ -140,7 +140,7 @@ class EdicaoListaGlobalMixin:
 class IdentificacaoListaGlobalForm(EdicaoListaGlobalMixin, PessoaVinculadaIdentificacaoSecPesForm):
     grupos = [
         ('Situação', 'Situação geral, situação atual e respetivo período.', [
-            'situacao_geral', 'situacao_atual', 'data_inicio_situacao',
+            'ramo', 'situacao_geral', 'situacao_atual', 'data_inicio_situacao',
         ]),
         ('Posto e antiguidade', 'O posto é filtrado pela situação geral.', [
             'posto_categoria_civil', 'extensao_posto', 'data_posto_categoria_civil',

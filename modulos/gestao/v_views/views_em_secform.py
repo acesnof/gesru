@@ -4050,79 +4050,61 @@ def em_secform_formandos_formando_nao_vinculado_requisicao(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formandos_formando_diploma_certificado(request, pk=None, pkk=None, pkkk=None):
-    formando = get_object_or_404(PessoaVinculada, user=pk)
-    diploma_certificado = get_object_or_404(FormandosFormacaoEmCurso, user=pk, formacao_em_curso=pkk)
-    entidade_que_assina = get_object_or_404(EntidadeAssinaCertificados, id=1)
+    return _preview_certificado(request, pk, pkk, pkkk)
 
-    oferta = get_object_or_404(OfertaFormativa, id=pkkk)
-    modulos = Modulos.objects.all().order_by('codigo')
 
-    total_diurno_teoria = Modulos.objects.filter(oferta_formativa_id=pkkk).aggregate(Sum('tempo_formacao_diurno_teoria'))['tempo_formacao_diurno_teoria__sum'] or 0
-    total_diurno_pratica = Modulos.objects.filter(oferta_formativa_id=pkkk).aggregate(Sum('tempo_formacao_diurno_pratica'))['tempo_formacao_diurno_pratica__sum'] or 0
-    total_noturno_teorico = Modulos.objects.filter(oferta_formativa_id=pkkk).aggregate(Sum('tempo_formacao_noturno_teoria'))['tempo_formacao_noturno_teoria__sum'] or 0
-    total_noturno_pratica = Modulos.objects.filter(oferta_formativa_id=pkkk).aggregate(Sum('tempo_formacao_noturno_pratica'))['tempo_formacao_noturno_pratica__sum'] or 0
-    total_nao_presencial = Modulos.objects.filter(oferta_formativa_id=pkkk).aggregate(Sum('tempo_formacao_nao_presencial'))['tempo_formacao_nao_presencial__sum'] or 0
-    total = total_diurno_teoria + total_diurno_pratica + total_noturno_teorico + total_noturno_pratica + total_nao_presencial
-
-    perfil_formando = get_object_or_404(FormandosPerfil, user=pk)
-
-    context = {
-        'formando': formando,
-        'perfil_formando': perfil_formando,
-        'diploma_certificado': diploma_certificado,
-        'entidade_que_assina': entidade_que_assina,
-
-        "oferta": oferta,
-        "modulos": modulos,
-        "total_diurno_teoria": total_diurno_teoria,
-        "total_diurno_pratica": total_diurno_pratica,
-        "total_noturno_teorico": total_noturno_teorico,
-        "total_noturno_pratica": total_noturno_pratica,
-        "total_nao_presencial": total_nao_presencial,
-        "total": total,
-    }
-
-    return render(request, 'gestao/em/secform/formandos/formando/diploma_certificado.html', context)
+def _preview_certificado(request, pk, pkk, pkkk, melhor_classificado=False):
+    from modulos.gestao.services.certificados import estado_certificado, dados_curso_certificado
+    formando = get_object_or_404(PessoaVinculada.objects.select_related(
+        'user__pessoa_vinculada_identificacao__posto_categoria_civil',
+        'user__pessoa_vinculada_identificacao__forma_prestacao_servico',
+        'user__pessoa_vinculada_carreira_qualificacao__arma_servico', 'genero'), user=pk)
+    diploma = get_object_or_404(FormandosFormacaoEmCurso.objects.select_related(
+        'formacao_em_curso__pfa__oferta_formativa', 'formacao_em_curso__oferta_formativa'), user=pk, formacao_em_curso=pkk)
+    curso, plano, oferta, inicio, fim = dados_curso_certificado(diploma)
+    if not oferta or oferta.pk != pkkk:
+        from django.http import Http404
+        raise Http404('A oferta formativa não corresponde ao curso da inscrição.')
+    if melhor_classificado:
+        from modulos.gestao.services.certificados import certificado_melhor_classificado
+        from django.core.exceptions import PermissionDenied
+        if not certificado_melhor_classificado(diploma):
+            raise PermissionDenied('Este certificado só está disponível para a melhor nota classificativa do curso.')
+    erros = []
+    estado = estado_certificado(diploma)
+    if estado['erro']:
+        erros.append(estado['erro'])
+    if not formando.nome:
+        erros.append('Preencha o nome completo do formando.')
+    entidade = EntidadeAssinaCertificados.objects.filter(pk=1).first()
+    assinatura_nome = assinatura_posto = ''
+    if entidade:
+        if entidade.assina_cmdt:
+            assinatura_nome, assinatura_posto = entidade.cmdt_nome, entidade.cmdt_posto
+        elif entidade.assina_2cmdt:
+            assinatura_nome, assinatura_posto = entidade.scmdt_nome, entidade.scmdt_posto
+        elif entidade.assina_outro:
+            assinatura_nome, assinatura_posto = entidade.outro_nome, entidade.outro_posto
+    if not assinatura_nome or not assinatura_posto:
+        erros.append('Configure o nome e o posto da entidade que assina os certificados.')
+    modulos = list(Modulos.objects.filter(oferta_formativa=oferta).order_by('codigo', 'pk'))
+    campos_horas = ('tempo_formacao_diurno_teoria', 'tempo_formacao_diurno_pratica',
+                    'tempo_formacao_noturno_teoria', 'tempo_formacao_noturno_pratica', 'tempo_formacao_nao_presencial')
+    totais = [sum(getattr(m, campo) or 0 for m in modulos) for campo in campos_horas]
+    return render(request, 'gestao/em/secform/formandos/formando/certificado_preview.html', {
+        'formando': formando, 'perfil_formando': FormandosPerfil.objects.filter(user=pk).select_related('ueo').first(),
+        'diploma_certificado': diploma, 'oferta': oferta, 'plano': plano, 'curso': curso,
+        'data_inicio': inicio, 'data_fim': fim, 'modulos': modulos, 'totais': totais, 'total': sum(totais),
+        'entidade_que_assina': entidade, 'assinatura_nome': assinatura_nome, 'assinatura_posto': assinatura_posto,
+        'erros_certificado': erros,
+        'melhor_classificado': melhor_classificado, 'formando_em_curso': diploma,
+    })
 
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
 def em_secform_formandos_formando_diploma_certificado_melhor_classificado_geral(request, pk=None, pkk=None, pkkk=None):
-    formando = get_object_or_404(PessoaVinculada, user=pk)
-    formando_em_curso = get_object_or_404(FormandosFormacaoEmCurso, user=pk)
-    diploma_certificado = get_object_or_404(FormandosFormacaoEmCurso, user=pk, formacao_em_curso=pkk)
-    entidade_que_assina = get_object_or_404(EntidadeAssinaCertificados, id=1)
-
-    oferta = get_object_or_404(OfertaFormativa, id=pkkk)
-    modulos = Modulos.objects.all()
-
-    total_diurno_teoria = Modulos.objects.filter(oferta_formativa_id=pkkk).aggregate(Sum('tempo_formacao_diurno_teoria'))['tempo_formacao_diurno_teoria__sum'] or 0
-    total_diurno_pratica = Modulos.objects.filter(oferta_formativa_id=pkkk).aggregate(Sum('tempo_formacao_diurno_pratica'))['tempo_formacao_diurno_pratica__sum'] or 0
-    total_noturno_teorico = Modulos.objects.filter(oferta_formativa_id=pkkk).aggregate(Sum('tempo_formacao_noturno_teoria'))['tempo_formacao_noturno_teoria__sum'] or 0
-    total_noturno_pratica = Modulos.objects.filter(oferta_formativa_id=pkkk).aggregate(Sum('tempo_formacao_noturno_pratica'))['tempo_formacao_noturno_pratica__sum'] or 0
-    total_nao_presencial = Modulos.objects.filter(oferta_formativa_id=pkkk).aggregate(Sum('tempo_formacao_nao_presencial'))['tempo_formacao_nao_presencial__sum'] or 0
-    total = total_diurno_teoria + total_diurno_pratica + total_noturno_teorico + total_noturno_pratica + total_nao_presencial
-
-    perfil_formando = get_object_or_404(FormandosPerfil, user=pk)
-
-    context = {
-        'formando': formando,
-        'perfil_formando': perfil_formando,
-        'formando_em_curso': formando_em_curso,
-        'diploma_certificado': diploma_certificado,
-        'entidade_que_assina': entidade_que_assina,
-
-        "oferta": oferta,
-        "modulos": modulos,
-        "total_diurno_teoria": total_diurno_teoria,
-        "total_diurno_pratica": total_diurno_pratica,
-        "total_noturno_teorico": total_noturno_teorico,
-        "total_noturno_pratica": total_noturno_pratica,
-        "total_nao_presencial": total_nao_presencial,
-        "total": total,
-    }
-
-    return render(request, 'gestao/em/secform/formandos/formando/diploma_certificado_melhor_classificado_geral.html', context)
+    return _preview_certificado(request, pk, pkk, pkkk, melhor_classificado=True)
 
 
 @login_required(login_url="/login/")

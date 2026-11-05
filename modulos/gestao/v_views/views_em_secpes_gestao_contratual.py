@@ -664,7 +664,7 @@ def gestao_contratual_declaracao_renovacao(request, pk):
     colocacao = pessoa.user.pessoa_vinculada_colocacao
 
     nim = pessoa.user.username
-    posto = identificacao.posto_categoria_civil.abreviatura if identificacao.posto_categoria_civil else ""
+    posto = identificacao.posto_abreviatura if identificacao.posto_categoria_civil else ""
     fps = identificacao.forma_prestacao_servico.abreviatura if identificacao.forma_prestacao_servico else ""
 
     posto_fps = f"{posto} {fps}".strip()

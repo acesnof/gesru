@@ -98,7 +98,7 @@ def ccs_pessoas_vinculadas_ativas(request):
 
         # Posto
         posto_obj = getattr(identificacao, 'posto_categoria_civil', None)
-        posto_abrev = getattr(posto_obj, 'abreviatura', '') or ''
+        posto_abrev = getattr(identificacao, 'posto_abreviatura', '') or ''
         posto_ordem = getattr(posto_obj, 'ordem', None)
 
         # FPS

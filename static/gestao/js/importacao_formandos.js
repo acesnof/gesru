@@ -75,16 +75,23 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     function filters(node, clear) {
         const situacao = field(node, 'situacao_geral'), posto = field(node, 'posto_categoria_civil');
+        const ramo = field(node, 'ramo');
         const forma = field(node, 'forma_prestacao_servico');
         if (!posto || !forma || node.dataset.ativo) return;
-        Array.from(posto.options).forEach(o => {
-            const p = config.postos.find(p => String(p.id) === o.value);
-            o.hidden = o.disabled = !!o.value && (!p || String(p.situacao) !== situacao.value);
+        const ramoEscolhido = ramo ? ramo.value : 'Exército';
+        const postoEscolhido = posto.value;
+        const options = [new Option('---------', '')];
+        config.postos.forEach(p => {
+            const designacao = p.designacoes && p.designacoes[ramoEscolhido];
+            if (!designacao || String(p.situacao) !== situacao.value) return;
+            options.push(new Option(designacao, String(p.id)));
         });
-        if (clear && posto.selectedOptions[0] && posto.selectedOptions[0].disabled) posto.value = '';
+        // Reconstruir as opções evita manter abreviaturas antigas no select nativo.
+        posto.replaceChildren(...options);
+        posto.value = options.some(option => option.value === postoEscolhido) ? postoEscolhido : '';
         Array.from(forma.options).forEach(o => {
             const f = config.formas.find(f => String(f.id) === o.value);
-            o.hidden = o.disabled = !!o.value && (!f || !f.postos.includes(Number(posto.value)));
+            o.hidden = o.disabled = !!o.value && (!f || (ramo?.value !== 'Marinha' && !f.postos.includes(Number(posto.value))));
         });
         if (clear && forma.selectedOptions[0] && forma.selectedOptions[0].disabled) forma.value = '';
     }
@@ -127,7 +134,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     function validateTable(focus = true) {
         let firstInvalid = null, invalidRows = 0;
-        const labels = {nim: 'NIM', nome: 'Nome', apelido_em_uso: 'Apelido', genero: 'Género',
+        const labels = {nim: 'NIM', nome: 'Nome', apelido_em_uso: 'Apelido', genero: 'Género', ramo: 'Ramo',
             situacao_geral: 'Situação geral', posto_categoria_civil: 'Posto',
             forma_prestacao_servico: 'Regime', data_colocacao_subunidade: 'Data de apresentação',
             situacao_atual: 'Situação atual', unidade_estabelecimento_orgao: 'U/E/O'};
@@ -239,7 +246,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const row = event.target.closest('tr');
         if (!row || row.dataset.ativo) return;
         row.dataset.dirty = '1';
-        if (['situacao_geral', 'posto_categoria_civil'].includes(event.target.name)) filters(row, true);
+        if (['ramo', 'situacao_geral', 'posto_categoria_civil'].includes(event.target.name)) filters(row, true);
         if (validationWarning) validateTable(false);
     });
     registos.addEventListener('click', async event => {
@@ -306,7 +313,16 @@ document.addEventListener('DOMContentLoaded', function () {
             return;
         }
         const source = field(document.getElementById('sf-linha-manual').content, name);
-        Array.from(source.options).filter(option => option.value).forEach(option => select.append(option.cloneNode(true)));
+        Array.from(source.options).filter(option => option.value).forEach(option => {
+            const copy = option.cloneNode(true);
+            copy.selected = false; copy.removeAttribute('selected');
+            if (name === 'posto_categoria_civil') {
+                const posto = config.postos.find(p => String(p.id) === copy.value);
+                const marinha = posto && posto.designacoes && posto.designacoes.Marinha;
+                if (marinha && marinha !== copy.textContent.trim()) copy.textContent += ' / ' + marinha + ' (Marinha)';
+            }
+            select.append(copy);
+        });
         select.addEventListener('change', () => {
             if (!select.value || bulk || pending || analysing || courseBusy) return;
             let changed = 0, skipped = 0;

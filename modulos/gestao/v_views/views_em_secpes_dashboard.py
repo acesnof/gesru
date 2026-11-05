@@ -610,7 +610,7 @@ def em_secpes_pessoal_dashboard(request):
             pessoas_cursos.append({
                 'id': pessoa.id,
                 'nim': pessoa.user.username,
-                'posto': pessoa.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura,
+                'posto': pessoa.user.pessoa_vinculada_identificacao.posto_abreviatura,
                 'forma_prestacao_servico': pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura,
                 'arma_servico': pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico,
                 'nome': pessoa.nome,
@@ -634,7 +634,7 @@ def em_secpes_pessoal_dashboard(request):
             pessoas_cursos.append({
                 'id': pessoa.id,
                 'nim': pessoa.user.username,
-                'posto': pessoa.user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura,
+                'posto': pessoa.user.pessoa_vinculada_identificacao.posto_abreviatura,
                 'forma_prestacao_servico': pessoa.user.pessoa_vinculada_identificacao.forma_prestacao_servico.abreviatura,
                 'arma_servico': pessoa.user.pessoa_vinculada_carreira_qualificacao.arma_servico,
                 'nome': pessoa.nome,

@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
+from contextlib import closing
 from openpyxl import load_workbook
 
 from modulos.infoboard.models import *
@@ -151,41 +152,42 @@ def get_infoboard_escalas_servico_context():
 
     if os.path.exists(path):
         try:
-            wb = load_workbook(path, data_only=True)
+            # Apenas os valores das celulas sao usados; ignorar desenhos do Excel.
+            with closing(load_workbook(path, data_only=True, read_only=True)) as wb:
 
-            required_sheets = {
-                config["sheet"]
-                for config in ESCALAS_INFOBOARD_CONFIG.values()
-            }
+                required_sheets = {
+                    config["sheet"]
+                    for config in ESCALAS_INFOBOARD_CONFIG.values()
+                }
 
-            if required_sheets.issubset(set(wb.sheetnames)):
-                erro_sheetnames = 0
+                if required_sheets.issubset(set(wb.sheetnames)):
+                    erro_sheetnames = 0
 
-                # As datas são lidas pela primeira escala base
-                ws_base = wb["Oficial Sup Assistência"]
-
-                for idx, row in enumerate(range(2, 12), start=1):
-                    value = ws_base[f"A{row}"].value
-                    data, erro = norm_date(value)
-
-                    if data is None:
-                        data = hoje
-
-                    ctx_calc[f"d{idx}c"] = data
-                    ctx_calc[f"d{idx}b"] = data
-                    ctx_calc[f"d{idx}c_erro_data"] = erro
-                    ctx_calc[f"ar_d{idx}c"] = data.isoweekday() in (6, 7) or data in feriados
-
-                # Efetivo / Reserva por escala
-                for config in ESCALAS_INFOBOARD_CONFIG.values():
-                    ws = wb[config["sheet"]]
-                    prefix = config["prefix"]
-                    ef_col = config["ef_col"]
-                    res_col = config["res_col"]
+                    # As datas são lidas pela primeira escala base
+                    ws_base = wb["Oficial Sup Assistência"]
 
                     for idx, row in enumerate(range(2, 12), start=1):
-                        ctx_calc[f"d{idx}e_{prefix}"] = ws[f"{ef_col}{row}"].value
-                        ctx_calc[f"d{idx}r_{prefix}"] = ws[f"{res_col}{row}"].value
+                        value = ws_base[f"A{row}"].value
+                        data, erro = norm_date(value)
+
+                        if data is None:
+                            data = hoje
+
+                        ctx_calc[f"d{idx}c"] = data
+                        ctx_calc[f"d{idx}b"] = data
+                        ctx_calc[f"d{idx}c_erro_data"] = erro
+                        ctx_calc[f"ar_d{idx}c"] = data.isoweekday() in (6, 7) or data in feriados
+
+                    # Efetivo / Reserva por escala
+                    for config in ESCALAS_INFOBOARD_CONFIG.values():
+                        ws = wb[config["sheet"]]
+                        prefix = config["prefix"]
+                        ef_col = config["ef_col"]
+                        res_col = config["res_col"]
+
+                        for idx, row in enumerate(range(2, 12), start=1):
+                            ctx_calc[f"d{idx}e_{prefix}"] = ws[f"{ef_col}{row}"].value
+                            ctx_calc[f"d{idx}r_{prefix}"] = ws[f"{res_col}{row}"].value
 
         except Exception:
             erro_sheetnames = 1

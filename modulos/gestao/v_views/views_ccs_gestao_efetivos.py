@@ -361,7 +361,7 @@ def _get_pessoas_previsao_efetivo(
         foto_obj = getattr(user, "pessoa_vinculada_foto", None)
 
         posto_obj = getattr(identificacao, "posto_categoria_civil", None)
-        posto_abrev = getattr(posto_obj, "abreviatura", "") or ""
+        posto_abrev = getattr(identificacao, "posto_abreviatura", "") or ""
         posto_ordem = getattr(posto_obj, "ordem", None)
 
         fps_obj = getattr(identificacao, "forma_prestacao_servico", None)
@@ -788,7 +788,7 @@ def _get_pessoas_material_atribuido(config):
         subunidade = ""
 
         if identificacao and identificacao.posto_categoria_civil:
-            posto = identificacao.posto_categoria_civil.abreviatura or ""
+            posto = identificacao.posto_abreviatura or ""
 
         if identificacao and identificacao.forma_prestacao_servico:
             forma = identificacao.forma_prestacao_servico.abreviatura or ""
@@ -892,7 +892,7 @@ def _get_material_linhas_exportacao(config, tipo=None):
 
         if identificacao:
             if identificacao.posto_categoria_civil:
-                posto = identificacao.posto_categoria_civil.abreviatura or ""
+                posto = identificacao.posto_abreviatura or ""
 
             if identificacao.situacao_atual:
                 situacao_atual = identificacao.situacao_atual.situacao_atual or ""
@@ -1298,7 +1298,7 @@ def _get_material_lista_plana(pessoas):
 
         if identificacao:
             if identificacao.posto_categoria_civil:
-                posto = identificacao.posto_categoria_civil.abreviatura or ""
+                posto = identificacao.posto_abreviatura or ""
 
             if identificacao.situacao_atual:
                 situacao_atual = identificacao.situacao_atual.situacao_atual or ""
@@ -1659,7 +1659,7 @@ def _get_posto_cartao_arma(pessoa_vinculada):
     arma = ""
 
     if identificacao and identificacao.posto_categoria_civil:
-        posto = identificacao.posto_categoria_civil.abreviatura or ""
+        posto = identificacao.posto_abreviatura or ""
 
     if identificacao and identificacao.forma_prestacao_servico:
         forma = identificacao.forma_prestacao_servico.abreviatura or ""

@@ -10,6 +10,7 @@ from modulos.gestao.filters import *
 from django.db.models import Q
 import os
 from django.conf import settings
+from contextlib import closing
 from openpyxl import load_workbook
 
 
@@ -351,67 +352,68 @@ def administracao_servicos(request):
 
     if os.path.exists(path):
         try:
-            wb = load_workbook(path, data_only=True)
+            # Apenas os valores das celulas sao usados; ignorar desenhos do Excel.
+            with closing(load_workbook(path, data_only=True, read_only=True)) as wb:
 
-            required = {
-                'Oficial Sup Assistência',
-                'Graduado de Dia',
-                'Oficial de Dia',
-                'Cmdt Guarda_Sarg Dia',
-                'Comandante da Guarda',
-                'Sargento de Dia',
-                'Plantão da Guarda',
-                'Condutor de Dia',
-                'Socorrista de Dia',
-                'Quarteleiro AMG',
-            }
+                required = {
+                    'Oficial Sup Assistência',
+                    'Graduado de Dia',
+                    'Oficial de Dia',
+                    'Cmdt Guarda_Sarg Dia',
+                    'Comandante da Guarda',
+                    'Sargento de Dia',
+                    'Plantão da Guarda',
+                    'Condutor de Dia',
+                    'Socorrista de Dia',
+                    'Quarteleiro AMG',
+                }
 
-            if required.issubset(set(wb.sheetnames)):
-                ctx_calc['erro_sheetnames'] = 0
+                if required.issubset(set(wb.sheetnames)):
+                    ctx_calc['erro_sheetnames'] = 0
 
-                ws_of_sup_ass = wb['Oficial Sup Assistência']
-                ws_grad_dia = wb['Graduado de Dia']
-                ws_of_dia = wb['Oficial de Dia']
-                ws_cmdt_guarda_sarg_dia = wb['Cmdt Guarda_Sarg Dia']
-                ws_cmdt_guarda = wb['Comandante da Guarda']
-                ws_sarg_dia = wb['Sargento de Dia']
-                ws_pl_guarda = wb['Plantão da Guarda']
-                ws_cond_dia = wb['Condutor de Dia']
-                ws_socor_dia = wb['Socorrista de Dia']
-                ws_quart_amg = wb['Quarteleiro AMG']
+                    ws_of_sup_ass = wb['Oficial Sup Assistência']
+                    ws_grad_dia = wb['Graduado de Dia']
+                    ws_of_dia = wb['Oficial de Dia']
+                    ws_cmdt_guarda_sarg_dia = wb['Cmdt Guarda_Sarg Dia']
+                    ws_cmdt_guarda = wb['Comandante da Guarda']
+                    ws_sarg_dia = wb['Sargento de Dia']
+                    ws_pl_guarda = wb['Plantão da Guarda']
+                    ws_cond_dia = wb['Condutor de Dia']
+                    ws_socor_dia = wb['Socorrista de Dia']
+                    ws_quart_amg = wb['Quarteleiro AMG']
 
-                # Datas A2..A11 (10 linhas) a partir de "Oficial Sup Assistência"
-                for idx, row in enumerate(range(2, 12), start=1):
-                    raw = ws_of_sup_ass[f'A{row}'].value
-                    d, erro = norm_date(raw)
-                    if d is None:
-                        d = hoje
-                    ctx_calc[f'd{idx}c'] = d
-                    ctx_calc[f'd{idx}b'] = d
-                    ctx_calc[f'd{idx}c_erro_data'] = erro
-                    ctx_calc[f'ar_d{idx}c'] = (d.isoweekday() in (6, 7)) or (d in feriados)
-
-                # Helper para ler Efetivo/Reserva (colunas customizadas por folha)
-                def read_ef_res(ws, ef_col, res_col, prefix):
+                    # Datas A2..A11 (10 linhas) a partir de "Oficial Sup Assistência"
                     for idx, row in enumerate(range(2, 12), start=1):
-                        ctx_calc[f'd{idx}e_{prefix}'] = ws[f'{ef_col}{row}'].value
-                        ctx_calc[f'd{idx}r_{prefix}'] = ws[f'{res_col}{row}'].value
+                        raw = ws_of_sup_ass[f'A{row}'].value
+                        d, erro = norm_date(raw)
+                        if d is None:
+                            d = hoje
+                        ctx_calc[f'd{idx}c'] = d
+                        ctx_calc[f'd{idx}b'] = d
+                        ctx_calc[f'd{idx}c_erro_data'] = erro
+                        ctx_calc[f'ar_d{idx}c'] = (d.isoweekday() in (6, 7)) or (d in feriados)
 
-                # Blocos
-                read_ef_res(ws_of_sup_ass, 'B', 'F', 'of_sup_ass')
-                read_ef_res(ws_grad_dia, 'B', 'F', 'grad_dia')
-                read_ef_res(ws_of_dia, 'B', 'F', 'of_dia')
-                read_ef_res(ws_cmdt_guarda_sarg_dia, 'B', 'F', 'cmdt_guarda_sarg_dia')
-                read_ef_res(ws_cmdt_guarda, 'B', 'F', 'cmdt_guarda')
-                read_ef_res(ws_sarg_dia, 'B', 'F', 'sarg_dia')
-                read_ef_res(ws_pl_guarda, 'B', 'F', 'pl_guarda')
-                read_ef_res(ws_cond_dia, 'B', 'F', 'cond_dia')
+                    # Helper para ler Efetivo/Reserva (colunas customizadas por folha)
+                    def read_ef_res(ws, ef_col, res_col, prefix):
+                        for idx, row in enumerate(range(2, 12), start=1):
+                            ctx_calc[f'd{idx}e_{prefix}'] = ws[f'{ef_col}{row}'].value
+                            ctx_calc[f'd{idx}r_{prefix}'] = ws[f'{res_col}{row}'].value
 
-                # Estes dois têm colunas B/C (efetivo/reserva) no teu código
-                read_ef_res(ws_socor_dia, 'B', 'C', 'socor_dia')
-                read_ef_res(ws_quart_amg, 'B', 'C', 'quart_amg')
+                    # Blocos
+                    read_ef_res(ws_of_sup_ass, 'B', 'F', 'of_sup_ass')
+                    read_ef_res(ws_grad_dia, 'B', 'F', 'grad_dia')
+                    read_ef_res(ws_of_dia, 'B', 'F', 'of_dia')
+                    read_ef_res(ws_cmdt_guarda_sarg_dia, 'B', 'F', 'cmdt_guarda_sarg_dia')
+                    read_ef_res(ws_cmdt_guarda, 'B', 'F', 'cmdt_guarda')
+                    read_ef_res(ws_sarg_dia, 'B', 'F', 'sarg_dia')
+                    read_ef_res(ws_pl_guarda, 'B', 'F', 'pl_guarda')
+                    read_ef_res(ws_cond_dia, 'B', 'F', 'cond_dia')
 
-            # se faltar alguma folha => mantemos defaults
+                    # Estes dois têm colunas B/C (efetivo/reserva) no teu código
+                    read_ef_res(ws_socor_dia, 'B', 'C', 'socor_dia')
+                    read_ef_res(ws_quart_amg, 'B', 'C', 'quart_amg')
+
+                # se faltar alguma folha => mantemos defaults
         except Exception:
             # qualquer erro ao abrir/ler mantém defaults
             ctx_calc = _defaults()
@@ -630,55 +632,56 @@ def administracao_servicos_editar(request, pk=None):
 
     if os.path.exists(path):
         try:
-            wb = load_workbook(path, data_only=True)
-            required = {
-                'Oficial Sup Assistência', 'Graduado de Dia', 'Oficial de Dia', 'Cmdt Guarda_Sarg Dia',
-                'Comandante da Guarda', 'Sargento de Dia', 'Plantão da Guarda', 'Condutor de Dia',
-                'Socorrista de Dia', 'Quarteleiro AMG',
-            }
-            if required.issubset(set(wb.sheetnames)):
-                ctx_calc['erro_sheetnames'] = 0
+            # Apenas os valores das celulas sao usados; ignorar desenhos do Excel.
+            with closing(load_workbook(path, data_only=True, read_only=True)) as wb:
+                required = {
+                    'Oficial Sup Assistência', 'Graduado de Dia', 'Oficial de Dia', 'Cmdt Guarda_Sarg Dia',
+                    'Comandante da Guarda', 'Sargento de Dia', 'Plantão da Guarda', 'Condutor de Dia',
+                    'Socorrista de Dia', 'Quarteleiro AMG',
+                }
+                if required.issubset(set(wb.sheetnames)):
+                    ctx_calc['erro_sheetnames'] = 0
 
-                ws_of_sup_ass = wb['Oficial Sup Assistência']
-                ws_grad_dia = wb['Graduado de Dia']
-                ws_of_dia = wb['Oficial de Dia']
-                ws_cmdt_guarda_sarg_dia = wb['Cmdt Guarda_Sarg Dia']
-                ws_cmdt_guarda = wb['Comandante da Guarda']
-                ws_sarg_dia = wb['Sargento de Dia']
-                ws_pl_guarda = wb['Plantão da Guarda']
-                ws_cond_dia = wb['Condutor de Dia']
-                ws_socor_dia = wb['Socorrista de Dia']
-                ws_quart_amg = wb['Quarteleiro AMG']
+                    ws_of_sup_ass = wb['Oficial Sup Assistência']
+                    ws_grad_dia = wb['Graduado de Dia']
+                    ws_of_dia = wb['Oficial de Dia']
+                    ws_cmdt_guarda_sarg_dia = wb['Cmdt Guarda_Sarg Dia']
+                    ws_cmdt_guarda = wb['Comandante da Guarda']
+                    ws_sarg_dia = wb['Sargento de Dia']
+                    ws_pl_guarda = wb['Plantão da Guarda']
+                    ws_cond_dia = wb['Condutor de Dia']
+                    ws_socor_dia = wb['Socorrista de Dia']
+                    ws_quart_amg = wb['Quarteleiro AMG']
 
-                # Datas A2..A11
-                for idx, row in enumerate(range(2, 12), start=1):
-                    raw = ws_of_sup_ass[f'A{row}'].value
-                    d, erro = norm_date(raw)
-                    if d is None:
-                        d = hoje
-                    ctx_calc[f'd{idx}c'] = d
-                    ctx_calc[f'd{idx}b'] = d
-                    ctx_calc[f'd{idx}c_erro_data'] = erro
-                    ctx_calc[f'ar_d{idx}c'] = (d.isoweekday() in (6, 7)) or (d in feriados)
-
-                # leitor de Efetivo/Reserva
-                def read_ef_res(ws, ef_col, res_col, prefix):
+                    # Datas A2..A11
                     for idx, row in enumerate(range(2, 12), start=1):
-                        ctx_calc[f'd{idx}e_{prefix}'] = ws[f'{ef_col}{row}'].value
-                        ctx_calc[f'd{idx}r_{prefix}'] = ws[f'{res_col}{row}'].value
+                        raw = ws_of_sup_ass[f'A{row}'].value
+                        d, erro = norm_date(raw)
+                        if d is None:
+                            d = hoje
+                        ctx_calc[f'd{idx}c'] = d
+                        ctx_calc[f'd{idx}b'] = d
+                        ctx_calc[f'd{idx}c_erro_data'] = erro
+                        ctx_calc[f'ar_d{idx}c'] = (d.isoweekday() in (6, 7)) or (d in feriados)
 
-                read_ef_res(ws_of_sup_ass, 'B', 'F', 'of_sup_ass')
-                read_ef_res(ws_grad_dia, 'B', 'F', 'grad_dia')
-                read_ef_res(ws_of_dia, 'B', 'F', 'of_dia')
-                read_ef_res(ws_cmdt_guarda_sarg_dia, 'B', 'F', 'cmdt_guarda_sarg_dia')
-                read_ef_res(ws_cmdt_guarda, 'B', 'F', 'cmdt_guarda')
-                read_ef_res(ws_sarg_dia, 'B', 'F', 'sarg_dia')
-                read_ef_res(ws_pl_guarda, 'B', 'F', 'pl_guarda')
-                read_ef_res(ws_cond_dia, 'B', 'F', 'cond_dia')
-                read_ef_res(ws_socor_dia, 'B', 'C', 'socor_dia')
-                read_ef_res(ws_quart_amg, 'B', 'C', 'quart_amg')
+                    # leitor de Efetivo/Reserva
+                    def read_ef_res(ws, ef_col, res_col, prefix):
+                        for idx, row in enumerate(range(2, 12), start=1):
+                            ctx_calc[f'd{idx}e_{prefix}'] = ws[f'{ef_col}{row}'].value
+                            ctx_calc[f'd{idx}r_{prefix}'] = ws[f'{res_col}{row}'].value
 
-            # se faltarem folhas: mantém defaults
+                    read_ef_res(ws_of_sup_ass, 'B', 'F', 'of_sup_ass')
+                    read_ef_res(ws_grad_dia, 'B', 'F', 'grad_dia')
+                    read_ef_res(ws_of_dia, 'B', 'F', 'of_dia')
+                    read_ef_res(ws_cmdt_guarda_sarg_dia, 'B', 'F', 'cmdt_guarda_sarg_dia')
+                    read_ef_res(ws_cmdt_guarda, 'B', 'F', 'cmdt_guarda')
+                    read_ef_res(ws_sarg_dia, 'B', 'F', 'sarg_dia')
+                    read_ef_res(ws_pl_guarda, 'B', 'F', 'pl_guarda')
+                    read_ef_res(ws_cond_dia, 'B', 'F', 'cond_dia')
+                    read_ef_res(ws_socor_dia, 'B', 'C', 'socor_dia')
+                    read_ef_res(ws_quart_amg, 'B', 'C', 'quart_amg')
+
+                # se faltarem folhas: mantém defaults
         except Exception:
             ctx_calc = _defaults()
 

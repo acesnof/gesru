@@ -73,6 +73,7 @@ class GravarFormandosTests(TestCase):
 
     def dados(self, nim='01234567'):
         return dict(nim=nim, nome='ANA MARIA SOUSA', apelido_em_uso='SOUSA', genero=self.genero.pk,
+                    ramo='Exército',
                     situacao_geral=self.geral.pk, situacao_atual=self.atual.pk,
                     posto_categoria_civil=self.posto.pk, forma_prestacao_servico=self.forma.pk,
                     unidade_estabelecimento_orgao=self.unidade.pk, data_colocacao_subunidade='2026-11-09')
@@ -81,6 +82,100 @@ class GravarFormandosTests(TestCase):
         form = service.FormandoImportacaoForm(self.dados())
         self.assertTrue(form.is_valid(), form.errors)
         return form
+
+    def test_ramo_default_validacao_e_rotulos_dos_postos(self):
+        self.posto.equiv_marinha_abreviatura = '2MAR'
+        self.posto.save()
+        form = service.FormandoImportacaoForm()
+        self.assertEqual(form['ramo'].value(), 'Exército')
+        for ramo, label in (('Exército', 'Sold'), ('Marinha', '2MAR'), ('Força Aérea', 'Sold')):
+            with self.subTest(ramo=ramo):
+                form = service.FormandoImportacaoForm({**self.dados(), 'ramo': ramo})
+                self.assertTrue(form.is_valid(), form.errors)
+                self.assertEqual(form.fields['posto_categoria_civil'].label_from_instance(self.posto), label)
+        for ramo in ('', 'Outro'):
+            form = service.FormandoImportacaoForm({**self.dados(), 'ramo': ramo})
+            self.assertFalse(form.is_valid())
+            self.assertIn('ramo', form.errors)
+
+    def test_grava_e_atualiza_ramo_preservando_posto_e_categorias(self):
+        self.posto.equiv_marinha_abreviatura = '2MAR'
+        self.posto.save()
+        form = service.FormandoImportacaoForm({**self.dados(), 'ramo': 'Marinha'})
+        self.assertTrue(form.is_valid(), form.errors)
+        user = service.guardar_formando(form)
+        self.assertEqual(user.pessoa_vinculada_identificacao.ramo, 'Marinha')
+        self.assertEqual(service.dados_existentes(user)['ramo'], 'Marinha')
+        form = service.FormandoImportacaoForm(self.dados(), existente=True)
+        self.assertTrue(form.is_valid(), form.errors)
+        user = service.guardar_formando(form, user.pk)
+        ident = user.pessoa_vinculada_identificacao
+        self.assertEqual(ident.ramo, 'Exército')
+        self.assertEqual(ident.posto_categoria_civil_id, self.posto.pk)
+        self.assertEqual(ident.categoria_militar_id, self.categoria.pk)
+        self.assertEqual(ident.subcategoria_militar_id, self.subcategoria.pk)
+
+    def test_marinha_rejeita_posto_sem_equivalencia(self):
+        for abreviatura in (None, '', '   '):
+            self.posto.equiv_marinha_abreviatura = abreviatura
+            self.posto.save()
+            form = service.FormandoImportacaoForm({**self.dados(), 'ramo': 'Marinha'})
+            self.assertFalse(form.is_valid())
+            self.assertIn('posto_categoria_civil', form.errors)
+            self.assertEqual(form.fields['posto_categoria_civil'].label_from_instance(self.posto), '')
+        form = service.FormandoImportacaoForm(self.dados())
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_marinha_permite_qp_sem_associacao_ao_posto(self):
+        self.posto.equiv_marinha_abreviatura = '2MAR'
+        self.posto.save()
+        qp = service.FormasPrestacaoServico.objects.create(abreviatura='QP')
+        data = {**self.dados(), 'ramo': 'Marinha', 'forma_prestacao_servico': qp.pk}
+        form = service.FormandoImportacaoForm(data)
+        self.assertTrue(form.is_valid(), form.errors)
+        user = service.guardar_formando(form)
+        self.assertEqual(user.pessoa_vinculada_identificacao.forma_prestacao_servico_id, qp.pk)
+        self.assertEqual(user.pessoa_vinculada_identificacao.posto_categoria_civil_id, self.posto.pk)
+        self.client.force_login(self.admin)
+        url = reverse('em_secform_formandos_adicionar')
+        response = self.client.post(url, {**data, 'acao': 'guardar', 'user_id': user.pk})
+        self.assertEqual(response.status_code, 200, response.content)
+        for ramo in ('Exército', 'Força Aérea'):
+            form = service.FormandoImportacaoForm({**data, 'ramo': ramo}, existente=True)
+            self.assertFalse(form.is_valid())
+            self.assertIn('forma_prestacao_servico', form.errors)
+
+    def test_marinha_continua_a_exigir_regime_existente(self):
+        self.posto.equiv_marinha_abreviatura = '2MAR'
+        self.posto.save()
+        for regime in ('', '999999'):
+            form = service.FormandoImportacaoForm({**self.dados(), 'ramo': 'Marinha', 'forma_prestacao_servico': regime})
+            self.assertFalse(form.is_valid())
+            self.assertIn('forma_prestacao_servico', form.errors)
+
+    def test_lista_mista_preserva_ramos_e_rotulos_sem_contaminar_cache(self):
+        from bs4 import BeautifulSoup
+        self.posto.equiv_marinha_abreviatura = '2MAR'
+        self.posto.save()
+        form = service.FormandoImportacaoForm({**self.dados(), 'ramo': 'Marinha'})
+        self.assertTrue(form.is_valid(), form.errors)
+        user = service.guardar_formando(form)
+        self.client.force_login(self.admin)
+        url = reverse('em_secform_formandos_adicionar')
+        response = self.client.post(url, {'acao': 'analisar', 'texto':
+            'SOLD RC NIM 01234567, ANA SOUSA\nSOLD RC NIM 02345678, NOVO FORMANDO'})
+        self.assertEqual(response.status_code, 200)
+        rows = BeautifulSoup(response.json()['registos'], 'html.parser').select('tr')
+        self.assertEqual(rows[0].select_one('[name="ramo"] option[selected]')['value'], 'Marinha')
+        self.assertEqual(rows[0].select_one('[name="posto_categoria_civil"] option[selected]').text, '2MAR')
+        self.assertEqual(rows[1].select_one('[name="ramo"] option[selected]')['value'], 'Exército')
+        self.assertEqual(rows[1].select_one('[name="posto_categoria_civil"] option[selected]').text, 'Sold')
+        ativo = service.SituacoesAtuais.objects.create(situacao_atual='Ativo')
+        service.PessoaVinculadaIdentificacao.objects.filter(user=user).update(situacao_atual=ativo)
+        response = self.client.post(url, {'acao': 'analisar', 'texto': 'SOLD RC NIM 01234567, ANA SOUSA'})
+        row = BeautifulSoup(response.json()['registos'], 'html.parser').select_one('tr')
+        self.assertTrue(row.select_one('[name="ramo"]').has_attr('disabled'))
+        self.assertEqual(row.select_one('[name="posto_categoria_civil"] option[selected]').text, '2MAR')
 
     def test_grava_tres_modelos_e_defaults(self):
         user = service.guardar_formando(self.form())

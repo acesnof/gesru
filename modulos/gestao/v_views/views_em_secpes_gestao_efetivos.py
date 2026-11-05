@@ -171,7 +171,7 @@ def _get_pessoas_previsao_efetivo(
         foto_obj = getattr(user, "pessoa_vinculada_foto", None)
 
         posto_obj = getattr(identificacao, "posto_categoria_civil", None)
-        posto_abrev = getattr(posto_obj, "abreviatura", "") or ""
+        posto_abrev = getattr(identificacao, "posto_abreviatura", "") or ""
         posto_ordem = getattr(posto_obj, "ordem", None)
 
         fps_obj = getattr(identificacao, "forma_prestacao_servico", None)

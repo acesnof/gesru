@@ -135,6 +135,7 @@ class PessoaVinculadaIdentificacaoForm(forms.ModelForm):
         model = PessoaVinculadaIdentificacao
         fields = [
             'user',
+            'ramo',
             'situacao_geral',
             'situacao_atual',
             'data_inicio_situacao',

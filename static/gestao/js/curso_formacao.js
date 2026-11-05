@@ -21,6 +21,9 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     function dirty(row, refresh = true) {
         row.dataset.dirty = '1'; row.querySelector('.cf-estado').textContent = 'Por guardar';
+        body.querySelectorAll('.cf-melhor-certificado').forEach(link => { link.hidden = true; link.removeAttribute('href'); });
+        const link = row.querySelector('.cf-certificado');
+        if (link) { link.removeAttribute('href'); link.classList.add('disabled'); link.setAttribute('aria-disabled', 'true'); link.title = 'Guarde as alterações antes de abrir o certificado.'; }
         if (refresh) counts();
     }
     function filter() {
@@ -95,7 +98,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 'Content-Type': 'application/json', 'X-CSRFToken': document.querySelector('#cf-csrf [name=csrfmiddlewaretoken]').value,
                 'X-Requested-With': 'XMLHttpRequest'
             }, body: JSON.stringify(payload)});
-            selected.forEach(row => { delete row.dataset.dirty; row.querySelector('.cf-estado').textContent = 'Guardado'; });
+            selected.forEach(row => {
+                delete row.dataset.dirty; row.querySelector('.cf-estado').textContent = 'Guardado';
+                const state = result.certificados?.[row.dataset.id], link = row.querySelector('.cf-certificado');
+                if (state && link) {
+                    link.dataset.url = state.url;
+                    if (state.url) link.href = state.url; else link.removeAttribute('href');
+                    link.classList.toggle('disabled', !state.url); link.setAttribute('aria-disabled', String(!state.url));
+                    link.title = state.erro || 'Abrir certificado';
+                }
+            });
+            const unsaved = !!body.querySelector('[data-dirty]');
+            rows().forEach(row => {
+                const link = row.querySelector('.cf-melhor-certificado'), url = result.certificados?.[row.dataset.id]?.melhor_url;
+                if (!link) return;
+                link.hidden = unsaved || !url;
+                if (!unsaved && url) link.href = url; else link.removeAttribute('href');
+            });
             message(result.message);
         } catch (error) {
             if (error.errors) {

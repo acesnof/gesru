@@ -314,7 +314,7 @@ def _qop_dados_pessoa(funcao_organica):
         "nim": _qop_safe_attr(pessoa, "user.username"),
         "posto": _qop_safe_attr(
             pessoa,
-            "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura"
+            "user.pessoa_vinculada_identificacao.posto_abreviatura"
         ),
         "arma_servico": _qop_safe_attr(
             pessoa,

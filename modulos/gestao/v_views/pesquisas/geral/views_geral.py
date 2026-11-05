@@ -332,7 +332,7 @@ def _campo_ativo(request, param, default=False):
 def _get_attr(obj, caminho, default=""):
     """
     Acesso seguro a objetos relacionados:
-    _get_attr(pessoa, "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura")
+    _get_attr(pessoa, "user.pessoa_vinculada_identificacao.posto_abreviatura")
     """
     try:
         atual = obj
@@ -544,7 +544,7 @@ def _valor_coluna(pessoa, codigo):
         return _txt(_get_attr(pessoa, "user.username"))
 
     if codigo == "posto":
-        return _txt(_get_attr(pessoa, "user.pessoa_vinculada_identificacao.posto_categoria_civil.abreviatura"))
+        return _txt(_get_attr(pessoa, "user.pessoa_vinculada_identificacao.posto_abreviatura"))
 
     if codigo == "nome":
         return _txt(_get_attr(pessoa, "nome"))

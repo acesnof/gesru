@@ -171,14 +171,24 @@ def identificacao_ativa(identificacao):
     return normalizar(getattr(situacao, 'situacao_atual', '')) == 'ativo'
 
 
+class PostoRamoChoiceField(forms.ModelChoiceField):
+    ramo = 'Exército'
+
+    def label_from_instance(self, obj):
+        if self.ramo == 'Marinha':
+            return (obj.equiv_marinha_abreviatura or '').strip()
+        return obj.designacao_para_ramo(self.ramo)
+
+
 class FormandoImportacaoForm(forms.Form):
     nim = forms.RegexField(r'^\d{8}$', label='NIM', max_length=8, min_length=8)
     nome = forms.CharField(label='Nome completo', max_length=200)
     apelido_em_uso = forms.CharField(label='Apelido em uso', max_length=20)
     genero = forms.ModelChoiceField(Generos.objects.all(), label='Género')
+    ramo = forms.ChoiceField(choices=PessoaVinculadaIdentificacao.RAMO_CHOICES, initial='Exército', label='Ramo')
     situacao_geral = forms.ModelChoiceField(SituacoesGerais.objects.all(), label='Situação geral')
     situacao_atual = forms.ModelChoiceField(SituacoesAtuais.objects.all(), label='Situação atual')
-    posto_categoria_civil = forms.ModelChoiceField(PostosCategoriasCivis.objects.all(), label='Posto')
+    posto_categoria_civil = PostoRamoChoiceField(PostosCategoriasCivis.objects.all(), label='Posto')
     forma_prestacao_servico = forms.ModelChoiceField(FormasPrestacaoServico.objects.all(), label='Regime')
     data_colocacao_subunidade = forms.DateField(label='Data de apresentação na subunidade', input_formats=['%Y-%m-%d'], widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'}))
     unidade_estabelecimento_orgao = forms.ModelChoiceField(UnidadesEstabelecimentosOrgaos.objects.all(), label='U/E/O')
@@ -187,6 +197,9 @@ class FormandoImportacaoForm(forms.Form):
         kwargs.setdefault('auto_id', False)
         super().__init__(*args, **kwargs)
         self.existente = existente
+        self.fields['posto_categoria_civil'].ramo = (
+            self.data.get('ramo', 'Exército') if self.is_bound else self.initial.get('ramo', 'Exército')
+        )
         for field in self.fields.values():
             field.widget.attrs['class'] = 'form-control form-control-sm'
         for name in ('nome', 'apelido_em_uso'):
@@ -203,9 +216,11 @@ class FormandoImportacaoForm(forms.Form):
             if data.get(name):
                 data[name] = data[name].upper()
         posto, forma = data.get('posto_categoria_civil'), data.get('forma_prestacao_servico')
+        if posto and data.get('ramo') == 'Marinha' and not (posto.equiv_marinha_abreviatura or '').strip():
+            self.add_error('posto_categoria_civil', 'Este posto não tem equivalência da Marinha configurada. Escolha um posto da Marinha disponível.')
         if posto and posto.situacao_geral_id != getattr(data.get('situacao_geral'), 'pk', None):
             self.add_error('posto_categoria_civil', 'O posto não pertence à situação geral escolhida.')
-        if posto and forma and not forma.postos_categorias_civis.filter(pk=posto.pk).exists():
+        if posto and forma and data.get('ramo') != 'Marinha' and not forma.postos_categorias_civis.filter(pk=posto.pk).exists():
             self.add_error('forma_prestacao_servico', 'O regime não é válido para este posto.')
         if not self.existente:
             atual = data.get('situacao_atual')
@@ -228,6 +243,7 @@ def dados_existentes(user):
     dados = {'nim': user.username, 'nome': (pessoa.nome or '').upper() if pessoa else '',
              'apelido_em_uso': (pessoa.apelido_em_uso or '').upper() if pessoa else '',
              'genero': pessoa.genero_id if pessoa else ''}
+    dados['ramo'] = getattr(identificacao, 'ramo', 'Exército')
     for campo in ('situacao_geral', 'situacao_atual', 'posto_categoria_civil', 'forma_prestacao_servico'):
         dados[campo] = getattr(identificacao, campo + '_id', None)
     for campo in ('subunidade', 'unidade_estabelecimento_orgao'):
@@ -261,6 +277,7 @@ def guardar_formando(form, user_id=None):
         setattr(pessoa, campo, data[campo])
     if not user_id:
         pessoa.acesso_a_aplicacao, pessoa.conta_administrativa = True, False
+    identificacao.ramo = data['ramo']
     for campo in ('situacao_geral', 'situacao_atual', 'posto_categoria_civil', 'forma_prestacao_servico'):
         setattr(identificacao, campo, data[campo])
     posto = data['posto_categoria_civil']
