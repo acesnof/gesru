@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function counts() {
         document.getElementById('cf-pendentes').textContent = rows().filter(row => row.dataset.dirty).length;
         batch.disabled = busy || !body.children.length;
+        document.getElementById('cf-cancelar').disabled = busy || !body.children.length;
         course.disabled = busy;
         root.querySelectorAll('.cf-massa').forEach(el => el.disabled = busy || !body.children.length);
         body.querySelectorAll('input,select,button').forEach(el => el.disabled = busy);
@@ -39,11 +40,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!response.ok || !data.ok) throw data;
         return data;
     }
-    const loadCourse = async () => {
+    const loadCourse = async (_event, discard = false) => {
         if (busy) return;
         const selection = course.value;
-        if (selection === current) return;
-        if (body.querySelector('[data-dirty]') && !window.confirm('Existem alterações por guardar. Pretende mudar de curso e descartá-las?')) {
+        if (selection === current && !discard) return;
+        if (!discard && body.querySelector('[data-dirty]') && !window.confirm('Existem alterações por guardar. Pretende mudar de curso e descartá-las?')) {
             course.value = current;
             if ($ && $.fn.select2) $(course).trigger('change.select2');
             return;
@@ -54,6 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('cf-vazio').hidden = false;
             message(''); counts(); return;
         }
+        const search = discard ? document.getElementById('cf-pesquisa').value : '';
         busy = true; counts(); message('A carregar formandos…');
         try {
             const url = new URL(root.dataset.url, window.location.href);
@@ -64,8 +66,12 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('cf-total').textContent = result.total;
             document.getElementById('cf-resultados').hidden = false;
             document.getElementById('cf-vazio').hidden = true;
-            document.getElementById('cf-pesquisa').value = '';
-            message(result.total ? '' : 'Este curso ainda não tem formandos associados.');
+            document.getElementById('cf-pesquisa').value = search;
+            filter();
+            root.querySelectorAll('.cf-massa').forEach(control => control.value = '');
+            guideRow = null; guide.reset();
+            document.getElementById('cf-guia-erros').textContent = '';
+            message(discard ? 'Alterações não guardadas canceladas.' : result.total ? '' : 'Este curso ainda não tem formandos associados.');
         } catch (error) {
             course.value = current;
             if ($ && $.fn.select2) $(course).trigger('change.select2');
@@ -164,6 +170,7 @@ document.addEventListener('DOMContentLoaded', () => {
         control.value = ''; message('Alteração aplicada a toda a lista. Grave para confirmar.');
     }));
     batch.addEventListener('click', () => save(rows()));
+    document.getElementById('cf-cancelar').addEventListener('click', () => loadCourse(null, true));
     document.getElementById('cf-pesquisa').addEventListener('input', filter);
     if ($) $(course).on('change', loadCourse);
     else course.addEventListener('change', loadCourse);

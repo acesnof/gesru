@@ -2,6 +2,7 @@
 import csv
 import re
 import unicodedata
+from decimal import Decimal
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -278,6 +279,7 @@ def guardar_formando(form, user_id=None):
     if not user_id:
         pessoa.acesso_a_aplicacao, pessoa.conta_administrativa = True, False
     identificacao.ramo = data['ramo']
+    identificacao.codigo_antiguidade_relativa = Decimal('999.000')
     for campo in ('situacao_geral', 'situacao_atual', 'posto_categoria_civil', 'forma_prestacao_servico'):
         setattr(identificacao, campo, data[campo])
     posto = data['posto_categoria_civil']

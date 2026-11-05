@@ -1,4 +1,5 @@
 import io
+from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -179,6 +180,7 @@ class GravarFormandosTests(TestCase):
 
     def test_grava_tres_modelos_e_defaults(self):
         user = service.guardar_formando(self.form())
+        self.assertEqual(user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa, Decimal('999.000'))
         self.assertFalse(user.has_usable_password())
         self.assertTrue(user.pessoa_vinculada.acesso_a_aplicacao)
         self.assertFalse(user.pessoa_vinculada.conta_administrativa)
@@ -186,6 +188,31 @@ class GravarFormandosTests(TestCase):
         self.assertEqual(user.pessoa_vinculada_identificacao.subcategoria_militar_id, self.subcategoria.pk)
         colocacao = user.pessoa_vinculada_colocacao
         self.assertEqual(colocacao.data_colocacao_subunidade, colocacao.data_colocacao_unidade_estabelecimento_orgao)
+
+    def test_atualizacao_fixa_antiguidade_no_servidor(self):
+        user = service.guardar_formando(self.form())
+        service.PessoaVinculadaIdentificacao.objects.filter(user=user).update(codigo_antiguidade_relativa=Decimal('12.345'))
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse('em_secform_formandos_adicionar'), {
+            **self.dados(), 'acao': 'guardar', 'user_id': user.pk, 'codigo_antiguidade_relativa': '1.000',
+        })
+        self.assertEqual(response.status_code, 200, response.content)
+        user.refresh_from_db()
+        self.assertEqual(user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa, Decimal('999.000'))
+        self.assertNotIn('codigo_antiguidade_relativa', response.json()['html'])
+
+    def test_ativo_preserva_antiguidade_ao_tentar_atualizar(self):
+        user = service.guardar_formando(self.form())
+        ativo = service.SituacoesAtuais.objects.create(situacao_atual='Ativo')
+        service.PessoaVinculadaIdentificacao.objects.filter(user=user).update(
+            situacao_atual=ativo, codigo_antiguidade_relativa=Decimal('12.345'))
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse('em_secform_formandos_adicionar'), {
+            **self.dados(), 'acao': 'guardar', 'user_id': user.pk,
+        })
+        self.assertEqual(response.status_code, 403)
+        user.refresh_from_db()
+        self.assertEqual(user.pessoa_vinculada_identificacao.codigo_antiguidade_relativa, Decimal('12.345'))
 
     def test_nome_e_apelido_gravados_em_maiusculas(self):
         form = service.FormandoImportacaoForm({**self.dados(), 'nome': 'Ana Maria Sousa', 'apelido_em_uso': 'Sousa'})

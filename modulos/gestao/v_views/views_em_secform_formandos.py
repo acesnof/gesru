@@ -238,3 +238,44 @@ def em_secform_formandos_curso_formacao(request):
     return render(request, 'gestao/em/secform/formandos/curso_formacao/index.html', {
         'cursos': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in cursos], 'campos': InscricaoCursoForm(),
     })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@require_http_methods(['GET', 'POST'])
+def em_secform_formandos_perfis(request):
+    from modulos.gestao.services.perfis_formandos import linhas_perfis, atualizar_perfil, atualizar_perfis
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+            if isinstance(data, dict) and 'linhas' in data:
+                if not str(data.get('curso', '')).isdecimal():
+                    raise ValidationError('Escolha um curso válido.')
+                ids, erros = atualizar_perfis(data['curso'], data['linhas'])
+                if erros:
+                    return JsonResponse({'ok': False, 'errors': erros, 'message': 'Corrija os campos assinalados. Nenhum perfil foi alterado.'}, status=400)
+                return JsonResponse({'ok': True, 'ids': ids, 'message': f'{len(ids)} perfil(is) atualizado(s).'})
+            if not isinstance(data, dict) or not str(data.get('curso', '')).isdecimal() or not str(data.get('inscricao', '')).isdecimal() or not isinstance(data.get('dados'), dict):
+                raise ValidationError('Escolha um curso e um formando válidos.')
+            perfil, erros = atualizar_perfil(data['curso'], data['inscricao'], data['dados'])
+            if erros:
+                return JsonResponse({'ok': False, 'errors': erros, 'message': 'Corrija os campos assinalados.'}, status=400)
+            return JsonResponse({'ok': True, 'id': perfil.pk, 'message': 'Perfil do formando atualizado.'})
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse({'ok': False, 'message': 'Pedido inválido.'}, status=400)
+        except ValidationError as exc:
+            return JsonResponse({'ok': False, 'message': ' '.join(exc.messages)}, status=400)
+        except IntegrityError:
+            return JsonResponse({'ok': False, 'message': 'Não foi possível atualizar o perfil. Atualize a lista e tente novamente.'}, status=409)
+    if request.GET.get('formato') == 'json':
+        curso_id = request.GET.get('curso', '')
+        if not curso_id.isdecimal():
+            return JsonResponse({'ok': False, 'message': 'Escolha um curso válido.'}, status=400)
+        curso = get_object_or_404(FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa'), pk=curso_id)
+        linhas = linhas_perfis(curso.pk)
+        html = render_to_string('gestao/em/secform/formandos/perfis/_linhas.html', {'linhas': linhas}, request=request)
+        return JsonResponse({'ok': True, 'html': html, 'total': len(linhas), 'titulo': _titulo_curso(curso)})
+    cursos = FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa').order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')
+    return render(request, 'gestao/em/secform/formandos/perfis/index.html', {
+        'cursos': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in cursos],
+    })
