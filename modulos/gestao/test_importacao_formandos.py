@@ -15,6 +15,17 @@ from modulos.gestao.services import importacao_formandos as service
 
 
 class LeituraFormandosTests(SimpleTestCase):
+    def test_pdf_sem_dependencia_devolve_mensagem_em_vez_de_erro_500(self):
+        import builtins
+        importar = builtins.__import__
+        def sem_pypdf(name, *args, **kwargs):
+            if name == 'pypdf':
+                raise ModuleNotFoundError("No module named 'pypdf'")
+            return importar(name, *args, **kwargs)
+        with patch('builtins.__import__', side_effect=sem_pypdf):
+            with self.assertRaisesMessage(service.ValidationError, 'instalar a dependência pypdf'):
+                service.ler_fonte(SimpleUploadedFile('nota.pdf', b'%PDF-1.4'))
+
     def setUp(self):
         self.postos = [SimpleNamespace(pk=1, abreviatura='Sold', extenso='Soldado', situacao_geral_id=1)]
         self.formas = [SimpleNamespace(pk=2, abreviatura='RC', extenso='Regime de Contrato')]

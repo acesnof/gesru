@@ -43,7 +43,10 @@ def ler_fonte(ficheiro=None, texto=''):
             raise ValidationError('O ficheiro excede o limite de 10 MB.')
         extensao = Path(ficheiro.name).suffix.lower()
         if extensao == '.pdf':
-            from pypdf import PdfReader
+            try:
+                from pypdf import PdfReader
+            except ImportError as exc:
+                raise ValidationError('A leitura de PDF não está disponível neste servidor. É necessário instalar a dependência pypdf no ambiente da aplicação.') from exc
             try:
                 reader = PdfReader(ficheiro)
                 if len(reader.pages) > 40:
