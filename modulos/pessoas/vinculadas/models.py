@@ -90,7 +90,7 @@ class PessoaVinculada(models.Model):
     def nim_posto_nome_apelido_em_uso(self):
         if self.nome and self.apelido_em_uso and self.user.pessoa_vinculada_identificacao.posto_categoria_civil:
             n = self.nome.split()
-            return '{} {}{} {}'.format(self.user.username, self.user.pessoa_vinculada_identificacao.posto_abreviatura, n[0], self.apelido_em_uso)
+            return '{} {} {} {}'.format(self.user.username, self.user.pessoa_vinculada_identificacao.posto_abreviatura, n[0], self.apelido_em_uso)
         else:
             return '{}'.format(self.nome)
 

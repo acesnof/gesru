@@ -81,7 +81,7 @@ def em_secpes_administracao_dados_aplicacao_cursos(request):
         'descricao': config.descricao, 'icone': config.icone, 'cor': config.cor,
         'total': config.model.objects.count(),
     } for config in CATALOGOS.values() if config.grupo != 'Geral']
-    return render(request, 'gestao/em/secpes/pessoal/administracao/dados_aplicacao/cursos.html', {
+    return render(request, 'gestao/em/secpes/pessoal/administracao/dados_aplicacao/index.html', {
         'catalogos_administracao': catalogos,
     })
 
