@@ -43,6 +43,17 @@
                     {% for bloco in secao.blocos %}
                         <div class="data-block">
                             <h3>{{ forloop.parentloop.counter }}.{{ forloop.counter }} {{ bloco.titulo }}</h3>
+                            {% if bloco.tabela %}
+                                <table class="data-table qop-table" aria-label="{{ bloco.titulo }}">
+                                    <colgroup><col style="width:16%"><col style="width:36%"><col style="width:7%"><col style="width:21%"><col style="width:20%"></colgroup>
+                                    <thead><tr>{% for coluna in bloco.colunas %}<th scope="col">{{ coluna }}</th>{% endfor %}</tr></thead>
+                                    <tbody>
+                                        {% for registo in bloco.registos %}
+                                            <tr>{% for celula in registo.celulas %}<td>{{ celula|linebreaksbr }}</td>{% endfor %}</tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            {% else %}
                             {% for registo in bloco.registos %}
                                 {% if registo.titulo %}<h4 class="record-title">{{ registo.titulo }}</h4>{% elif bloco.registos|length > 1 %}<h4 class="record-title">Registo {{ forloop.counter }}</h4>{% endif %}
                                 <table class="data-table" aria-label="{{ bloco.titulo }}{% if bloco.registos|length > 1 %} · Registo {{ forloop.counter }}{% endif %}">
@@ -61,23 +72,12 @@
                             {% empty %}
                                 <p class="empty">Sem informação registada.</p>
                             {% endfor %}
+                            {% endif %}
                         </div>
                     {% endfor %}
                 </section>
             {% endfor %}
-            <footer class="document-footer">
-                <div>Impresso/emitido em <time data-ficha-data>{{ emitido_em|date:'d/m/Y H:i' }}</time> · Por {{ exportador }}</div>
-                <div>Ficha Individual · {{ pessoa.user.username }}</div>
-            </footer>
         </article>
     </main>
-    {{ timezone_impressao|json_script:'fichaTimezone' }}
-    <script>
-        window.addEventListener('beforeprint', function () {
-            var timezone = JSON.parse(document.getElementById('fichaTimezone').textContent);
-            var data = new Intl.DateTimeFormat('pt-PT', {dateStyle: 'short', timeStyle: 'short', timeZone: timezone}).format(new Date());
-            document.querySelectorAll('[data-ficha-data]').forEach(function (elemento) { elemento.textContent = data; });
-        });
-    </script>
 </body>
 </html>

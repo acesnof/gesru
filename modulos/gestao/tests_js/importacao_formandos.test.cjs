@@ -12,6 +12,26 @@ function extractFunction(from, to, context) {
     assert.ok(start >= 0 && end > start);
     return vm.runInNewContext('(' + source.slice(start, end).trim() + ')', context);
 }
+test('Operacao individual enche gradualmente e completa apenas apos a resposta', async () => {
+    let tick, resolve, cleared = false;
+    const updates = [];
+    const request = extractFunction('    async function post(data)', '    async function sendPost(data)', {
+        bulk: false, progressRequest: 0, showProgress: (...args) => updates.push(args),
+        sendPost: () => new Promise(done => { resolve = done; }),
+        window: {setInterval: callback => { tick = callback; return 1; }, clearInterval: () => { cleared = true; }},
+    });
+    const pending = request({});
+    assert.equal(updates[0][0], 0);
+    tick(); tick();
+    assert.ok(updates[1][0] > 0);
+    assert.ok(updates[2][0] > updates[1][0] && updates[2][0] < 90);
+    assert.equal(updates[2][1], null);
+    resolve({ok: true});
+    await pending;
+    assert.deepEqual(updates.at(-1).slice(0, 2), [1, 1]);
+    assert.equal(updates.at(-1)[4], false);
+    assert.equal(cleared, true);
+});
 test('Progresso mostra percentagem real, erros e termina a animacao', () => {
     const element = () => ({style: {}, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; }});
     const elements = {'sf-progresso': element(), 'sf-progresso-barra': element(), 'sf-progresso-texto': element()};

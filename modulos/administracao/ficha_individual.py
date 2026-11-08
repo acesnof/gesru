@@ -9,6 +9,7 @@ from django.db import models
 from django.utils import timezone
 
 from modulos.pessoas.vinculadas import models as pessoas
+from modulos.qop.funcoes_pessoa import funcoes_qop_pessoa
 
 
 # Deliberately restricted to the three personnel tabs. In particular, there
@@ -73,7 +74,7 @@ def _morada_completa(morada, codigo_postal, localidade):
     codigo = str(codigo_postal or '').strip()
     if len(codigo) == 7 and codigo.isdecimal():
         codigo = f'{codigo[:4]}-{codigo[4:]}'
-    destino = ' '.join(parte for parte in (codigo, str(localidade).strip() if localidade else '') if parte)
+    destino = ' - '.join(parte for parte in (codigo, str(localidade).strip() if localidade else '') if parte)
     return ', '.join(parte for parte in (str(morada or '').strip(), destino) if parte)
 
 
@@ -91,10 +92,25 @@ def _texto(valor):
     return str(valor).strip()
 
 
-def _campos_registo(registo):
+def _campos_registo(registo, incluir_internos=False):
     campos = []
-    for field in (*registo._meta.fields, *registo._meta.many_to_many):
-        if field.primary_key or field.name in CAMPOS_OMITIDOS:
+    omitidos = {'user', 'conta_administrativa'} if incluir_internos else CAMPOS_OMITIDOS
+    omitidos = set(omitidos) | {'acesso_a_aplicacao'}
+    fields = list((*registo._meta.fields, *registo._meta.many_to_many))
+    if isinstance(registo, pessoas.PessoaVinculadaIdentificacao):
+        omitidos = set(omitidos) | {'codigo_antiguidade_relativa', 'em_formacao', 'subcategoria_militar'}
+        data_inicio = next(field for field in fields if field.name == 'data_inicio_situacao')
+        fields.remove(data_inicio)
+        posicao_situacao = next(i for i, field in enumerate(fields) if field.name == 'situacao_atual')
+        fields.insert(posicao_situacao + 1, data_inicio)
+    if incluir_internos and isinstance(registo, pessoas.PessoaVinculadaColocacaoGeral):
+        omitidos = set(omitidos)
+        subunidade = registo.subunidade.abreviatura if registo.subunidade else None
+        omitidos.update({'cenge', 'compge_cmd_seccmd', 'compge_pel1', 'compge_pel2', 'compge_pel3'})
+        if subunidade not in ('CCS', 'BTm/CCS'):
+            omitidos.add('cmd_seccmd')
+    for field in fields:
+        if field.primary_key or field.name in omitidos:
             continue
         valor = getattr(registo, field.name)
         if isinstance(registo, pessoas.PessoaVinculadaIdentificacao) and field.name == 'posto_categoria_civil':
@@ -103,7 +119,8 @@ def _campos_registo(registo):
             if field.name == 'codigo_postal':
                 continue
             if field.name == 'morada':
-                valor = _morada_completa(registo.morada, registo.codigo_postal, registo.freguesia)
+                localidade = registo.freguesia or registo.concelho or registo.distrito
+                valor = _morada_completa(registo.morada, registo.codigo_postal, localidade)
         if isinstance(registo, pessoas.PessoaVinculadaContactos):
             if field.name in ('emergencia_codigo_postal', 'emergencia_localidade'):
                 continue
@@ -140,7 +157,7 @@ def identidade_exportador(user):
     return ' · '.join(valor for valor in (user.get_full_name().strip(), user.username) if valor)
 
 
-def contexto_ficha(pessoa, exportador):
+def contexto_ficha(pessoa, exportador, incluir_internos=False):
     secoes = []
     for titulo, blocos in SECOES:
         partes = []
@@ -148,7 +165,7 @@ def contexto_ficha(pessoa, exportador):
             registos = [pessoa] if model is pessoas.PessoaVinculada else _registos(model, pessoa.user_id)
             fichas = []
             for registo in registos:
-                campos = _campos_registo(registo)
+                campos = _campos_registo(registo, incluir_internos=incluir_internos)
                 grupos = [('Contactos pessoais', [c for c in campos if not c['emergencia']]),
                           ('Contacto em caso de emergência', [c for c in campos if c['emergencia']])
                          ] if model is pessoas.PessoaVinculadaContactos else [('', campos)]
@@ -166,6 +183,15 @@ def contexto_ficha(pessoa, exportador):
                         fichas.append({'titulo': titulo_registo, 'linhas': linhas})
             partes.append({'titulo': subtitulo, 'registos': fichas})
         secoes.append({'titulo': titulo, 'blocos': partes})
+    funcoes = funcoes_qop_pessoa(pessoa)
+    if funcoes:
+        for secao in secoes:
+            if secao['titulo'] == 'Colocação':
+                secao['blocos'].append({
+                    'titulo': 'Função em QOP', 'registos': funcoes, 'tabela': True,
+                    'colunas': ['QOP', 'Subunidade/Órgão', 'Nº de Ordem', 'Cargo/Função',
+                                'Data de início de funções'],
+                })
     foto = pessoas.PessoaVinculadaFoto.objects.filter(user_id=pessoa.user_id).first()
     fotos = []
     if foto and foto.foto:
@@ -193,7 +219,6 @@ def documento_word(contexto):
     sec.page_width, sec.page_height = Mm(210), Mm(297)
     sec.top_margin = sec.left_margin = sec.right_margin = Mm(15)
     sec.bottom_margin = Mm(24)
-    sec.footer_distance = Mm(8)
     for nome in ('Normal', 'Title', 'Heading 1', 'Heading 2', 'Heading 3'):
         style = doc.styles[nome]
         style.font.name = 'Arial'
@@ -297,6 +322,36 @@ def documento_word(contexto):
             if not bloco['registos']:
                 doc.add_paragraph('Sem informação registada.').runs[0].italic = True
                 continue
+            if bloco.get('tabela'):
+                tabela = doc.add_table(rows=1, cols=len(bloco['colunas']))
+                tabela.style = 'Table Grid'
+                tabela.alignment = WD_TABLE_ALIGNMENT.CENTER
+                tabela.autofit = False
+                larguras = (28, 66, 12, 38, 36)
+                for col, cell, largura, titulo in zip(tabela.columns, tabela.rows[0].cells, larguras, bloco['colunas']):
+                    col.width = cell.width = Mm(largura)
+                    cell.text = titulo
+                    shade = OxmlElement('w:shd')
+                    shade.set(qn('w:fill'), 'EAF5EF')
+                    cell._tc.get_or_add_tcPr().append(shade)
+                tabela.rows[0]._tr.get_or_add_trPr().append(OxmlElement('w:tblHeader'))
+                for registo in bloco['registos']:
+                    row = tabela.add_row()
+                    row._tr.get_or_add_trPr().append(OxmlElement('w:cantSplit'))
+                    for cell, valor, largura in zip(row.cells, registo['celulas'], larguras):
+                        cell.width = Mm(largura)
+                        cell.text = valor
+                for indice_linha, row in enumerate(tabela.rows):
+                    for cell in row.cells:
+                        cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
+                        for p in cell.paragraphs:
+                            p.paragraph_format.space_before = Pt(3)
+                            p.paragraph_format.space_after = Pt(3)
+                            for run in p.runs:
+                                run.font.size = Pt(8)
+                                run.bold = indice_linha == 0
+                doc.add_paragraph().paragraph_format.space_after = Pt(0)
+                continue
             for idx, registo in enumerate(bloco['registos'], 1):
                 if registo.get('titulo') or len(bloco['registos']) > 1:
                     p = doc.add_paragraph(registo.get('titulo') or f'Registo {idx}')
@@ -330,21 +385,6 @@ def documento_word(contexto):
                                 run.font.size = Pt(8)
                 doc.add_paragraph().paragraph_format.space_after = Pt(0)
 
-    footer = sec.footer.paragraphs[0]
-    footer.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    footer.add_run('Emitido em ' + contexto['emitido_em'].strftime('%d/%m/%Y %H:%M') + ' · Por ' + contexto['exportador'])
-    p = sec.footer.add_paragraph('Ficha Individual · ' + contexto['pessoa'].user.username + ' · Página ')
-    for instr in ('PAGE', 'NUMPAGES'):
-        if instr == 'NUMPAGES':
-            p.add_run(' de ')
-        fld = OxmlElement('w:fldSimple')
-        fld.set(qn('w:instr'), instr)
-        p._p.append(fld)
-    for p in sec.footer.paragraphs:
-        p.paragraph_format.space_after = Pt(1)
-        for run in p.runs:
-            run.font.size = Pt(7)
-            run.font.color.rgb = RGBColor.from_string('5B6670')
     output = BytesIO()
     doc.save(output)
     return output.getvalue()

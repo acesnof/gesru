@@ -180,6 +180,7 @@ urlpatterns = [
     path('btm/secretaria/pessoas_vinculadas/<int:pk>/dados_biograficos/residencia/', views_btm.btm_dados_biograficos_residencia, name='btm_dados_biograficos_residencia'),
     path('btm/secretaria/pessoas_vinculadas/<int:pk>/dados_biograficos/residencia/editar/', views_btm.btm_dados_biograficos_residencia_editar, name='btm_dados_biograficos_residencia_editar'),
     path('btm/secretaria/pessoas_vinculadas/<int:pk>/detalhe/', views_btm.btm_pessoas_vinculadas_detalhe, name='btm_pessoas_vinculadas_detalhe'),
+    path('btm/secretaria/pessoas_vinculadas/<int:pk>/ficha_individual/', views_btm.btm_pessoa_ficha_individual, name='btm_pessoa_ficha_individual'),
     path('btm/secretaria/pessoas_vinculadas/<int:pk>/mod16/', views_btm.btm_pessoas_vinculadas_mod16, name='btm_pessoas_vinculadas_mod16'),
     path('btm/secretaria/pessoas_vinculadas/adidos/lista/', views_btm.btm_pessoas_vinculadas_adidos, name='btm_pessoas_vinculadas_adidos'),
     path('btm/secretaria/pessoas_vinculadas/lista/', views_btm.btm_pessoas_vinculadas_ativas, name='btm_pessoas_vinculadas_ativas'),

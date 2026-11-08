@@ -205,6 +205,7 @@ urlpatterns = [
     path('ccs/secretaria/pessoas_vinculadas/<int:pk>/dados_biograficos/residencia/', views_ccs.ccs_dados_biograficos_residencia, name='ccs_dados_biograficos_residencia'),
     path('ccs/secretaria/pessoas_vinculadas/<int:pk>/dados_biograficos/residencia/editar/', views_ccs.ccs_dados_biograficos_residencia_editar, name='ccs_dados_biograficos_residencia_editar'),
     path('ccs/secretaria/pessoas_vinculadas/<int:pk>/detalhe/', views_ccs.ccs_pessoas_vinculadas_detalhe, name='ccs_pessoas_vinculadas_detalhe'),
+    path('ccs/secretaria/pessoas_vinculadas/<int:pk>/ficha_individual/', views_ccs.ccs_pessoa_ficha_individual, name='ccs_pessoa_ficha_individual'),
     path('ccs/secretaria/pessoas_vinculadas/<int:pk>/mod16/', views_ccs.ccs_pessoas_vinculadas_mod16, name='ccs_pessoas_vinculadas_mod16'),
     path('ccs/secretaria/pessoas_vinculadas/adidos/lista/', views_ccs.ccs_pessoas_vinculadas_adidos, name='ccs_pessoas_vinculadas_adidos'),
     path('ccs/secretaria/pessoas_vinculadas/lista/', views_ccs.ccs_pessoas_vinculadas_ativas, name='ccs_pessoas_vinculadas_ativas'),

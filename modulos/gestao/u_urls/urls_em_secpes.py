@@ -307,6 +307,7 @@ urlpatterns = [
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/dados_biograficos/residencia/', views_em_secpes.em_secpes_dados_biograficos_residencia, name='em_secpes_dados_biograficos_residencia'),
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/dados_biograficos/residencia/editar/', views_em_secpes.em_secpes_dados_biograficos_residencia_editar, name='em_secpes_dados_biograficos_residencia_editar'),
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/detalhe/', views_em_secpes.em_secpes_pessoas_vinculadas_detalhe, name='em_secpes_pessoas_vinculadas_detalhe'),
+    path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/ficha_individual/', views_em_secpes.em_secpes_pessoa_ficha_individual, name='em_secpes_pessoa_ficha_individual'),
     path('em/secpes/pessoal/pessoas_vinculadas/<int:pk>/mod16/', views_em_secpes.em_secpes_pessoal_pessoas_vinculadas_mod16, name='em_secpes_pessoal_pessoas_vinculadas_mod16'),
     path('em/secpes/pessoal/pessoas_vinculadas/adidos/lista/', views_em_secpes.em_secpes_pessoas_vinculadas_adidos, name='em_secpes_pessoas_vinculadas_adidos'),
     path('em/secpes/pessoal/pessoas_vinculadas/lista/', views_em_secpes.em_secpes_pessoas_vinculadas_ativas, name='em_secpes_pessoas_vinculadas_ativas'),

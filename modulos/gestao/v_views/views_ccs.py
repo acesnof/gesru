@@ -1,3 +1,6 @@
+from modulos.gestao.detalhe_pessoa import contexto_detalhe_pessoa
+from modulos.administracao.views.views_ficha_individual import resposta_ficha_individual
+from django.views.decorators.http import require_GET
 from django.contrib import messages
 from django.http import HttpResponseRedirect
 from modulos.gestao.forms import *
@@ -283,10 +286,19 @@ def ccs_pessoas_vinculadas_detalhe(request, pk=None):
     context = {}
     context['user'] = get_object_or_404(User, id=pk)
     context['pessoa_vinculada'] = get_object_or_404(PessoaVinculada, id=pk)
+    context.update(contexto_detalhe_pessoa(context['pessoa_vinculada'], request.user, 'ccs_pessoa_ficha_individual'))
 
     return render(request,
                   'gestao/ccs/secretaria/pessoas_vinculadas/dados_biograficos/detalhe.html',
                   context)
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_ccs_secretaria, login_url='/acesso_negado/')
+@require_GET
+def ccs_pessoa_ficha_individual(request, pk):
+    pessoa = get_object_or_404(PessoaVinculada.objects.select_related('user'), pk=pk)
+    return resposta_ficha_individual(request, pessoa)
 
 
 # Pessoas Vinculadas - Dados Biográficos - Geral

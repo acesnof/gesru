@@ -18,6 +18,7 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.db.models import Q
+from django.db import router, transaction
 from datetime import timedelta
 from dateutil.relativedelta import relativedelta
 from django.conf import settings
@@ -534,6 +535,25 @@ class PessoaVinculadaIdentificacao(models.Model):
     def __str__(self):
         return '{}'.format(self.user)
 
+    def save(self, *args, **kwargs):
+        using = kwargs.get('using') or router.db_for_write(type(self), instance=self)
+        update_fields = kwargs.get('update_fields')
+        guardar_situacao = update_fields is None or bool(
+            {'situacao_atual', 'situacao_atual_id'} & set(update_fields)
+        )
+        with transaction.atomic(using=using):
+            super().save(*args, **kwargs)
+            if guardar_situacao and self.situacao_atual_id:
+                permite_subunidade = SituacoesAtuais.objects.using(using).filter(
+                    pk=self.situacao_atual_id, situacao_atual__in=('Ativo', 'Adido')
+                ).exists()
+                if not permite_subunidade:
+                    # Atualiza diretamente para preservar a situação escolhida,
+                    # sem interpretar esta limpeza como uma transferência.
+                    PessoaVinculadaColocacaoGeral.objects.using(using).filter(
+                        user_id=self.user_id
+                    ).update(subunidade=None, data_colocacao_subunidade=None)
+
     def clean(self):
         if PessoaVinculadaIdentificacao.objects.exclude(id=self.id).exclude(numero_ordem__isnull=True).exclude(numero_ordem=0).filter(
                 Q(numero_ordem=self.numero_ordem) &
@@ -954,6 +974,33 @@ class PessoaVinculadaColocacaoGeral(models.Model):
 
     def __str__(self):
         return '{}'.format(self.subunidade)
+
+    def save(self, *args, **kwargs):
+        using = kwargs.get('using') or router.db_for_write(type(self), instance=self)
+        update_fields = kwargs.get('update_fields')
+        guardar_subunidade = update_fields is None or bool(
+            {'subunidade', 'subunidade_id'} & set(update_fields)
+        )
+        with transaction.atomic(using=using):
+            retirada = (
+                guardar_subunidade and not self._state.adding
+                and self.subunidade_id is None
+                and type(self).objects.using(using).filter(
+                    pk=self.pk, subunidade__isnull=False
+                ).exists()
+            )
+            if retirada:
+                self.data_colocacao_subunidade = None
+                if update_fields is not None:
+                    kwargs['update_fields'] = set(update_fields) | {'data_colocacao_subunidade'}
+            super().save(*args, **kwargs)
+            if retirada:
+                transferido, _ = SituacoesAtuais.objects.using(using).get_or_create(
+                    situacao_atual='Transferido'
+                )
+                PessoaVinculadaIdentificacao.objects.using(using).filter(
+                    user_id=self.user_id
+                ).update(situacao_atual=transferido)
 
     def clean(self):
 

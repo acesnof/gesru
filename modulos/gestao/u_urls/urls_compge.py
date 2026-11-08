@@ -201,6 +201,7 @@ urlpatterns = [
     path('compge/secretaria/pessoas_vinculadas/<int:pk>/dados_biograficos/residencia/', views_compge.compge_dados_biograficos_residencia, name='compge_dados_biograficos_residencia'),
     path('compge/secretaria/pessoas_vinculadas/<int:pk>/dados_biograficos/residencia/editar/', views_compge.compge_dados_biograficos_residencia_editar, name='compge_dados_biograficos_residencia_editar'),
     path('compge/secretaria/pessoas_vinculadas/<int:pk>/detalhe/', views_compge.compge_pessoas_vinculadas_detalhe, name='compge_pessoas_vinculadas_detalhe'),
+    path('compge/secretaria/pessoas_vinculadas/<int:pk>/ficha_individual/', views_compge.compge_pessoa_ficha_individual, name='compge_pessoa_ficha_individual'),
     path('compge/secretaria/pessoas_vinculadas/<int:pk>/mod16/', views_compge.compge_pessoas_vinculadas_mod16, name='compge_pessoas_vinculadas_mod16'),
     path('compge/secretaria/pessoas_vinculadas/adidos/lista/', views_compge.compge_pessoas_vinculadas_adidos, name='compge_pessoas_vinculadas_adidos'),
     path('compge/secretaria/pessoas_vinculadas/lista/', views_compge.compge_pessoas_vinculadas_ativas, name='compge_pessoas_vinculadas_ativas'),

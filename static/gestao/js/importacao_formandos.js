@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let curso = null, courseBusy = false, validationWarning = false;
     const excluded = new Set();
     let coursePreview = null, previewVersion = 0;
+    let progressRequest = 0;
     const field = (node, name) => node.querySelector('[name="' + name + '"]');
     const editableRows = () => Array.from(registos.children).filter(row => !row.dataset.ativo && !row.dataset.verificarNim);
     function applyCourse(value) {
@@ -175,7 +176,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('sf-progresso-texto').textContent = label
             + (determinate ? ' ' + done + ' / ' + total + ' (' + Math.round(done / total * 100) + '%)' : '')
             + (failed ? ' · ' + failed + ' com erro' : '');
-        bar.style.width = determinate ? Math.round(done / total * 100) + '%' : '100%';
+        bar.style.width = determinate ? Math.round(done / total * 100) + '%' : done + '%';
         bar.className = 'progress-bar' + (running ? ' progress-bar-striped progress-bar-animated' : '')
             + (failed ? ' bg-warning' : ' bg-info');
         if (determinate) bar.setAttribute('aria-valuenow', String(Math.round(done / total * 100)));
@@ -183,15 +184,24 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     async function post(data) {
         if (bulk) return sendPost(data);
+        const version = ++progressRequest;
+        let filled = 0;
         showProgress(0, null, 'A processar…');
+        const timer = window.setInterval(() => {
+            if (version !== progressRequest || bulk) { window.clearInterval(timer); return; }
+            filled += (90 - filled) * 0.12;
+            showProgress(filled, null, 'A processar…');
+        }, 180);
         try {
             const result = await sendPost(data);
-            showProgress(1, 1, result.confirmacao_necessaria ? 'A aguardar confirmação.' : 'Operação concluída.', 0, false);
+            if (version === progressRequest && !bulk) {
+                showProgress(1, 1, result.confirmacao_necessaria ? 'A aguardar confirmação.' : 'Operação concluída.', 0, false);
+            }
             return result;
         } catch (error) {
-            showProgress(0, null, 'Não foi possível concluir a operação.', 1, false);
+            if (version === progressRequest && !bulk) showProgress(filled, null, 'Não foi possível concluir a operação.', 1, false);
             throw error;
-        }
+        } finally { window.clearInterval(timer); }
     }
     async function sendPost(data) {
         data.set('csrfmiddlewaretoken', fonte.querySelector('[name=csrfmiddlewaretoken]').value);

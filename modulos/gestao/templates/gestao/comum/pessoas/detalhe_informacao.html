@@ -1,0 +1,90 @@
+<div class="pessoa-detalhe">
+    <div class="detalhe-toolbar">
+        <div>
+            <h3>Informação do militar</h3>
+            <p class="text-muted">Dados biográficos, colocação e carreira.</p>
+        </div>
+        <a class="btn btn-primary btn-sm" href="{{ ficha_individual_url }}" target="_blank" rel="noopener noreferrer">
+            <i class="fa fa-file-alt" aria-hidden="true"></i> Ficha Individual
+        </a>
+    </div>
+    <nav class="detalhe-indice" aria-label="Secções da informação do militar">
+        {% for secao in detalhe_secoes %}
+            <a class="btn btn-white btn-sm" href="#detalhe-secao-{{ forloop.counter }}">{{ secao.titulo }}</a>
+        {% endfor %}
+    </nav>
+    {% for secao in detalhe_secoes %}
+        <section class="detalhe-secao" id="detalhe-secao-{{ forloop.counter }}">
+            <h3 class="detalhe-secao-titulo">{{ secao.titulo }}</h3>
+            {% for bloco in secao.blocos %}
+                <div class="detalhe-bloco">
+                    <h4>{{ bloco.titulo }}</h4>
+                    {% if bloco.tabela %}
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm detalhe-qop" aria-label="{{ bloco.titulo }}">
+                                <colgroup><col style="width:16%"><col style="width:36%"><col style="width:7%"><col style="width:21%"><col style="width:20%"></colgroup>
+                                <thead><tr>{% for coluna in bloco.colunas %}<th scope="col">{{ coluna }}</th>{% endfor %}</tr></thead>
+                                <tbody>
+                                    {% for registo in bloco.registos %}
+                                        <tr>{% for celula in registo.celulas %}<td>{{ celula|linebreaksbr }}</td>{% endfor %}</tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                    {% for registo in bloco.registos %}
+                        <div class="detalhe-registo">
+                            {% if registo.titulo %}
+                                <h5>{{ registo.titulo }}</h5>
+                            {% elif bloco.registos|length > 1 %}
+                                <h5>Registo {{ forloop.counter }}</h5>
+                            {% endif %}
+                            <dl class="detalhe-campos">
+                                {% for linha in registo.linhas %}
+                                    {% for campo in linha %}
+                                        <div class="detalhe-campo">
+                                            <dt>{{ campo.label }}</dt>
+                                            <dd>{% if campo.url %}<a href="{{ campo.url }}" target="_blank" rel="noopener noreferrer">{{ campo.valor }}</a>{% else %}{{ campo.valor|linebreaksbr }}{% endif %}</dd>
+                                        </div>
+                                    {% endfor %}
+                                {% endfor %}
+                            </dl>
+                        </div>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </section>
+    {% endfor %}
+</div>
+<style>
+    .pessoa-detalhe .detalhe-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .pessoa-detalhe .detalhe-toolbar h3 { margin: 0 0 3px; font-size: 15px; }
+    .pessoa-detalhe .detalhe-toolbar p { margin: 0; font-size: 12px; }
+    .pessoa-detalhe .detalhe-indice { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .pessoa-detalhe .detalhe-secao { margin-bottom: 16px; scroll-margin-top: 16px; }
+    .pessoa-detalhe .detalhe-secao-titulo { margin: 0; padding-bottom: 6px; font-size: 15px; border-bottom: 2px solid #1ab394; }
+    .pessoa-detalhe .detalhe-bloco { margin-top: 8px; padding: 10px 12px 2px; border: 1px solid #e7eaec; border-radius: 4px; background: #fff; }
+    .pessoa-detalhe .detalhe-bloco > h4 { margin: -10px -12px 8px; padding: 8px 12px; border-bottom: 1px solid #d6eae2; border-radius: 3px 3px 0 0; background: #eaf5ef; font-size: 13px; color: #35654e; }
+    .pessoa-detalhe .detalhe-registo + .detalhe-registo { padding-top: 8px; border-top: 1px solid #e7eaec; }
+    .pessoa-detalhe .detalhe-registo > h5 { margin: 0 0 6px; }
+    .pessoa-detalhe .detalhe-campos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; margin: 0; }
+    .pessoa-detalhe .detalhe-campo { min-width: 0; padding-bottom: 8px; }
+    .pessoa-detalhe dt { margin-bottom: 1px; color: #777; font-size: 11px; font-weight: 600; line-height: 1.35; }
+    .pessoa-detalhe dd { margin: 0; color: #333; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+    .pessoa-detalhe .detalhe-qop { margin-bottom: 8px; font-size: 12px; table-layout: fixed; min-width: 680px; }
+    .pessoa-detalhe .detalhe-qop th { background: #f3f8f5; font-weight: 600; }
+    .pessoa-detalhe .detalhe-qop th, .pessoa-detalhe .detalhe-qop td { padding: 7px 9px; border: 1px solid #d6e2dc; vertical-align: middle; }
+    .pessoa-detalhe .detalhe-qop td { white-space: normal; overflow-wrap: anywhere; }
+    @media (min-width: 1400px) {
+        .pessoa-detalhe .detalhe-campos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 991.98px) {
+        .pessoa-detalhe .detalhe-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 767.98px) {
+        .pessoa-detalhe .detalhe-campos { grid-template-columns: 1fr; }
+        .pessoa-detalhe .detalhe-bloco { padding: 10px 10px 2px; }
+        .pessoa-detalhe .detalhe-bloco > h4 { margin-left: -10px; margin-right: -10px; padding-left: 10px; padding-right: 10px; }
+    }
+</style>

@@ -51,21 +51,22 @@ class FichaIndividualTests(TestCase):
         request.user = user or self.exportador
         return admin_pessoa_ficha_individual(request, pk or self.pessoa.pk)
 
-    def test_preview_completo_e_com_rodape_do_exportador(self):
+    def test_preview_completo_sem_rodape(self):
         response = self.request()
         self.assertEqual(response.status_code, 200)
         html = response.content.decode()
         for valor in ['Pessoa &lt;de&gt; Teste', 'Pai de Teste', 'Mãe de Teste', '4000-123', 'teste@example.test',
                       '999999990', 'LICENCIATURA', 'Descendente Um', 'Descendente Dois', 'Curso de Teste Um',
                       'Curso de Teste Dois', 'Certificação de Teste', 'Turno de Teste', 'Observação de identificação',
-                      'Ana Teste', 'exportador', 'Exportar Word', 'window.print()', 'data-ficha-data']:
+                      'Exportar Word', 'window.print()']:
             self.assertIn(valor, html)
         self.assertNotIn('Curso de Outra Pessoa', html)
         self.assertNotIn('Justiça', html)
-        self.assertIn(timezone.localtime().strftime('%d/%m/%Y'), html)
+        self.assertNotIn('<footer', html)
+        self.assertNotIn('print-footer-space', html)
         self.assertEqual(response['Cache-Control'], 'private, no-store')
 
-    def test_word_contem_os_mesmos_dados_e_rodape_paginado(self):
+    def test_word_contem_os_mesmos_dados_sem_rodape(self):
         response = self.request({'formato': 'word'})
         self.assertEqual(response.status_code, 200)
         self.assertIn('.docx', response['Content-Disposition'])
@@ -78,16 +79,10 @@ class FichaIndividualTests(TestCase):
         self.assertNotIn('123,456', texto)
         self.assertNotIn('Em formação', texto)
         self.assertNotIn('Curso de Outra Pessoa', texto)
-        footer = '\n'.join(p.text for p in doc.sections[0].footer.paragraphs)
-        self.assertIn('Ana Teste', footer)
-        self.assertIn('exportador', footer)
-        self.assertIn(timezone.localtime().strftime('%d/%m/%Y'), footer)
         self.assertAlmostEqual(doc.sections[0].page_width.mm, 210, places=1)
         self.assertAlmostEqual(doc.sections[0].page_height.mm, 297, places=1)
         with ZipFile(BytesIO(response.content)) as archive:
-            xml = archive.read('word/footer1.xml').decode()
-            self.assertIn('PAGE', xml)
-            self.assertIn('NUMPAGES', xml)
+            self.assertFalse(any(name.startswith('word/footer') for name in archive.namelist()))
 
     def test_cobertura_limitada_aos_tres_separadores_sem_justica(self):
         classes = {model.__name__ for _, blocos in SECOES for _, model in blocos}
@@ -111,19 +106,19 @@ class FichaIndividualTests(TestCase):
         valores = {campo['label']: campo['valor'] for campo in campos}
         self.assertEqual(valores['Concelho'], 'Porto')
         self.assertEqual(valores['Freguesia'], 'Ramalde')
-        self.assertEqual(valores['Morada'], 'Rua do Monte Alegre nº400 R/C B, 4250-299 Ramalde')
+        self.assertEqual(valores['Morada'], 'Rua do Monte Alegre nº400 R/C B, 4250-299 - Ramalde')
         contactos = contexto['secoes'][0]['blocos'][7]['registos']
         self.assertEqual([registo['titulo'] for registo in contactos], ['Contactos pessoais', 'Contacto em caso de emergência'])
         campos_emergencia = [campo for linha in contactos[1]['linhas'] for campo in linha]
-        self.assertIn('Rua de Emergência 20, 4000-123 Porto', [campo['valor'] for campo in campos_emergencia])
+        self.assertIn('Rua de Emergência 20, 4000-123 - Porto', [campo['valor'] for campo in campos_emergencia])
         html = self.request().content.decode()
-        self.assertIn('Rua do Monte Alegre nº400 R/C B, 4250-299 Ramalde', html)
+        self.assertIn('Rua do Monte Alegre nº400 R/C B, 4250-299 - Ramalde', html)
         self.assertIn('Contacto em caso de emergência', html)
         self.assertNotIn('Código postal de emergência', html)
         doc = Document(BytesIO(documento_word(contexto)))
         texto = '\n'.join(p.text for p in doc.paragraphs) + '\n'.join(c.text for t in doc.tables for r in t.rows for c in r.cells)
         self.assertIn('Contacto em caso de emergência', texto)
-        self.assertIn('Rua de Emergência 20, 4000-123 Porto', texto)
+        self.assertIn('Rua de Emergência 20, 4000-123 - Porto', texto)
 
     def test_campos_omitidos_e_label_ueo(self):
         unidade = UnidadesEstabelecimentosOrgaos.objects.create(extenso='Unidade de Teste')

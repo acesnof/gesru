@@ -249,9 +249,14 @@ def ajax_dashboard_alteracao_massa_gravar(request):
         except SituacoesAtuais.DoesNotExist:
             return JsonResponse({"success": False, "error": "Situação atual inválida."}, status=400)
 
-        total = PessoaVinculadaIdentificacao.objects.filter(
+        identificacoes = PessoaVinculadaIdentificacao.objects.filter(
             user_id__in=users_validos_ids
-        ).update(situacao_atual=situacao)
+        )
+        total = 0
+        for identificacao in identificacoes:
+            identificacao.situacao_atual = situacao
+            identificacao.save(update_fields=['situacao_atual'])
+            total += 1
 
         return JsonResponse({
             "success": True,
@@ -260,13 +265,18 @@ def ajax_dashboard_alteracao_massa_gravar(request):
 
     else:
         try:
-            subunidade = Subunidades.objects.get(pk=valor_id)
+            subunidade = Subunidades.objects.get(pk=valor_id) if valor_id != 0 else None
         except Subunidades.DoesNotExist:
             return JsonResponse({"success": False, "error": "Subunidade inválida."}, status=400)
 
-        total = PessoaVinculadaColocacaoGeral.objects.filter(
+        colocacoes = PessoaVinculadaColocacaoGeral.objects.filter(
             user_id__in=users_validos_ids
-        ).update(subunidade=subunidade)
+        )
+        total = 0
+        for colocacao in colocacoes:
+            colocacao.subunidade = subunidade
+            colocacao.save(update_fields=['subunidade'])
+            total += 1
 
         return JsonResponse({
             "success": True,

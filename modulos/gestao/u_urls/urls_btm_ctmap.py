@@ -201,6 +201,7 @@ urlpatterns = [
     path('btm/ctmap/secretaria/pessoas_vinculadas/<int:pk>/dados_biograficos/residencia/', views_btm_ctmap.btm_ctmap_dados_biograficos_residencia, name='btm_ctmap_dados_biograficos_residencia'),
     path('btm/ctmap/secretaria/pessoas_vinculadas/<int:pk>/dados_biograficos/residencia/editar/', views_btm_ctmap.btm_ctmap_dados_biograficos_residencia_editar, name='btm_ctmap_dados_biograficos_residencia_editar'),
     path('btm/ctmap/secretaria/pessoas_vinculadas/<int:pk>/detalhe/', views_btm_ctmap.btm_ctmap_pessoas_vinculadas_detalhe, name='btm_ctmap_pessoas_vinculadas_detalhe'),
+    path('btm/ctmap/secretaria/pessoas_vinculadas/<int:pk>/ficha_individual/', views_btm_ctmap.btm_ctmap_pessoa_ficha_individual, name='btm_ctmap_pessoa_ficha_individual'),
     path('btm/ctmap/secretaria/pessoas_vinculadas/<int:pk>/mod16/', views_btm_ctmap.btm_ctmap_pessoas_vinculadas_mod16, name='btm_ctmap_pessoas_vinculadas_mod16'),
     path('btm/ctmap/secretaria/pessoas_vinculadas/adidos/lista/', views_btm_ctmap.btm_ctmap_pessoas_vinculadas_adidos, name='btm_ctmap_pessoas_vinculadas_adidos'),
     path('btm/ctmap/secretaria/pessoas_vinculadas/lista/', views_btm_ctmap.btm_ctmap_pessoas_vinculadas_ativas, name='btm_ctmap_pessoas_vinculadas_ativas'),
