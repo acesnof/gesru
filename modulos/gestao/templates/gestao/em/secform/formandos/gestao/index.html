@@ -6,7 +6,7 @@
 {% block content %}
     <link rel="stylesheet" href="{% static 'administracao/css/administracao-base.css' %}">
     <link rel="stylesheet" href="{% static 'administracao/css/catalogos.css' %}">
-    <link rel="stylesheet" href="{% static 'gestao/css/importacao_formandos.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'gestao/css/importacao_formandos.css' %}?v=6">
     <div id="wrapper" class="admin-ui">
         {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
         <div id="page-wrapper" class="gray-bg dashbard-1">
@@ -40,7 +40,7 @@
                                 <section id="sf-importacao" class="catalogos-main admin-ui-surface" data-url="{% url 'em_secform_formandos_adicionar' %}">
                                     <header class="catalogos-hero">
                                         <div class="catalogos-heading"><span class="catalogos-heading-icon"><i class="fa fa-users"></i></span><div><h3>Lista de nomeação</h3><p>Importe a lista, confira os dados e adicione os novos formandos.</p></div></div>
-                                        <div class="sf-toolbar-actions"><button type="button" class="btn btn-danger btn-sm" id="sf-adicionar">+ Adicionar</button><button type="button" class="btn btn-primary btn-sm catalogos-new" id="sf-abrir"><i class="fa fa-upload m-r-xs"></i>Importar lista</button></div>
+                                        <div class="sf-toolbar-actions"><button type="button" class="btn btn-danger btn-sm" id="sf-adicionar"><i class="fa-solid fa-user-plus"></i> Adicionar</button><button type="button" class="btn btn-primary btn-sm catalogos-new" id="sf-abrir"><i class="fa-solid fa-file-export"></i> Importar de lista</button><button type="button" class="btn btn-info btn-sm" id="sf-verificar-curso"><i class="fa-regular fa-memo-circle-check"></i> Verificar por Curso</button></div>
                                     </header>
                                     <div class="row sf-metricas">
                                         <div class="col-md-4"><div class="sf-metrica"><span>Militares na lista</span><strong id="sf-total">0</strong></div></div>
@@ -48,10 +48,14 @@
                                         <div class="col-md-4"><div class="sf-metrica"><span>Por adicionar</span><strong id="sf-conta-novos">0</strong></div></div>
                                     </div>
                                     <div id="sf-mensagem" role="status" aria-live="polite"></div>
+                                    <div id="sf-progresso" hidden>
+                                        <div id="sf-progresso-texto" role="status" aria-live="polite"></div>
+                                        <div class="progress"><div id="sf-progresso-barra" class="progress-bar bg-info" role="progressbar" aria-label="Progresso da operação" aria-valuemin="0" aria-valuemax="100"></div></div>
+                                    </div>
                                     <div id="sf-vazio" class="sf-vazio"><i class="fa fa-file-text-o"></i><h3>Comece pela lista de nomeação</h3><p>PDF, Excel, CSV ou texto copiado de um email.<br>A análise não altera a base de dados.</p><button class="btn btn-primary btn-sm" type="button" id="sf-comecar">Analisar uma lista</button></div>
                                     <div id="sf-resultados" hidden>
-                                        <div class="sf-section-title"><div id="sf-curso-indicacao" hidden><button type="button" class="btn btn-sm btn-info" id="sf-curso-editar">Editar</button> <button type="button" class="btn btn-sm btn-danger" id="sf-curso-apagar">Apagar</button> <strong id="sf-curso-titulo"></strong></div><button type="button" class="btn btn-sm btn-info" id="sf-associar-curso" hidden>Associar Curso</button></div>
-                                        <div class="sf-section-title"><div><h3>Formandos da lista</h3><p>Edite os campos e insira ou atualize cada registo. Os militares Ativos são apenas de consulta.</p></div><input class="form-control" id="sf-filtro" placeholder="Filtrar por NIM ou nome…" aria-label="Filtrar resultados"></div>
+                                        <div class="sf-section-title"><div id="sf-curso-indicacao" hidden><button type="button" class="btn btn-sm btn-info" id="sf-curso-editar">Editar</button> <button type="button" class="btn btn-sm btn-danger" id="sf-curso-apagar">Retirar</button> <strong id="sf-curso-titulo"></strong></div><button type="button" class="btn btn-sm btn-info" id="sf-associar-curso" hidden>Associar Curso</button></div>
+                                        <div class="sf-section-title"><div><h3>Formandos da lista</h3><p>Edite os campos e insira ou atualize cada registo. Os militares Ativos são apenas de consulta e qualquer alteração deve ser remetida para a <strong class="text-danger">Secção de Pessoal</strong>.</p></div><input class="form-control" id="sf-filtro" placeholder="Filtrar por NIM ou nome…" aria-label="Filtrar resultados"></div>
                                         <div class="sf-section-title"><p>Confirme todos os campos, incluindo o género pré-preenchido nos novos formandos. A ação em lote abrange todos os registos editáveis, mesmo os ocultos pela pesquisa.</p><button type="button" class="btn btn-primary btn-sm" id="sf-guardar-todos"><i class="fa fa-check"></i> Inserir / atualizar todos</button></div>
                                         <div class="table-responsive"><table class="catalogos-table sf-table sf-novos-table"><thead><tr><th>NIM / Origem</th><th>Nome / Apelido</th><th>Género <strong class="sf-genero-aviso"><br>(Novos: por defeito são todos Masculino. Verifique!)</strong></th><th>Ramo<select class="sf-column-select" data-field="ramo" aria-label="Alterar ramo de todos" title="Aplicar a todos os formandos editáveis, incluindo os ocultos"><option value="">Todos…</option></select></th><th>Situação geral<select class="sf-column-select" data-field="situacao_geral" aria-label="Alterar situação geral de todos" title="Aplicar a todos os formandos editáveis, incluindo os ocultos"><option value="">Todos…</option></select></th><th>Posto<select class="sf-column-select" data-field="posto_categoria_civil" aria-label="Alterar posto de todos" title="Aplicar a todos os formandos editáveis, incluindo os ocultos"><option value="">Todos…</option></select></th><th>Regime<select class="sf-column-select" data-field="forma_prestacao_servico" aria-label="Alterar regime de todos" title="Aplicar a todos os formandos editáveis, incluindo os ocultos"><option value="">Todos…</option></select></th><th>Data de apresentação<input type="date" class="sf-column-select" data-field="data_colocacao_subunidade" aria-label="Alterar data de apresentação de todos" title="Aplicar a todos os formandos editáveis, incluindo os ocultos"></th><th>Ações</th></tr></thead><tbody id="sf-registos"></tbody></table></div>
                                     </div>
@@ -68,15 +72,22 @@
                                 </section>
                                 {{ config_importacao|json_script:'sf-config' }}
                                 <template id="sf-linha-manual"><table><tbody>{% include 'gestao/em/secform/formandos/gestao/_linha.html' with form=form_manual manual=True %}</tbody></table></template>
-                                <div class="modal fade" id="sf-modal-curso" tabindex="-1" role="dialog" aria-labelledby="sf-curso-modal-titulo" aria-hidden="true"><div class="modal-dialog" role="document"><div class="modal-content">
+                                <div class="modal fade" id="sf-modal-curso" tabindex="-1" role="dialog" aria-labelledby="sf-curso-modal-titulo" aria-hidden="true"><div class="modal-dialog modal-lg" role="document"><div class="modal-content">
                                     <div class="modal-header"><h4 id="sf-curso-modal-titulo">Associar Curso</h4><button type="button" class="close" data-dismiss="modal" aria-label="Fechar">&times;</button></div>
                                     <form id="sf-curso-form"><div class="modal-body">
                                         <div class="form-group"><label for="sf-curso-escolha">Formação em curso</label><select id="sf-curso-escolha" name="formacao_em_curso" class="form-control" required><option value="">Escolha a formação…</option>{% for curso in cursos_associacao %}<option value="{{ curso.id }}">{{ curso.titulo }}</option>{% endfor %}</select></div>
                                         <div class="form-group"><label for="sf-curso-diploma">Diploma/certificado</label><select id="sf-curso-diploma" name="diploma_certificado" class="form-control" required><option value="">Escolha o diploma/certificado…</option>{% for valor, titulo in diplomas_associacao %}<option value="{{ valor }}">{{ titulo }}</option>{% endfor %}</select></div>
-                                        <p>Aplica-se a todos os formandos da tabela, incluindo os ocultos pela pesquisa. Ao editar, os retirados individualmente permanecem de fora.</p><div id="sf-curso-erros" class="text-danger" role="alert"></div>
+                                        <p>Aplica-se a todos os formandos da tabela, incluindo os ocultos pela pesquisa. Ao editar, os retirados individualmente permanecem de fora.</p>
+                                        <div id="sf-curso-previa" aria-live="polite"></div>
+                                        <div id="sf-curso-erros" class="text-danger" role="alert"></div>
                                     </div><div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-info" id="sf-curso-gravar">Guardar associação</button></div></form>
                                 </div></div></div>
-                                <script defer src="{% static 'gestao/js/importacao_formandos.js' %}?v=8"></script>
+                                <div class="modal fade" id="sf-modal-verificar-curso" tabindex="-1" role="dialog" aria-labelledby="sf-verificar-curso-titulo" aria-hidden="true"><div class="modal-dialog modal-lg" role="document"><div class="modal-content">
+                                    <div class="modal-header"><h4 id="sf-verificar-curso-titulo">Verificar por Curso</h4><button type="button" class="close" data-dismiss="modal" aria-label="Fechar">&times;</button></div>
+                                    <div class="modal-body"><label for="sf-verificar-curso-escolha">Curso / Formação</label><select id="sf-verificar-curso-escolha" class="form-control"><option value="">Escolha um curso...</option>{% for curso in cursos_verificacao %}<option value="{{ curso.id }}">{{ curso.titulo }}</option>{% endfor %}</select><p class="text-muted mt-2">Ao escolher, a tabela passa a apresentar os formandos desse curso.</p><div id="sf-verificar-curso-erros" class="text-danger" role="alert"></div></div>
+                                    <div class="modal-footer"><button type="button" class="btn btn-default" data-dismiss="modal">Fechar</button></div>
+                                </div></div></div>
+                                <script defer src="{% static 'gestao/js/importacao_formandos.js' %}?v=13"></script>
 
 
                             </div>

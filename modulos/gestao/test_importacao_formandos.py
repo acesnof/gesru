@@ -51,6 +51,16 @@ class LeituraFormandosTests(SimpleTestCase):
         self.assertEqual(rows[0]['nome'], 'ANA SOUSA')
         self.assertEqual(rows[0]['nim'], '01234567')
 
+    def test_importacao_mantem_deteccao_de_nim_com_oito_digitos(self):
+        for nim in ('12345', '141174-J', '123456789012'):
+            for texto in (f'SOLD RC NIM {nim}, ANA SOUSA',
+                          f'NIM,Nome,Posto,Regime\n{nim},ANA SOUSA,SOLD,RC'):
+                with self.subTest(nim=nim, texto=texto):
+                    with self.assertRaisesMessage(service.ValidationError, 'NIM de 8 dígitos'):
+                        self.parse(texto)
+        rows, _ = self.parse('Nota 2026, referência 141174-J\nSOLD RC NIM 01508298, ANA SOUSA')
+        self.assertEqual([row['nim'] for row in rows], ['01508298'])
+
     def test_excel_respeita_mascara_nim(self):
         wb = Workbook()
         ws = wb.active
@@ -232,6 +242,59 @@ class GravarFormandosTests(TestCase):
         self.assertEqual(user.pessoa_vinculada.nome, 'ANA MARIA SOUSA')
         self.assertEqual(user.pessoa_vinculada.apelido_em_uso, 'SOUSA')
 
+    def test_verificar_nim_carrega_existente_sem_criar_utilizadores(self):
+        user = service.guardar_formando(self.form())
+        self.client.force_login(self.admin)
+        total = User.objects.count()
+        url = reverse('em_secform_formandos_adicionar')
+        response = self.client.post(url, {'acao': 'verificar_nim', 'nim': user.username})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()['existente'])
+        self.assertEqual(response.json()['id'], user.pk)
+        self.assertIn(user.pessoa_vinculada.nome, response.json()['html'])
+        self.assertEqual(User.objects.count(), total)
+
+    def test_verificar_nim_novo_devolve_campos_em_branco(self):
+        self.client.force_login(self.admin)
+        total = User.objects.count()
+        response = self.client.post(reverse('em_secform_formandos_adicionar'), {
+            'acao': 'verificar_nim', 'nim': '98765432',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.json()['existente'])
+        from bs4 import BeautifulSoup
+        html = BeautifulSoup(response.json()['html'], 'html.parser')
+        self.assertEqual(html.select_one('[name=nim]')['value'], '98765432')
+        for name in ('nome', 'apelido_em_uso', 'genero', 'ramo', 'situacao_geral',
+                     'posto_categoria_civil', 'forma_prestacao_servico', 'data_colocacao_subunidade'):
+            campo = html.select_one(f'[name={name}]')
+            if campo.name == 'select':
+                self.assertFalse(campo.select('option[selected]:not([value=""])'), name)
+            else:
+                self.assertFalse(campo.get('value'), name)
+        self.assertEqual(User.objects.count(), total)
+
+    def test_verificar_e_guardar_nim_livre(self):
+        self.client.force_login(self.admin)
+        url = reverse('em_secform_formandos_adicionar')
+        for nim in ('12345', '141174-J', '01508298', 'ABC-12/34', 'ID COM ESPACOS'):
+            with self.subTest(nim=nim):
+                response = self.client.post(url, {'acao': 'verificar_nim', 'nim': nim})
+                self.assertEqual(response.status_code, 200)
+                self.assertFalse(response.json()['existente'])
+                response = self.client.post(url, {**self.dados(nim=nim), 'acao': 'guardar'})
+                self.assertEqual(response.status_code, 200, response.content)
+                response = self.client.post(url, {'acao': 'verificar_nim', 'nim': nim})
+                self.assertTrue(response.json()['existente'])
+                self.assertTrue(User.objects.filter(username=nim).exists())
+
+    def test_verificar_nim_rejeita_nim_invalido(self):
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse('em_secform_formandos_adicionar'), {
+            'acao': 'verificar_nim', 'nim': '   ',
+        })
+        self.assertEqual(response.status_code, 400)
+
     def test_associacao_curso_edicao_remocao_e_reentrada(self):
         from modulos.pessoas.vinculadas.models import PFA, PFACursos, FormacaoEmCurso, FormandosFormacaoEmCurso
         user = service.guardar_formando(self.form())
@@ -248,22 +311,102 @@ class GravarFormandosTests(TestCase):
             return self.client.post(url, {'acao': acao, 'user_ids': ids, 'formacao_em_curso': formacao.pk,
                 'diploma_certificado': 'Frequência', **extra})
         self.assertEqual(post('curso_guardar', [user.pk, outro.pk]).status_code, 200)
+        previa = post('curso_prever', [user.pk, outro.pk], diploma_certificado='')
+        self.assertEqual(previa.status_code, 200)
+        self.assertEqual(set(previa.json()['duplicados']), {user.pk, outro.pk})
+        self.assertTrue(all(p['inscrito'] for p in previa.json()['participantes']))
+        self.assertTrue(all(p['nome'] for p in previa.json()['participantes']))
         duplicado = post('curso_guardar', [user.pk, outro.pk])
-        self.assertEqual(duplicado.status_code, 400)
-        self.assertIn('Já existe inscrição', duplicado.json()['message'])
+        self.assertEqual(duplicado.status_code, 200)
+        self.assertTrue(duplicado.json()['confirmacao_necessaria'])
+        self.assertIn(user.username, duplicado.json()['message'])
+        self.assertEqual(post('curso_guardar', [user.pk, outro.pk],
+                              duplicados_confirmados=duplicado.json()['duplicados']).status_code, 200)
         self.assertEqual(post('curso_guardar', [user.pk, outro.pk], curso_anterior=curso.pk).status_code, 200)
         self.assertEqual(FormandosFormacaoEmCurso.objects.count(), 2)
         self.assertEqual(post('curso_retirar', [outro.pk]).status_code, 200)
         self.assertFalse(FormandosFormacaoEmCurso.objects.filter(user=outro).exists())
+        previa = post('curso_prever', [user.pk, outro.pk], diploma_certificado='')
+        estados = {p['id']: p['inscrito'] for p in previa.json()['participantes']}
+        self.assertEqual(estados, {user.pk: True, outro.pk: False})
+        previa_excluida = post('curso_prever', [user.pk, outro.pk], excluded_ids=[outro.pk])
+        self.assertEqual([p['id'] for p in previa_excluida.json()['participantes']], [user.pk])
         self.assertEqual(post('curso_guardar', [user.pk, outro.pk], segundo, curso_anterior=curso.pk, excluded_ids=[outro.pk],
             diploma_certificado='Com Aproveitamento').status_code, 200)
         self.assertFalse(FormandosFormacaoEmCurso.objects.filter(user=outro).exists())
         inscricao = FormandosFormacaoEmCurso.objects.get(user=user)
         self.assertEqual(inscricao.formacao_em_curso_id, segundo.pk)
         self.assertEqual(inscricao.diploma_certificado, 'Com Aproveitamento')
-        self.assertEqual(post('curso_adicionar', [outro.pk], segundo).status_code, 200)
+        aviso = post('curso_guardar', [user.pk, outro.pk], segundo)
+        self.assertTrue(aviso.json()['confirmacao_necessaria'])
+        self.assertIn(user.username, aviso.json()['message'])
+        self.assertFalse(FormandosFormacaoEmCurso.objects.filter(user=outro).exists())
+        self.assertEqual(post('curso_guardar', [user.pk, outro.pk], segundo,
+                              duplicados_confirmados=aviso.json()['duplicados']).status_code, 200)
+        inscricao.refresh_from_db()
+        self.assertEqual(inscricao.diploma_certificado, 'Com Aproveitamento')
+        self.assertEqual(FormandosFormacaoEmCurso.objects.filter(user=outro, formacao_em_curso=segundo).count(), 1)
         self.assertEqual(post('curso_apagar', [user.pk, outro.pk], segundo).status_code, 200)
         self.assertFalse(FormandosFormacaoEmCurso.objects.exists())
+
+    def test_carregar_curso_devolve_apenas_inscritos_sem_alterar_situacoes(self):
+        from modulos.pessoas.vinculadas.models import PFA, PFACursos, FormacaoEmCurso, FormandosFormacaoEmCurso
+        user = service.guardar_formando(self.form())
+        outra = service.SituacoesAtuais.objects.create(situacao_atual='Outra')
+        service.PessoaVinculadaIdentificacao.objects.filter(user=user).update(situacao_atual=outra)
+        pfa = PFA.objects.create(ano=2026, ativo=True)
+        plano = PFACursos.objects.create(pfa=pfa, oferta_formativa=self.oferta)
+        curso = FormacaoEmCurso.objects.create(pfa=plano, codigo_curso='CONSULTA')
+        vazio = FormacaoEmCurso.objects.create(pfa=plano, codigo_curso='VAZIO')
+        FormandosFormacaoEmCurso.objects.create(user=user, formacao_em_curso=curso, diploma_certificado='Frequência')
+        self.client.force_login(self.admin)
+        url = reverse('em_secform_formandos_adicionar')
+        response = self.client.post(url, {'acao': 'curso_carregar', 'formacao_em_curso': curso.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['total'], 1)
+        self.assertEqual(response.json()['curso']['id'], curso.pk)
+        self.assertIn('CONSULTA', response.json()['curso']['titulo'])
+        self.assertIn(user.username, response.json()['registos'])
+        user.refresh_from_db()
+        self.assertEqual(user.pessoa_vinculada_identificacao.situacao_atual_id, outra.pk)
+        response = self.client.post(url, {'acao': 'curso_carregar', 'formacao_em_curso': vazio.pk})
+        self.assertEqual(response.json()['total'], 0)
+        self.assertEqual(response.json()['registos'], '')
+
+    def test_guardar_forca_adido_mesmo_com_situacao_enviada_diferente(self):
+        user = service.guardar_formando(self.form())
+        outra = service.SituacoesAtuais.objects.create(situacao_atual='Outra')
+        service.PessoaVinculadaIdentificacao.objects.filter(user=user).update(situacao_atual=outra)
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse('em_secform_formandos_adicionar'), {
+            **self.dados(), 'acao': 'guardar', 'user_id': user.pk, 'situacao_atual': outra.pk,
+        })
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertEqual(user.pessoa_vinculada_identificacao.situacao_atual_id, self.atual.pk)
+
+    def test_associar_curso_converte_nao_ativos_em_adidos_e_preserva_ativos(self):
+        from modulos.pessoas.vinculadas.models import PFA, PFACursos, FormacaoEmCurso
+        user = service.guardar_formando(self.form())
+        form = service.FormandoImportacaoForm(self.dados(nim='02345678'))
+        self.assertTrue(form.is_valid(), form.errors)
+        ativo = service.guardar_formando(form)
+        outra = service.SituacoesAtuais.objects.create(situacao_atual='Outra')
+        situacao_ativo = service.SituacoesAtuais.objects.create(situacao_atual='Ativo')
+        service.PessoaVinculadaIdentificacao.objects.filter(user=user).update(situacao_atual=outra)
+        service.PessoaVinculadaIdentificacao.objects.filter(user=ativo).update(situacao_atual=situacao_ativo)
+        curso = FormacaoEmCurso.objects.create(pfa=PFACursos.objects.create(
+            pfa=PFA.objects.create(ano=2026, ativo=True), oferta_formativa=self.oferta))
+        self.client.force_login(self.admin)
+        response = self.client.post(reverse('em_secform_formandos_adicionar'), {
+            'acao': 'curso_guardar', 'user_ids': [user.pk, ativo.pk],
+            'formacao_em_curso': curso.pk, 'diploma_certificado': 'Frequência',
+        })
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        ativo.refresh_from_db()
+        self.assertEqual(user.pessoa_vinculada_identificacao.situacao_atual_id, self.atual.pk)
+        self.assertEqual(ativo.pessoa_vinculada_identificacao.situacao_atual_id, situacao_ativo.pk)
 
     def test_perfil_e_base_de_dados_rejeitam_inscricao_duplicada(self):
         from django.http import HttpResponse
@@ -523,7 +666,8 @@ class GravarFormandosTests(TestCase):
         self.assertEqual(rows[2].select_one('.sf-guardar').get_text(strip=True), 'Atualizar')
         self.assertEqual(rows[2]['data-user-id'], str(editavel.pk))
         self.assertTrue(all(not el.has_attr('disabled') for el in rows[2].select('input,select')))
-        self.assertFalse(rows[1].select('button'))
+        self.assertTrue(rows[1].select('.sf-retirar'))
+        self.assertFalse(rows[1].select('.sf-guardar'))
         self.assertTrue(all(el.has_attr('disabled') for el in rows[1].select('input,select')))
 
     def test_inserir_devolve_linha_atualizavel_sem_duplicar_conta(self):
@@ -536,7 +680,7 @@ class GravarFormandosTests(TestCase):
         row = BeautifulSoup(result['html'], 'html.parser').select_one('tr')
         self.assertEqual(row['data-user-id'], str(result['id']))
         self.assertEqual(row.select_one('.sf-guardar').get_text(strip=True), 'Atualizar')
-        self.assertFalse(row.select('.sf-retirar'))
+        self.assertTrue(row.select('.sf-retirar'))
         response = self.client.post(url, {**self.dados(), 'acao': 'guardar', 'user_id': result['id'], 'apelido_em_uso': 'MARIA'})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()['id'], result['id'])

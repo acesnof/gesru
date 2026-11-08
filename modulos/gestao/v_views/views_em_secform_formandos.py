@@ -20,6 +20,8 @@ def _registo(user, request, candidato=None):
     dados = dados_existentes(user)
     identificacao = getattr(user, 'pessoa_vinculada_identificacao', None)
     ativo = identificacao_ativa(identificacao)
+    if not ativo:
+        dados['situacao_atual'] = SituacoesAtuais.objects.filter(situacao_atual__iexact='Adido').first()
     if candidato and not ativo:
         if candidato.get('posto_categoria_civil'):
             dados['posto_categoria_civil'] = candidato['posto_categoria_civil']
@@ -89,7 +91,7 @@ def _associar_curso(request):
         inscricoes.delete()
         return JsonResponse({'ok': True})
     diploma = request.POST.get('diploma_certificado')
-    if diploma not in dict(FormandosFormacaoEmCurso.DIPLOMA_CERTIFICADO):
+    if acao != 'curso_prever' and diploma not in dict(FormandosFormacaoEmCurso.DIPLOMA_CERTIFICADO):
         raise ValidationError('Escolha o diploma/certificado.')
     excluidos = request.POST.getlist('excluded_ids')
     if any(not value.isdecimal() or int(value) not in ids for value in excluidos):
@@ -101,9 +103,34 @@ def _associar_curso(request):
         raise ValidationError('Curso anterior inválido.')
     editar_mesmo_curso = acao == 'curso_guardar' and anterior and int(anterior) == curso.pk
     duplicados = list(FormandosFormacaoEmCurso.objects.filter(user_id__in=ids, formacao_em_curso=curso)
-                      .order_by('user__username').values_list('user__username', flat=True))
+                      .order_by('user__username').values('user_id', 'user__username', 'user__pessoa_vinculada__nome'))
+    if acao == 'curso_prever':
+        inscritos_ids = {item['user_id'] for item in duplicados}
+        participantes = []
+        for user in User.objects.filter(pk__in=ids).select_related(
+                'pessoa_vinculada', 'pessoa_vinculada_identificacao__posto_categoria_civil').order_by('username'):
+            pessoa = getattr(user, 'pessoa_vinculada', None)
+            identificacao = getattr(user, 'pessoa_vinculada_identificacao', None)
+            posto = getattr(identificacao, 'posto_categoria_civil', None)
+            participantes.append({'id': user.pk, 'nim': user.username,
+                                  'nome': getattr(pessoa, 'nome', '') or '',
+                                  'posto': posto.designacao_para_ramo(identificacao.ramo) if posto else '',
+                                  'inscrito': user.pk in inscritos_ids})
+        return JsonResponse({'ok': True, 'participantes': participantes,
+                             'duplicados': sorted(inscritos_ids)})
     if duplicados and not editar_mesmo_curso:
-        raise ValidationError('Já existe inscrição neste curso para o(s) NIM: ' + ', '.join(duplicados) + '. Nenhuma associação foi alterada.')
+        confirmados = set(request.POST.getlist('duplicados_confirmados'))
+        if any(str(item['user_id']) not in confirmados for item in duplicados):
+            nomes = [f"{item['user__username']} - {item['user__pessoa_vinculada__nome'] or ''}".rstrip(' -')
+                     for item in duplicados]
+            restantes = len(ids) - len(duplicados)
+            mensagem = 'Já estão inscritos neste curso:\n' + '\n'.join(nomes)
+            mensagem += f'\n\nSerão associados os restantes {restantes} formando(s). As inscrições existentes serão mantidas.'
+            return JsonResponse({'ok': True, 'confirmacao_necessaria': True, 'message': mensagem,
+                                 'duplicados': [item['user_id'] for item in duplicados]})
+        duplicados_ids = {item['user_id'] for item in duplicados}
+        ids = [pk for pk in ids if pk not in duplicados_ids]
+        users = [user for user in users if user.pk in ids]
     if anterior and int(anterior) != curso.pk:
         FormandosFormacaoEmCurso.objects.filter(user_id__in=ids, formacao_em_curso_id=anterior).delete()
     for user in users:
@@ -112,6 +139,15 @@ def _associar_curso(request):
             existentes.update(diploma_certificado=diploma)
         else:
             FormandosFormacaoEmCurso.objects.create(user=user, formacao_em_curso=curso, diploma_certificado=diploma)
+    adido = SituacoesAtuais.objects.filter(situacao_atual__iexact='Adido').first()
+    if not adido:
+        raise ValidationError('Configure a situação Adido antes de associar formandos.')
+    for identificacao in PessoaVinculadaIdentificacao.objects.select_for_update().filter(
+            user_id__in=[int(value) for value in raw_ids]).exclude(
+                user_id__in=[int(value) for value in excluidos]).order_by('pk'):
+        if not identificacao_ativa(identificacao):
+            identificacao.situacao_atual = adido
+            identificacao.save(update_fields=['situacao_atual'])
     return JsonResponse({'ok': True, 'curso': {'id': curso.pk, 'titulo': _titulo_curso(curso), 'diploma': diploma}})
 
 
@@ -124,6 +160,9 @@ def em_secform_formandos_adicionar(request):
         formas = list(FormasPrestacaoServico.objects.prefetch_related('postos_categorias_civis'))
         return render(request, 'gestao/em/secform/formandos/gestao/index.html', {
             'cursos_associacao': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in _cursos_disponiveis()],
+            'cursos_verificacao': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in
+                FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa')
+                .order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')],
             'diplomas_associacao': FormandosFormacaoEmCurso.DIPLOMA_CERTIFICADO,
             'form_manual': _formulario(request, initial={
                 'situacao_atual': SituacoesAtuais.objects.filter(situacao_atual__iexact='Adido').first(),
@@ -140,7 +179,41 @@ def em_secform_formandos_adicionar(request):
         })
     acao = request.POST.get('acao')
     try:
-        if acao in ('curso_guardar', 'curso_apagar', 'curso_retirar', 'curso_adicionar'):
+        if acao == 'curso_carregar':
+            curso_id = request.POST.get('formacao_em_curso', '')
+            if not curso_id.isdecimal():
+                raise ValidationError('Escolha um curso válido.')
+            curso = get_object_or_404(FormacaoEmCurso.objects.select_related(
+                'pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa'), pk=curso_id)
+            inscricoes = list(FormandosFormacaoEmCurso.objects.filter(formacao_em_curso=curso)
+                              .select_related('user__pessoa_vinculada',
+                                  'user__pessoa_vinculada_identificacao__situacao_atual',
+                                  'user__pessoa_vinculada_colocacao').order_by('user__username'))
+            diplomas = {inscricao.diploma_certificado for inscricao in inscricoes}
+            diploma = next(iter(diplomas)) if len(diplomas) == 1 else 'Frequência'
+            return JsonResponse({'ok': True, 'registos': ''.join(_registo(i.user, request) for i in inscricoes),
+                                 'total': len(inscricoes), 'curso': {'id': curso.pk,
+                                     'titulo': _titulo_curso(curso), 'diploma': diploma or 'Frequência'}})
+        if acao == 'verificar_nim':
+            nim = request.POST.get('nim', '').strip()
+            if not nim or len(nim) > User._meta.get_field('username').max_length:
+                raise ValidationError('Indique um NIM válido, até 150 caracteres.')
+            user = User.objects.filter(username=nim).first()
+            if user:
+                curso_id = request.POST.get('formacao_em_curso', '')
+                inscrito = bool(curso_id.isdecimal() and FormandosFormacaoEmCurso.objects.filter(
+                    user=user, formacao_em_curso_id=curso_id).exists())
+                return JsonResponse({'ok': True, 'existente': True, 'id': user.pk,
+                                     'inscrito': inscrito, 'html': _registo(user, request)})
+            dados = {name: '' for name in FormandoImportacaoForm.base_fields}
+            dados.update(nim=nim,
+                         situacao_atual=SituacoesAtuais.objects.filter(situacao_atual__iexact='Adido').first(),
+                         unidade_estabelecimento_orgao=UnidadesEstabelecimentosOrgaos.objects.filter(
+                             extenso__iexact='Regimento de Transmissões').first())
+            return JsonResponse({'ok': True, 'existente': False, 'html': render_to_string(
+                'gestao/em/secform/formandos/gestao/_linha.html',
+                {'form': _formulario(request, initial=dados), 'manual': True}, request=request)})
+        if acao in ('curso_guardar', 'curso_apagar', 'curso_retirar', 'curso_adicionar', 'curso_prever'):
             return _associar_curso(request)
         if acao == 'analisar':
             candidatos, avisos = extrair_candidatos(
@@ -185,7 +258,12 @@ def em_secform_formandos_adicionar(request):
                     raise PermissionDenied('Os militares Ativos são apenas de consulta nesta página.')
                 if user.username != request.POST.get('nim'):
                     raise ValidationError('Não é permitido alterar o NIM de um utilizador existente.')
-            form = FormandoImportacaoForm(request.POST, existente=bool(user_id))
+            dados = request.POST.copy()
+            adido = SituacoesAtuais.objects.filter(situacao_atual__iexact='Adido').first()
+            if not adido:
+                raise ValidationError('Configure a situação Adido antes de guardar formandos.')
+            dados['situacao_atual'] = str(adido.pk)
+            form = FormandoImportacaoForm(dados, existente=bool(user_id))
             if not form.is_valid():
                 return JsonResponse({'ok': False, 'errors': form.errors}, status=400)
             user = guardar_formando(form, user_id=user_id)

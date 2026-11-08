@@ -10,8 +10,13 @@ document.addEventListener('DOMContentLoaded', function () {
     let bulk = false, pending = 0, analysing = false;
     let curso = null, courseBusy = false, validationWarning = false;
     const excluded = new Set();
+    let coursePreview = null, previewVersion = 0;
     const field = (node, name) => node.querySelector('[name="' + name + '"]');
-    const editableRows = () => Array.from(registos.children).filter(row => !row.dataset.ativo);
+    const editableRows = () => Array.from(registos.children).filter(row => !row.dataset.ativo && !row.dataset.verificarNim);
+    function applyCourse(value) {
+        curso = value;
+        renderCourse();
+    }
     function renderCourse() {
         document.getElementById('sf-curso-indicacao').hidden = !curso;
         document.getElementById('sf-curso-titulo').textContent = curso ? curso.titulo + ' · ' + curso.diploma : '';
@@ -23,7 +28,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 button.type = 'button'; button.className = 'btn btn-sm btn-info sf-curso-toggle';
                 row.querySelector('.sf-actions').append(button);
             }
-            button.textContent = excluded.has(row.dataset.userId) ? 'Adicionar à Formação' : 'Retirar da Formação';
+            button.textContent = excluded.has(row.dataset.userId) ? 'Adicionar ao Curso' : 'Retirar do Curso';
             button.classList.toggle('btn-danger', !excluded.has(row.dataset.userId));
             button.classList.toggle('btn-info', excluded.has(row.dataset.userId));
             button.disabled = courseBusy || bulk || pending > 0 || analysing;
@@ -36,14 +41,70 @@ document.addEventListener('DOMContentLoaded', function () {
         if ($ && $.fn.select2) $('#sf-curso-escolha, #sf-curso-diploma').trigger('change.select2');
         document.getElementById('sf-curso-erros').textContent = '';
         $('#sf-modal-curso').modal('show');
+        refreshCoursePreview();
+    }
+    function coursePreviewKey() {
+        return JSON.stringify([document.getElementById('sf-curso-escolha').value,
+            Array.from(registos.children).map(row => row.dataset.userId), Array.from(excluded)]);
+    }
+    function renderCoursePreview(result) {
+        const box = document.getElementById('sf-curso-previa');
+        box.replaceChildren();
+        [true, false].forEach(inscrito => {
+            const pessoas = result.participantes.filter(pessoa => pessoa.inscrito === inscrito);
+            const title = document.createElement('h5');
+            title.textContent = (inscrito ? 'Já inscritos neste curso' : 'Por associar ao curso') + ' (' + pessoas.length + ')';
+            box.append(title);
+            if (!pessoas.length) {
+                const empty = document.createElement('p'); empty.textContent = 'Nenhum formando.'; box.append(empty); return;
+            }
+            const table = document.createElement('table'); table.className = 'table table-sm';
+            const head = table.createTHead().insertRow();
+            ['NIM', 'Posto', 'Nome'].forEach(label => { const th = document.createElement('th'); th.textContent = label; head.append(th); });
+            const body = table.createTBody();
+            pessoas.forEach(pessoa => {
+                const row = body.insertRow();
+                [pessoa.nim, pessoa.posto, pessoa.nome].forEach(value => { row.insertCell().textContent = value; });
+            });
+            box.append(table);
+        });
+        const note = document.createElement('p');
+        const editing = curso && String(curso.id) === document.getElementById('sf-curso-escolha').value;
+        note.textContent = editing
+            ? 'Ao guardar, serão atualizadas as inscrições deste curso e associados os formandos em falta.'
+            : 'Ao guardar, serão associados apenas os formandos em falta. As inscrições existentes serão mantidas.';
+        box.append(note);
+    }
+    async function refreshCoursePreview() {
+        const version = ++previewVersion, key = coursePreviewKey();
+        coursePreview = null;
+        document.getElementById('sf-curso-erros').textContent = '';
+        document.getElementById('sf-curso-gravar').disabled = true;
+        const box = document.getElementById('sf-curso-previa');
+        if (!document.getElementById('sf-curso-escolha').value) { box.textContent = 'Escolha um curso para consultar os formandos.'; return; }
+        box.textContent = 'A consultar as inscrições...';
+        try {
+            const result = await courseRequest('curso_prever', Array.from(registos.children).filter(row => row.dataset.userId).map(row => row.dataset.userId),
+                {id: document.getElementById('sf-curso-escolha').value, diploma: ''});
+            if (version !== previewVersion || key !== coursePreviewKey()) return;
+            coursePreview = {key, duplicados: result.duplicados};
+            renderCoursePreview(result);
+            document.getElementById('sf-curso-gravar').disabled = courseBusy;
+        } catch (error) {
+            if (version === previewVersion) box.textContent = error.message || 'Não foi possível consultar as inscrições.';
+        }
     }
     async function courseRequest(action, ids, selection) {
         const data = new FormData(); data.set('acao', action);
         ids.forEach(id => data.append('user_ids', id));
-        if (action === 'curso_guardar') ids.filter(id => excluded.has(id)).forEach(id => data.append('excluded_ids', id));
+        if (['curso_guardar', 'curso_prever'].includes(action)) ids.filter(id => excluded.has(id)).forEach(id => data.append('excluded_ids', id));
         data.set('formacao_em_curso', selection ? selection.id : curso.id);
         data.set('diploma_certificado', selection ? selection.diploma : curso.diploma);
         if (curso) data.set('curso_anterior', curso.id);
+        if (action === 'curso_guardar' && coursePreview && coursePreview.key === coursePreviewKey()) {
+            coursePreview.duplicados.forEach(id => data.append('duplicados_confirmados', id));
+        }
+        if (action === 'curso_adicionar') ids.forEach(id => data.append('duplicados_confirmados', id));
         return post(data);
     }
     function mensagem(text, error) {
@@ -62,11 +123,14 @@ document.addEventListener('DOMContentLoaded', function () {
         batchButton.textContent = bulk ? 'A gravar…' : novos === editable.length && novos > 0 ? 'Inserir todos' : novos === 0 ? 'Atualizar todos' : 'Inserir / atualizar todos';
         document.getElementById('sf-abrir').disabled = bulk || pending > 0 || analysing || courseBusy;
         document.getElementById('sf-adicionar').disabled = bulk || pending > 0 || analysing || courseBusy;
+        document.getElementById('sf-verificar-curso').disabled = bulk || pending > 0 || analysing || courseBusy;
         if (courseBusy) batchButton.disabled = true;
         const ready = rows.length > 0 && novos === 0;
         document.getElementById('sf-associar-curso').hidden = !ready || !!curso;
         ['sf-associar-curso', 'sf-curso-editar', 'sf-curso-apagar'].forEach(id => {
-            document.getElementById(id).disabled = !ready || bulk || pending > 0 || analysing || courseBusy;
+            const available = id === 'sf-associar-curso' ? ready
+                : !!curso && rows.some(row => row.dataset.userId);
+            document.getElementById(id).disabled = !available || bulk || pending > 0 || analysing || courseBusy;
         });
         renderCourse();
         root.querySelectorAll('.sf-column-select').forEach(select => {
@@ -102,7 +166,34 @@ document.addEventListener('DOMContentLoaded', function () {
             row.hidden = ![row.dataset.nim, name ? name.value : '', apelido ? apelido.value : ''].join(' ').toLocaleLowerCase().includes(q);
         });
     }
+    function showProgress(done, total, label, failed = 0, running = true) {
+        const box = document.getElementById('sf-progresso');
+        const bar = document.getElementById('sf-progresso-barra');
+        const determinate = total !== null;
+        box.hidden = false;
+        box.setAttribute('aria-busy', String(running));
+        document.getElementById('sf-progresso-texto').textContent = label
+            + (determinate ? ' ' + done + ' / ' + total + ' (' + Math.round(done / total * 100) + '%)' : '')
+            + (failed ? ' · ' + failed + ' com erro' : '');
+        bar.style.width = determinate ? Math.round(done / total * 100) + '%' : '100%';
+        bar.className = 'progress-bar' + (running ? ' progress-bar-striped progress-bar-animated' : '')
+            + (failed ? ' bg-warning' : ' bg-info');
+        if (determinate) bar.setAttribute('aria-valuenow', String(Math.round(done / total * 100)));
+        else bar.removeAttribute('aria-valuenow');
+    }
     async function post(data) {
+        if (bulk) return sendPost(data);
+        showProgress(0, null, 'A processar…');
+        try {
+            const result = await sendPost(data);
+            showProgress(1, 1, result.confirmacao_necessaria ? 'A aguardar confirmação.' : 'Operação concluída.', 0, false);
+            return result;
+        } catch (error) {
+            showProgress(0, null, 'Não foi possível concluir a operação.', 1, false);
+            throw error;
+        }
+    }
+    async function sendPost(data) {
         data.set('csrfmiddlewaretoken', fonte.querySelector('[name=csrfmiddlewaretoken]').value);
         const response = await fetch(root.dataset.url, {method: 'POST', body: data, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}});
         if (response.redirected) throw new Error('A sessão expirou ou não tem acesso. Atualize a página.');
@@ -133,6 +224,12 @@ document.addEventListener('DOMContentLoaded', function () {
         return data;
     }
     function validateTable(focus = true) {
+        const porVerificar = registos.querySelector('[data-verificar-nim]');
+        if (porVerificar) {
+            mensagem('Verifique o NIM das novas linhas antes de gravar.', true);
+            if (focus) field(porVerificar, 'nim').focus();
+            return false;
+        }
         let firstInvalid = null, invalidRows = 0;
         const labels = {nim: 'NIM', nome: 'Nome', apelido_em_uso: 'Apelido', genero: 'Género', ramo: 'Ramo',
             situacao_geral: 'Situação geral', posto_categoria_civil: 'Posto',
@@ -197,13 +294,78 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
     function openImport() { if (!pending && !bulk && !analysing && !courseBusy) $('#sf-modal-importar').modal('show'); }
+    function prepareNimRow(row) {
+        row.dataset.verificarNim = '1';
+        row.querySelectorAll('input,select').forEach(input => {
+            if (input.name !== 'nim') { input.value = ''; input.disabled = true; input.hidden = true; }
+        });
+        row.querySelector('.sf-guardar').hidden = true;
+        const button = document.createElement('button');
+        button.type = 'button'; button.className = 'btn btn-info btn-xs sf-verificar-nim';
+        button.textContent = 'Verificar'; button.hidden = true;
+        field(row, 'nim').after(button);
+    }
+    async function verifyNim(row) {
+        const nim = field(row, 'nim').value.trim();
+        if (!nim) {
+            row.querySelector('.sf-erros').textContent = 'Indique o NIM.';
+            return;
+        }
+        const duplicate = Array.from(registos.children).some(other => other !== row && other.dataset.nim === nim);
+        if (duplicate) { row.querySelector('.sf-erros').textContent = 'Este NIM já está na tabela.'; return; }
+        const data = new FormData(); data.set('acao', 'verificar_nim'); data.set('nim', nim);
+        if (curso) data.set('formacao_em_curso', curso.id);
+        pending++; counts(); const unlock = lock(registos);
+        try {
+            const result = await post(data);
+            const holder = document.createElement('tbody'); holder.innerHTML = result.html;
+            const replacement = holder.firstElementChild;
+            if (curso && result.existente) {
+                if (result.inscrito) excluded.delete(String(result.id)); else excluded.add(String(result.id));
+            }
+            row.replaceWith(replacement);
+            filters(replacement, false); filterRows();
+            mensagem(result.existente ? 'Formando encontrado. Dados carregados.' : 'NIM não encontrado. Preencha os dados do novo formando.');
+        } catch (error) { row.querySelector('.sf-erros').textContent = error.message || 'Não foi possível verificar o NIM.'; }
+        finally { unlock(); pending--; counts(); }
+    }
     document.getElementById('sf-abrir').addEventListener('click', openImport);
     document.getElementById('sf-comecar').addEventListener('click', openImport);
+    document.getElementById('sf-verificar-curso').addEventListener('click', () => {
+        if (pending || bulk || analysing || courseBusy) return;
+        document.getElementById('sf-verificar-curso-escolha').value = '';
+        $('#sf-verificar-curso-escolha').trigger('change.select2');
+        document.getElementById('sf-verificar-curso-erros').textContent = '';
+        $('#sf-modal-verificar-curso').modal('show');
+    });
+    async function loadCourse() {
+        const select = document.getElementById('sf-verificar-curso-escolha');
+        if (!select.value || pending || bulk || analysing || courseBusy) return;
+        const data = new FormData(); data.set('acao', 'curso_carregar'); data.set('formacao_em_curso', select.value);
+        analysing = true; select.disabled = true; counts(); const unlock = lock(registos);
+        document.getElementById('sf-verificar-curso-erros').textContent = '';
+        try {
+            const result = await post(data);
+            registos.innerHTML = result.registos;
+            excluded.clear(); coursePreview = null; previewVersion++; validationWarning = false;
+            applyCourse(result.curso);
+            Array.from(registos.children).forEach(row => filters(row, false));
+            document.getElementById('sf-filtro').value = '';
+            document.getElementById('sf-vazio').hidden = true;
+            document.getElementById('sf-resultados').hidden = false;
+            filterRows();
+            mensagem(result.total + ' formando(s) do curso carregados. Pode adicionar ou retirar formandos deste curso.');
+            $('#sf-modal-verificar-curso').modal('hide');
+        } catch (error) {
+            document.getElementById('sf-verificar-curso-erros').textContent = error.message || 'Não foi possível carregar os formandos do curso.';
+        } finally { unlock(); analysing = false; select.disabled = false; counts(); }
+    }
+    $('#sf-verificar-curso-escolha').on('change', loadCourse);
     document.getElementById('sf-adicionar').addEventListener('click', () => {
         if (pending || bulk || analysing || courseBusy) return;
         const row = document.getElementById('sf-linha-manual').content.querySelector('tr').cloneNode(true);
+        prepareNimRow(row);
         registos.prepend(row);
-        filters(row, false);
         document.getElementById('sf-filtro').value = '';
         filterRows();
         document.getElementById('sf-vazio').hidden = true;
@@ -238,7 +400,11 @@ document.addEventListener('DOMContentLoaded', function () {
             input.setSelectionRange(start, end);
         }
         const row = event.target.closest('tr');
-        if (row && event.target.name === 'nim') row.dataset.nim = event.target.value;
+        if (row && event.target.name === 'nim') {
+            row.dataset.nim = event.target.value;
+            const verificar = row.querySelector('.sf-verificar-nim');
+            if (verificar) verificar.hidden = !event.target.value.trim();
+        }
         if (row && !row.dataset.ativo) row.dataset.dirty = '1';
         if (validationWarning) validateTable(false);
     });
@@ -259,15 +425,24 @@ document.addEventListener('DOMContentLoaded', function () {
             courseBusy = true; counts();
             const unlock = lock(registos);
             try {
-                await courseRequest(adding ? 'curso_adicionar' : 'curso_retirar', [id]);
+                const result = await courseRequest(adding ? 'curso_adicionar' : 'curso_retirar', [id]);
+                if (!result) return;
                 if (adding) excluded.delete(id); else excluded.add(id);
                 mensagem(adding ? 'Formando adicionado à formação.' : 'Formando retirado da formação.');
             } catch (error) { mensagem(error.message || 'Não foi possível alterar a associação.', true); }
             finally { unlock(); courseBusy = false; counts(); }
             return;
         }
-        if (!row || row.dataset.ativo || row.dataset.saving) return;
-        if (button.classList.contains('sf-retirar')) { row.remove(); if (validationWarning) validateTable(false); counts(); }
+        if (!row || row.dataset.saving || pending) return;
+        if (button.classList.contains('sf-verificar-nim')) { await verifyNim(row); return; }
+        if (button.classList.contains('sf-retirar')) {
+            excluded.delete(row.dataset.userId);
+            row.remove();
+            if (validationWarning) validateTable(false);
+            counts();
+            return;
+        }
+        if (row.dataset.ativo) return;
         if (button.classList.contains('sf-guardar')) {
             if (pending || !validateTable()) return;
             const existente = !!row.dataset.userId;
@@ -280,12 +455,14 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!rows.length) return;
         if (!validateTable()) return;
         bulk = true; counts(); let inserted = 0, updated = 0, failed = 0;
+        showProgress(0, rows.length, 'A guardar registos:');
         const unlock = lock(registos);
         try {
             for (const row of rows) {
                 const existente = !!row.dataset.userId;
                 if (await saveRow(row)) { if (existente) updated++; else inserted++; }
                 else failed++;
+                showProgress(inserted + updated + failed, rows.length, 'A guardar registos:', failed);
             }
         } finally {
             unlock(); bulk = false;
@@ -293,6 +470,7 @@ document.addEventListener('DOMContentLoaded', function () {
             editableRows().forEach(row => row.querySelectorAll('input,select,button').forEach(el => el.disabled = false));
             editableRows().forEach(row => filters(row, false));
             counts();
+            showProgress(inserted + updated + failed, rows.length, 'Processamento terminado:', failed, false);
         }
         mensagem(inserted + ' inseridos e ' + updated + ' atualizados.' + (failed ? ' ' + failed + ' com erro: corrija os campos assinalados.' : ' Gravação concluída.'), failed > 0);
     });
@@ -345,6 +523,10 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
     if ($ && $.fn.select2) {
+        $('#sf-verificar-curso-escolha').select2({
+            width: '100%', dropdownParent: $('#sf-modal-verificar-curso'), minimumResultsForSearch: 0,
+            language: {noResults: () => 'Sem resultados', searching: () => 'A pesquisar…'}
+        });
         $('#sf-curso-escolha, #sf-curso-diploma').select2({
             width: '100%', dropdownParent: $('#sf-modal-curso'), minimumResultsForSearch: 0,
             language: {noResults: () => 'Sem resultados', searching: () => 'A pesquisar…'}
@@ -353,18 +535,26 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     document.getElementById('sf-associar-curso').addEventListener('click', openCourse);
     document.getElementById('sf-curso-editar').addEventListener('click', openCourse);
+    $('#sf-curso-escolha').on('change', refreshCoursePreview);
     document.getElementById('sf-curso-form').addEventListener('submit', async event => {
         event.preventDefault();
         if (courseBusy || pending || bulk || analysing) return;
-        const rows = Array.from(registos.children);
-        if (!rows.length || rows.some(row => !row.dataset.userId)) return;
+        const rows = Array.from(registos.children).filter(row => row.dataset.userId);
+        if (!rows.length) return;
+        if (!coursePreview || coursePreview.key !== coursePreviewKey()) { await refreshCoursePreview(); return; }
         const selection = {id: document.getElementById('sf-curso-escolha').value, diploma: document.getElementById('sf-curso-diploma').value};
         const ids = rows.map(row => row.dataset.userId);
         courseBusy = true; counts();
         const unlock = lock(registos), unlockForm = lock(event.target);
         try {
             const result = await courseRequest('curso_guardar', ids, selection);
-            curso = result.curso;
+            if (!result) return;
+            if (result.confirmacao_necessaria) {
+                await refreshCoursePreview();
+                document.getElementById('sf-curso-erros').textContent = 'As inscrições foram alteradas entretanto. Reveja a lista e volte a guardar.';
+                return;
+            }
+            applyCourse(result.curso);
             $('#sf-modal-curso').modal('hide');
             mensagem('Curso associado aos formandos.');
         } catch (error) { document.getElementById('sf-curso-erros').textContent = error.message || 'Não foi possível associar o curso.'; }
@@ -374,8 +564,8 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!curso || courseBusy || pending || bulk || analysing) return;
         courseBusy = true; counts(); const unlock = lock(registos);
         try {
-            await courseRequest('curso_apagar', Array.from(registos.children).map(row => row.dataset.userId));
-            curso = null; excluded.clear(); mensagem('Associação ao curso retirada dos formandos desta tabela.');
+            await courseRequest('curso_apagar', Array.from(registos.children).filter(row => row.dataset.userId).map(row => row.dataset.userId));
+            applyCourse(null); excluded.clear(); mensagem('Associação ao curso retirada dos formandos desta tabela.');
         } catch (error) { mensagem(error.message || 'Não foi possível retirar a associação.', true); }
         finally { unlock(); courseBusy = false; counts(); }
     });

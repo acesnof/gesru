@@ -185,7 +185,7 @@ class PostoRamoChoiceField(forms.ModelChoiceField):
 
 
 class FormandoImportacaoForm(forms.Form):
-    nim = forms.RegexField(r'^\d{8}$', label='NIM', max_length=8, min_length=8)
+    nim = forms.CharField(label='NIM', max_length=User._meta.get_field('username').max_length)
     nome = forms.CharField(label='Nome completo', max_length=200)
     apelido_em_uso = forms.CharField(label='Apelido em uso', max_length=20)
     genero = forms.ModelChoiceField(Generos.objects.all(), label='Género')
@@ -283,7 +283,11 @@ def guardar_formando(form, user_id=None):
         pessoa.acesso_a_aplicacao, pessoa.conta_administrativa = True, False
     identificacao.ramo = data['ramo']
     identificacao.codigo_antiguidade_relativa = Decimal('999.000')
-    for campo in ('situacao_geral', 'situacao_atual', 'posto_categoria_civil', 'forma_prestacao_servico'):
+    adido = SituacoesAtuais.objects.filter(situacao_atual__iexact='Adido').first()
+    if not adido:
+        raise ValidationError('Configure a situação Adido antes de guardar formandos.')
+    identificacao.situacao_atual = adido
+    for campo in ('situacao_geral', 'posto_categoria_civil', 'forma_prestacao_servico'):
         setattr(identificacao, campo, data[campo])
     posto = data['posto_categoria_civil']
     identificacao.categoria_militar = CategoriasMilitares.objects.filter(postos_categorias_civis=posto).first()
