@@ -1,3 +1,8 @@
+from modulos.gestao.services.documentos_curso import RelatorioFinalForm
+from functools import wraps
+from django.http import JsonResponse
+from django.template.loader import render_to_string
+from django.db.models.deletion import ProtectedError
 from modulos.gestao.filters import *
 from django.shortcuts import redirect
 from django.contrib import messages
@@ -1115,8 +1120,37 @@ def em_secform_formandos_lista_pessoas(request):
     return render(request, 'gestao/em/secform/formandos/lista_pessoas.html', context)
 
 
+def _documento_por_curso(view):
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if request.GET.get('por_curso') == '1':
+            curso_id = request.GET.get('formacao', '')
+            if not curso_id.isdecimal():
+                from django.http import Http404
+                raise Http404('Curso inválido.')
+            curso = get_object_or_404(FormacaoEmCurso.objects.select_related('pfa'), pk=curso_id)
+            inicio = curso.pfa.data_inicio if curso.pfa else curso.p1_data_inicio
+            query = request.GET.copy()
+            # Preserve all legacy calculations, anchored to the selected course's first day.
+            query['data'] = datetime.combine(inicio or timezone.localdate(), datetime.min.time()).strftime('%d/%m/%Y %H:%M')
+            request.GET = query
+        return view(request, *args, **kwargs)
+    return wrapped
+
+
+def _filtro_formandos_documento(request, formandos):
+    # A nova consulta inclui cursos de PFAs arquivados. Limitar sempre ao curso pedido,
+    # mesmo que o filtro geral apenas apresente PFAs ativos nas suas escolhas.
+    curso = get_object_or_404(FormacaoEmCurso, pk=request.GET.get('formacao'))
+    formandos = formandos.filter(user__formando_formacao_em_curso__formacao_em_curso=curso).distinct()
+    filtro = FormacaoEmCursoFilter(request.GET, queryset=formandos)
+    filtro.filters['formacao'].queryset = FormacaoEmCurso.objects.filter(pk=curso.pk)
+    return filtro
+
+
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_relacao(request):
     feriados_anuais = FeriadosGlobal.objects.all()
     data = request.GET.get('data')
@@ -1141,7 +1175,7 @@ def em_secform_formandos_relacao(request):
         Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=data_convertida.date()) & Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=data_convertida.date())
     ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
 
-    formandos_filter = FormacaoEmCursoFilter(request.GET, queryset=formandos)
+    formandos_filter = _filtro_formandos_documento(request, formandos)
 
     perfis_formandos = FormandosPerfil.objects.all()
 
@@ -1160,6 +1194,7 @@ def em_secform_formandos_relacao(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_pauta_classificacao_final(request):
     feriados_anuais = FeriadosGlobal.objects.all()
     data = request.GET.get('data')
@@ -1184,7 +1219,7 @@ def em_secform_formandos_pauta_classificacao_final(request):
         Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_inicio__lte=data_convertida.date()) & Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=data_convertida.date())
     ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
 
-    formandos_filter = FormacaoEmCursoFilter(request.GET, queryset=formandos)
+    formandos_filter = _filtro_formandos_documento(request, formandos)
 
     context = {
         'formandos': formandos,
@@ -1200,6 +1235,7 @@ def em_secform_formandos_pauta_classificacao_final(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_relacao_refeicoes(request):
     feriados_anuais = FeriadosGlobal.objects.all()
     data = request.GET.get('data')
@@ -1213,7 +1249,7 @@ def em_secform_formandos_relacao_refeicoes(request):
         formacao_id = 0
 
     if data != '' and data is not None:
-        data_convertida = datetime.strptime(data, "%d/%m/%Y %H:%M")
+        data_convertida = datetime.strptime(data.split()[0], "%d/%m/%Y")
         data_convertida_m5 = data_convertida + timedelta(days=4)
         data_false = 1
     else:
@@ -1242,6 +1278,7 @@ def em_secform_formandos_relacao_refeicoes(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_comunicacao_servico_aproveitamento(request):
     aproveitamento = 1
     data = request.GET.get('data')
@@ -1278,6 +1315,7 @@ def em_secform_formandos_comunicacao_servico_aproveitamento(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_comunicacao_servico_nota_classificativa(request):
     nota_classificativa = 1
     data = request.GET.get('data')
@@ -1314,6 +1352,7 @@ def em_secform_formandos_comunicacao_servico_nota_classificativa(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_comunicacao_servico_tpo_cfs(request):
     tpo_cfs = 1
     data = request.GET.get('data')
@@ -1376,6 +1415,7 @@ def em_secform_formandos_comunicacao_servico_tpo_cfs(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_comunicacao_servico_nota_classificativa_ib(request):
     nota_classificativa = 1
     ibasica = 1
@@ -1434,6 +1474,7 @@ def em_secform_formandos_comunicacao_servico_nota_classificativa_ib(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_comunicacao_servico_nota_classificativa_final(request):
     nota_classificativa = 1
     final = 1
@@ -1472,6 +1513,7 @@ def em_secform_formandos_comunicacao_servico_nota_classificativa_final(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_formacao_mapa_ci1_inicial(request):
     inicial = 1
     feriados_anuais = FeriadosGlobal.objects.all()
@@ -1498,7 +1540,7 @@ def em_secform_formandos_formacao_mapa_ci1_inicial(request):
         Q(user__formando_formacao_em_curso__formacao_em_curso__pfa__data_fim__gte=data_convertida.date())
     ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
 
-    formandos_filter = FormacaoEmCursoFilter(request.GET, queryset=formandos)
+    formandos_filter = _filtro_formandos_documento(request, formandos)
 
     if get_formacao != '' and get_formacao is not None:
 
@@ -2080,6 +2122,7 @@ def em_secform_formandos_formacao_mapa_ci1_inicial(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_formacao_mapa_ci1_final(request):
     final = 1
     feriados_anuais = FeriadosGlobal.objects.all()
@@ -2106,7 +2149,7 @@ def em_secform_formandos_formacao_mapa_ci1_final(request):
         Q(user__formando_formacao_em_curso__aproveitamento="Com Aproveitamento")
     ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
 
-    formandos_filter = FormacaoEmCursoFilter(request.GET, queryset=formandos)
+    formandos_filter = _filtro_formandos_documento(request, formandos)
 
     if get_formacao != '' and get_formacao is not None:
 
@@ -2908,6 +2951,7 @@ def em_secform_formandos_formacao_mapa_ci1_final(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_formacao_mapa_ci1_conjunto(request):
     final = 1
     conjunto = 1
@@ -2935,7 +2979,7 @@ def em_secform_formandos_formacao_mapa_ci1_conjunto(request):
         Q(user__formando_formacao_em_curso__aproveitamento="Com Aproveitamento")
     ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
 
-    formandos_filter = FormacaoEmCursoFilter(request.GET, queryset=formandos)
+    formandos_filter = _filtro_formandos_documento(request, formandos)
 
     if get_formacao != '' and get_formacao is not None:
 
@@ -4684,11 +4728,39 @@ def em_secform_instalacoes_salas_aulas(request):
     return render(request, 'gestao/em/secform/instalacoes/salas_aulas/index.html', context)
 
 
+def _resposta_ueos_modal(request, form, ueo=None, status=200, message=''):
+    form.fields['nome'].required = True
+    action = reverse('em_secform_ueo_origem_editar', kwargs={'pk': ueo.pk}) if ueo else reverse('em_secform_ueo_origem')
+    html = render_to_string('gestao/em/secform/formandos/curso_formacao/_admin_ueos.html',
+        {'form': form, 'ueo': ueo, 'ueos': FormandosUEOOrigem.objects.all(), 'action': action}, request=request)
+    return JsonResponse({'ok': status == 200, 'html': html, 'message': message}, status=status)
+
+
+def _entidades_modal(request):
+    entidade = EntidadeAssinaCertificados.objects.filter(pk=1).first() or EntidadeAssinaCertificados(pk=1)
+    form = FormandosEntidadeAssinaCertificadosForm(request.POST if request.method == 'POST' else None, instance=entidade)
+    message, status = '', 200
+    if request.method == 'POST':
+        if form.is_valid():
+            entidade = form.save()
+            form = FormandosEntidadeAssinaCertificadosForm(instance=entidade)
+            message = 'Entidades guardadas com sucesso.'
+        else:
+            status = 400
+    for name in ('assina_cmdt', 'assina_2cmdt', 'assina_outro'):
+        form.fields[name].widget.attrs['class'] = 'cf-native-checkbox'
+    html = render_to_string('gestao/em/secform/formandos/curso_formacao/_admin_entidades.html',
+                           {'form': form}, request=request)
+    return JsonResponse({'ok': status == 200, 'html': html, 'message': message}, status=status)
+
+
 # Entidade que assina os cetificados
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_entidade_assina_certificados_editar(request):
+    if request.GET.get('formato') == 'modal':
+        return _entidades_modal(request)
     entidade = get_object_or_404(EntidadeAssinaCertificados, id=1)
     form = FormandosEntidadeAssinaCertificadosForm(request.POST or None, request.FILES or None, instance=entidade)
     if form.is_valid():
@@ -4710,6 +4782,13 @@ def em_secform_entidade_assina_certificados_editar(request):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_ueo_origem(request):
+    if request.GET.get('formato') == 'modal':
+        form = FormandosUEOOrigemForm(request.POST if request.method == 'POST' else None)
+        form.fields['nome'].required = True
+        if request.method == 'POST' and form.is_valid():
+            form.save()
+            return _resposta_ueos_modal(request, FormandosUEOOrigemForm(), message='UEO adicionada com sucesso.')
+        return _resposta_ueos_modal(request, form, status=400 if request.method == 'POST' else 200)
     ueos = FormandosUEOOrigem.objects.all()
     adicionar = 1
     form = FormandosUEOOrigemForm(request.POST or None, request.FILES or None)
@@ -4731,6 +4810,14 @@ def em_secform_ueo_origem(request):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_ueo_origem_editar(request, pk=None):
+    if request.GET.get('formato') == 'modal':
+        ueo = get_object_or_404(FormandosUEOOrigem, pk=pk)
+        form = FormandosUEOOrigemForm(request.POST if request.method == 'POST' else None, instance=ueo)
+        form.fields['nome'].required = True
+        if request.method == 'POST' and form.is_valid():
+            form.save()
+            return _resposta_ueos_modal(request, FormandosUEOOrigemForm(), message='UEO atualizada com sucesso.')
+        return _resposta_ueos_modal(request, form, ueo=ueo, status=400 if request.method == 'POST' else 200)
     ueos = FormandosUEOOrigem.objects.all()
     ueo = get_object_or_404(FormandosUEOOrigem, id=pk)
     editar = 1
@@ -4754,6 +4841,15 @@ def em_secform_ueo_origem_editar(request, pk=None):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_ueo_origem_apagar(request, pk=None):
+    if request.GET.get('formato') == 'modal':
+        if request.method != 'POST':
+            return JsonResponse({'ok': False, 'message': 'Utilize a ação Apagar para remover a UEO.'}, status=405)
+        ueo = get_object_or_404(FormandosUEOOrigem, pk=pk)
+        try:
+            ueo.delete()
+        except ProtectedError:
+            return JsonResponse({'ok': False, 'message': 'Esta UEO está em uso e não pode ser apagada.'}, status=409)
+        return _resposta_ueos_modal(request, FormandosUEOOrigemForm(), message='UEO apagada com sucesso.')
     ueo = get_object_or_404(FormandosUEOOrigem, id=pk).delete()
     context = {
         'ueo': ueo,
@@ -5076,6 +5172,7 @@ def numero_por_extenso(n):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@_documento_por_curso
 def em_secform_formandos_formacao_relatorio_final(request):
     final = 1
     feriados_anuais = FeriadosGlobal.objects.all()
@@ -5090,12 +5187,12 @@ def em_secform_formandos_formacao_relatorio_final(request):
     if get_formacao != '' and get_formacao is not None:
         formacao = FormandosFormacaoEmCurso.objects.filter(Q(formacao_em_curso=get_formacao)).last()
         formacao_em_curso = get_object_or_404(FormacaoEmCurso, pk=get_formacao)
-        formacao_form = FormacaoEmCursoPFAForm(request.POST or None, instance=formacao_em_curso)
+        formacao_form = RelatorioFinalForm(request.POST if request.method == 'POST' else None, instance=formacao_em_curso)
 
         if request.method == "POST" and formacao_form.is_valid():
             formacao_form.save()
             # Inclui ambos os parâmetros (formacao e data) na URL de redirecionamento
-            return redirect(f"{request.path_info}?formacao={get_formacao}&data={data}")
+            return redirect(f"{request.path_info}?formacao={get_formacao}&por_curso=1" if request.GET.get('por_curso') == '1' else f"{request.path_info}?formacao={get_formacao}&data={data}")
     else:
         formacao = FormandosFormacaoEmCurso.objects.filter(Q(formacao_em_curso=0)).last()
         formacao_em_curso = None
@@ -5111,7 +5208,7 @@ def em_secform_formandos_formacao_relatorio_final(request):
         Q(user__formando_formacao_em_curso__aproveitamento="Com Aproveitamento")
     ).order_by('user__pessoa_vinculada_identificacao__posto_categoria_civil__ordem')
 
-    formandos_filter = FormacaoEmCursoFilter(request.GET, queryset=formandos)
+    formandos_filter = _filtro_formandos_documento(request, formandos)
 
     if get_formacao != '' and get_formacao is not None:
 

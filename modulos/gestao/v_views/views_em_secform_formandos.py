@@ -311,7 +311,10 @@ def em_secform_formandos_curso_formacao(request):
         certificados = estados_certificados(registos)
         linhas = [{'inscricao': r, 'form': InscricaoCursoForm(instance=r), 'certificado': certificados[str(r.pk)]} for r in registos]
         html = render_to_string('gestao/em/secform/formandos/curso_formacao/_linhas.html', {'linhas': linhas}, request=request)
-        return JsonResponse({'ok': True, 'html': html, 'total': len(linhas), 'titulo': _titulo_curso(curso)})
+        documentos = render_to_string('gestao/em/secform/formandos/curso_formacao/_documentos.html',
+                                      {'curso': curso}, request=request)
+        return JsonResponse({'ok': True, 'html': html, 'total': len(linhas), 'titulo': _titulo_curso(curso),
+                             'documentos': documentos})
     cursos = FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa').order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')
     return render(request, 'gestao/em/secform/formandos/curso_formacao/index.html', {
         'cursos': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in cursos], 'campos': InscricaoCursoForm(),

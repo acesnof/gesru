@@ -1,0 +1,26 @@
+from django import forms
+from modulos.pessoas.vinculadas.models import FormacaoEmCurso
+
+
+class RelatorioFinalForm(forms.Form):
+    """Edit only the report's three fields, preserving every other course value."""
+    objetivos_aprendizagem = forms.ChoiceField(required=False, choices=FormacaoEmCurso.OBJETIVOS_RELATORIO,
+                                              widget=forms.Select(attrs={'class': 'form-control'}))
+    objetivos_finais = forms.ChoiceField(required=False, choices=FormacaoEmCurso.OBJETIVOS_RELATORIO,
+                                       widget=forms.Select(attrs={'class': 'form-control'}))
+    proposta_sugestoes = forms.CharField(required=False, max_length=1000,
+                                       widget=forms.Textarea(attrs={'class': 'form-control', 'rows': 2}))
+
+    def __init__(self, *args, instance, **kwargs):
+        self.instance = instance
+        kwargs['initial'] = {name: getattr(instance, name) for name in self.base_fields}
+        super().__init__(*args, **kwargs)
+
+    def save(self):
+        if not self.is_valid():
+            raise ValueError('Corrija os campos do relatório antes de guardar.')
+        for name, value in self.cleaned_data.items():
+            setattr(self.instance, name, value)
+        # The unrelated period fields can be incomplete in courses managed through PFA.
+        self.instance.save(update_fields=list(self.fields))
+        return self.instance

@@ -5,6 +5,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const $ = window.jQuery, course = document.getElementById('cf-curso');
     const body = document.getElementById('cf-linhas'), batch = document.getElementById('cf-guardar-todos');
     const guide = document.getElementById('cf-guia-form');
+    const documents = document.getElementById('cf-documentos');
+    function documentLinks() {
+        documents.querySelectorAll('.cf-documento').forEach(link => {
+            const url = new URL(link.href, window.location.href);
+            url.searchParams.delete('data'); url.searchParams.set('por_curso', '1');
+            link.href = url.toString(); link.target = '_blank'; link.rel = 'noopener';
+        });
+    }
     let current = '', busy = false, guideRow = null;
     const rows = () => Array.from(body.children);
     const field = (node, name) => node.querySelector('[name="' + name + '"]');
@@ -17,6 +25,11 @@ document.addEventListener('DOMContentLoaded', () => {
         batch.disabled = busy || !body.children.length;
         document.getElementById('cf-cancelar').disabled = busy || !body.children.length;
         course.disabled = busy;
+        documents.querySelectorAll('a,button').forEach(el => {
+            if (el.tagName === 'BUTTON') el.disabled = busy;
+            el.classList.toggle('disabled', busy);
+            el.setAttribute('aria-disabled', String(busy));
+        });
         root.querySelectorAll('.cf-massa').forEach(el => el.disabled = busy || !body.children.length);
         body.querySelectorAll('input,select,button').forEach(el => el.disabled = busy);
     }
@@ -51,6 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (!selection) {
             current = ''; body.replaceChildren();
+            documents.replaceChildren(); document.getElementById('cf-documentos-area').hidden = true;
             document.getElementById('cf-resultados').hidden = true;
             document.getElementById('cf-vazio').hidden = false;
             message(''); counts(); return;
@@ -62,6 +76,8 @@ document.addEventListener('DOMContentLoaded', () => {
             url.searchParams.set('curso', selection); url.searchParams.set('formato', 'json');
             const result = await request(url);
             body.innerHTML = result.html; current = selection;
+            documents.innerHTML = result.documentos;
+            documentLinks(); document.getElementById('cf-documentos-area').hidden = false;
             document.getElementById('cf-titulo').textContent = result.titulo;
             document.getElementById('cf-total').textContent = result.total;
             document.getElementById('cf-resultados').hidden = false;

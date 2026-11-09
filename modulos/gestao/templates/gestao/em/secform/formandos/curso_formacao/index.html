@@ -3,7 +3,7 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'administracao/css/administracao-base.css' %}">
 <link rel="stylesheet" href="{% static 'administracao/css/catalogos.css' %}">
-<link rel="stylesheet" href="{% static 'gestao/css/curso_formacao.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'gestao/css/curso_formacao.css' %}?v=9">
 <div id="wrapper" class="admin-ui">
     {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
     <div id="page-wrapper" class="gray-bg dashbard-1">
@@ -16,13 +16,22 @@
             <div class="admin-ui-header"><h1><i class="fa fa-graduation-cap"></i> Gestão de formandos por curso</h1><div class="admin-ui-header-subtitle">Avaliação, certificados e guias de marcha dos formandos de cada curso.</div></div>
             <div class="ibox admin-catalogos-ibox"><div class="ibox-content">
                 <section id="cf-gestao" class="catalogos-main admin-ui-surface" data-url="{% url 'em_secform_formandos_curso_formacao' %}">
-                    <header class="catalogos-hero"><div class="catalogos-heading"><span class="catalogos-heading-icon"><i class="fa fa-users"></i></span><div><h3>Gestão por curso</h3><p>Escolha uma formação para consultar e editar as inscrições.</p></div></div></header>
+                    <header class="catalogos-hero"><div class="catalogos-heading"><span class="catalogos-heading-icon"><i class="fa fa-users"></i></span><div><h3>Gestão por curso</h3><p>Escolha uma formação para consultar e editar as inscrições.</p></div></div>                    <div class="cf-header-actions">
+                        <div class="cf-toolbar-actions">
+                            <a class="btn btn-danger btn-sm" href="{% url 'em_secform_formandos_guias_marcha' %}" target="_blank"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> Guias de Marcha</a>
+                            <div class="btn-group"><button type="button" class="btn btn-danger btn-sm dropdown-toggle" data-toggle="dropdown"><i class="fa-solid fa-gear" aria-hidden="true"></i> Administração</button><div class="dropdown-menu">
+                                <a class="dropdown-item cf-admin-abrir" data-title="UEO Origem" href="{% url 'em_secform_ueo_origem' %}?formato=modal">UEO Origem</a>
+                                <a class="dropdown-item cf-admin-abrir" data-title="Entidades que assinam certificados" href="{% url 'em_secform_entidade_assina_certificados_editar' %}?formato=modal">Entidades Assinam Certificados</a>
+                            </div></div>
+                        </div>
+                    </div>
+</header>
                     <div class="cf-course-filter"><label for="cf-curso">Curso / Formação</label><select id="cf-curso" class="form-control"><option value="">Escolha um curso…</option>{% for curso in cursos %}<option value="{{ curso.id }}">{{ curso.titulo }}</option>{% endfor %}</select></div>
                     <div id="cf-mensagem" role="status" aria-live="polite"></div>
                     <div id="cf-vazio" class="cf-empty"><i class="fa fa-graduation-cap"></i><h3>Selecione um curso</h3><p>Os formandos associados serão apresentados aqui.</p></div>
                     <div id="cf-resultados" hidden>
                         <div class="cf-toolbar"><div><h3 id="cf-titulo"></h3><p><span id="cf-total">0</span> formandos · <span id="cf-pendentes">0</span> alterações por guardar</p></div><input id="cf-pesquisa" type="search" class="form-control" placeholder="Filtrar por NIM ou nome…" aria-label="Filtrar formandos"></div>
-                        <div class="cf-toolbar"><p>Os controlos nos cabeçalhos aplicam-se a toda a lista, incluindo linhas ocultas pela pesquisa.</p><div class="cf-toolbar-actions"><button type="button" id="cf-guardar-todos" class="btn btn-primary btn-sm"> Guardar todos</button><button type="button" id="cf-cancelar" class="btn btn-danger btn-sm">Cancelar alterações</button></div></div>
+                        <div class="cf-toolbar cf-actions-row"><div id="cf-documentos-area" hidden><div id="cf-documentos" class="cf-toolbar-actions"></div></div><div class="cf-toolbar-actions cf-save-actions"><button type="button" id="cf-guardar-todos" class="btn btn-primary btn-sm"><i class="fa fa-save" aria-hidden="true"></i> Guardar todos</button><button type="button" id="cf-cancelar" class="btn btn-danger btn-sm"><i class="fa fa-undo" aria-hidden="true"></i> Cancelar alterações</button></div></div>
                         <div class="table-responsive"><table class="catalogos-table cf-table"><thead><tr>
                             <th>Identificação</th>
                             <th>Aproveitamento<select class="cf-massa" data-field="aproveitamento" aria-label="Aplicar aproveitamento a todos"><option value="">Aplicar a todos…</option>{% for value, label in campos.aproveitamento.field.choices %}{% if value %}<option value="{{ value }}">{{ label }}</option>{% endif %}{% endfor %}</select></th>
@@ -42,14 +51,20 @@
     </div>
 </div>
 <div class="modal fade catalogo-modal" id="cf-modal-guia" tabindex="-1" role="dialog" aria-labelledby="cf-guia-titulo" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-centered" role="document"><div class="modal-content">
-    <div class="modal-header"><div><h4 id="cf-guia-titulo">Guia de Marcha</h4><p id="cf-guia-pessoa" class="mb-0 text-muted small"></p></div><button type="button" class="close" data-dismiss="modal" aria-label="Fechar">&times;</button></div>
+    <div class="modal-header"><div><h4 id="cf-guia-titulo">Guia de Marcha</h4><p id="cf-guia-pessoa" class="mb-0 text-muted small"></p></div><button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><i class="fa fa-times" aria-hidden="true"></i></button></div>
     <form id="cf-guia-form"><div class="modal-body"><div class="row">
         <div class="col-md-12 form-group"><label for="cf-guia-numero">N.º Guia de Marcha</label><input id="cf-guia-numero" name="nr_guia_marcha" class="form-control" maxlength="255"></div>
         <div class="col-md-6 form-group"><label for="cf-guia-apresentacao">Data/hora de apresentação</label><input id="cf-guia-apresentacao" name="data_apresentacao" type="datetime-local" class="form-control"></div>
         <div class="col-md-6 form-group"><label for="cf-guia-fecho">Data/hora de fecho</label><input id="cf-guia-fecho" name="data_fecho" type="datetime-local" class="form-control"></div>
         <div class="col-md-12 form-group"><label for="cf-guia-observacoes">Observações</label><textarea id="cf-guia-observacoes" name="guia_marcha_observacoes" class="form-control" maxlength="255" rows="4"></textarea></div>
     </div><p class="text-muted small">As alterações serão guardadas ao guardar a linha ou a tabela completa.</p><div id="cf-guia-erros" class="text-danger" role="alert"></div></div>
-    <div class="modal-footer"><button type="button" class="btn btn-default btn-sm" data-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-check"></i> Aplicar à linha</button></div></form>
+    <div class="modal-footer"><button type="button" class="btn btn-default btn-sm" data-dismiss="modal"><i class="fa fa-undo" aria-hidden="true"></i> Cancelar</button><button type="submit" class="btn btn-primary btn-sm"><i class="fa fa-check"></i> Aplicar à linha</button></div></form>
 </div></div></div>
-<script defer src="{% static 'gestao/js/curso_formacao.js' %}?v=4"></script>
+<div class="modal fade catalogo-modal" id="cf-modal-admin" tabindex="-1" role="dialog" aria-labelledby="cf-admin-titulo" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered" role="document"><div class="modal-content">
+    <div class="modal-header"><h4 id="cf-admin-titulo"></h4><button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><i class="fa fa-times" aria-hidden="true"></i></button></div>
+    <div class="modal-body"><div id="cf-admin-mensagem" role="status" aria-live="polite"></div><div id="cf-admin-conteudo"></div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-default btn-sm" data-dismiss="modal"><i class="fa fa-times" aria-hidden="true"></i> Fechar</button></div>
+</div></div></div>
+<script defer src="{% static 'gestao/js/curso_administracao.js' %}?v=1"></script>
+<script defer src="{% static 'gestao/js/curso_formacao.js' %}?v=6"></script>
 {% endblock content %}
