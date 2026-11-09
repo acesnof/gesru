@@ -4174,6 +4174,87 @@ class FormandosPerfil(models.Model):
 
 auditlog.register(FormandosPerfil)
 
+class FormandosControloRequisicoes(models.Model):
+    inscricao = models.OneToOneField(FormandosFormacaoEmCurso, on_delete=models.PROTECT,
+                                    related_name='controlo_requisicoes', verbose_name='Inscrição na formação')
+    tipo_cartao = models.CharField(max_length=1, default='F', editable=False,
+                                  validators=[RegexValidator(r'^F$', 'O tipo de cartão da Formação é F.')])
+    cartao_acesso = models.BooleanField(default=False, verbose_name='Cartão de acesso')
+    numero_cartao = models.PositiveIntegerField(null=True, blank=True, verbose_name='Número do cartão')
+    ca_data_entrega = models.DateField(null=True, blank=True, verbose_name='Data de entrega ao formando')
+    ca_devolvido = models.BooleanField(default=False, verbose_name='Cartão de acesso devolvido')
+    ca_data_devolvido = models.DateField(null=True, blank=True, verbose_name='Data de devolução')
+    cartao_parqueamento = models.BooleanField(default=False, verbose_name='Cartão de parqueamento')
+    cp_data_entrega = models.DateField(null=True, blank=True, verbose_name='Data de entrega ao formando')
+    cp_devolvido = models.BooleanField(default=False, verbose_name='Cartão de parqueamento devolvido')
+    cp_data_devolvido = models.DateField(null=True, blank=True, verbose_name='Data de devolução')
+    marca_modelo = models.CharField(max_length=100, blank=True, verbose_name='Marca / Modelo da viatura')
+    matricula = models.CharField(max_length=50, blank=True, verbose_name='Matrícula')
+
+    class Meta:
+        verbose_name = 'Formando - Controlo de requisições por formação'
+        verbose_name_plural = 'Formandos - Controlo de requisições por formação'
+        constraints = [
+            models.CheckConstraint(condition=Q(tipo_cartao='F'), name='secform_requisicao_tipo_f'),
+            models.UniqueConstraint(fields=['numero_cartao'], condition=Q(
+                cartao_acesso=True, ca_devolvido=False, numero_cartao__isnull=False),
+                name='secform_cartao_acesso_em_uso_unico'),
+        ]
+
+    def __str__(self):
+        return f'Requisição da inscrição {self.inscricao_id}'
+
+    def save(self, *args, **kwargs):
+        self.marca_modelo = (self.marca_modelo or '').upper()
+        self.matricula = (self.matricula or '').upper()
+        return super().save(*args, **kwargs)
+
+    def clean(self):
+        super().clean()
+        errors = {}
+        if self.tipo_cartao != 'F':
+            errors['tipo_cartao'] = 'O tipo de cartão tem de ser F.'
+        if self.cartao_acesso and (not self.numero_cartao or self.numero_cartao < 1):
+            errors['numero_cartao'] = 'Indique um número de cartão superior a zero.'
+        for prefix, requested, returned in (('ca', self.cartao_acesso, self.ca_devolvido),
+                                             ('cp', self.cartao_parqueamento, self.cp_devolvido)):
+            entrega = getattr(self, prefix + '_data_entrega')
+            devolucao = getattr(self, prefix + '_data_devolvido')
+            if requested and not entrega:
+                errors[prefix + '_data_entrega'] = 'Indique a data de entrega ao formando.'
+            if returned and not requested:
+                errors[prefix + '_devolvido'] = 'Este cartão não foi requisitado.'
+            if returned and not devolucao:
+                errors[prefix + '_data_devolvido'] = 'Indique a data da devolução.'
+            if requested and returned and entrega and devolucao and devolucao < entrega:
+                errors[prefix + '_data_devolvido'] = 'A devolução não pode ser anterior à entrega.'
+        if errors:
+            raise ValidationError(errors)
+
+
+auditlog.register(FormandosControloRequisicoes)
+
+
+class FormandosGestaoCartoes(models.Model):
+    numero_inicial = models.PositiveIntegerField(verbose_name='Número inicial')
+    numero_final = models.PositiveIntegerField(verbose_name='Número final')
+
+    class Meta:
+        verbose_name = 'Formação - Intervalo de cartões de acesso'
+        constraints = [
+            models.CheckConstraint(condition=Q(pk=1), name='secform_cartoes_config_unica'),
+            models.CheckConstraint(condition=Q(numero_inicial__gte=1) & Q(numero_final__gte=models.F('numero_inicial')),
+                                   name='secform_cartoes_intervalo_valido'),
+        ]
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        return super().save(*args, **kwargs)
+
+
+auditlog.register(FormandosGestaoCartoes)
+
+
 
 # Secção de Pessoal - Controlo
 

@@ -1177,6 +1177,11 @@ def em_secform_formandos_relacao(request):
 
     formandos_filter = _filtro_formandos_documento(request, formandos)
 
+    from modulos.pessoas.vinculadas.models import FormandosControloRequisicoes
+    requisicoes = {r.inscricao.user_id: r for r in FormandosControloRequisicoes.objects.filter(
+        inscricao__formacao_em_curso_id=get_formacao).select_related('inscricao')}
+    for pessoa in formandos_filter.qs:
+        pessoa.requisicao_curso = requisicoes.get(pessoa.user_id)
     perfis_formandos = FormandosPerfil.objects.all()
 
     context = {
@@ -4047,7 +4052,11 @@ def em_secform_formandos_formando_perfil_editar(request, pk=None, pkk=None):
 @user_passes_test(admin_em_secform_sargento_formacao, login_url='/acesso_negado/')
 def em_secform_formandos_formando_perfil_formacao_apagar(request, pk=None, pkk=None):
     formando = get_object_or_404(PessoaVinculada, user=pk)
-    formacao = get_object_or_404(FormandosFormacaoEmCurso, id=pkk).delete()
+    try:
+        formacao = get_object_or_404(FormandosFormacaoEmCurso, id=pkk, user_id=pk).delete()
+    except ProtectedError:
+        messages.warning(request, 'A requisição de material e o histórico desta formação devem ser preservados.')
+        return HttpResponseRedirect(reverse('em_secform_formacao_formandos_perfil_individual', kwargs={'pk': pk}) + f'?inscricao={pkk}#pi-formacao')
 
     context = {
         'formando': formando,
@@ -4359,7 +4368,11 @@ def em_secform_formandos_formando_nao_vinculado_perfil_editar(request, pk=None, 
 def em_secform_formandos_formando_nao_vinculado_perfil_formacao_apagar(request, pk=None, pkk=None):
     formando_nao_vinculado = 1
     formando = get_object_or_404(PessoaNaoVinculada, id=pk)
-    formacao = get_object_or_404(FormandosFormacaoEmCurso, id=pkk).delete()
+    try:
+        formacao = get_object_or_404(FormandosFormacaoEmCurso, id=pkk, user_nao_vinculado_id=pk).delete()
+    except ProtectedError:
+        messages.warning(request, 'A requisição de material e o histórico desta formação devem ser preservados.')
+        return HttpResponseRedirect(reverse('em_secform_formacao_formandos_perfil_individual_externo', kwargs={'pk': pk}) + f'?inscricao={pkk}#pi-formacao')
 
     context = {
         'formando': formando,

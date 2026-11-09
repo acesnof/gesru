@@ -106,6 +106,8 @@ urlpatterns = [
     path('em/secform/formandos/adicionar/', views_em_secform_formandos.em_secform_formandos_adicionar, name='em_secform_formandos_adicionar'),
     path('em/secform/formandos/curso_formacao/', views_em_secform_formandos.em_secform_formandos_curso_formacao, name='em_secform_formandos_curso_formacao'),
     path('em/secform/formandos/perfis/', views_em_secform_formandos.em_secform_formandos_perfis, name='em_secform_formandos_perfis'),
+    path('em/secform/formandos/perfil_individual/<int:pk>/', views_em_secform_formandos.em_secform_formacao_formandos_perfil_individual, name='em_secform_formacao_formandos_perfil_individual'),
+    path('em/secform/formandos/perfil_individual/externo/<int:pk>/', views_em_secform_formandos.em_secform_formacao_formandos_perfil_individual, {'externo': True}, name='em_secform_formacao_formandos_perfil_individual_externo'),
     path('em/secform/formandos/listagem_geral/', views_em_secform_formandos.em_secform_formacao_formandos_listagem_geral, name='em_secform_formacao_formandos_listagem_geral'),
 
 ]

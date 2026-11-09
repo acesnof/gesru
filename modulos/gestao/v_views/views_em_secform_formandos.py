@@ -4,6 +4,7 @@ from django.shortcuts import render, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
+from django.db.models.deletion import ProtectedError
 from django.db.models import F
 from modulos.pessoas.vinculadas.models import FormacaoEmCurso, FormandosFormacaoEmCurso, PessoaVinculadaIdentificacao
 from django.template.loader import render_to_string
@@ -273,6 +274,8 @@ def em_secform_formandos_adicionar(request):
         return JsonResponse({'ok': False, 'message': str(exc)}, status=403)
     except ValidationError as exc:
         return JsonResponse({'ok': False, 'message': ' '.join(exc.messages)}, status=400)
+    except ProtectedError:
+        return JsonResponse({'ok': False, 'message': 'Esta inscrição tem uma requisição de material. Consulte o perfil individual e registe o Abate, se necessário, para preservar o histórico.'}, status=409)
     except IntegrityError:
         if acao in ('curso_guardar', 'curso_adicionar'):
             return JsonResponse({'ok': False, 'message': 'Um dos militares já está inscrito neste curso. Não é possível duplicar a inscrição.'}, status=409)
@@ -364,40 +367,183 @@ def em_secform_formandos_perfis(request):
 
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
-@require_http_methods(['GET'])
+@require_http_methods(['GET', 'POST'])
 def em_secform_formacao_formandos_listagem_geral(request):
     from datetime import date
     from django.utils import timezone
-    from modulos.gestao.services.listagem_formandos import inscricoes_no_dia, linhas_listagem
+    from modulos.gestao.services.listagem_formandos import inscricoes_no_dia, linhas_listagem, procurar_perfil_nim
+    if request.GET.get('acao') in ('cartoes_gerir', 'cartoes_disponibilidade'):
+        from django.template.loader import render_to_string
+        from django.db import transaction
+        from modulos.pessoas.vinculadas.models import FormandosGestaoCartoes
+        from modulos.gestao.services.cartoes_formandos import GestaoCartoesForm, disponibilidade_cartoes
+        gerir = request.GET['acao'] == 'cartoes_gerir'
+        if not gerir and request.method != 'GET':
+            return JsonResponse({'ok': False}, status=405)
+        if gerir:
+            with transaction.atomic():
+                config = FormandosGestaoCartoes.objects.select_for_update().filter(pk=1).first()
+                form = GestaoCartoesForm(request.POST if request.method == 'POST' else None,
+                                        instance=config or FormandosGestaoCartoes(pk=1))
+                if request.method == 'POST' and form.is_valid():
+                    FormandosGestaoCartoes.objects.update_or_create(pk=1, defaults=form.cleaned_data)
+                    return JsonResponse({'ok': True})
+                context = {'form': form, 'gerir': True}
+        else:
+            context = disponibilidade_cartoes(request.GET.get('pagina', 1))
+            context['compacto'] = request.GET.get('compacto') == '1'
+        html = render_to_string('gestao/em/secform/formandos/listagem_geral/_cartoes.html', context, request=request)
+        return JsonResponse({'ok': request.method == 'GET', 'html': html})
+    if request.GET.get('acao') == 'requisicao':
+        from django.http import Http404
+        from django.db import transaction, IntegrityError
+        from django.template.loader import render_to_string
+        from modulos.pessoas.vinculadas.models import FormandosControloRequisicoes
+        from modulos.gestao.services.perfil_individual_formando import RequisicaoForm
+        inscricao_id = request.GET.get('inscricao', '')
+        if not inscricao_id.isdecimal():
+            raise Http404
+        with transaction.atomic():
+            inscricao = get_object_or_404(FormandosFormacaoEmCurso.objects.select_for_update(),
+                pk=inscricao_id, formacao_em_curso__pfa__pfa__ativo=True)
+            requisicao = FormandosControloRequisicoes.objects.filter(inscricao=inscricao).first()
+            form = RequisicaoForm(request.POST if request.method == 'POST' else None,
+                instance=requisicao or FormandosControloRequisicoes(inscricao=inscricao))
+            if request.method == 'POST' and form.is_valid():
+                try:
+                    with transaction.atomic():
+                        form.save()
+                    return JsonResponse({'ok': True})
+                except IntegrityError:
+                    form.add_error(None, 'O cartão já foi atribuído a outra requisição. Confirme os dados.')
+            html = render_to_string('gestao/em/secform/formandos/listagem_geral/_requisicao_modal.html',
+                                    {'requisicao_form': form}, request=request)
+            return JsonResponse({'ok': request.method == 'GET', 'html': html})
+    if request.method != 'GET':
+        return JsonResponse({'ok': False, 'message': 'Operação inválida.'}, status=400)
+    if request.GET.get('acao') == 'procurar_nim':
+        resultado = procurar_perfil_nim(request.GET.get('nim', ''))
+        return JsonResponse(resultado, status=200 if resultado['ok'] else 400)
     data_pesquisa = request.GET.get('data') or timezone.localdate().isoformat()
     curso_id = request.GET.get('curso', '')
     erro = ''
-    try:
-        dia = date.fromisoformat(data_pesquisa)
-    except ValueError:
-        dia = timezone.localdate()
-        erro = 'Indique uma data válida.'
-    inscricoes = inscricoes_no_dia(dia)
-    cursos = list(FormacaoEmCurso.objects.filter(pk__in=inscricoes.values('formacao_em_curso_id')).select_related(
-        'pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa'))
+    dia = timezone.localdate()
+    pendentes = request.GET.get('pendentes') == '1'
+    if not curso_id and not pendentes:
+        try:
+            dia = date.fromisoformat(data_pesquisa)
+        except ValueError:
+            erro = 'Indique uma data válida.'
+    cursos = list(FormacaoEmCurso.objects.filter(pfa__pfa__ativo=True).select_related(
+        'pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa').order_by(
+            F('pfa__data_inicio').desc(nulls_last=True), '-pk'))
+    todas = inscricoes_no_dia(dia, filtrar_data=False).filter(formacao_em_curso__pfa__pfa__ativo=True)
+    inscricoes = inscricoes_no_dia(dia, filtrar_data=not bool(curso_id) and not pendentes).filter(formacao_em_curso__pfa__pfa__ativo=True)
     if curso_id:
-        if not curso_id.isdecimal():
-            erro = 'Escolha um curso válido.'
+        if not curso_id.isdecimal() or int(curso_id) not in {curso.pk for curso in cursos}:
+            erro = 'Escolha um curso de um PFA ativo.'
         else:
             inscricoes = inscricoes.filter(formacao_em_curso_id=curso_id)
-            selecionado = FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa').filter(pk=curso_id).first()
-            if not selecionado:
-                erro = 'Escolha um curso válido.'
-            elif selecionado.pk not in {curso.pk for curso in cursos}:
-                cursos.append(selecionado)
-    def ordem_curso(curso):
-        oferta = (curso.pfa.oferta_formativa if curso.pfa else None) or curso.oferta_formativa
-        return ((getattr(oferta, 'designacao', '') or '').casefold(), curso.codigo_curso or '', curso.pk)
-    cursos.sort(key=ordem_curso)
+            todas = todas.filter(formacao_em_curso_id=curso_id)
+    from modulos.gestao.services.requisicoes_formandos import resumo_requisicao
+    atrasadas = [i.pk for i in todas if resumo_requisicao(i)['tipo'] == 'danger']
+    if pendentes:
+        inscricoes = inscricoes.filter(pk__in=atrasadas)
     if erro:
         inscricoes = inscricoes.none()
     context = {'linhas': linhas_listagem(inscricoes), 'data_pesquisa': data_pesquisa,
+               'pendentes': pendentes, 'total_pendentes': len(atrasadas),
                'curso_id': curso_id, 'erro': erro,
+               'titulo_lista': 'Requisições por regularizar' if pendentes else ('Formandos do curso selecionado' if curso_id else 'Formandos em formação na data selecionada'),
                'cursos': [{'id': str(c.pk), 'titulo': _titulo_curso(c)} for c in cursos]}
     return render(request, 'gestao/em/secform/formandos/listagem_geral/index.html', context)
 
+
+
+@login_required(login_url='/login/')
+@user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@require_http_methods(['GET', 'POST'])
+def em_secform_formacao_formandos_perfil_individual(request, pk, externo=False):
+    from datetime import date
+    from django.contrib import messages
+    from django.http import Http404
+    from django.shortcuts import redirect
+    from django.utils import timezone
+    from modulos.pessoas.vinculadas.models import PessoaNaoVinculada, FormandosPerfil, FormandosControloRequisicoes
+    from modulos.gestao.services.perfil_individual_formando import (
+        FormacaoIndividualForm, RequisicaoForm, guardar_perfil, guardar_formacao)
+    from modulos.gestao.services.perfis_formandos import PerfilFormandoTabelaForm
+    from modulos.gestao.services.requisicoes_formandos import estado_formacao, resumo_requisicao
+    model = PessoaNaoVinculada if externo else User
+    owner = get_object_or_404(model, pk=pk)
+    filtro = {'user_nao_vinculado_id': pk} if externo else {'user_id': pk}
+    inscricoes = list(FormandosFormacaoEmCurso.objects.filter(**filtro).select_related(
+        'formacao_em_curso__pfa__oferta_formativa', 'formacao_em_curso__pfa__pfa',
+        'formacao_em_curso__oferta_formativa', 'controlo_requisicoes').order_by('pk'))
+    hoje = timezone.localdate()
+    linhas = []
+    for inscricao in inscricoes:
+        curso = inscricao.formacao_em_curso
+        oferta = ((curso.pfa.oferta_formativa if curso.pfa else None) or curso.oferta_formativa) if curso else None
+        linhas.append({'inscricao': inscricao, 'estado': estado_formacao(inscricao, hoje),
+                       'material': resumo_requisicao(inscricao, hoje),
+                       'titulo': getattr(oferta, 'designacao', '') or 'Formação',
+                       'codigo': curso.codigo_curso if curso else ''})
+    prioritarias = sorted((l for l in linhas if l['estado']['prioridade'] < 2),
+        key=lambda l: (l['estado']['prioridade'], l['estado']['inicio'] or date.max, l['inscricao'].pk))
+    historico = sorted(linhas, key=lambda l: (l['estado']['inicio'] or date.min, l['inscricao'].pk), reverse=True)
+    destaque = prioritarias[0] if prioritarias else None
+    raw = request.POST.get('inscricao_id') if request.method == 'POST' and request.POST.get('acao') == 'formacao' else request.GET.get('inscricao')
+    if request.method == 'POST' and request.POST.get('acao') == 'formacao' and not raw:
+        raise Http404('Indique a inscrição a atualizar.')
+    selecionada = (destaque or (historico[0] if historico else None))
+    if raw:
+        if not raw.isdecimal():
+            raise Http404('Inscrição inválida.')
+        selecionada = next((l for l in linhas if l['inscricao'].pk == int(raw)), None)
+        if selecionada is None:
+            raise Http404('Inscrição não encontrada para este formando.')
+    perfis = list(FormandosPerfil.objects.filter(**filtro).order_by('pk'))
+    perfil = perfis[0] if perfis else FormandosPerfil(**filtro)
+    ramo = getattr(getattr(owner, 'pessoa_vinculada_identificacao', None), 'ramo', '') if not externo else ''
+    perfil_form = PerfilFormandoTabelaForm(instance=perfil, ramo_inicial=ramo)
+    perfil_form.auto_id = 'pi-perfil-%s'
+    curso_form = FormacaoIndividualForm(instance=selecionada['inscricao']) if selecionada else None
+    requisicao = getattr(selecionada['inscricao'], 'controlo_requisicoes', None) if selecionada else None
+    requisicao_form = RequisicaoForm(instance=requisicao or FormandosControloRequisicoes()) if selecionada else None
+    erro = ''
+    if request.method == 'POST':
+        try:
+            acao = request.POST.get('acao')
+            if acao == 'perfil':
+                perfil_form, ok = guardar_perfil(owner, request.POST)
+            elif acao == 'formacao' and selecionada:
+                curso_form, requisicao_form, ok = guardar_formacao(selecionada['inscricao'].pk, owner, request.POST)
+            else:
+                raise ValidationError('Operação inválida.')
+            if ok:
+                messages.success(request, 'Perfil atualizado.' if acao == 'perfil' else 'Formação e requisição guardadas.')
+                destino = request.path + (f"?inscricao={selecionada['inscricao'].pk}" if selecionada else '')
+                return redirect(destino + ('#pi-perfil' if acao == 'perfil' else '#pi-formacao'))
+            erro = 'Corrija os campos assinalados. Nenhuma alteração foi guardada.'
+        except ValidationError as exc:
+            erro = ' '.join(exc.messages)
+        except IntegrityError:
+            erro = 'O cartão já se encontra em uso noutra inscrição. Reveja o número ou a devolução.'
+    pessoa = None if externo else getattr(owner, 'pessoa_vinculada', None)
+    identificacao = pessoa.nim_posto_forma_arma_nome_completo if pessoa else str(owner)
+    if externo:
+        identificacao = ' '.join(str(v) for v in (owner.nim, owner.posto_categoria_civil, owner.nome) if v)
+    legado = any(getattr(perfil, field) for field in ('cartao_acesso', 'cartao_parqueamento')) and not any(
+        linha['material']['cartoes'] for linha in linhas)
+    return render(request, 'gestao/em/secform/formandos/perfil_individual/index.html', {
+        'owner': owner, 'identificacao': identificacao, 'externo': externo, 'perfil_form': perfil_form,
+        'perfil_duplicado': len(perfis) > 1, 'erro': erro, 'destaque': destaque, 'historico': historico,
+        'selecionada': selecionada, 'curso_form': curso_form, 'requisicao_form': requisicao_form,
+        'legado': legado, 'perfil_anterior': perfil, 'hoje': hoje,
+        'campos_avaliacao': [curso_form[name] for name in ('aproveitamento', 'classificacao', 'classificacao_ib',
+            'data_fim_ib', 'data_inicio_ic', 'diploma_certificado', 'numero_diploma_certificado',
+            'aumento_abate', 'aumento_abate_motivo')] if curso_form else [],
+        'campos_guia': [curso_form[name] for name in ('nr_guia_marcha', 'data_apresentacao', 'data_fecho',
+                                                   'guia_marcha_observacoes')] if curso_form else [],
+    }, status=400 if erro else 200)
