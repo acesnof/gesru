@@ -144,7 +144,7 @@ def _associar_curso(request):
         raise ValidationError('Configure a situação Adido antes de associar formandos.')
     for identificacao in PessoaVinculadaIdentificacao.objects.select_for_update().filter(
             user_id__in=[int(value) for value in raw_ids]).exclude(
-                user_id__in=[int(value) for value in excluidos]).order_by('pk'):
+        user_id__in=[int(value) for value in excluidos]).order_by('pk'):
         if not identificacao_ativa(identificacao):
             identificacao.situacao_atual = adido
             identificacao.save(update_fields=['situacao_atual'])
@@ -161,8 +161,8 @@ def em_secform_formandos_adicionar(request):
         return render(request, 'gestao/em/secform/formandos/gestao/index.html', {
             'cursos_associacao': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in _cursos_disponiveis()],
             'cursos_verificacao': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in
-                FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa')
-                .order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')],
+                                   FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa')
+                      .order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')],
             'diplomas_associacao': FormandosFormacaoEmCurso.DIPLOMA_CERTIFICADO,
             'form_manual': _formulario(request, initial={
                 'situacao_atual': SituacoesAtuais.objects.filter(situacao_atual__iexact='Adido').first(),
@@ -187,13 +187,13 @@ def em_secform_formandos_adicionar(request):
                 'pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa'), pk=curso_id)
             inscricoes = list(FormandosFormacaoEmCurso.objects.filter(formacao_em_curso=curso)
                               .select_related('user__pessoa_vinculada',
-                                  'user__pessoa_vinculada_identificacao__situacao_atual',
-                                  'user__pessoa_vinculada_colocacao').order_by('user__username'))
+                                              'user__pessoa_vinculada_identificacao__situacao_atual',
+                                              'user__pessoa_vinculada_colocacao').order_by('user__username'))
             diplomas = {inscricao.diploma_certificado for inscricao in inscricoes}
             diploma = next(iter(diplomas)) if len(diplomas) == 1 else 'Frequência'
             return JsonResponse({'ok': True, 'registos': ''.join(_registo(i.user, request) for i in inscricoes),
                                  'total': len(inscricoes), 'curso': {'id': curso.pk,
-                                     'titulo': _titulo_curso(curso), 'diploma': diploma or 'Frequência'}})
+                                                                     'titulo': _titulo_curso(curso), 'diploma': diploma or 'Frequência'}})
         if acao == 'verificar_nim':
             nim = request.POST.get('nim', '').strip()
             if not nim or len(nim) > User._meta.get_field('username').max_length:
@@ -360,3 +360,44 @@ def em_secform_formandos_perfis(request):
     return render(request, 'gestao/em/secform/formandos/perfis/index.html', {
         'cursos': [{'id': c.pk, 'titulo': _titulo_curso(c)} for c in cursos],
     })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_em_secform_formacao, login_url='/acesso_negado/')
+@require_http_methods(['GET'])
+def em_secform_formacao_formandos_listagem_geral(request):
+    from datetime import date
+    from django.utils import timezone
+    from modulos.gestao.services.listagem_formandos import inscricoes_no_dia, linhas_listagem
+    data_pesquisa = request.GET.get('data') or timezone.localdate().isoformat()
+    curso_id = request.GET.get('curso', '')
+    erro = ''
+    try:
+        dia = date.fromisoformat(data_pesquisa)
+    except ValueError:
+        dia = timezone.localdate()
+        erro = 'Indique uma data válida.'
+    inscricoes = inscricoes_no_dia(dia)
+    cursos = list(FormacaoEmCurso.objects.filter(pk__in=inscricoes.values('formacao_em_curso_id')).select_related(
+        'pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa'))
+    if curso_id:
+        if not curso_id.isdecimal():
+            erro = 'Escolha um curso válido.'
+        else:
+            inscricoes = inscricoes.filter(formacao_em_curso_id=curso_id)
+            selecionado = FormacaoEmCurso.objects.select_related('pfa__pfa', 'pfa__oferta_formativa', 'oferta_formativa').filter(pk=curso_id).first()
+            if not selecionado:
+                erro = 'Escolha um curso válido.'
+            elif selecionado.pk not in {curso.pk for curso in cursos}:
+                cursos.append(selecionado)
+    def ordem_curso(curso):
+        oferta = (curso.pfa.oferta_formativa if curso.pfa else None) or curso.oferta_formativa
+        return ((getattr(oferta, 'designacao', '') or '').casefold(), curso.codigo_curso or '', curso.pk)
+    cursos.sort(key=ordem_curso)
+    if erro:
+        inscricoes = inscricoes.none()
+    context = {'linhas': linhas_listagem(inscricoes), 'data_pesquisa': data_pesquisa,
+               'curso_id': curso_id, 'erro': erro,
+               'cursos': [{'id': str(c.pk), 'titulo': _titulo_curso(c)} for c in cursos]}
+    return render(request, 'gestao/em/secform/formandos/listagem_geral/index.html', context)
+

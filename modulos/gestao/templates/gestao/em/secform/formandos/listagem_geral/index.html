@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'administracao/css/administracao-base.css' %}">
+<link rel="stylesheet" href="{% static 'administracao/css/catalogos.css' %}">
+<link rel="stylesheet" href="{% static 'gestao/css/listagem_formandos.css' %}?v=1">
+<div id="wrapper" class="admin-ui">
+    {% include 'gestao/em/secform/formandos/barra_lateral.html' %}
+    <div id="page-wrapper" class="gray-bg dashbard-1">
+        <div class="row border-bottom">{% include 'cabecalho_principal.html' %}</div>
+        <div class="row wrapper border-bottom white-bg page-heading"><div class="col-lg-12">
+            <h2>SECÇÃO DE FORMAÇÃO</h2>
+            <ol class="breadcrumb"><li class="breadcrumb-item"><a href="/inicio/">Início</a></li><li class="breadcrumb-item"><a href="/gestao/em/secform/">Secção de Formação</a></li><li class="breadcrumb-item active"><strong>Listagem geral de formandos</strong></li></ol>
+        </div></div>
+        <div class="wrapper wrapper-content animated fadeInRight">
+            <div class="admin-ui-header"><h1><i class="fa-solid fa-users" aria-hidden="true"></i> Listagem geral de formandos</h1><div class="admin-ui-header-subtitle">Formandos com formação em curso na data da pesquisa.</div></div>
+            <div class="ibox admin-catalogos-ibox"><div class="ibox-content">
+                <section id="lg-formandos" class="catalogos-main admin-ui-surface">
+                    <header class="catalogos-hero"><div class="catalogos-heading"><span class="catalogos-heading-icon"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i></span><div><h3>Formandos em formação</h3><p>Consulte todos os cursos ou selecione uma formação específica.</p></div></div></header>
+                    <form id="lg-filtros" class="lg-filters" method="get">
+                        <div><label for="lg-data">Data da pesquisa</label><input id="lg-data" type="date" class="form-control" name="data" value="{{ data_pesquisa }}" required></div>
+                        <div class="lg-course"><label for="lg-curso">Curso / Formação</label><select id="lg-curso" class="form-control" name="curso"><option value="">Todos os cursos</option>{% for curso in cursos %}<option value="{{ curso.id }}"{% if curso.id == curso_id %} selected{% endif %}>{{ curso.titulo }}</option>{% endfor %}</select></div>
+                        <div class="lg-filter-actions"><button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Pesquisar</button><a href="{% url 'em_secform_formacao_formandos_listagem_geral' %}" class="btn btn-default btn-sm"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i> Hoje / Limpar</a></div>
+                    </form>
+                    {% if erro %}<div class="alert alert-warning lg-error" role="alert">{{ erro }}</div>{% endif %}
+                    <div class="lg-toolbar"><div><h3>Formandos da lista</h3><p role="status" aria-live="polite"><span id="lg-visiveis">{{ linhas|length }}</span> de <span id="lg-total">{{ linhas|length }}</span> inscrição(ões)</p></div><input type="search" id="lg-pesquisa" class="form-control" placeholder="Pesquisar na tabela..." aria-label="Pesquisar nos formandos da tabela"></div>
+                    <div class="table-responsive"><table class="catalogos-table lg-table"><thead><tr><th>Identificação do formando</th><th>Curso / Formação</th><th>Data de início</th><th>Data de fim</th><th>Subunidade</th><th>Unidade proveniente</th><th>Outra informação</th><th>Ações</th></tr></thead>
+                    <tbody id="lg-linhas">{% for linha in linhas %}<tr data-inscricao="{{ linha.inscricao.pk }}">
+                        <td class="lg-identificacao">{{ linha.identificacao }}</td>
+                        <td class="lg-formacao">{% if linha.inscricao.formacao_em_curso.pfa.oferta_formativa %}{{ linha.inscricao.formacao_em_curso.pfa.oferta_formativa.designacao }}{% else %}{{ linha.inscricao.formacao_em_curso.oferta_formativa.designacao|default:'Formação' }}{% endif %}<small>{{ linha.inscricao.formacao_em_curso.codigo_curso|default:'' }}{% if linha.inscricao.formacao_em_curso.pfa.numero %} · {{ linha.inscricao.formacao_em_curso.pfa.numero }}{% endif %}</small></td>
+                        <td class="lg-date">{{ linha.inscricao.inicio_listagem|date:'d/m/Y' }}</td><td class="lg-date">{{ linha.inscricao.fim_listagem|date:'d/m/Y' }}</td>
+                        <td>{{ linha.subunidade.abreviatura|default:'—' }}</td>
+                        <td>{% if linha.unidade_nome or linha.unidade_abreviatura %}{{ linha.unidade_abreviatura }}{% if linha.unidade_nome != linha.unidade_abreviatura %}<small>{{ linha.unidade_nome }}</small>{% endif %}{% else %}—{% endif %}</td>
+                        <td>{{ linha.perfil.observacoes|default:'—' }}</td>
+                        <td><a href="{{ linha.perfil_url }}" class="btn btn-info btn-sm"><i class="fa-solid fa-user" aria-hidden="true"></i> Perfil</a></td>
+                    </tr>{% endfor %}</tbody></table></div>
+                    <div id="lg-sem-resultados" class="lg-empty"{% if linhas %} hidden{% endif %}><i class="fa-solid fa-users" aria-hidden="true"></i><p>{% if linhas %}Nenhum formando corresponde à pesquisa na tabela.{% else %}Não existem formandos em formação para os filtros selecionados.{% endif %}</p></div>
+                </section>
+            </div></div>
+        </div>
+        {% include 'footer.html' %}
+    </div>
+</div>
+<script defer src="{% static 'gestao/js/listagem_formandos.js' %}?v=1"></script>
+{% endblock content %}
