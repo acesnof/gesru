@@ -38,7 +38,23 @@ function criarExcelListaNominal(XLSX, cabecalhos, entradas) {
     return livro;
 }
 
-if (typeof module !== 'undefined') module.exports = {criarExcelListaNominal};
+function alinharExcelVerticalmente(XLSX, JSZip, livro) {
+    const zip = new JSZip(XLSX.write(livro, {bookType: 'xlsx', type: 'array'}));
+    const estilos = zip.file('xl/styles.xml').asText();
+    // A versão local do SheetJS não grava alinhamentos definidos em cell.s.
+    // Aplicar o alinhamento aos estilos do ficheiro também cobre células unidas.
+    const centrados = estilos.replace(/<cellXfs\b[^>]*>[\s\S]*?<\/cellXfs>/, bloco =>
+        bloco.replace(/<xf\b([^>]*?)(?:\/>|>([\s\S]*?)<\/xf>)/g, (_, atributos, conteudo = '') => {
+            atributos = atributos.replace(/\sapplyAlignment="[^"]*"/g, '');
+            conteudo = conteudo.replace(/<alignment\b[^>]*(?:\/>|>[\s\S]*?<\/alignment>)/g, '');
+            return `<xf${atributos} applyAlignment="1">${conteudo}<alignment vertical="center"/></xf>`;
+        })
+    );
+    zip.file('xl/styles.xml', centrados);
+    return zip.generate({type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+if (typeof module !== 'undefined') module.exports = {criarExcelListaNominal, alinharExcelVerticalmente};
 
 if (typeof document !== 'undefined') {
     document.getElementById('nominal-exportar-excel').addEventListener('click', function () {
@@ -58,7 +74,15 @@ if (typeof document !== 'undefined') {
                 timeZone: 'Europe/Lisbon', day: '2-digit', month: '2-digit', year: 'numeric',
             }).formatToParts(new Date());
             const parte = tipo => partes.find(p => p.type === tipo).value;
-            window.XLSX.writeFile(livro, `qop_lista_nominal_${parte('day')}_${parte('month')}_${parte('year')}.xlsx`);
+            const blob = alinharExcelVerticalmente(window.XLSX, window.JSZip, livro);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `qop_lista_nominal_${parte('day')}_${parte('month')}_${parte('year')}.xlsx`;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         } catch (erro) {
             console.error('Erro ao exportar a lista nominal:', erro);
             window.alert('Não foi possível gerar o Excel. Tente novamente.');
