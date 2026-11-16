@@ -1,0 +1,37 @@
+{% load static %}
+<tr data-pessoa="{{ pessoa.pk }}" data-funcao="{{ funcao.pk|default:'' }}" data-qop="{{ qop_id }}" data-fallback="{{ fallback|yesno:'true,false' }}"{% if fallback and pessoa.funcoes_nominais %} hidden{% endif %}>
+    <td>
+        {% if pessoa.user.pessoa_vinculada_foto.foto %}
+            <img class="nominal-foto" src="{{ pessoa.user.pessoa_vinculada_foto.foto.url }}" alt="{{ pessoa.nome }}" loading="lazy">
+        {% else %}
+            <img class="nominal-foto" src="{% static 'img/fotos/user.png' %}" alt="Sem fotografia" loading="lazy">
+        {% endif %}
+    </td>
+    <td>{{ pessoa.nim_posto_forma_arma_nome_completo }}</td>
+    <td>{{ pessoa.user.pessoa_vinculada_colocacao.subunidade.abreviatura_interna|default:"—" }}</td>
+    <td>
+        {% with situacao=pessoa.situacao_diaria_nominal %}
+            {% if situacao %}
+                <span class="label {% if situacao.situacao_diaria.situacao == 'Serviço' %}label-warning{% else %}label-danger{% endif %}" title="De: {{ situacao.data_hora_inicio|date:'d/m/Y H:i' }} Até: {{ situacao.data_hora_fim|date:'d/m/Y H:i' }}{% if situacao.observacoes %} | {{ situacao.observacoes }}{% endif %}">
+                    {{ situacao.situacao_diaria.situacao }}{% if situacao.situacao_diaria.tipo %} / {{ situacao.situacao_diaria.tipo }}{% endif %}
+                </span>
+            {% endif %}
+        {% endwith %}
+    </td>
+    <td>{{ funcao.qop|default:"—" }}</td>
+    <td>
+        {% for referencia in funcao.hierarquia_referencia %}
+            <div class="nominal-referencia"><span>[{{ referencia.referencia|default:"—" }}]</span> {{ referencia.subunidade_orgao|default:"—" }}{% if forloop.last and funcao.tem_nota_eop %} <small class="nominal-eop"><b>(EOp)</b></small>{% endif %}</div>
+        {% empty %}—{% endfor %}
+    </td>
+    <td class="nominal-numero-ordem">{{ funcao.numero_ordem|default_if_none:"—"|default:"—" }}</td>
+    <td>{{ funcao.cargo|default:"—" }}</td>
+    <td class="nominal-tipo{% if funcao.acumulacao_organica %} nominal-tipo-com-indicacao{% endif %}">
+        {% if funcao.tipo_funcao_organica %}
+            {{ funcao.get_tipo_funcao_organica_display }}
+        {% elif not funcao.acumulacao_organica %}—{% endif %}
+        {% if funcao.acumulacao_organica %}
+            <span class="nominal-acumulacao-organica">Acumulação Orgânica{% if funcao.numeros_acumulacao_texto %} ({{ funcao.numeros_acumulacao_texto }}){% endif %}</span>
+        {% endif %}
+    </td>
+</tr>

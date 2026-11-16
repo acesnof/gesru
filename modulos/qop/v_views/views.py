@@ -11,6 +11,10 @@ from django.template.loader import render_to_string
 from modulos.qop.forms import QOPResumoThresholdForm, BaseQOPResumoThresholdFormSet
 from modulos.gestao.models import CategoriasMilitares
 import re
+from copy import copy
+from datetime import time
+from django.utils import timezone
+from modulos.pessoas.vinculadas.models import PessoaVinculadaSituacaoDiariaIndividual
 
 
 def _qop_referencias_arvore(qop):
@@ -1436,3 +1440,138 @@ def ajax_qop_limpar_posicoes_confirmar(request, qop_id):
         "success": True,
         "message": f"Foram limpas {total} posição(ões).",
     })
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_qop_consultas, login_url='/acesso_negado/')
+def qop_lista_nominal(request):
+    pessoas = (
+        QOPAtribuicaoForm.base_fields["pessoa_vinculada"].queryset.all()
+        .select_related(
+            "user",
+            "user__pessoa_vinculada_identificacao__posto_categoria_civil",
+            "user__pessoa_vinculada_identificacao__forma_prestacao_servico",
+            "user__pessoa_vinculada_identificacao__situacao_geral",
+            "user__pessoa_vinculada_carreira_qualificacao__arma_servico",
+            "user__pessoa_vinculada_colocacao__subunidade",
+            "user__pessoa_vinculada_foto",
+        )
+        .prefetch_related(Prefetch(
+            "qop_cargo_posto_pessoal_pessoa_vinculada",
+            queryset=QOPCargoPostoPessoal.objects.select_related("qop").prefetch_related("notas").order_by(
+                "qop__referencia", "numero_ordem", "pk"
+            ),
+            to_attr="funcoes_nominais",
+        ))
+        .order_by("user__pessoa_vinculada_identificacao__codigo_antiguidade_relativa", "pk")
+    )
+    pessoas = list(pessoas)
+    agora = timezone.localtime()
+    situacoes_por_user = {}
+    situacoes_ativas = (
+        PessoaVinculadaSituacaoDiariaIndividual.objects
+        .filter(
+            user_id__in=[pessoa.user_id for pessoa in pessoas],
+            data_hora_inicio__lte=agora,
+            data_hora_fim__gt=agora,
+            anulado=False,
+        )
+        .select_related("situacao_diaria")
+        .order_by("-data_hora_inicio")
+    )
+    for situacao in situacoes_ativas:
+        if situacao.user_id not in situacoes_por_user:
+            situacoes_por_user[situacao.user_id] = situacao
+    for pessoa in pessoas:
+        situacao = situacoes_por_user.get(pessoa.user_id)
+        if situacao and situacao.data_hora_inicio.date() == agora.date() and situacao.data_hora_inicio.time() > time(15, 0):
+            situacao = None
+        pessoa.situacao_diaria_nominal = situacao
+    pessoas_por_id = {pessoa.pk: pessoa for pessoa in pessoas}
+    funcoes_por_pessoa = {
+        pessoa.pk: {funcao.pk: funcao for funcao in pessoa.funcoes_nominais}
+        for pessoa in pessoas
+    }
+    cargos_organicos = (
+        QOPCargoPostoPessoal.objects
+        .exclude(tipo_funcao_organica__in=["Primária", "Em Acumulação"])
+        .filter(acumulacao__isnull=False)
+        .select_related("qop")
+        .prefetch_related("acumulacao", "notas")
+        .distinct()
+    )
+    for cargo in cargos_organicos:
+        for origem in cargo.acumulacao.all():
+            if origem.pessoa_vinculada_id not in pessoas_por_id:
+                continue
+            funcoes = funcoes_por_pessoa[origem.pessoa_vinculada_id]
+            if cargo.pk not in funcoes:
+                funcao = copy(cargo)
+                funcao.acumulacao_organica = True
+                funcao.numeros_origem_acumulacao = set()
+                funcoes[cargo.pk] = funcao
+            funcao = funcoes[cargo.pk]
+            if getattr(funcao, "acumulacao_organica", False) and origem.numero_ordem is not None:
+                funcao.numeros_origem_acumulacao.add(origem.numero_ordem)
+    referencias_por_id = QOPReferenciaOrgao.objects.in_bulk()
+    caminhos_referencias = {}
+
+    def caminho_referencia(referencia_id):
+        if referencia_id not in caminhos_referencias:
+            caminho = []
+            visitados = set()
+            atual_id = referencia_id
+            while atual_id in referencias_por_id and atual_id not in visitados:
+                visitados.add(atual_id)
+                referencia = referencias_por_id[atual_id]
+                caminho.append(referencia)
+                atual_id = referencia.referencia_superior_id
+            caminhos_referencias[referencia_id] = list(reversed(caminho))
+        return caminhos_referencias[referencia_id]
+
+    for pessoa in pessoas:
+        pessoa.funcoes_nominais = sorted(
+            funcoes_por_pessoa[pessoa.pk].values(),
+            key=lambda funcao: (
+                _qop_safe_attr(funcao, "qop.referencia"),
+                funcao.numero_ordem if funcao.numero_ordem is not None else -1,
+                funcao.pk,
+            ),
+        )
+        for funcao in pessoa.funcoes_nominais:
+            funcao.hierarquia_referencia = caminho_referencia(funcao.referencia_id)
+            funcao.tem_nota_eop = any(nota.pk == 9 for nota in funcao.notas.all())
+            funcao.numeros_acumulacao_texto = "; ".join(
+                str(numero) for numero in sorted(getattr(funcao, "numeros_origem_acumulacao", set()))
+            )
+    qops_por_subunidade = dict(
+        SubunidadeCorrespondenciaQOP.objects.values_list("subunidade_id", "qop_id")
+    )
+    filtros_pessoas = {
+        str(pessoa.pk): {
+            "subunidade": str(_qop_safe_attr(pessoa, "user.pessoa_vinculada_colocacao.subunidade_id", "")),
+            "qop_subunidade": str(qops_por_subunidade.get(
+                _qop_safe_attr(pessoa, "user.pessoa_vinculada_colocacao.subunidade_id", None), ""
+            )),
+            "funcoes": [
+                {"id": str(funcao.pk), "qop": str(funcao.qop_id or ""), "primaria": funcao.tipo_funcao_organica == "Primária"}
+                for funcao in pessoa.funcoes_nominais
+            ],
+        }
+        for pessoa in pessoas
+    }
+    context = {
+        "pessoas": pessoas,
+        "qops": QOP.objects.order_by("referencia", "nome"),
+        "filtros_pessoas": filtros_pessoas,
+        "subunidades": sorted(
+            {
+                pessoa.user.pessoa_vinculada_colocacao.subunidade_id:
+                    pessoa.user.pessoa_vinculada_colocacao.subunidade
+                for pessoa in pessoas
+                if _qop_safe_attr(pessoa, "user.pessoa_vinculada_colocacao.subunidade_id", None)
+            }.values(),
+            key=lambda subunidade: (subunidade.ordem is None, subunidade.ordem or 0, subunidade.pk),
+        ),
+    }
+    return render(request, "qop/atribuicao_nominal.html", context)

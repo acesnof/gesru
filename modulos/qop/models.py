@@ -1,6 +1,6 @@
 from django.db import models
 from auditlog.registry import auditlog
-from modulos.administracao.models import PostosCategoriasCivis
+from modulos.administracao.models import PostosCategoriasCivis, Subunidades
 from modulos.pessoas.vinculadas.models import PessoaVinculada
 from smart_selects.db_fields import ChainedForeignKey, ChainedManyToManyField
 
@@ -238,3 +238,21 @@ class QOPResumoThreshold(models.Model):
 
     def __str__(self):
         return f"{self.valor_minimo}% - {self.valor_maximo}%"
+
+
+
+
+class SubunidadeCorrespondenciaQOP(models.Model):
+    class Meta:
+        ordering = ['subunidade__ordem']
+        verbose_name = 'Subunidade Correspondência'
+        verbose_name_plural = 'Subunidades Correspondência'
+
+    subunidade = models.OneToOneField(Subunidades, verbose_name='Subunidade', on_delete=models.CASCADE)
+    qop = models.ForeignKey(QOP, verbose_name='QOP', on_delete=models.CASCADE)
+
+    def __str__(self):
+        return '{} - {}'.format(self.subunidade.abreviatura_interna, self.qop)
+
+
+auditlog.register(SubunidadeCorrespondenciaQOP)

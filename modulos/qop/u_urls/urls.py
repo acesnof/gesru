@@ -81,4 +81,10 @@ urlpatterns = [
         name="ajax_qop_competencia_editar"
     ),
 
+    path(
+        "atribuicao/nominal/",
+        views.qop_lista_nominal,
+        name="qop_lista_nominal"
+    ),
+
 ]
