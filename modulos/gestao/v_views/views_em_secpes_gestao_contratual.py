@@ -83,6 +83,14 @@ def em_secpes_gestao_contratual_lista(request):
 @login_required(login_url="/login/")
 @user_passes_test(admin_em_secpes_pessoal, login_url='/acesso_negado/')
 def em_secpes_gestao_contratual_ultimo_contrato(request):
+    return render(
+        request,
+        'gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/ultimo_contrato.html',
+        _get_ultimo_contrato_context(),
+    )
+
+
+def _get_ultimo_contrato_context():
     hoje = timezone.now().date()
 
     pessoas = (
@@ -185,16 +193,10 @@ def em_secpes_gestao_contratual_ultimo_contrato(request):
         )
     )
 
-    context = {
+    return {
         'hoje': hoje,
         'linhas': linhas,
     }
-
-    return render(
-        request,
-        'gestao/em/secpes/pessoal/gestao_efetivos/gestao_contratual/ultimo_contrato.html',
-        context
-    )
 
 
 @login_required(login_url="/login/")

@@ -142,5 +142,6 @@ urlpatterns = [
     path('filtrar_guias_marcha_internas_global/', views_comando_seccmd_sinopses.filtrar_guias_marcha_internas_global, name='filtrar_guias_marcha_internas_global'),
     path('get-subunidade/', views_comando_seccmd_guias_marcha_internas.get_subunidade, name='get_subunidade'),
     path('previsao/<str:dia_str>/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_previsao_pdf, name='comando_secrcmd_gestao_escalas_servico_previsao_pdf'),
+    path('comando/secr_cmd/consultas/ultimo_contrato/', views_comando_seccmd.comando_secr_cmd_consultas_ultimo_contrato, name='comando_secr_cmd_consultas_ultimo_contrato'),
 
 ]

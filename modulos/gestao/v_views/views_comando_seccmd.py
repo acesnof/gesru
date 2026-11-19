@@ -2050,3 +2050,15 @@ def comando_secrcmd_gestao_efetivos_condutores(request):
         'gestao/comum/gestao_efetivos/condutores/condutores.html',
         context,
     )
+
+
+@login_required(login_url="/login/")
+@user_passes_test(admin_comando_secr_cmd, login_url='/acesso_negado/')
+def comando_secr_cmd_consultas_ultimo_contrato(request):
+    from .views_em_secpes_gestao_contratual import _get_ultimo_contrato_context
+
+    return render(
+        request,
+        'gestao/comando/secr_cmd/consultas/ultimo_contrato.html',
+        _get_ultimo_contrato_context(),
+    )
