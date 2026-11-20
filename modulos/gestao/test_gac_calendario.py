@@ -376,6 +376,25 @@ class GACCalendarioTests(TestCase):
         self.assertFalse(GACEvento.objects.exists())
         self.assertEqual(self.client.get(self.url, period).json(), [])
 
+    def test_prazo_desaparece_apos_resposta_e_reaparece_ao_reabrir(self):
+        categoria = self.categoria_convite()
+        data = {**self.data, 'categoria': categoria.pk, 'convite_limite_resposta': '2026-11-18',
+                'convite_recebido': 'on', 'convite_encaminhado': 'on',
+                'convite_resposta_recebida': 'on', 'convite_decisao': 'participa'}
+        response = self.client.post(self.url, data)
+        pk = response.json()['id']
+        detail = reverse('comando_gac_evento', args=[pk])
+        period = {'start': '2026-11-01', 'end': '2026-12-01'}
+        self.assertEqual(len(self.client.get(self.url, period).json()), 2)
+        response = self.client.post(detail, {**data, 'convite_entidade_respondida': 'on',
+                                            'convite_data_envio_resposta': '2026-11-17'})
+        self.assertEqual(response.status_code, 200)
+        items = self.client.get(self.url, period).json()
+        self.assertEqual([item['id'] for item in items], [pk])
+        self.assertEqual(self.client.get(self.url, {'start': '2026-11-18', 'end': '2026-11-19'}).json(), [])
+        self.assertEqual(self.client.post(detail, data).status_code, 200)
+        self.assertEqual(len(self.client.get(self.url, period).json()), 2)
+
     def test_aviso_guia_marcha_pendente(self):
         response = self.client.post(self.url, {**self.data, 'tem_guia_marcha': 'on'})
         self.assertTrue(response.json()['extendedProps']['guia_marcha_pendente'])

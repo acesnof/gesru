@@ -169,7 +169,7 @@ def comando_gac_eventos(request):
     eventos = GACEvento.objects.select_related('categoria').prefetch_related(
         Prefetch('participantes', queryset=_pessoas_calendario())
     ).filter(Q(inicio__lt=fim, fim__gt=inicio) | Q(
-        categoria__cerimonia_externa_comandante=True, cancelado=False,
+        categoria__cerimonia_externa_comandante=True, cancelado=False, convite_entidade_respondida=False,
         convite_limite_resposta__gte=timezone.localtime(inicio).date(),
         convite_limite_resposta__lte=timezone.localtime(fim).date()))
     pesquisa = request.GET.get('q', '').strip()[:180]
@@ -182,7 +182,7 @@ def comando_gac_eventos(request):
         if evento.inicio < fim and evento.fim > inicio:
             result.append(origem)
         if (evento.categoria and evento.categoria.cerimonia_externa_comandante
-                and not evento.cancelado and evento.convite_limite_resposta):
+                and not evento.cancelado and not evento.convite_entidade_respondida and evento.convite_limite_resposta):
             prazo = timezone.make_aware(datetime.combine(evento.convite_limite_resposta, time.min))
             prazo_fim = timezone.make_aware(datetime.combine(evento.convite_limite_resposta + timedelta(days=1), time.min))
             if prazo < fim and prazo_fim > inicio:
