@@ -1,12 +1,105 @@
 from django import forms
-from datetime import timedelta
+from datetime import timedelta, time
 from modulos.pessoas.vinculadas.models import *
 from modulos.alimentacao.models import *
 from django.contrib.auth.models import User, Group
 from django.contrib.auth.forms import UserChangeForm, PasswordChangeForm
 from gesru import settings
 from django.core.exceptions import NON_FIELD_ERRORS
+from django.utils import timezone
 from .models import *
+
+
+class GACCategoriaEventoForm(forms.ModelForm):
+    cor = forms.RegexField(regex=r'^#[0-9a-fA-F]{6}$', max_length=7,
+                           error_messages={'invalid': 'Escolha uma cor válida.'})
+
+    class Meta:
+        model = GACCategoriaEvento
+        fields = ['nome', 'cor', 'cerimonia_externa_comandante', 'comandante']
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['comandante'].queryset = PessoaVinculada.objects.filter(
+            Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo', conta_administrativa=False)
+            | Q(pk=self.instance.comandante_id))
+
+    def clean_nome(self):
+        nome = self.cleaned_data['nome'].strip()
+        if GACCategoriaEvento.objects.filter(nome__iexact=nome).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError('Já existe uma categoria com este nome.')
+        return nome
+
+
+class GACEventoForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        ativos = Q(user__pessoa_vinculada_identificacao__situacao_atual__situacao_atual='Ativo',
+                   conta_administrativa=False)
+        # Conservar associações históricas a pessoas que entretanto saíram.
+        existentes = Q(pk__in=self.instance.participantes.values('pk')) if self.instance.pk else Q(pk__in=[])
+        self.fields['participantes'].queryset = PessoaVinculada.objects.filter(ativos | existentes)
+
+    class Meta:
+        model = GACEvento
+        fields = ['titulo', 'descricao', 'local', 'inicio', 'fim', 'dia_inteiro', 'categoria',
+                  'participantes', 'participantes_externos', 'tem_guia_marcha', 'guia_marcha_pedida',
+                  'guia_marcha_data_pedido', 'guia_marcha_gesdoc', 'observacoes',
+                  'convite_entidade', 'convite_gesdoc', 'convite_recebido', 'convite_encaminhado',
+                  'convite_resposta_recebida', 'convite_entidade_respondida', 'convite_decisao', 'convite_limite_resposta',
+                  'convite_data_envio_resposta', 'convite_via_rececao', 'convite_rececao_observacoes']
+
+    def clean(self):
+        data = super().clean()
+        categoria = data.get('categoria')
+        if categoria and categoria.cerimonia_externa_comandante:
+            if data.get('convite_via_rececao') != 'gesdoc':
+                data['convite_gesdoc'] = ''
+            if data.get('convite_via_rececao') != 'outro':
+                data['convite_rececao_observacoes'] = ''
+            anteriores_concluidas = True
+            for field, label in GACEvento.CONVITE_ETAPAS:
+                if data.get(field) and not anteriores_concluidas:
+                    self.add_error(field, 'Conclua primeiro as etapas anteriores do convite.')
+                anteriores_concluidas = anteriores_concluidas and bool(data.get(field))
+            if data.get('convite_resposta_recebida') and not data.get('convite_decisao'):
+                self.add_error('convite_decisao', 'Indique se o Comandante participa, não participa ou envia representante.')
+            if not data.get('convite_resposta_recebida'):
+                data['convite_decisao'] = ''
+            if data.get('convite_entidade_respondida'):
+                if not data.get('convite_data_envio_resposta'):
+                    self.add_error('convite_data_envio_resposta', 'Indique a data em que enviou a resposta à entidade.')
+            else:
+                data['convite_data_envio_resposta'] = None
+        else:
+            # Ocultar o fluxo não elimina o histórico ao mudar a categoria.
+            for field in ('convite_entidade', 'convite_gesdoc', 'convite_decisao', 'convite_limite_resposta', 'convite_data_envio_resposta',
+                          'convite_via_rececao', 'convite_rececao_observacoes',
+                          *(name for name, _ in GACEvento.CONVITE_ETAPAS)):
+                data[field] = getattr(self.instance, field)
+        if not data.get('tem_guia_marcha'):
+            data.update(guia_marcha_pedida=False, guia_marcha_data_pedido=None, guia_marcha_gesdoc='')
+        elif data.get('guia_marcha_pedida') and not data.get('guia_marcha_data_pedido'):
+            self.add_error('guia_marcha_data_pedido', 'Indique a data em que foi pedida a Guia de Marcha.')
+        inicio, fim = data.get('inicio'), data.get('fim')
+        if inicio and fim and fim <= inicio:
+            self.add_error('fim', 'O fim tem de ser posterior ao início.')
+        if data.get('dia_inteiro'):
+            for field in ('inicio', 'fim'):
+                value = data.get(field)
+                if value and timezone.localtime(value).time() != time.min:
+                    self.add_error(field, 'Os eventos de dia inteiro devem começar e terminar à meia-noite.')
+        return data
+
+    def save(self, commit=True):
+        now = timezone.now()
+        for field, _ in GACEvento.CONVITE_ETAPAS:
+            timestamp = field + '_em'
+            if not getattr(self.instance, field):
+                setattr(self.instance, timestamp, None)
+            elif getattr(self.instance, timestamp) is None:
+                setattr(self.instance, timestamp, now)
+        return super().save(commit=commit)
 
 
 # TEMA DA APLICAÇÃO

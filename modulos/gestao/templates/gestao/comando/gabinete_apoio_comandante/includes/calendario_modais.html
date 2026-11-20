@@ -1,0 +1,80 @@
+<div class="modal fade" id="gac-event-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="gac-event-heading">
+    <div class="modal-dialog modal-lg" role="document"><form class="modal-content" id="gac-event-form" novalidate>
+        {% csrf_token %}
+        <div class="modal-header"><div><span class="gac-eyebrow">AGENDA DO GABINETE</span><h4 class="modal-title" id="gac-event-heading">Novo evento</h4></div><button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body">
+            <div class="alert alert-danger d-none" id="gac-event-errors" role="alert"></div><input type="hidden" name="id">
+            <div class="alert alert-warning d-none" id="gac-cancelled-status" role="status">Este evento está cancelado. O registo e os seus detalhes foram conservados.</div>
+            <div class="form-group"><label for="gac-title">Título *</label><input id="gac-title" name="titulo" class="form-control gac-title-input" required maxlength="180" placeholder="Adicionar um título ao evento" autocomplete="off"></div>
+            <div class="form-row"><div class="form-group col-md-7"><label for="gac-category">Categoria</label><select id="gac-category" name="categoria" class="form-control"></select></div><div class="form-group col-md-5 gac-all-day"><label><input type="checkbox" name="dia_inteiro" id="gac-all-day"> Evento de dia inteiro</label></div></div>
+            <div class="gac-date-box"><div class="form-row">
+                <div class="form-group col-sm-6"><label for="gac-start-date">Data de início *</label><input type="date" class="form-control" id="gac-start-date" required></div>
+                <div class="form-group col-sm-6"><label for="gac-end-date">Data de fim *</label><input type="date" class="form-control" id="gac-end-date" required></div>
+            </div><div class="form-row" id="gac-time-fields">
+                <div class="form-group col-sm-6"><label for="gac-start-time">Hora de início *</label><input type="time" class="form-control" id="gac-start-time" value="09:00" required></div>
+                <div class="form-group col-sm-6"><label for="gac-end-time">Hora de fim *</label><input type="time" class="form-control" id="gac-end-time" value="10:00" required></div>
+            </div><small class="gac-muted" id="gac-date-help">O evento inclui a data de fim escolhida. Horas de Portugal continental.</small></div>
+            <div class="form-group mt-3"><label for="gac-location">Local</label><input id="gac-location" name="local" class="form-control" maxlength="240" placeholder="Sala, unidade ou local do evento"></div>
+            <div class="form-group mb-0"><label for="gac-description">Descrição</label><textarea id="gac-description" name="descricao" rows="4" class="form-control" placeholder="Objetivo, programa e informação útil…"></textarea></div>
+            <section class="gac-event-section gac-invitation d-none" id="gac-invitation-fields">
+                <div class="gac-workflow-heading"><div><span class="gac-eyebrow">CERIMÓNIA EXTERNA COMANDANTE</span><h5>Tratamento do convite</h5></div><span id="gac-invitation-progress" class="gac-workflow-count" aria-live="polite"></span></div>
+                <p class="gac-muted">Assinale cada etapa após a sua conclusão. A data e hora são registadas ao guardar o evento.</p>
+                <div class="form-row">
+                    <div class="form-group col-md-6"><label for="gac-invitation-entity">Entidade que convida</label><input id="gac-invitation-entity" name="convite_entidade" class="form-control form-control-sm" maxlength="240" placeholder="Entidade organizadora"></div>
+                    <div class="form-group col-sm-6 col-md-3"><label for="gac-invitation-channel">Via de receção</label><select id="gac-invitation-channel" name="convite_via_rececao" class="form-control form-control-sm"><option value="">Não indicada</option><option value="email">E-mail</option><option value="gesdoc">GesDoc</option><option value="verbal">Verbal</option><option value="outro">Outro</option></select></div>
+                    <div class="form-group col-sm-6 col-md-3"><label for="gac-invitation-deadline">Data limite de resposta</label><input type="date" id="gac-invitation-deadline" name="convite_limite_resposta" class="form-control form-control-sm" title="Aparece no calendário como prazo de resposta"></div>
+                </div>
+                <div class="form-row d-none" id="gac-intake-extra">
+                    <div class="form-group col-sm-5 d-none" id="gac-intake-gesdoc"><label for="gac-invitation-gesdoc">N.º de entrada GesDoc</label><input id="gac-invitation-gesdoc" name="convite_gesdoc" class="form-control form-control-sm" maxlength="100" placeholder="N.º de entrada"></div>
+                    <div class="form-group col-sm-8 d-none" id="gac-intake-other"><label for="gac-intake-notes">Observações da receção</label><input id="gac-intake-notes" name="convite_rececao_observacoes" class="form-control form-control-sm" maxlength="240" placeholder="Indique a via ou informação adicional"></div>
+                </div>
+                <ol class="gac-workflow">
+                    <li><label class="gac-check-label"><input type="checkbox" name="convite_recebido" id="gac-invitation-received"><span><strong>1. Convite recebido no gabinete</strong><small data-invitation-date="convite_recebido"></small></span></label></li>
+                    <li><label class="gac-check-label"><input type="checkbox" name="convite_encaminhado" id="gac-invitation-forwarded"><span><strong>2. Encaminhado ao Comandante</strong><small data-invitation-date="convite_encaminhado"></small></span></label></li>
+                    <li><label class="gac-check-label"><input type="checkbox" name="convite_resposta_recebida" id="gac-invitation-answer"><span><strong>3. Resposta do Comandante recebida</strong><small data-invitation-date="convite_resposta_recebida"></small></span></label>
+                        <div class="form-group mt-3 mb-0"><label for="gac-invitation-decision">Decisão do Comandante</label><select name="convite_decisao" id="gac-invitation-decision" class="form-control"><option value="">Selecione a decisão…</option><option value="participa">Participa</option><option value="nao_participa">Não participa</option><option value="representante">Aceita e envia representante</option></select></div>
+                        <small class="gac-muted">Se enviar um representante, identifique quem vai na secção Participantes abaixo.</small>
+                    </li>
+                    <li><label class="gac-check-label"><input type="checkbox" name="convite_entidade_respondida" id="gac-invitation-replied"><span><strong>4. Resposta enviada à entidade</strong><small data-invitation-date="convite_entidade_respondida"></small></span></label>
+                        <div class="form-group mt-3 mb-0 d-none" id="gac-reply-date-fields"><label for="gac-reply-sent-date">Data de envio da resposta *</label><input type="date" name="convite_data_envio_resposta" id="gac-reply-sent-date" class="form-control"></div>
+                        <button type="button" id="gac-copy-reply" class="btn btn-white btn-sm mt-3"><i class="fa fa-copy mr-1"></i> Respostas modelo</button>
+                        <small id="gac-copy-reply-status" role="status" aria-live="polite"></small>
+                        <div id="gac-reply-preview" class="d-none mt-3"><label for="gac-reply-text">Resposta modelo</label><textarea id="gac-reply-text" class="form-control" rows="8" readonly></textarea><small class="gac-muted">Texto gerado a partir da decisão e dos participantes atuais. Copiar não assinala a resposta como enviada.</small></div>
+                    </li>
+                </ol>
+                <div id="gac-invitation-next" class="gac-workflow-status" role="status" aria-live="polite"></div>
+                <small class="gac-muted">A conclusão refere-se ao tratamento do convite. A decisão “Não participa” não cancela automaticamente o evento.</small>
+            </section>
+            <section class="gac-event-section">
+                <h5><i class="fa fa-users mr-2"></i>Participantes</h5>
+                <div class="form-group"><label for="gac-people-search">Pessoas ativas da unidade</label><input id="gac-people-search" type="search" class="form-control mb-2" placeholder="Pesquisar por nome ou NIM" autocomplete="off"><div id="gac-people-options" class="gac-people-options"></div><small class="gac-muted" id="gac-people-count" aria-live="polite"></small></div>
+                <div class="form-group mb-0"><label for="gac-external-people">Participantes externos — identificação</label><textarea id="gac-external-people" name="participantes_externos" rows="3" class="form-control" placeholder="Uma pessoa por linha: nome, posto/função e entidade"></textarea><small class="gac-muted">Pode associar pessoas externas mesmo que não estejam registadas no GesRU.</small></div>
+            </section>
+            <section class="gac-event-section">
+                <h5><i class="fa fa-file-alt mr-2"></i>Detalhes do evento</h5>
+                <label class="gac-check-label"><input type="checkbox" id="gac-has-guide" name="tem_guia_marcha"> Sim, tem Guia de Marcha associada</label>
+                <div id="gac-guide-fields" class="gac-date-box d-none mt-3">
+                    <label class="gac-check-label"><input type="checkbox" id="gac-guide-requested" name="guia_marcha_pedida"> Guia de Marcha já pedida</label>
+                    <div class="form-row mt-3"><div class="form-group col-sm-6"><label for="gac-guide-date">Data do pedido</label><input type="date" id="gac-guide-date" name="guia_marcha_data_pedido" class="form-control"></div><div class="form-group col-sm-6"><label for="gac-guide-gesdoc">N.º GesDoc</label><input id="gac-guide-gesdoc" name="guia_marcha_gesdoc" class="form-control" maxlength="100" placeholder="Referência do pedido"></div></div>
+                </div>
+                <div class="form-group mt-3 mb-0"><label for="gac-notes">Observações</label><textarea id="gac-notes" name="observacoes" rows="3" class="form-control" placeholder="Notas de acompanhamento e outras observações…"></textarea></div>
+            </section>
+        </div>
+        <div class="modal-footer"><div id="gac-save-status" class="small text-danger d-none" role="status" aria-live="polite" style="flex-basis: 100%; white-space: pre-line;"></div><button type="button" class="btn btn-outline-danger d-none" id="gac-cancel-event">Cancelar evento</button><button type="button" class="btn btn-danger mr-auto d-none" id="gac-delete-event"><i class="fa fa-trash mr-1"></i> Apagar evento</button><button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button><button type="submit" class="btn btn-primary" id="gac-save-event">Guardar evento</button></div>
+    </form></div>
+</div>
+<div class="modal fade" id="gac-category-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="gac-category-heading">
+    <div class="modal-dialog" role="document"><div class="modal-content">
+        <div class="modal-header"><h4 class="modal-title" id="gac-category-heading">Categorias de eventos</h4><button type="button" class="close" data-dismiss="modal" aria-label="Fechar"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body"><p class="gac-muted">Organize a agenda por cores. As categorias são partilhadas com o gabinete.</p><div id="gac-category-list"></div>
+            <form id="gac-category-form" class="mt-3">{% csrf_token %}<input type="hidden" name="id"><div class="alert alert-danger d-none" id="gac-category-errors" role="alert"></div>
+                <div class="form-row"><div class="form-group col-9"><label for="gac-category-name">Nome *</label><input id="gac-category-name" name="nome" class="form-control" maxlength="80" required placeholder="Ex.: Cerimónias"></div><div class="form-group col-3"><label for="gac-category-color">Cor</label><input type="color" id="gac-category-color" name="cor" class="form-control" value="#2eb395"></div></div>
+                <div class="form-group"><label class="gac-check-label"><input type="checkbox" id="gac-category-external-commander" name="cerimonia_externa_comandante"> Cerimónia Externa Comandante</label><small class="gac-muted">Convites para o Comandante participar fora da unidade. Ativa o acompanhamento do convite nos eventos desta categoria.</small></div>
+                <div class="form-group"><input type="hidden" name="comandante"><button type="button" class="gac-text-button" id="gac-choose-commander" aria-expanded="false" aria-controls="gac-commander-picker"><i class="fa fa-user-plus mr-1"></i> Associar Comandante</button><div id="gac-commander-selected" class="gac-muted mt-2"></div>
+                    <div id="gac-commander-picker" class="d-none mt-2"><label for="gac-commander-search">Pesquisar pessoa da unidade</label><input type="search" id="gac-commander-search" class="form-control mb-2" placeholder="Nome ou NIM" autocomplete="off"><div id="gac-commander-options" class="gac-people-options"></div><button type="button" id="gac-clear-commander" class="gac-text-button">Remover associação</button></div>
+                </div>
+                <div class="d-flex justify-content-end"><button type="button" id="gac-category-reset" class="btn btn-white mr-2">Limpar</button><button type="submit" class="btn btn-primary">Guardar categoria</button></div>
+            </form>
+        </div><div class="modal-footer"><button type="button" class="btn btn-white" data-dismiss="modal">Fechar</button></div>
+    </div></div>
+</div>

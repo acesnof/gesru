@@ -7,7 +7,8 @@ from modulos.gestao.v_views import (
     views_comando_seccmd_escalas_servico,
     views_comando_seccmd_sinopses,
     views_comando_cmdt_dashboard,
-    views_comando_2cmdt_dashboard)
+    views_comando_2cmdt_dashboard,
+    views_comando_gab_apoio_cmdt)
 
 urlpatterns = [
 
@@ -143,5 +144,10 @@ urlpatterns = [
     path('get-subunidade/', views_comando_seccmd_guias_marcha_internas.get_subunidade, name='get_subunidade'),
     path('previsao/<str:dia_str>/', views_comando_seccmd_escalas_servico.comando_secrcmd_gestao_escalas_servico_previsao_pdf, name='comando_secrcmd_gestao_escalas_servico_previsao_pdf'),
     path('comando/secr_cmd/consultas/ultimo_contrato/', views_comando_seccmd.comando_secr_cmd_consultas_ultimo_contrato, name='comando_secr_cmd_consultas_ultimo_contrato'),
+    path('comando/gac/dashboard/', views_comando_gab_apoio_cmdt.comando_gac_dashboard, name='comando_gac_dashboard'),
+    path('comando/gac/alertas/', views_comando_gab_apoio_cmdt.comando_gac_alertas, name='comando_gac_alertas'),
+    path('comando/gac/eventos/', views_comando_gab_apoio_cmdt.comando_gac_eventos, name='comando_gac_eventos'),
+    path('comando/gac/eventos/<int:pk>/', views_comando_gab_apoio_cmdt.comando_gac_evento, name='comando_gac_evento'),
+    path('comando/gac/categorias/', views_comando_gab_apoio_cmdt.comando_gac_categorias, name='comando_gac_categorias'),
 
 ]

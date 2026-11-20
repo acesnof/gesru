@@ -133,6 +133,9 @@ def admin_comando_secr_cmd(user):
 def admin_comando_chefe_secr_cmd(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'CMD Chefe Secretaria de Comando'])
 
+def admin_comando_gac(user):
+    return user.groups.filter(name__in=['ADMIN Administradores', 'CMD Gabinete Apoio ao Comandante'])
+
 
 def admin_em(user):
     return user.groups.filter(name__in=['ADMIN Administradores', 'EM Estado Maior'])

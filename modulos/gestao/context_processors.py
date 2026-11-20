@@ -1,8 +1,46 @@
 from modulos.pessoas.vinculadas.models import *
 from django.utils import timezone
 from datetime import timedelta
-from modulos.gestao.models import Requisicao, AcessosRequisitante
-from django.db.models import Q
+from modulos.gestao.models import Requisicao, AcessosRequisitante, GACEvento
+from modulos.gestao.decorators import admin_comando_gac
+from django.db.models import Q, Count, F
+from django.urls import reverse
+
+
+def alertas_gac(request):
+    context = {'autorizado': False, 'total': 0, 'guias': 0, 'respostas': 0, 'itens': []}
+    if not request.user.is_authenticated or not admin_comando_gac(request.user).exists():
+        return {'gac_alertas': context}
+    context['autorizado'] = True
+    agora = timezone.now()
+    hoje = timezone.localdate(agora)
+    eventos = GACEvento.objects.select_related('categoria').filter(cancelado=False, fim__gt=agora)
+    guia = Q(tem_guia_marcha=True, guia_marcha_pedida=False)
+    resposta = Q(categoria__cerimonia_externa_comandante=True, convite_entidade_respondida=False)
+    context.update(eventos.aggregate(guias=Count('pk', filter=guia), respostas=Count('pk', filter=resposta)))
+    context['total'] = context['guias'] + context['respostas']
+    dashboard = reverse('comando_gac_dashboard')
+    if context['guias']:
+        for evento in eventos.filter(guia).order_by('inicio', 'pk'):
+            context['itens'].append({
+                'titulo': evento.titulo, 'descricao': 'Guia de Marcha por pedir',
+                'grupo': 'Guias de Marcha', 'categoria': evento.categoria.nome if evento.categoria else 'Sem categoria',
+                'detalhe': 'Evento em ' + timezone.localtime(evento.inicio).strftime('%d/%m/%Y às %H:%M'),
+                'url': f'{dashboard}?evento={evento.pk}', 'icone': 'fa-file-alt', 'atrasado': False,
+            })
+    if context['respostas']:
+        for evento in eventos.filter(resposta).order_by(F('convite_limite_resposta').asc(nulls_last=True), 'inicio', 'pk'):
+            prazo = evento.convite_limite_resposta
+            detalhe = ('Responder até ' + prazo.strftime('%d/%m/%Y')) if prazo else 'Sem data limite de resposta'
+            atrasado = bool(prazo and prazo < hoje)
+            if atrasado:
+                detalhe = 'Prazo ultrapassado · ' + detalhe
+            context['itens'].append({
+                'titulo': evento.titulo, 'descricao': 'Resposta à entidade pendente', 'detalhe': detalhe,
+                'grupo': 'Respostas a convites', 'categoria': evento.categoria.nome if evento.categoria else 'Sem categoria',
+                'url': f'{dashboard}?evento={evento.pk}', 'icone': 'fa-envelope', 'atrasado': atrasado,
+            })
+    return {'gac_alertas': context}
 
 
 def notificacoes(request):

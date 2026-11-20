@@ -8,6 +8,99 @@ from modulos.pessoas.vinculadas.models import PessoaVinculada
 from modulos.pessoas.vinculadas.models import *
 
 
+class GACCategoriaEvento(models.Model):
+    nome = models.CharField('Nome', max_length=80, unique=True)
+    cor = models.CharField('Cor', max_length=7, default='#2eb395')
+    cerimonia_externa_comandante = models.BooleanField('Cerimónia Externa Comandante', default=False)
+    comandante = models.ForeignKey(PessoaVinculada, null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='gac_categorias_comandante', verbose_name='Comandante')
+
+    class Meta:
+        ordering = ['nome']
+        verbose_name = 'GAC — Categoria de eventos'
+        verbose_name_plural = 'GAC — Categorias de eventos'
+
+    def __str__(self):
+        return self.nome
+
+
+class GACEvento(models.Model):
+    CONVITE_ETAPAS = (
+        ('convite_recebido', 'Convite recebido no gabinete'),
+        ('convite_encaminhado', 'Encaminhado ao Comandante'),
+        ('convite_resposta_recebida', 'Resposta do Comandante recebida'),
+        ('convite_entidade_respondida', 'Resposta enviada à entidade'),
+    )
+    convite_entidade = models.CharField('Entidade que convida', max_length=240, blank=True)
+    convite_gesdoc = models.CharField('N.º GesDoc do convite', max_length=100, blank=True)
+    convite_via_rececao = models.CharField('Via de receção', max_length=10, blank=True,
+                                         choices=[('email', 'E-mail'), ('gesdoc', 'GesDoc'), ('verbal', 'Verbal'), ('outro', 'Outro')])
+    convite_rececao_observacoes = models.CharField('Observações da receção', max_length=240, blank=True)
+    convite_limite_resposta = models.DateField('Data limite de resposta', null=True, blank=True)
+    convite_recebido = models.BooleanField(default=False)
+    convite_recebido_em = models.DateTimeField(null=True, blank=True)
+    convite_encaminhado = models.BooleanField(default=False)
+    convite_encaminhado_em = models.DateTimeField(null=True, blank=True)
+    convite_resposta_recebida = models.BooleanField(default=False)
+    convite_resposta_recebida_em = models.DateTimeField(null=True, blank=True)
+    convite_entidade_respondida = models.BooleanField(default=False)
+    convite_entidade_respondida_em = models.DateTimeField(null=True, blank=True)
+    convite_data_envio_resposta = models.DateField('Data de envio da resposta', null=True, blank=True)
+    convite_decisao = models.CharField('Decisão do Comandante', max_length=20, blank=True,
+                                     choices=[('participa', 'Participa'), ('nao_participa', 'Não participa'),
+                                              ('representante', 'Aceita e envia representante')])
+    convite_representante = models.CharField('Identificação do representante', max_length=240, blank=True)
+    titulo = models.CharField('Título', max_length=180)
+    descricao = models.TextField('Descrição', blank=True)
+    local = models.CharField('Local', max_length=240, blank=True)
+    inicio = models.DateTimeField('Início', db_index=True)
+    fim = models.DateTimeField('Fim', db_index=True)
+    dia_inteiro = models.BooleanField('Dia inteiro', default=False)
+    participantes = models.ManyToManyField(PessoaVinculada, blank=True, related_name='gac_eventos')
+    participantes_externos = models.TextField('Identificação dos participantes externos', blank=True)
+    tem_guia_marcha = models.BooleanField('Tem Guia de Marcha associada', default=False)
+    guia_marcha_pedida = models.BooleanField('Guia de Marcha já pedida', default=False)
+    guia_marcha_data_pedido = models.DateField('Data do pedido', null=True, blank=True)
+    guia_marcha_gesdoc = models.CharField('N.º GesDoc', max_length=100, blank=True)
+    observacoes = models.TextField('Observações', blank=True)
+    cancelado = models.BooleanField('Cancelado', default=False)
+    cancelado_em = models.DateTimeField(null=True, blank=True)
+    categoria = models.ForeignKey(GACCategoriaEvento, blank=True, null=True,
+                                 on_delete=models.SET_NULL, related_name='eventos')
+    criado_por = models.ForeignKey(User, null=True, on_delete=models.SET_NULL,
+                                  related_name='gac_eventos_criados')
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['inicio', 'titulo']
+        verbose_name = 'GAC — Evento'
+        verbose_name_plural = 'GAC — Eventos'
+        constraints = [models.CheckConstraint(condition=models.Q(fim__gt=models.F('inicio')),
+                                              name='gac_evento_fim_apos_inicio')]
+
+    def __str__(self):
+        return self.titulo
+
+    @property
+    def convite_estado(self):
+        if not self.categoria or not self.categoria.cerimonia_externa_comandante:
+            return ''
+        for field, label in self.CONVITE_ETAPAS:
+            if not getattr(self, field):
+                return {
+                    'convite_recebido': 'Aguardar receção do convite',
+                    'convite_encaminhado': 'Encaminhar ao Comandante',
+                    'convite_resposta_recebida': 'Aguardar decisão do Comandante',
+                    'convite_entidade_respondida': 'Responder à entidade',
+                }[field]
+        return 'Tratamento concluído'
+
+
+auditlog.register(GACCategoriaEvento)
+auditlog.register(GACEvento)
+
+
 class SeparadorLicencasSIG(models.Model):
     nome = models.CharField(max_length=50)
     indicacao = models.TextField(blank=True)
