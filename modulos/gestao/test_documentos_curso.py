@@ -152,6 +152,44 @@ class DocumentosCursoTests(TestCase):
         self.curso.refresh_from_db()
         self.assertNotEqual(self.curso.proposta_sugestoes, 'Nao guardar')
 
+    def test_relatorio_exporta_word_com_conteudo_guardado(self):
+        from io import BytesIO
+        from docx import Document
+        self.curso.proposta_sugestoes = 'Proposta para o próximo curso'
+        self.curso.save()
+        url = reverse('em_secform_formandos_formacao_relatorio_final')
+        response = self.client.get(url, {'formacao': self.curso.pk, 'por_curso': '1', 'export': 'docx'})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('attachment;', response['Content-Disposition'])
+        from urllib.parse import unquote
+        self.assertIn('Relatório Final - 1º Curso documental - PFA 2026.docx',
+                      unquote(response['Content-Disposition']))
+        self.assertIn('wordprocessingml.document', response['Content-Type'])
+        document = Document(BytesIO(response.content))
+        text = '\n'.join(p.text for p in document.paragraphs)
+        self.assertIn('CURSO DOCUMENTAL', text)
+        self.assertIn(self.curso.proposta_sugestoes, text)
+        self.assertIn('O DIRETOR DE CURSO', document.tables[0].cell(0, 1).text)
+        self.assertNotIn('Guardar e atualizar', text)
+        self.assertEqual(document.sections[0].header.paragraphs[0].text, 'NÃO CLASSIFICADO')
+        footer = document.sections[0].footer
+        self.assertEqual(footer.paragraphs[-1].text, 'NÃO CLASSIFICADO')
+        self.assertEqual(len(footer.tables), 1)
+        contact_text = '\n'.join(cell.text for cell in footer.tables[0].rows[0].cells)
+        for value in ('Regimento de Transmissões', 'rt@exercito.pt', '432 000', '228 348 397'):
+            self.assertIn(value, contact_text)
+        from docx.oxml.ns import qn
+        from docx.shared import Pt
+        self.assertAlmostEqual(document.sections[0].left_margin.mm, 12, places=1)
+        self.assertEqual(document.styles['Normal'].font.size, Pt(9.5))
+        self.assertIsNotNone(document.tables[0].cell(1, 1)._tc.tcPr.find(qn('w:tcBorders')))
+        page_starts = [p for p in document.paragraphs if p.paragraph_format.page_break_before]
+        self.assertEqual(len(page_starts), 1)
+        self.assertIn('2. MEIOS DE APOIO À INSTRUÇÃO', page_starts[0].text)
+        title = next(p for p in document.paragraphs if 'RELATÓRIO FINAL DO' in p.text)
+        self.assertTrue(all(run.bold for run in title.runs if run.text.strip()))
+        self.assertGreater(len(document.inline_shapes), 0)
+
     def test_refeicoes_filtro_na_barra_preserva_curso_e_semana_escolhida(self):
         url = reverse('em_secform_formandos_relacao_refeicoes')
         response = self.client.get(url, {'formacao': self.curso.pk, 'por_curso': '1'})

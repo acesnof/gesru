@@ -2,6 +2,16 @@ from django import forms
 from modulos.pessoas.vinculadas.models import FormacaoEmCurso
 
 
+def titulo_curso(curso):
+    """Texto comum ao filtro de cursos e aos nomes dos documentos exportados."""
+    pfa = curso.pfa
+    if not pfa:
+        return f'{curso.codigo_curso or ""} · {getattr(curso.oferta_formativa, "designacao", "") or "Formação"}'
+    oferta = pfa.oferta_formativa
+    inicio = pfa.data_inicio.strftime('%d/%m/%Y') if pfa.data_inicio else 'Sem data'
+    return f'{inicio} · {curso.codigo_curso or pfa.numero or ""} · {getattr(oferta, "designacao", "") or "Curso"} · PFA {pfa.pfa.ano}'
+
+
 class RelatorioFinalForm(forms.Form):
     """Edit only the report's three fields, preserving every other course value."""
     objetivos_aprendizagem = forms.ChoiceField(required=False, choices=FormacaoEmCurso.OBJETIVOS_RELATORIO,

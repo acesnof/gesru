@@ -6032,4 +6032,7 @@ def em_secform_formandos_formacao_relatorio_final(request):
         'loop_linhas_extra_sem_ap_pag_6': loop_linhas_extra_sem_ap_pag_6,
     }
 
+    if request.GET.get('export') == 'docx':
+        from modulos.gestao.services.relatorio_final_word import exportar_relatorio_final
+        return exportar_relatorio_final(request, context)
     return render(request, 'gestao/em/secform/formandos/relatorio_final.html', context)

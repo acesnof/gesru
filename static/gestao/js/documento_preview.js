@@ -12,6 +12,16 @@ document.addEventListener('DOMContentLoaded', () => {
         window.print();
     });
     actions.append(close, print); bar.append(title, actions); document.body.prepend(bar);
+    if (document.body.dataset.wordExport) {
+        const word = document.createElement('button'); word.type = 'button';
+        word.innerHTML = '<i class="fa fa-file-word" aria-hidden="true"></i> Exportar Word';
+        word.addEventListener('click', () => {
+            const url = new URL(window.location.href);
+            url.searchParams.set('export', 'docx');
+            window.location.assign(url.href);
+        });
+        actions.append(word);
+    }
     const legacy = document.querySelector('div.landscape_tit');
     if (legacy) {
         const extraActions = [];

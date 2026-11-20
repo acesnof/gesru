@@ -10,6 +10,7 @@ from modulos.pessoas.vinculadas.models import FormacaoEmCurso, FormandosFormacao
 from django.template.loader import render_to_string
 from django.views.decorators.http import require_http_methods
 from modulos.gestao.decorators import admin_em_secform_formacao
+from modulos.gestao.services.documentos_curso import titulo_curso as _titulo_curso
 from modulos.gestao.services.importacao_formandos import (
     User, Generos, PostosCategoriasCivis, FormasPrestacaoServico, SituacoesAtuais,
     UnidadesEstabelecimentosOrgaos, FormandoImportacaoForm, ler_fonte,
@@ -58,15 +59,6 @@ def _formulario(request, **kwargs):
 def _cursos_disponiveis():
     return FormacaoEmCurso.objects.filter(pfa__pfa__ativo=True).select_related(
         'pfa__pfa', 'pfa__oferta_formativa').order_by(F('pfa__data_inicio').desc(nulls_last=True), '-pk')
-
-
-def _titulo_curso(curso):
-    pfa = curso.pfa
-    if not pfa:
-        return f'{curso.codigo_curso or ""} · {getattr(curso.oferta_formativa, "designacao", "") or "Formação"}'
-    oferta = pfa.oferta_formativa
-    inicio = pfa.data_inicio.strftime('%d/%m/%Y') if pfa.data_inicio else 'Sem data'
-    return f'{inicio} · {curso.codigo_curso or pfa.numero or ""} · {getattr(oferta, "designacao", "") or "Curso"} · PFA {pfa.pfa.ano}'
 
 
 @transaction.atomic
