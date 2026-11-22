@@ -81,6 +81,7 @@
             }
             dayEvents.forEach(e => {
                 const button = node('button', '', 'gac-day-event'); button.type = 'button'; button.style.setProperty('--event-color', e.borderColor || e.backgroundColor);
+                if (e.extendedProps.passado && e.extendedProps.tipo !== 'prazo_resposta') button.classList.add('gac-day-event-past');
                 const range = e.extendedProps.tipo === 'prazo_resposta' ? 'Data limite de resposta' : (e.allDay ? 'Dia inteiro' : `${e.start.slice(11, 16)} — ${e.end.slice(11, 16)}`);
                 button.append(node('span', range, 'gac-event-time'), node('strong', e.title), node('small', e.extendedProps.categoria_nome));
                 if (e.start.slice(0, 10) !== e.end.slice(0, 10) && (!e.allDay || addDays(e.end, -1) !== e.start.slice(0, 10))) {
@@ -146,7 +147,7 @@
             preview.style.setProperty('--preview-color', info.event.borderColor || '#2eb395');
             preview.replaceChildren();
             const heading = node('header', '', 'gac-preview-heading');
-            heading.append(node('span', deadline ? 'DATA LIMITE DE RESPOSTA' : (props.cancelado ? 'EVENTO CANCELADO' : 'AGENDA DO GABINETE'), 'gac-preview-eyebrow'), node('h3', event.title));
+            heading.append(node('span', deadline ? 'DATA LIMITE DE RESPOSTA' : (props.cancelado ? 'EVENTO CANCELADO' : (props.passado ? 'EVENTO TERMINADO' : 'AGENDA DO GABINETE')), 'gac-preview-eyebrow'), node('h3', event.title));
             heading.append(node('span', props.categoria_nome || 'Sem categoria', 'gac-preview-category'));
             preview.append(heading);
             const content = node('div', '', 'gac-preview-body'); preview.append(content);
@@ -503,5 +504,11 @@
         $id('gac-jump').onchange = function () { if (this.value) { selectDay(this.value); calendar.gotoDate(this.value); } };
         $id('gac-search').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => calendar.refetchEvents(), 300); };
         loadCategories().then(() => { if (initialEvent) openEvent(initialEvent); }).catch(error => notice(error.message, true)); calendar.render(); renderDay();
+        // Atualizar a passagem do tempo sem interromper a edição de eventos.
+        function refreshWhenIdle() {
+            if (!document.hidden && !busy && !$id('gac-event-modal').classList.contains('show') && !$id('gac-category-modal').classList.contains('show')) refreshCalendarAndAlerts();
+        }
+        setInterval(refreshWhenIdle, 60000);
+        document.addEventListener('visibilitychange', refreshWhenIdle);
     });
 }());

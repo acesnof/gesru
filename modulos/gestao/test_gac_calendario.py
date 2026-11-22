@@ -1,6 +1,7 @@
 import re
 from datetime import timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import Group, User, AnonymousUser
@@ -109,6 +110,42 @@ class GACCalendarioTests(TestCase):
 
     def categoria_convite(self):
         return GACCategoriaEvento.objects.create(nome='Convites externos', cor='#446688', cerimonia_externa_comandante=True)
+
+    def test_eventos_passados_mantem_cores_e_classe_opacidade_independente_de_pendencias(self):
+        from modulos.gestao.v_views.views_comando_gab_apoio_cmdt import _evento_json
+        categoria = self.categoria_convite()
+        agora = timezone.now()
+        cores = []
+        for pendente in (False, True):
+            evento = GACEvento.objects.create(titulo='Passado', categoria=categoria,
+                                              inicio=agora - timedelta(hours=2), fim=agora,
+                                              tem_guia_marcha=pendente, convite_entidade_respondida=not pendente)
+            with patch('django.utils.timezone.now', return_value=agora):
+                data = _evento_json(evento)
+                self.assertEqual(self.contexto_alertas()['total'], 0)
+            self.assertTrue(data['extendedProps']['passado'])
+            self.assertIn('gac-event-past', data['classNames'])
+            self.assertEqual(data['borderColor'], categoria.cor)
+            self.assertEqual(data['backgroundColor'], categoria.cor)
+            self.assertNotIn('textColor', data)
+            self.assertEqual(data['extendedProps']['guia_marcha_pendente'], pendente)
+            cores.append(data['backgroundColor'])
+        self.assertEqual(cores[0], cores[1])
+
+    def test_evento_em_curso_mantem_cor_e_alertas_ate_terminar(self):
+        from modulos.gestao.v_views.views_comando_gab_apoio_cmdt import _evento_json
+        categoria = self.categoria_convite()
+        agora = timezone.now()
+        evento = GACEvento.objects.create(titulo='Em curso', categoria=categoria, tem_guia_marcha=True,
+                                          inicio=agora - timedelta(hours=1), fim=agora + timedelta(hours=1))
+        with patch('django.utils.timezone.now', return_value=agora):
+            data = _evento_json(evento)
+            self.assertFalse(data['extendedProps']['passado'])
+            self.assertEqual(data['backgroundColor'], categoria.cor)
+            self.assertEqual(self.contexto_alertas()['total'], 2)
+        with patch('django.utils.timezone.now', return_value=evento.fim):
+            self.assertTrue(_evento_json(evento)['extendedProps']['passado'])
+            self.assertEqual(self.contexto_alertas()['total'], 0)
 
     def test_via_rececao_opcional_e_campos_condicionais(self):
         categoria = self.categoria_convite()

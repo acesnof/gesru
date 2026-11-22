@@ -54,14 +54,16 @@ def gac_api(view):
 def _evento_json(evento):
     inicio, fim = timezone.localtime(evento.inicio), timezone.localtime(evento.fim)
     cor = evento.categoria.cor if evento.categoria else '#64748b'
+    passado = evento.fim <= timezone.now()
     return {
         'id': str(evento.pk), 'title': evento.titulo,
         'start': inicio.date().isoformat() if evento.dia_inteiro else inicio.isoformat(),
         'end': fim.date().isoformat() if evento.dia_inteiro else fim.isoformat(),
         'allDay': evento.dia_inteiro, 'backgroundColor': cor, 'borderColor': cor,
         'editable': not evento.cancelado,
-        'classNames': ['gac-event-cancelled'] if evento.cancelado else [],
+        'classNames': (['gac-event-cancelled'] if evento.cancelado else []) + (['gac-event-past'] if passado else []),
         'extendedProps': {
+            'passado': passado,
             'descricao': evento.descricao, 'local': evento.local,
             'categoria': evento.categoria_id,
             'categoria_nome': evento.categoria.nome if evento.categoria else 'Sem categoria',
