@@ -568,10 +568,18 @@ class NomeacaoPessoaDesignacao(models.Model):
         help_text="Só para FND.",
     )
     desativado = models.BooleanField(default=False, verbose_name="Desativado")
+    data_termino = models.DateField(
+        null=True, blank=True, verbose_name="Data de término",
+        help_text="A partir desta data a designação passa para o Histórico e as nomeações terminam nessa data.",
+    )
 
     @property
     def bandeira(self):
         return bandeira_pais(self.pais)
+
+    def terminada(self, dia):
+        """Terminada a partir da data de término (inclusive)."""
+        return bool(self.data_termino and self.data_termino <= dia)
 
     def __str__(self):
         tipo_txt = self.tipo.tipo if self.tipo else "Sem Tipo"

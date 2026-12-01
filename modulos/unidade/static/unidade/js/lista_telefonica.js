@@ -10,7 +10,6 @@
     let revisao = Number(folhas.dataset.revisao);
     let alterado = false;
     let aGuardar = false;
-    let folhaExtra = false;
     let excede = false;
     let ordenadores = [];
     let aplicarEdicao;
@@ -175,7 +174,6 @@
             onEnd: evento => {
                 if (evento.from === evento.to && evento.oldIndex === evento.newIndex) return;
                 guardarPosicoes();
-                folhaExtra = false;
                 marcarAlterado();
                 desenhar();
             },
@@ -206,6 +204,9 @@
             if (!cabe(painel)) excede = true;
             ultimas[grupo.coluna] = indice;
         }
+        // folhas acrescentadas (ainda sem grupos): a assinatura vai sempre para a última folha
+        const necessarias = folhas.children.length;
+        while (folhas.children.length < (documento.folhas || 1)) novaFolha();
         let ultima = folhas.lastElementChild;
         const rodape = $id('lt-modelo-rodape').content.firstElementChild.cloneNode(true);
         ultima.querySelector('.lt-numero-folha').before(rodape);
@@ -214,21 +215,32 @@
             ultima.querySelector('.lt-numero-folha').before(rodape);
         }
         ultima.classList.add('lt-ultima');
+        documento.folhas = folhas.children.length;
         [...folhas.children].forEach((folha, indice) => {
             folha.querySelector('.lt-numero-folha').textContent = `${indice + 1} / ${folhas.children.length}`;
             if (excede) folha.classList.add('lt-excede');
+            // Apagar: só folhas sem grupos que não sejam precisas para os grupos/assinatura
+            const vazia = ![...folha.querySelectorAll('.lt-coluna')].some(painel => painel.children.length);
+            if (vazia && folhas.children.length > Math.max(1, necessarias)) {
+                const apagar = botao('Apagar', 'btn btn-soft-danger btn-sm lt-acao lt-apagar-folha', () => apagarFolha(indice));
+                apagar.prepend(elemento('i', 'ti ti-trash me-1'));
+                apagar.title = 'Apagar esta folha (não tem grupos)';
+                folha.append(apagar);
+            }
         });
-        if (folhaExtra) {
-            const extra = novaFolha();
-            extra.classList.add('lt-folha-extra');
-            extra.querySelector('.lt-numero-folha').textContent = 'Nova folha para receber grupos';
-        }
         guardarPosicoes();
         instalarArrasto();
-        $id('lt-folha').disabled = folhaExtra;
         $id('lt-imprimir').disabled = excede;
         $id('lt-gravar').disabled = excede || aGuardar;
         if (excede) mostrarEstado('Um grupo excede a altura útil de uma folha. Reduza-o ou distribua os contactos por dois grupos para gravar ou imprimir.', true);
+    }
+
+    function apagarFolha(indice) {
+        if (documento.grupos.some(grupo => grupo.folha === indice)) return;
+        documento.grupos.forEach(grupo => { if (grupo.folha > indice) grupo.folha -= 1; });
+        documento.folhas = Math.max(1, (documento.folhas || 1) - 1);
+        marcarAlterado();
+        desenhar();
     }
 
     function campo(rotulo, valor, limite, atualizar, obrigatorio = false) {
@@ -265,12 +277,13 @@
     function abrirEditor(original = null) {
         const novo = !original;
         const operador = eOperador(original);
-        const ultimaComGrupos = Math.max(0, ...documento.grupos.map(item => item.folha));
+        // novo grupo: na última folha (mesmo que seja uma folha acrescentada, ainda vazia)
+        const ultimaComGrupos = folhas.children.length - 1;
         const paineis = [...folhas.children[ultimaComGrupos].querySelectorAll('.lt-coluna')];
         const colunaLivre = paineis.reduce((melhor, painel, indice) =>
             painel.children.length < paineis[melhor].children.length ? indice : melhor, 0);
         const grupo = original ? structuredClone(original) : {
-            nome: '', contactos: [], subgrupos: [], folha: folhaExtra ? folhas.children.length - 1 : ultimaComGrupos, coluna: colunaLivre,
+            nome: '', contactos: [], subgrupos: [], folha: ultimaComGrupos, coluna: colunaLivre,
         };
 
         function redesenhar() {
@@ -352,7 +365,6 @@
         aplicarEdicao = () => {
             if (novo) documento.grupos.push(grupo);
             else Object.assign(original, grupo);
-            folhaExtra = false;
             bootstrap.Modal.getOrCreateInstance(editor).hide();
             marcarAlterado();
             desenhar();
@@ -368,7 +380,8 @@
     editor.addEventListener('hidden.bs.modal', () => { editorAlterado = null; });
     $id('lt-adicionar').addEventListener('click', () => abrirEditor());
     $id('lt-folha').addEventListener('click', () => {
-        folhaExtra = true;
+        documento.folhas = folhas.children.length + 1;
+        marcarAlterado();
         desenhar();
         folhas.lastElementChild.scrollIntoView({block: 'start'});
     });

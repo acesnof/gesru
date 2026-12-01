@@ -7384,6 +7384,8 @@ class NomeacaoPessoaDesignacaoForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["data_chegada_to"].widget = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
         self.fields["data_chegada_to"].help_text = ""
+        self.fields["data_termino"].widget = forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+        self.fields["data_termino"].help_text = ""
         self.fields["categoria_estrangeiro"].choices = [("", "— Escolha —")] + list(NomeacaoPessoaDesignacao.CATEGORIAS_ESTRANGEIRO)
         self.fields["categoria_estrangeiro"].help_text = ""
         unidade = self.fields["unidade_aprontadora"]
@@ -7411,9 +7413,22 @@ class NomeacaoPessoaDesignacaoForm(forms.ModelForm):
             dados["unidade_aprontadora"] = None
         return dados
 
+    def save(self, commit=True):
+        designacao = super().save(commit=commit)
+        # Data de término: as nomeações ainda em funções (sem fim ou com fim posterior) terminam nessa data.
+        # Gravação uma a uma, para ficar no registo de auditoria.
+        if commit and designacao.data_termino:
+            atribuicoes = designacao.atribuicoes.filter(
+                Q(data_fim__isnull=True) | Q(data_fim__gt=designacao.data_termino)
+            )
+            for atribuicao in atribuicoes:
+                atribuicao.data_fim = designacao.data_termino
+                atribuicao.save(update_fields=["data_fim"])
+        return designacao
+
     class Meta:
         model = NomeacaoPessoaDesignacao
-        fields = ["tipo", "categoria_estrangeiro", "designacao", "pais", "nr_elementos", "unidade_aprontadora", "data_chegada_to", "observacoes", "desativado"]
+        fields = ["tipo", "categoria_estrangeiro", "designacao", "pais", "nr_elementos", "unidade_aprontadora", "data_chegada_to", "observacoes", "data_termino", "desativado"]
         widgets = {
             "designacao": forms.TextInput(attrs={"autocomplete": "off"}),
             "observacoes": forms.Textarea(attrs={"rows": 3}),

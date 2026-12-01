@@ -6162,6 +6162,9 @@ def em_secpes_gestao_efetivos_nomeacao_pessoal(request):
     count_designacoes_incompletas = 0
 
     for d in _nomeacao_designacoes():
+        # Designações com data de término alcançada estão no Histórico.
+        if d.terminada(hoje):
+            continue
         # Só quem ocupa a posição: a nomeação termina apenas com data de fim.
         atribuicoes = sorted(
             (a for a in d.atribuicoes.all() if _nomeacao_em_funcoes(a, hoje)),
@@ -6226,6 +6229,7 @@ def _nomeacao_historico_contexto(request):
             "designacao": d,
             "atribuicoes": atribuicoes,
             "desativada": d.desativado or bool(d.tipo and d.tipo.desativado),
+            "terminada": d.terminada(hoje),
         })
 
     return {
@@ -6397,6 +6401,7 @@ def _mapa_nomeacoes_contexto(request):
         NomeacaoPessoaDesignacao.objects
         .filter(tipo__fnd_end_cargos_estrangeiro=True, tipo__desativado=False, desativado=False)
         .exclude(pais="")
+        .exclude(data_termino__lte=dia)
         .select_related("tipo", "unidade_aprontadora")
         .prefetch_related(Prefetch(
             "atribuicoes",

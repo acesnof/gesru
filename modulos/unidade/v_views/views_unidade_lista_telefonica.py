@@ -35,8 +35,9 @@ def normalizar_lista(dados):
     """Formato atual: o Operador e a Central são elementos da lista de grupos (movíveis e editáveis).
     Listas antigas (operador/central fixos no topo) são convertidas mantendo a posição de sempre."""
     grupos = list(dados.get('grupos') or [])
+    folhas = dados.get('folhas')
     if any(isinstance(g, dict) and g.get('tipo') == 'operador' for g in grupos):
-        return {'grupos': grupos}
+        return {'grupos': grupos, **({'folhas': folhas} if type(folhas) is int else {})}
     operador = {'tipo': 'operador', 'nome': 'Operador', 'numero': str(dados.get('operador') or '9'), 'folha': 0, 'coluna': 0}
     central = dict(dados.get('central') or {'nome': 'Central', 'contactos': [], 'subgrupos': []})
     central.update({'nome': central.get('nome') or 'Central', 'folha': 0, 'coluna': 1})
@@ -104,7 +105,11 @@ def validar_lista(dados):
             grupos.append({**secao(grupo), 'folha': folha, 'coluna': coluna})
     if operadores != 1:
         raise ValidationError('A lista tem de ter um (e só um) quadro do Operador.')
-    return {'grupos': grupos}
+    # número de folhas (inclui folhas ainda sem grupos; a última tem sempre a assinatura)
+    folhas = dados.get('folhas', 1)
+    if type(folhas) is not int or not 1 <= folhas <= 100:
+        raise ValidationError('O número de folhas é inválido.')
+    return {'grupos': grupos, 'folhas': folhas}
 
 
 @login_required(login_url='/login/')
